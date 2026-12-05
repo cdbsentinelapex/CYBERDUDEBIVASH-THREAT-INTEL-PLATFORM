@@ -13,6 +13,9 @@ on:
   # tests/test_actions_lean_profile.py.
   # schedule:
   #   - cron: '45 1,5,9,13,17,21 * * *'
+  # Six-hour recovery candidate; do not merge or enable before budget and writer-authority admission.
+  schedule:
+    - cron: '45 2,8,14,20 * * *'
   workflow_dispatch:
 
 permissions:

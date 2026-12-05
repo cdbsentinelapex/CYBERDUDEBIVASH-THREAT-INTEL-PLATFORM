@@ -19,6 +19,9 @@ on:
   #     - '.github/workflows/dashboard-feeds-sync.yml'
   # schedule:
   #   - cron: '30 3,9,15,21 * * *'
+  # Six-hour recovery candidate; do not merge or enable before budget and writer-authority admission.
+  schedule:
+    - cron: '45 3,9,15,21 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
