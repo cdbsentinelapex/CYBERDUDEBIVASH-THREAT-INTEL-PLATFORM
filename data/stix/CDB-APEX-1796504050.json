@@ -1,0 +1,113 @@
+{
+  "type": "bundle",
+  "id": "bundle--11a99d10-f30a-4334-9032-67355d9e5fce",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "green"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--7f9e392d-678a-434b-ad9e-9c9b47773834",
+      "name": "CDB-UNATTR-PHI Campaign",
+      "description": "Apparent Azerbaijan government-linked hackers target political prisoners’ spouses, think tank with malware",
+      "created": "2026-12-05T20:54:10Z",
+      "modified": "2026-12-05T20:54:10Z",
+      "confidence": 45,
+      "aliases": [
+        "CDB-UNATTR-PHI"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 5.5,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 5.5,
+          "threat_category": "Phishing",
+          "behavioral_tags": [
+            "registry_persistence"
+          ],
+          "ai_summary": "Initial access via phishing → execution chain: initial access → persistence → defense evasion → malware behaviors: registry persistence",
+          "risk_factors": [
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P3",
+          "threat_level": "LOW",
+          "recommended_action": "Medium severity threat (score 5.5/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-01T09:00:00Z",
+          "x_cdb_source_url": "https://cyberscoop.com/azerbaijani-hackers-protopterus-malware-political-prisoners/",
+          "x_cdb_source_name": "cyberscoop.com",
+          "x_cdb_retrieval_timestamp": "2026-12-05T20:53:53Z",
+          "x_cdb_publication_timestamp": "2026-12-01T09:00:00Z",
+          "x_cdb_content_hash": "91804f579ea40fe061c8ed5d6c67a7de03ca29d878b237e6dc862482107d41b7",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "ad0aaf2d775e07571f26f0079573321261c7c0223e0a2ceb8085eaf6b473a908",
+          "x_cdb_trust_score": 5.8
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--f38d3076-389f-464e-ad0f-3c063e94cce2",
+      "name": "Phishing",
+      "created": "2026-12-05T20:54:10Z",
+      "modified": "2026-12-05T20:54:10Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1566",
+          "url": "https://attack.mitre.org/techniques/T1566/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--163bc468-7e84-46ba-ad1d-aa9c17d69874",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--7f9e392d-678a-434b-ad9e-9c9b47773834",
+      "target_ref": "attack-pattern--f38d3076-389f-464e-ad0f-3c063e94cce2",
+      "created": "2026-12-05T20:54:10Z",
+      "modified": "2026-12-05T20:54:10Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

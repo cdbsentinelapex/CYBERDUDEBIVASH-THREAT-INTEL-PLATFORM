@@ -1,8 +1,8 @@
 {
   "version": "47.1.0",
-  "generated_at": "2026-09-27T02:01:56.434807+00:00",
+  "generated_at": "2026-12-05T21:23:03.199922+00:00",
   "platform": "SENTINEL APEX",
-  "total_advisories": 985,
+  "total_advisories": 295,
   "engines": {
     "G01_SensorNetwork": {
       "status": "OK",
@@ -11,14 +11,14 @@
         "capability": "feed_ingestion",
         "note": "No sensor network is operated. These are the intelligence feed sources the platform ingests.",
         "sensors_operated": 0,
-        "source_count": 41,
-        "sources": "25 items",
-        "advisories_total": 985,
+        "source_count": 11,
+        "sources": "11 items",
+        "advisories_total": 295,
         "advisories_without_source": 0,
-        "advisories_24h": 0,
-        "advisories_7d": 0,
+        "advisories_24h": 28,
+        "advisories_7d": 49,
         "global_threat_level": "HIGH",
-        "generated_at": "2026-09-27T02:01:56.551140+00:00"
+        "generated_at": "2026-12-05T21:23:03.228043+00:00"
       }
     },
     "G02_HoneypotGrid": {
@@ -28,79 +28,79 @@
         "capability": "exploitation_evidence",
         "note": "No honeypots are operated. Exploitation evidence comes from the feed: CISA KEV status, public exploit references and EPSS.",
         "honeypots_operated": 0,
-        "kev_confirmed": 33,
-        "public_exploit_available": 62,
-        "weaponized": 25,
-        "epss_scored": 186,
-        "epss_high": 54,
-        "kev_advisories": "10 items",
-        "generated_at": "2026-09-27T02:01:56.552842+00:00"
+        "kev_confirmed": 3,
+        "public_exploit_available": 9,
+        "weaponized": 0,
+        "epss_scored": 253,
+        "epss_high": 1,
+        "kev_advisories": "3 items",
+        "generated_at": "2026-12-05T21:23:03.228406+00:00"
       }
     },
     "G03_MalwareCloud": {
       "status": "OK",
       "summary": {
         "method": "Malware family names matched in advisory titles (no sandbox or sample analysis is operated).",
-        "malware_families_detected": 2,
-        "top_families": "2 items",
-        "technique_distribution": "15 items",
-        "advisories_with_family": 3,
-        "generated_at": "2026-09-27T02:01:56.617755+00:00"
+        "malware_families_detected": 0,
+        "top_families": "0 items",
+        "technique_distribution": "11 items",
+        "advisories_with_family": 0,
+        "generated_at": "2026-12-05T21:23:03.249347+00:00"
       }
     },
     "G04_ActorRegistry": {
       "status": "OK",
       "summary": {
-        "registry_id": "registry--5779209eba49",
+        "registry_id": "registry--0ce575ea5a5b",
         "method": "Actor tags observed in the feed; placeholder tags (UNC-CDB-*, CDB-UNATTR-*) are not actors.",
-        "total_actors": 9,
+        "total_actors": 8,
         "known_actors": 0,
-        "discovered_actors": 9,
+        "discovered_actors": 8,
         "profiles_available": 8,
-        "unattributed_advisories": 949,
-        "actors": "9 items",
-        "generated_at": "2026-09-27T02:01:56.618640+00:00"
+        "unattributed_advisories": 37,
+        "actors": "8 items",
+        "generated_at": "2026-12-05T21:23:03.250169+00:00"
       }
     },
     "G05_CampaignCorrelation": {
       "status": "OK",
       "summary": {
-        "total_campaigns": 10,
-        "campaigns": "10 items",
+        "total_campaigns": 5,
+        "campaigns": "5 items",
         "correlation_methods": "2 items",
-        "generated_at": "2026-09-27T02:01:56.620808+00:00"
+        "generated_at": "2026-12-05T21:23:03.251069+00:00"
       }
     },
     "G06_IOCReputation": {
       "status": "OK",
       "summary": {
         "ioc_types_scored": "1 items",
-        "total_iocs_scored": 409,
-        "malicious_count": 64,
-        "suspicious_count": 184,
-        "kev_cves": 32,
+        "total_iocs_scored": 265,
+        "malicious_count": 127,
+        "suspicious_count": 98,
+        "kev_cves": 3,
         "ioc_reputations": "100 items",
-        "generated_at": "2026-09-27T02:01:56.624573+00:00"
+        "generated_at": "2026-12-05T21:23:03.252275+00:00"
       }
     },
     "G07_DetectionGenerator": {
       "status": "OK",
       "summary": {
-        "detection_pack_id": "detpack--5fc381a2e332",
+        "detection_pack_id": "detpack--6b85643447b3",
         "source": "Per-advisory rules from scripts/detection_bundle_injector.py (served at /api/v1/detections).",
         "sigma_rules": "50 items",
         "kql_queries": "50 items",
         "suricata_rules": "50 items",
         "yara_rules": "0 items",
-        "total_rules": 1011,
-        "sigma_count": 337,
-        "kql_count": 337,
-        "suricata_count": 337,
+        "total_rules": 723,
+        "sigma_count": 241,
+        "kql_count": 241,
+        "suricata_count": 241,
         "yara_count": 0,
-        "advisories_with_detections": 337,
-        "high_risk_without_detections": 406,
+        "advisories_with_detections": 241,
+        "high_risk_without_detections": 29,
         "stats": "5 keys",
-        "generated_at": "2026-09-27T02:01:56.626580+00:00"
+        "generated_at": "2026-12-05T21:23:03.252875+00:00"
       }
     },
     "G08_TAXIIServer": {
@@ -110,7 +110,7 @@
         "collections": "2 items",
         "collection_count": 2,
         "current_stats": "2 keys",
-        "generated_at": "2026-09-27T02:01:56.626906+00:00"
+        "generated_at": "2026-12-05T21:23:03.252962+00:00"
       }
     },
     "G09_DarkWebIntel": {
@@ -121,140 +121,87 @@
         "note": "No dark-web monitoring is operated (/api/dark-web/* returns 503). Figures count feed advisories about ransomware and data leaks.",
         "sources_monitored": 0,
         "source_count": 0,
-        "ransomware_advisories": 16,
-        "leak_or_credential_advisories": 53,
+        "ransomware_advisories": 0,
+        "leak_or_credential_advisories": 12,
+        "relevant_advisories": 12,
         "intelligence_signals": "3 keys",
-        "top_ransomware_groups": "2 items",
-        "generated_at": "2026-09-27T02:01:56.649247+00:00"
+        "top_ransomware_groups": "0 items",
+        "generated_at": "2026-12-05T21:23:03.259446+00:00"
       }
     },
     "G10_AttackSurface": {
       "status": "OK",
       "summary": {
-        "report_id": "asm--2b73ab863bc6",
+        "report_id": "asm--bc59ec3f2948",
         "method": "Keyword signals in advisory titles; no external scanning is operated.",
-        "exposure_categories": "4 keys",
-        "vulnerable_services": "7 items",
-        "total_exposures": 159,
-        "critical_exposures": 129,
+        "exposure_categories": "2 keys",
+        "vulnerable_services": "3 items",
+        "total_exposures": 16,
+        "critical_exposures": 10,
         "risk_summary": "3 keys",
-        "generated_at": "2026-09-27T02:01:56.653606+00:00"
+        "generated_at": "2026-12-05T21:23:03.260206+00:00"
       }
     },
     "G11_GlobalAttackMap": {
       "status": "OK",
       "summary": {
-        "map_id": "attackmap--229012dc35f1",
-        "note": "The feed carries no attack source/target geolocation, so no attack flows are produced. Origins count advisories whose threat actor has a country.",
-        "attack_flows": "0 items",
+        "map_id": "attackmap--0569371f52f0",
+        "note": "A flow is counted only when the same advisory has an actor country and a target country. Origins count advisories whose threat actor has a country. Origins are not estimated.",
+        "attack_flows": [],
         "total_flows": 0,
         "active_corridors": 0,
         "attributed_advisories": 0,
-        "unattributed_advisories": 985,
-        "origin_countries": "0 keys",
-        "hotspots": "0 items",
-        "generated_at": "2026-09-27T02:01:56.654154+00:00"
+        "unattributed_advisories": 295,
+        "origin_countries": {},
+        "hotspots": [],
+        "generated_at": "2026-12-05T21:23:03.260358+00:00"
       }
     },
     "G12_AIThreatHunter": {
       "status": "OK",
       "summary": {
-        "hunt_id": "aihunt--7d8e7176ba13",
+        "hunt_id": "aihunt--873afc995dff",
         "method": "Grouping by shared ATT&CK techniques and 7-day technique counts.",
         "threat_clusters": "10 items",
-        "infrastructure_reuse": "7 items",
-        "emerging_predictions": "0 items",
+        "infrastructure_reuse": "0 items",
+        "emerging_predictions": "5 items",
         "hunt_hypotheses": "5 items",
         "clusters_identified": 10,
-        "trending_techniques": 0,
+        "trending_techniques": 5,
         "stats": "4 keys",
-        "generated_at": "2026-09-27T02:01:56.657323+00:00"
+        "generated_at": "2026-12-05T21:23:03.261036+00:00"
       }
     }
   },
   "engines_ok": 12,
   "engines_total": 12,
-  "exposure_index": 7.83,
+  "exposure_index": 6.34,
   "exposure_trend": "INCREASING",
   "platform_health": {
-    "total_advisories": 985,
-    "critical_count": 36,
-    "kev_count": 33,
-    "actors_tracked": 9,
-    "iocs_total": 409,
-    "cves_tracked": 409,
-    "malware_families": 2,
-    "detection_rules": 1011,
+    "total_advisories": 295,
+    "critical_count": 6,
+    "kev_count": 3,
+    "actors_tracked": 8,
+    "iocs_total": 265,
+    "cves_tracked": 265,
+    "malware_families": 0,
+    "detection_rules": 723,
     "hunt_hypotheses": 5,
     "sensor_count": 0,
     "honeypots": 0,
     "taxii_collections": 2,
     "darkweb_sources": 0,
-    "feed_sources": 41,
+    "feed_sources": 11,
     "total_flows": 0,
-    "campaign_count": 10
+    "campaign_count": 5
   },
   "threat_hunts": [
-    {
-      "hunt_id": "HUNT-735B1898",
-      "hypothesis": "Mobile spyware deployment via zero-click exploitation chain",
-      "priority": "CRITICAL",
-      "actor_tags": [
-        "UNK"
-      ],
-      "mitre_tactics": [
-        "T1404"
-      ],
-      "data_sources": [
-        "EDR Telemetry",
-        "Network Logs",
-        "Cloud Audit Logs"
-      ],
-      "status": "ACTIVE",
-      "created_at": "2026-09-27T02:01:56.434807+00:00"
-    },
-    {
-      "hunt_id": "HUNT-6EB115A3",
-      "hypothesis": "Remote access trojan persistence via startup folder and registry run keys",
-      "priority": "HIGH",
-      "actor_tags": [
-        "UNK"
-      ],
-      "mitre_tactics": [
-        "T1547"
-      ],
-      "data_sources": [
-        "EDR Telemetry",
-        "Network Logs",
-        "Cloud Audit Logs"
-      ],
-      "status": "ACTIVE",
-      "created_at": "2026-09-27T02:01:56.434807+00:00"
-    },
-    {
-      "hunt_id": "HUNT-6329A3B9",
-      "hypothesis": "Nation-state persistence via registry/WMI/scheduled-task abuse",
-      "priority": "HIGH",
-      "actor_tags": [
-        "UNK"
-      ],
-      "mitre_tactics": [
-        "T1053"
-      ],
-      "data_sources": [
-        "EDR Telemetry",
-        "Network Logs",
-        "Cloud Audit Logs"
-      ],
-      "status": "ACTIVE",
-      "created_at": "2026-09-27T02:01:56.434807+00:00"
-    },
     {
       "hunt_id": "HUNT-C23A08B2",
       "hypothesis": "Cloud infrastructure compromise via stolen API keys or OAuth token abuse",
       "priority": "HIGH",
       "actor_tags": [
-        "UNK"
+        "Active Exploitation Cluster"
       ],
       "mitre_tactics": [
         "T1078"
@@ -265,68 +212,101 @@
         "Cloud Audit Logs"
       ],
       "status": "ACTIVE",
-      "created_at": "2026-09-27T02:01:56.434807+00:00"
+      "created_at": "2026-12-05T21:23:03.199922+00:00"
+    },
+    {
+      "hunt_id": "HUNT-35F0CEFA",
+      "hypothesis": "Credential harvesting campaign targeting enterprise identity providers",
+      "priority": "HIGH",
+      "actor_tags": [
+        "Vulnerability Exploitation Cluster"
+      ],
+      "mitre_tactics": [
+        "T1566"
+      ],
+      "data_sources": [
+        "EDR Telemetry",
+        "Network Logs",
+        "Cloud Audit Logs"
+      ],
+      "status": "ACTIVE",
+      "created_at": "2026-12-05T21:23:03.199922+00:00"
     }
   ],
   "campaigns": [
     {
-      "campaign_id": "CAMP-FB58CABB",
-      "campaign_name": "TURLA_(SNAKE_/_VENOMOUS_BEAR)",
-      "name": "Turla (Snake / Venomous Bear)",
+      "campaign_id": "CAMP-BC5AF389",
+      "campaign_name": "VULNERABILITY_EXPLOITATION_CLUSTER",
+      "name": "Vulnerability Exploitation Cluster",
       "actors": [
-        "Turla (Snake / Venomous Bear)"
+        "Vulnerability Exploitation Cluster"
       ],
-      "threat_actor": "Turla (Snake / Venomous Bear)",
-      "incidents": 12,
-      "avg_risk_score": 5.5,
+      "threat_actor": "Vulnerability Exploitation Cluster",
+      "incidents": 248,
+      "avg_risk_score": 6.7,
       "techniques": [
-        "T1190",
-        "T1555",
-        "T1078",
-        "T1083",
-        "T1041",
-        "T1059"
-      ],
-      "status": "ACTIVE",
-      "last_seen": "2026-09-27T02:01:56.434807+00:00"
-    },
-    {
-      "campaign_id": "CAMP-D144DBFF",
-      "campaign_name": "LOCKBIT_RANSOMWARE_GROUP",
-      "name": "LockBit Ransomware Group",
-      "actors": [
-        "LockBit Ransomware Group"
-      ],
-      "threat_actor": "LockBit Ransomware Group",
-      "incidents": 7,
-      "avg_risk_score": 8.5,
-      "techniques": [
-        "T1190",
         "T1059",
-        "T1486",
-        "T1078"
+        "T1078",
+        "T1539",
+        "T1083",
+        "T1190",
+        "T1499",
+        "T1203"
       ],
       "status": "ACTIVE",
-      "last_seen": "2026-09-27T02:01:56.434807+00:00"
+      "last_seen": "2026-12-05T21:23:03.199922+00:00"
     },
     {
-      "campaign_id": "CAMP-7152C326",
-      "campaign_name": "LAZARUS_GROUP",
-      "name": "Lazarus Group",
+      "campaign_id": "CAMP-E396CB85",
+      "campaign_name": "UNATTRIBUTED",
+      "name": "Unattributed",
       "actors": [
-        "Lazarus Group"
+        "Unattributed"
       ],
-      "threat_actor": "Lazarus Group",
-      "incidents": 5,
-      "avg_risk_score": 5.5,
+      "threat_actor": "Unattributed",
+      "incidents": 6,
+      "avg_risk_score": 7.5,
+      "techniques": [
+        "T1059",
+        "T1190",
+        "T1210",
+        "T1539"
+      ],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-05T21:23:03.199922+00:00"
+    },
+    {
+      "campaign_id": "CAMP-F0BA9B87",
+      "campaign_name": "PHISHING_THREAT_CLUSTER",
+      "name": "Phishing Threat Cluster",
+      "actors": [
+        "Phishing Threat Cluster"
+      ],
+      "threat_actor": "Phishing Threat Cluster",
+      "incidents": 3,
+      "avg_risk_score": 5.0,
       "techniques": [
         "T1566",
-        "T1203",
-        "T1190",
-        "T1486"
+        "T1203"
       ],
       "status": "ACTIVE",
-      "last_seen": "2026-09-27T02:01:56.434807+00:00"
+      "last_seen": "2026-12-05T21:23:03.199922+00:00"
+    },
+    {
+      "campaign_id": "CAMP-2FF85C1A",
+      "campaign_name": "ACTIVE_EXPLOITATION_CLUSTER",
+      "name": "Active Exploitation Cluster",
+      "actors": [
+        "Active Exploitation Cluster"
+      ],
+      "threat_actor": "Active Exploitation Cluster",
+      "incidents": 2,
+      "avg_risk_score": 9.5,
+      "techniques": [
+        "T1083"
+      ],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-05T21:23:03.199922+00:00"
     },
     {
       "campaign_id": "CAMP-C4139B17",
@@ -336,145 +316,78 @@
         "APT41 (Double Dragon)"
       ],
       "threat_actor": "APT41 (Double Dragon)",
-      "incidents": 4,
-      "avg_risk_score": 4.5,
-      "techniques": [
-        "T1190",
-        "T1059"
-      ],
-      "status": "ACTIVE",
-      "last_seen": "2026-09-27T02:01:56.434807+00:00"
-    },
-    {
-      "campaign_id": "CAMP-54A64124",
-      "campaign_name": "CDB-APT-22",
-      "name": "CDB-APT-22",
-      "actors": [
-        "CDB-APT-22"
-      ],
-      "threat_actor": "CDB-APT-22",
-      "incidents": 3,
-      "avg_risk_score": 4.2,
-      "techniques": [
-        "T1190",
-        "T1566",
-        "T1078",
-        "T1486",
-        "T1059"
-      ],
-      "status": "ACTIVE",
-      "last_seen": "2026-09-27T02:01:56.434807+00:00"
-    },
-    {
-      "campaign_id": "CAMP-677AB231",
-      "campaign_name": "CDB-APT-43",
-      "name": "CDB-APT-43",
-      "actors": [
-        "CDB-APT-43"
-      ],
-      "threat_actor": "CDB-APT-43",
-      "incidents": 2,
-      "avg_risk_score": 7.0,
-      "techniques": [
-        "T1566",
-        "T1203",
-        "T1190",
-        "T1059"
-      ],
-      "status": "ACTIVE",
-      "last_seen": "2026-09-27T02:01:56.434807+00:00"
-    },
-    {
-      "campaign_id": "CAMP-D6E3D1D3",
-      "campaign_name": "FIN7_(CARBANAK)",
-      "name": "FIN7 (Carbanak)",
-      "actors": [
-        "FIN7 (Carbanak)"
-      ],
-      "threat_actor": "FIN7 (Carbanak)",
-      "incidents": 1,
-      "avg_risk_score": 8.5,
-      "techniques": [],
-      "status": "ACTIVE",
-      "last_seen": "2026-09-27T02:01:56.434807+00:00"
-    },
-    {
-      "campaign_id": "CAMP-0AB009AF",
-      "campaign_name": "AKIRA_RANSOMWARE_GROUP",
-      "name": "Akira Ransomware Group",
-      "actors": [
-        "Akira Ransomware Group"
-      ],
-      "threat_actor": "Akira Ransomware Group",
-      "incidents": 1,
-      "avg_risk_score": 8.5,
-      "techniques": [
-        "T1486"
-      ],
-      "status": "ACTIVE",
-      "last_seen": "2026-09-27T02:01:56.434807+00:00"
-    },
-    {
-      "campaign_id": "CAMP-B2BC0009",
-      "campaign_name": "CDB-TA-01",
-      "name": "CDB-TA-01",
-      "actors": [
-        "CDB-TA-01"
-      ],
-      "threat_actor": "CDB-TA-01",
-      "incidents": 1,
-      "avg_risk_score": 1.6,
-      "techniques": [
-        "T1566",
-        "T1203",
-        "T1059"
-      ],
-      "status": "ACTIVE",
-      "last_seen": "2026-09-27T02:01:56.434807+00:00"
-    },
-    {
-      "campaign_id": "CAMP-F7D130AD",
-      "campaign_name": "CDB-UNATTR-MAL",
-      "name": "CDB-UNATTR-MAL",
-      "actors": [
-        "CDB-UNATTR-MAL"
-      ],
-      "threat_actor": "CDB-UNATTR-MAL",
       "incidents": 1,
       "avg_risk_score": 0.5,
       "techniques": [
-        "T1562"
+        "T1059"
       ],
       "status": "ACTIVE",
-      "last_seen": "2026-09-27T02:01:56.434807+00:00"
+      "last_seen": "2026-12-05T21:23:03.199922+00:00"
+    },
+    {
+      "campaign_id": "CAMP-F9B204F1",
+      "campaign_name": "RANSOMWARE_ECOSYSTEM_ACTORS",
+      "name": "Ransomware Ecosystem Actors",
+      "actors": [
+        "Ransomware Ecosystem Actors"
+      ],
+      "threat_actor": "Ransomware Ecosystem Actors",
+      "incidents": 1,
+      "avg_risk_score": 8.1,
+      "techniques": [
+        "T1059",
+        "T1190"
+      ],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-05T21:23:03.199922+00:00"
+    },
+    {
+      "campaign_id": "CAMP-E0C3F3C0",
+      "campaign_name": "CRIMINAL_CYBERCRIME_ECOSYSTEM",
+      "name": "Criminal Cybercrime Ecosystem",
+      "actors": [
+        "Criminal Cybercrime Ecosystem"
+      ],
+      "threat_actor": "Criminal Cybercrime Ecosystem",
+      "incidents": 1,
+      "avg_risk_score": 7.3,
+      "techniques": [],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-05T21:23:03.199922+00:00"
+    },
+    {
+      "campaign_id": "CAMP-74383E18",
+      "campaign_name": "CRIMINAL_RANSOMWARE_ECOSYSTEM",
+      "name": "Criminal Ransomware Ecosystem",
+      "actors": [
+        "Criminal Ransomware Ecosystem"
+      ],
+      "threat_actor": "Criminal Ransomware Ecosystem",
+      "incidents": 1,
+      "avg_risk_score": 7.3,
+      "techniques": [],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-05T21:23:03.199922+00:00"
+    },
+    {
+      "campaign_id": "CAMP-6D09C491",
+      "campaign_name": "IOT/OT_THREAT_CLUSTER",
+      "name": "IoT/OT Threat Cluster",
+      "actors": [
+        "IoT/OT Threat Cluster"
+      ],
+      "threat_actor": "IoT/OT Threat Cluster",
+      "incidents": 1,
+      "avg_risk_score": 7.0,
+      "techniques": [],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-05T21:23:03.199922+00:00"
     }
   ],
   "actor_registry": [
     {
-      "actor_id": "actor--4429ccfcc06f",
-      "name": "CDB-APT-22",
-      "aliases": [],
-      "origin": "Unknown",
-      "motivation": "Unknown",
-      "sectors": [],
-      "active_since": "Unknown",
-      "confidence": "LOW",
-      "profiled": false,
-      "observed_advisories": 3,
-      "max_observed_risk": 9.0,
-      "observed_techniques": [
-        "T1059",
-        "T1078",
-        "T1190",
-        "T1486",
-        "T1566"
-      ],
-      "observed_cves": [],
-      "threat_level": "CRITICAL"
-    },
-    {
-      "actor_id": "actor--a0227dcf5752",
-      "name": "CDB-APT-43",
+      "actor_id": "actor--aefcd0db195c",
+      "name": "Active Exploitation Cluster",
       "aliases": [],
       "origin": "Unknown",
       "motivation": "Unknown",
@@ -483,19 +396,19 @@
       "confidence": "LOW",
       "profiled": false,
       "observed_advisories": 2,
-      "max_observed_risk": 9.0,
+      "max_observed_risk": 9.5,
       "observed_techniques": [
-        "T1059",
-        "T1190",
-        "T1203",
-        "T1566"
+        "T1083"
       ],
-      "observed_cves": [],
+      "observed_cves": [
+        "CVE-2023-25914",
+        "CVE-2026-133968"
+      ],
       "threat_level": "CRITICAL"
     },
     {
-      "actor_id": "actor--b30d88bc3437",
-      "name": "Turla (Snake / Venomous Bear)",
+      "actor_id": "actor--902e0ca7e657",
+      "name": "Vulnerability Exploitation Cluster",
       "aliases": [],
       "origin": "Unknown",
       "motivation": "Unknown",
@@ -503,48 +416,268 @@
       "active_since": "Unknown",
       "confidence": "LOW",
       "profiled": false,
-      "observed_advisories": 12,
-      "max_observed_risk": 8.5,
+      "observed_advisories": 248,
+      "max_observed_risk": 9.1,
       "observed_techniques": [
-        "T1041",
+        "T1055",
         "T1059",
         "T1078",
         "T1083",
         "T1190",
-        "T1555"
+        "T1203",
+        "T1499",
+        "T1539"
       ],
       "observed_cves": [
-        "CVE-2026-59809",
-        "CVE-2026-75870",
-        "CVE-2026-76846",
-        "CVE-2026-78062"
+        "CVE-2026-103383",
+        "CVE-2026-103886",
+        "CVE-2026-104998",
+        "CVE-2026-106125",
+        "CVE-2026-109586",
+        "CVE-2026-110702",
+        "CVE-2026-111315",
+        "CVE-2026-113774",
+        "CVE-2026-115835",
+        "CVE-2026-115867",
+        "CVE-2026-116494",
+        "CVE-2026-119071",
+        "CVE-2026-119153",
+        "CVE-2026-119159",
+        "CVE-2026-120413",
+        "CVE-2026-122039",
+        "CVE-2026-123684",
+        "CVE-2026-123827",
+        "CVE-2026-124072",
+        "CVE-2026-125001",
+        "CVE-2026-125633",
+        "CVE-2026-126089",
+        "CVE-2026-126342",
+        "CVE-2026-126717",
+        "CVE-2026-127113",
+        "CVE-2026-128097",
+        "CVE-2026-128111",
+        "CVE-2026-128855",
+        "CVE-2026-128856",
+        "CVE-2026-129016",
+        "CVE-2026-129024",
+        "CVE-2026-129329",
+        "CVE-2026-129713",
+        "CVE-2026-130321",
+        "CVE-2026-130331",
+        "CVE-2026-131613",
+        "CVE-2026-131688",
+        "CVE-2026-131700",
+        "CVE-2026-131750",
+        "CVE-2026-131780",
+        "CVE-2026-131803",
+        "CVE-2026-131806",
+        "CVE-2026-131838",
+        "CVE-2026-132046",
+        "CVE-2026-132047",
+        "CVE-2026-132048",
+        "CVE-2026-132074",
+        "CVE-2026-132876",
+        "CVE-2026-133362",
+        "CVE-2026-133409",
+        "CVE-2026-133525",
+        "CVE-2026-133842",
+        "CVE-2026-133845",
+        "CVE-2026-133951",
+        "CVE-2026-134129",
+        "CVE-2026-134173",
+        "CVE-2026-135107",
+        "CVE-2026-135429",
+        "CVE-2026-135616",
+        "CVE-2026-135626",
+        "CVE-2026-135627",
+        "CVE-2026-135630",
+        "CVE-2026-135641",
+        "CVE-2026-135654",
+        "CVE-2026-135655",
+        "CVE-2026-135666",
+        "CVE-2026-135669",
+        "CVE-2026-135675",
+        "CVE-2026-135772",
+        "CVE-2026-136050",
+        "CVE-2026-136191",
+        "CVE-2026-136195",
+        "CVE-2026-136221",
+        "CVE-2026-136240",
+        "CVE-2026-136459",
+        "CVE-2026-136488",
+        "CVE-2026-136519",
+        "CVE-2026-136610",
+        "CVE-2026-136716",
+        "CVE-2026-136876",
+        "CVE-2026-136877",
+        "CVE-2026-136916",
+        "CVE-2026-136919",
+        "CVE-2026-136923",
+        "CVE-2026-136995",
+        "CVE-2026-137041",
+        "CVE-2026-137122",
+        "CVE-2026-137284",
+        "CVE-2026-137403",
+        "CVE-2026-137409",
+        "CVE-2026-137411",
+        "CVE-2026-137412",
+        "CVE-2026-137414",
+        "CVE-2026-137415",
+        "CVE-2026-137436",
+        "CVE-2026-137437",
+        "CVE-2026-137452",
+        "CVE-2026-137455",
+        "CVE-2026-137456",
+        "CVE-2026-137457",
+        "CVE-2026-137459",
+        "CVE-2026-137460",
+        "CVE-2026-137463",
+        "CVE-2026-137465",
+        "CVE-2026-137467",
+        "CVE-2026-137468",
+        "CVE-2026-137469",
+        "CVE-2026-137470",
+        "CVE-2026-137471",
+        "CVE-2026-137472",
+        "CVE-2026-137474",
+        "CVE-2026-137478",
+        "CVE-2026-137479",
+        "CVE-2026-137480",
+        "CVE-2026-137481",
+        "CVE-2026-137490",
+        "CVE-2026-137491",
+        "CVE-2026-137492",
+        "CVE-2026-137493",
+        "CVE-2026-137494",
+        "CVE-2026-137495",
+        "CVE-2026-137496",
+        "CVE-2026-137497",
+        "CVE-2026-137498",
+        "CVE-2026-137499",
+        "CVE-2026-137500",
+        "CVE-2026-137503",
+        "CVE-2026-137504",
+        "CVE-2026-137506",
+        "CVE-2026-137507",
+        "CVE-2026-137508",
+        "CVE-2026-137509",
+        "CVE-2026-137510",
+        "CVE-2026-137511",
+        "CVE-2026-137512",
+        "CVE-2026-137513",
+        "CVE-2026-137518",
+        "CVE-2026-137523",
+        "CVE-2026-137526",
+        "CVE-2026-137529",
+        "CVE-2026-137531",
+        "CVE-2026-137534",
+        "CVE-2026-137536",
+        "CVE-2026-137537",
+        "CVE-2026-137538",
+        "CVE-2026-137539",
+        "CVE-2026-137542",
+        "CVE-2026-137543",
+        "CVE-2026-137544",
+        "CVE-2026-137545",
+        "CVE-2026-137547",
+        "CVE-2026-137549",
+        "CVE-2026-137550",
+        "CVE-2026-137551",
+        "CVE-2026-137552",
+        "CVE-2026-137556",
+        "CVE-2026-137566",
+        "CVE-2026-137567",
+        "CVE-2026-137577",
+        "CVE-2026-137584",
+        "CVE-2026-137585",
+        "CVE-2026-137586",
+        "CVE-2026-137587",
+        "CVE-2026-137588",
+        "CVE-2026-137653",
+        "CVE-2026-137657",
+        "CVE-2026-137660",
+        "CVE-2026-137677",
+        "CVE-2026-137678",
+        "CVE-2026-137679",
+        "CVE-2026-137684",
+        "CVE-2026-137687",
+        "CVE-2026-137704",
+        "CVE-2026-137705",
+        "CVE-2026-137706",
+        "CVE-2026-137743",
+        "CVE-2026-137898",
+        "CVE-2026-137941",
+        "CVE-2026-137952",
+        "CVE-2026-137953",
+        "CVE-2026-137957",
+        "CVE-2026-137959",
+        "CVE-2026-137962",
+        "CVE-2026-137964",
+        "CVE-2026-137974",
+        "CVE-2026-137977",
+        "CVE-2026-137978",
+        "CVE-2026-137989",
+        "CVE-2026-137992",
+        "CVE-2026-137994",
+        "CVE-2026-137997",
+        "CVE-2026-137998",
+        "CVE-2026-137999",
+        "CVE-2026-138003",
+        "CVE-2026-138004",
+        "CVE-2026-138026",
+        "CVE-2026-138027",
+        "CVE-2026-138028",
+        "CVE-2026-138031",
+        "CVE-2026-138034",
+        "CVE-2026-138090",
+        "CVE-2026-138091",
+        "CVE-2026-138117",
+        "CVE-2026-138118",
+        "CVE-2026-138119",
+        "CVE-2026-138121",
+        "CVE-2026-138154",
+        "CVE-2026-138158",
+        "CVE-2026-138159",
+        "CVE-2026-138160",
+        "CVE-2026-138161",
+        "CVE-2026-138162",
+        "CVE-2026-138163",
+        "CVE-2026-138201",
+        "CVE-2026-138280",
+        "CVE-2026-138290",
+        "CVE-2026-138362",
+        "CVE-2026-138445",
+        "CVE-2026-141014",
+        "CVE-2026-141056",
+        "CVE-2026-141087",
+        "CVE-2026-143982",
+        "CVE-2026-145576",
+        "CVE-2026-145577",
+        "CVE-2026-17194",
+        "CVE-2026-66419",
+        "CVE-2026-76075",
+        "CVE-2026-78090",
+        "CVE-2026-78092",
+        "CVE-2026-78094",
+        "CVE-2026-78095",
+        "CVE-2026-78099",
+        "CVE-2026-78114",
+        "CVE-2026-82494",
+        "CVE-2026-82495",
+        "CVE-2026-85412",
+        "CVE-2026-85416",
+        "CVE-2026-92251",
+        "CVE-2026-93087",
+        "CVE-2026-95533",
+        "CVE-2026-95622",
+        "CVE-2026-95810",
+        "CVE-2026-97345"
       ],
-      "threat_level": "HIGH"
+      "threat_level": "CRITICAL"
     },
     {
-      "actor_id": "actor--87ac3d14e958",
-      "name": "LockBit Ransomware Group",
-      "aliases": [],
-      "origin": "Unknown",
-      "motivation": "Unknown",
-      "sectors": [],
-      "active_since": "Unknown",
-      "confidence": "LOW",
-      "profiled": false,
-      "observed_advisories": 7,
-      "max_observed_risk": 8.5,
-      "observed_techniques": [
-        "T1059",
-        "T1078",
-        "T1190",
-        "T1486"
-      ],
-      "observed_cves": [],
-      "threat_level": "HIGH"
-    },
-    {
-      "actor_id": "actor--2c55791ef4b5",
-      "name": "FIN7 (Carbanak)",
+      "actor_id": "actor--4dff317e645e",
+      "name": "Ransomware Ecosystem Actors",
       "aliases": [],
       "origin": "Unknown",
       "motivation": "Unknown",
@@ -553,14 +686,33 @@
       "confidence": "LOW",
       "profiled": false,
       "observed_advisories": 1,
-      "max_observed_risk": 8.5,
+      "max_observed_risk": 8.1,
+      "observed_techniques": [
+        "T1059",
+        "T1190"
+      ],
+      "observed_cves": [],
+      "threat_level": "HIGH"
+    },
+    {
+      "actor_id": "actor--b8578d834ad4",
+      "name": "Criminal Cybercrime Ecosystem",
+      "aliases": [],
+      "origin": "Unknown",
+      "motivation": "Unknown",
+      "sectors": [],
+      "active_since": "Unknown",
+      "confidence": "LOW",
+      "profiled": false,
+      "observed_advisories": 1,
+      "max_observed_risk": 7.27,
       "observed_techniques": [],
       "observed_cves": [],
       "threat_level": "HIGH"
     },
     {
-      "actor_id": "actor--e165bf65b554",
-      "name": "Akira Ransomware Group",
+      "actor_id": "actor--65e93d9c0c75",
+      "name": "Criminal Ransomware Ecosystem",
       "aliases": [],
       "origin": "Unknown",
       "motivation": "Unknown",
@@ -569,16 +721,14 @@
       "confidence": "LOW",
       "profiled": false,
       "observed_advisories": 1,
-      "max_observed_risk": 8.5,
-      "observed_techniques": [
-        "T1486"
-      ],
+      "max_observed_risk": 7.26,
+      "observed_techniques": [],
       "observed_cves": [],
       "threat_level": "HIGH"
     },
     {
-      "actor_id": "actor--e4f3ad39ab31",
-      "name": "Lazarus Group",
+      "actor_id": "actor--ded31a454930",
+      "name": "Phishing Threat Cluster",
       "aliases": [],
       "origin": "Unknown",
       "motivation": "Unknown",
@@ -586,17 +736,29 @@
       "active_since": "Unknown",
       "confidence": "LOW",
       "profiled": false,
-      "observed_advisories": 5,
-      "max_observed_risk": 7.0,
+      "observed_advisories": 3,
+      "max_observed_risk": 7.01,
       "observed_techniques": [
-        "T1190",
         "T1203",
-        "T1486",
         "T1566"
       ],
-      "observed_cves": [
-        "CVE-2026-78555"
-      ],
+      "observed_cves": [],
+      "threat_level": "HIGH"
+    },
+    {
+      "actor_id": "actor--b6e78ab52367",
+      "name": "IoT/OT Threat Cluster",
+      "aliases": [],
+      "origin": "Unknown",
+      "motivation": "Unknown",
+      "sectors": [],
+      "active_since": "Unknown",
+      "confidence": "LOW",
+      "profiled": false,
+      "observed_advisories": 1,
+      "max_observed_risk": 7.01,
+      "observed_techniques": [],
+      "observed_cves": [],
       "threat_level": "HIGH"
     },
     {
@@ -609,90 +771,47 @@
       "active_since": "Unknown",
       "confidence": "LOW",
       "profiled": false,
-      "observed_advisories": 4,
-      "max_observed_risk": 7.0,
+      "observed_advisories": 1,
+      "max_observed_risk": 0.53,
       "observed_techniques": [
-        "T1059",
-        "T1190"
+        "T1059"
       ],
       "observed_cves": [
-        "CVE-2026-18798",
-        "CVE-2026-47895"
+        "CVE-2026-137326"
       ],
-      "threat_level": "HIGH"
-    },
-    {
-      "actor_id": "actor--edff5dcc737c",
-      "name": "CDB-TA-01",
-      "aliases": [],
-      "origin": "Unknown",
-      "motivation": "Unknown",
-      "sectors": [],
-      "active_since": "Unknown",
-      "confidence": "LOW",
-      "profiled": false,
-      "observed_advisories": 1,
-      "max_observed_risk": 1.6,
-      "observed_techniques": [
-        "T1059",
-        "T1059.001",
-        "T1203",
-        "T1566"
-      ],
-      "observed_cves": [],
       "threat_level": "MEDIUM"
     }
   ],
   "top_threats": [
     {
-      "title": "Triage-CVE-2017-0144 exploit",
-      "risk": 9.0,
+      "title": "Drupal Warns of Active Attacks Exploiting New Critical Website Takeover Vulnerab",
+      "risk": 9.1,
       "kev": true
     },
     {
-      "title": "CVE-2017-12617 exploit",
-      "risk": 9.0,
+      "title": "U.S. CISA adds HPE, Danfoss, Mitel MiCollab, and Vates Xen Orchestra flaws to it",
+      "risk": 9.5,
       "kev": true
     },
     {
-      "title": "CVE-2024-1086 exploit",
-      "risk": 9.0,
+      "title": "U.S. CISA adds N-able MailAssure and Project MONAI flaws to its Known Exploited ",
+      "risk": 9.5,
       "kev": true
     },
     {
-      "title": "log4j-cve-code-search-resources exploit",
+      "title": "Critical JetBrains TeamCity flaw exploited to hijack build agents",
       "risk": 9.0,
-      "kev": true
+      "kev": false
     },
     {
-      "title": "CVE-2025-6218 exploit",
+      "title": "Critical vBulletin Flaw Allows Remote Code Execution Without Login",
       "risk": 9.0,
-      "kev": true
+      "kev": false
     },
     {
-      "title": "CVE-2024-23897 exploit",
+      "title": "Hackers now exploiting critical Veeam flaws patched in August",
       "risk": 9.0,
-      "kev": true
-    },
-    {
-      "title": "CVE-2023-23397 exploit",
-      "risk": 9.0,
-      "kev": true
-    },
-    {
-      "title": "CVE-2018-7600 exploit",
-      "risk": 9.0,
-      "kev": true
-    },
-    {
-      "title": "Exploit for OS Command Injection in Php",
-      "risk": 9.0,
-      "kev": true
-    },
-    {
-      "title": "CVE-2024-4040-SSTI-LFI-PoC exploit",
-      "risk": 9.0,
-      "kev": true
+      "kev": false
     }
   ]
 }

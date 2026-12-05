@@ -1,0 +1,114 @@
+{
+  "type": "bundle",
+  "id": "bundle--c8c9fc55-6a14-4e3f-90d1-fd44b6a3585b",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "green"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--eb933348-a049-4d04-ad60-f705f72f570a",
+      "name": "CDB-UNATTR-PHI Campaign",
+      "description": "Operation Silent Payout: hackers steal $265,000 through legitimate payment systems",
+      "created": "2026-12-05T20:54:40Z",
+      "modified": "2026-12-05T20:54:40Z",
+      "confidence": 59,
+      "aliases": [
+        "CDB-UNATTR-PHI"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 5.5,
+          "campaign_id": "CDB-CONTI",
+          "campaign_confidence": 5.5,
+          "threat_category": "Phishing",
+          "behavioral_tags": [
+            "registry_persistence"
+          ],
+          "ai_summary": "Initial access via phishing → execution chain: initial access → lateral movement → malware behaviors: registry persistence",
+          "risk_factors": [
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P3",
+          "threat_level": "MEDIUM",
+          "recommended_action": "Medium severity threat (score 5.5/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-04T14:45:09Z",
+          "x_cdb_source_url": "https://securityaffairs.com/204654/cyber-crime/operation-silent-payout-hackers-steal-265000-through-legitimate-payment-systems.html",
+          "x_cdb_source_name": "securityaffairs.com",
+          "x_cdb_retrieval_timestamp": "2026-12-05T20:54:12Z",
+          "x_cdb_publication_timestamp": "2026-12-04T14:45:09Z",
+          "x_cdb_content_hash": "9d1116343ea808565a68cb6dfdfbfff7bca89fea61e9a33603adf65c974206dc",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "3a697499795f94af2d6fb059e3c8dedab055aa965a814f2b419f2ddc6e0bcd18",
+          "x_cdb_trust_score": 6.04
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--8799d1c0-6517-46dc-9991-bf1bec613658",
+      "name": "Phishing",
+      "created": "2026-12-05T20:54:40Z",
+      "modified": "2026-12-05T20:54:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1566",
+          "url": "https://attack.mitre.org/techniques/T1566/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--9cf9c6e8-c722-46c2-8f13-9c727c2d8236",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--eb933348-a049-4d04-ad60-f705f72f570a",
+      "target_ref": "attack-pattern--8799d1c0-6517-46dc-9991-bf1bec613658",
+      "created": "2026-12-05T20:54:40Z",
+      "modified": "2026-12-05T20:54:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

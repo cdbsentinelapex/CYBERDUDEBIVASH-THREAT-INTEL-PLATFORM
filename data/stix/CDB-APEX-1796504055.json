@@ -1,0 +1,277 @@
+{
+  "type": "bundle",
+  "id": "bundle--2a5e38ce-b414-4dcc-a30e-f10aee3e5e50",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "green"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--ba560e67-0b8e-4491-80d8-3dc362767e69",
+      "name": "CDB-FIN-07 Campaign",
+      "description": "BreachForums leak was copied on handover day in August, not stolen in November",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "confidence": 57,
+      "aliases": [
+        "CDB-FIN-07"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 5.5,
+          "campaign_id": "CDB-CONTI",
+          "campaign_confidence": 5.5,
+          "threat_category": "Phishing",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via phishing → execution chain: initial access → lateral movement",
+          "risk_factors": [
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P3",
+          "threat_level": "MEDIUM",
+          "recommended_action": "Medium severity threat (score 5.5/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-05T14:03:53Z",
+          "x_cdb_source_url": "https://securityaffairs.com/204734/security/breachforums-leak-was-copied-on-handover-day-in-august-not-stolen-in-november.html",
+          "x_cdb_source_name": "securityaffairs.com",
+          "x_cdb_retrieval_timestamp": "2026-12-05T20:54:12Z",
+          "x_cdb_publication_timestamp": "2026-12-05T14:03:53Z",
+          "x_cdb_content_hash": "cf4ba08e8029e2d16e16ec9e2402acafc67499125a76f6232dc2e0d2d0674770",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "4446c1de02b6c48922da95cf00ad75ca4b6330f8b71302fe35f2d9f776fcdd3f",
+          "x_cdb_trust_score": 6.04
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--b37cc68c-ba7a-4d9a-850c-fdc6e918c0f1",
+      "name": "Phishing",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1566",
+          "url": "https://attack.mitre.org/techniques/T1566/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--76256319-ac30-4494-b253-43cc05698b5a",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--ba560e67-0b8e-4491-80d8-3dc362767e69",
+      "target_ref": "attack-pattern--b37cc68c-ba7a-4d9a-850c-fdc6e918c0f1",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--25958dc5-9c1c-4ded-ae8a-12e6d0a2bfe4",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--eb678206-0c6c-4c53-b96c-8d7d7e712841",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--ba560e67-0b8e-4491-80d8-3dc362767e69",
+      "target_ref": "attack-pattern--25958dc5-9c1c-4ded-ae8a-12e6d0a2bfe4",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--0701a2eb-2899-4d1f-a804-7d4503d8594a",
+      "name": "Exploitation for Client Execution",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1203",
+          "url": "https://attack.mitre.org/techniques/T1203/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--1f2664be-e6ba-4900-9e8c-8828e435351c",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--ba560e67-0b8e-4491-80d8-3dc362767e69",
+      "target_ref": "attack-pattern--0701a2eb-2899-4d1f-a804-7d4503d8594a",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--8f247df0-14bf-4218-8845-db341c55e4a2",
+      "name": "Boot or Logon Autostart Execution",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1547",
+          "url": "https://attack.mitre.org/techniques/T1547/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--b3d3e34a-720a-4171-9178-121eeb4ca46d",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--ba560e67-0b8e-4491-80d8-3dc362767e69",
+      "target_ref": "attack-pattern--8f247df0-14bf-4218-8845-db341c55e4a2",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--e1338cab-e104-414b-b130-1c755f212777",
+      "name": "Data from Information Repositories",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1213",
+          "url": "https://attack.mitre.org/techniques/T1213/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--7d378fd5-5f0d-4d2d-b469-9528e60d544c",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--ba560e67-0b8e-4491-80d8-3dc362767e69",
+      "target_ref": "attack-pattern--e1338cab-e104-414b-b130-1c755f212777",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--78ee6aed-a9b3-4d17-a87a-ea9515aa95b9",
+      "name": "Exfiltration Over Web Service",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1567",
+          "url": "https://attack.mitre.org/techniques/T1567/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--66bb1637-bc91-47da-b5b1-16b333aff064",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--ba560e67-0b8e-4491-80d8-3dc362767e69",
+      "target_ref": "attack-pattern--78ee6aed-a9b3-4d17-a87a-ea9515aa95b9",
+      "created": "2026-12-05T20:54:15Z",
+      "modified": "2026-12-05T20:54:15Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

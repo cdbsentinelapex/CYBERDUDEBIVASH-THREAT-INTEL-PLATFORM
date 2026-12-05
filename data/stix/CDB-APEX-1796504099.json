@@ -1,0 +1,244 @@
+{
+  "type": "bundle",
+  "id": "bundle--405268d0-39e4-4be1-88bb-04ff401e0d08",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "green"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--27b145d4-fee8-43a4-b356-cc8f46c770b3",
+      "name": "CDB-APT-22 Campaign",
+      "description": "NSA Urges Immediate Move to Post-Quantum Cryptography",
+      "created": "2026-12-05T20:54:59Z",
+      "modified": "2026-12-05T20:54:59Z",
+      "confidence": 54,
+      "aliases": [
+        "CDB-APT-22"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 5.5,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 5.5,
+          "threat_category": "Phishing",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via phishing → execution chain: lateral movement → impact",
+          "risk_factors": [
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P3",
+          "threat_level": "MEDIUM",
+          "recommended_action": "Medium severity threat (score 5.5/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-03T10:33:22Z",
+          "x_cdb_source_url": "https://securityaffairs.com/204594/security/nsa-urges-immediate-move-to-post-quantum-cryptography.html",
+          "x_cdb_source_name": "securityaffairs.com",
+          "x_cdb_retrieval_timestamp": "2026-12-05T20:54:12Z",
+          "x_cdb_publication_timestamp": "2026-12-03T10:33:22Z",
+          "x_cdb_content_hash": "1cae829c511523a47a7f35413202754ca41d15b50c64a5f5052a74a8409c2b19",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "899eee95403b56f020a5d46343e73b073cb03795abe345f79ba3097993903781",
+          "x_cdb_trust_score": 6.04
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--ac4272e2-81ec-4e2b-a28b-3588a575c5a6",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-05T20:54:59Z",
+      "modified": "2026-12-05T20:54:59Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--01e159a1-c892-44d6-a175-f1520d122f48",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--27b145d4-fee8-43a4-b356-cc8f46c770b3",
+      "target_ref": "attack-pattern--ac4272e2-81ec-4e2b-a28b-3588a575c5a6",
+      "created": "2026-12-05T20:54:59Z",
+      "modified": "2026-12-05T20:54:59Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--5ef1df3b-f7a7-4154-9ee0-498f02198e18",
+      "name": "Exploitation for Client Execution",
+      "created": "2026-12-05T20:54:59Z",
+      "modified": "2026-12-05T20:54:59Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1203",
+          "url": "https://attack.mitre.org/techniques/T1203/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--55fa6b12-6c28-451d-a1b5-215f36072004",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--27b145d4-fee8-43a4-b356-cc8f46c770b3",
+      "target_ref": "attack-pattern--5ef1df3b-f7a7-4154-9ee0-498f02198e18",
+      "created": "2026-12-05T20:54:59Z",
+      "modified": "2026-12-05T20:54:59Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--c744daeb-ace2-4455-bcf1-3facce6ab8e0",
+      "name": "Boot or Logon Autostart Execution",
+      "created": "2026-12-05T20:54:59Z",
+      "modified": "2026-12-05T20:54:59Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1547",
+          "url": "https://attack.mitre.org/techniques/T1547/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--8b860f5b-244c-400e-8dac-b4d11f489dda",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--27b145d4-fee8-43a4-b356-cc8f46c770b3",
+      "target_ref": "attack-pattern--c744daeb-ace2-4455-bcf1-3facce6ab8e0",
+      "created": "2026-12-05T20:54:59Z",
+      "modified": "2026-12-05T20:54:59Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--c9bca6b7-f723-4675-b287-456e9c7f0273",
+      "name": "Pre-OS Boot: Firmware Corruption",
+      "created": "2026-12-05T20:54:59Z",
+      "modified": "2026-12-05T20:54:59Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1542",
+          "url": "https://attack.mitre.org/techniques/T1542/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--6ffa1bd2-e10e-43d9-bd1b-c14656c91ac8",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--27b145d4-fee8-43a4-b356-cc8f46c770b3",
+      "target_ref": "attack-pattern--c9bca6b7-f723-4675-b287-456e9c7f0273",
+      "created": "2026-12-05T20:54:59Z",
+      "modified": "2026-12-05T20:54:59Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--3969429b-e233-4634-a4b2-a991a2bbb75e",
+      "name": "Data Encrypted for Impact",
+      "created": "2026-12-05T20:54:59Z",
+      "modified": "2026-12-05T20:54:59Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1486",
+          "url": "https://attack.mitre.org/techniques/T1486/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--88200e75-ef65-47df-9753-4f7ccd283a2d",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--27b145d4-fee8-43a4-b356-cc8f46c770b3",
+      "target_ref": "attack-pattern--3969429b-e233-4634-a4b2-a991a2bbb75e",
+      "created": "2026-12-05T20:54:59Z",
+      "modified": "2026-12-05T20:54:59Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

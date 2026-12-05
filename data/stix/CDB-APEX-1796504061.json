@@ -1,0 +1,215 @@
+{
+  "type": "bundle",
+  "id": "bundle--d3bf9c5e-8594-4baf-8e58-9bc7a49beed4",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "amber"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--ffd5c08f-ff4f-4782-81b5-f40f66211ed7",
+      "name": "CDB-UNATTR-RAN Campaign",
+      "description": "Hackers exploit critical JetBrains TeamCity flaw one day after disclosure",
+      "created": "2026-12-05T20:54:21Z",
+      "modified": "2026-12-05T20:54:21Z",
+      "confidence": 52,
+      "aliases": [
+        "CDB-UNATTR-RAN"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 7.5,
+          "campaign_id": "CDB-CONTI",
+          "campaign_confidence": 7.5,
+          "threat_category": "Supply Chain Attack",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via supply chain → execution chain: lateral movement → impact",
+          "risk_factors": [
+            "EPSS_score",
+            "IOC_density",
+            "MITRE_coverage",
+            "exploitation_context"
+          ],
+          "soc_priority": "P2",
+          "threat_level": "MEDIUM",
+          "recommended_action": "High severity threat (score 7.5/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-05T12:50:15Z",
+          "x_cdb_source_url": "https://securityaffairs.com/204721/hacking/hackers-exploit-critical-jetbrains-teamcity-flaw-one-day-after-disclosure.html",
+          "x_cdb_source_name": "securityaffairs.com",
+          "x_cdb_retrieval_timestamp": "2026-12-05T20:54:12Z",
+          "x_cdb_publication_timestamp": "2026-12-05T12:50:15Z",
+          "x_cdb_content_hash": "f1b856ef61d67a0f6b843ad545cad05963feddc021d2759b96b1452a7b5d6291",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "9ec113115d7da7e3953a674c474ef0bfe7f68300123565354b64e5991b3b557e",
+          "x_cdb_trust_score": 6.04
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--3a8cdd0f-29fa-4340-909e-81687096dac7",
+      "name": "CVE-2026-136858",
+      "created": "2026-12-05T20:54:21Z",
+      "modified": "2026-12-05T20:54:21Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-136858",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-136858"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 1.35
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--03888be7-47d5-4c4d-8eb1-ab314a308879",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--ffd5c08f-ff4f-4782-81b5-f40f66211ed7",
+      "target_ref": "vulnerability--3a8cdd0f-29fa-4340-909e-81687096dac7",
+      "created": "2026-12-05T20:54:21Z",
+      "modified": "2026-12-05T20:54:21Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--f510e47e-4fcc-4c35-b4e6-a21f1fd8f7e6",
+      "name": "CVE-2026-63077",
+      "created": "2026-12-05T20:54:21Z",
+      "modified": "2026-12-05T20:54:21Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-63077",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-63077"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 1.35
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--ff0c9ea6-b5cb-4f42-aab8-9269c3e923f7",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--ffd5c08f-ff4f-4782-81b5-f40f66211ed7",
+      "target_ref": "vulnerability--f510e47e-4fcc-4c35-b4e6-a21f1fd8f7e6",
+      "created": "2026-12-05T20:54:21Z",
+      "modified": "2026-12-05T20:54:21Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--4dab892c-3ca0-4816-bfd8-5d75d9248cd5",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-05T20:54:21Z",
+      "modified": "2026-12-05T20:54:21Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--b7893ebf-9060-4551-bd0e-cf933972cbf2",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--ffd5c08f-ff4f-4782-81b5-f40f66211ed7",
+      "target_ref": "attack-pattern--4dab892c-3ca0-4816-bfd8-5d75d9248cd5",
+      "created": "2026-12-05T20:54:21Z",
+      "modified": "2026-12-05T20:54:21Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--8f173c04-74c9-4580-b113-f05e6f9073b2",
+      "name": "Valid Accounts",
+      "created": "2026-12-05T20:54:21Z",
+      "modified": "2026-12-05T20:54:21Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1078",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--f6bc94d4-0ca4-4c2f-b4a3-d0cd534d2a0c",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--ffd5c08f-ff4f-4782-81b5-f40f66211ed7",
+      "target_ref": "attack-pattern--8f173c04-74c9-4580-b113-f05e6f9073b2",
+      "created": "2026-12-05T20:54:21Z",
+      "modified": "2026-12-05T20:54:21Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

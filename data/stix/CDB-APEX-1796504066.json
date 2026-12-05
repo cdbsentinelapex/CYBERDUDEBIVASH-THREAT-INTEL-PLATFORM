@@ -1,0 +1,463 @@
+{
+  "type": "bundle",
+  "id": "bundle--2502f2c6-6ef1-4ac2-a96a-e5a1c0dc87d0",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "amber"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "name": "CDB-UNATTR-CVE Campaign",
+      "description": "U.S. CISA adds Microsoft Azure API and Ping Identity PingIDM flaws to its Known Exploited Vulnerabilities catalog",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "confidence": 70,
+      "aliases": [
+        "CDB-UNATTR-CVE"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 7.5,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 7.5,
+          "threat_category": "Remote Code Execution",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via rce → execution chain: privilege escalation → lateral movement",
+          "risk_factors": [
+            "EPSS_score",
+            "CISA_KEV",
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P2",
+          "threat_level": "HIGH",
+          "recommended_action": "Risk 7.5/10 — CISA KEV-confirmed active exploitation",
+          "x_cdb_published_at": "2026-12-05T11:01:05Z",
+          "x_cdb_source_url": "https://securityaffairs.com/204704/hacking/u-s-cisa-adds-microsoft-azure-api-and-ping-identity-pingidm-flaws-to-its-known-exploited-vulnerabilities-catalog.html",
+          "x_cdb_source_name": "securityaffairs.com",
+          "x_cdb_retrieval_timestamp": "2026-12-05T20:54:12Z",
+          "x_cdb_publication_timestamp": "2026-12-05T11:01:05Z",
+          "x_cdb_content_hash": "ee16105d8cd15f0041d127bada89f4ae0dff0a245daab220698c9cd573e68b01",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "19740c9dfa3e9a47cde693815966f84b2a878be259f12164f8e916f6fc6b6d2e",
+          "x_cdb_trust_score": 6.04
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--24c49ab5-8701-4742-b202-6d5729e38b91",
+      "name": "CVE-2026-139934",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-139934",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-139934"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 1.5,
+      "x_cdb_kev_confirmed": true
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--eb89503f-e1f3-46d6-af71-ac3c9bb77ddc",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "target_ref": "vulnerability--24c49ab5-8701-4742-b202-6d5729e38b91",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--19d64be6-0b9f-4388-be47-4158946d20fa",
+      "name": "CVE-2026-80325",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-80325",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-80325"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 1.5,
+      "x_cdb_kev_confirmed": true
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--84213e17-8446-4ca8-8d71-b1f344c959b6",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "target_ref": "vulnerability--19d64be6-0b9f-4388-be47-4158946d20fa",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--89725643-bf9e-469c-9a13-e11998ece5a8",
+      "name": "CVE-2026-80326",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-80326",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-80326"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 1.5,
+      "x_cdb_kev_confirmed": true
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--9a30509a-0e9c-42d9-abc5-33a54b00af35",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "target_ref": "vulnerability--89725643-bf9e-469c-9a13-e11998ece5a8",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--56fd7f85-04b0-4b15-8143-a0bdc956fe78",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--dd703cfb-99df-46c3-b1ba-dae7915513f9",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "target_ref": "attack-pattern--56fd7f85-04b0-4b15-8143-a0bdc956fe78",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--2ac021d5-f9f0-490b-a0a1-0ed809484197",
+      "name": "Exploitation for Client Execution",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1203",
+          "url": "https://attack.mitre.org/techniques/T1203/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--8327f05c-486d-4082-bd04-2e346e72ab45",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "target_ref": "attack-pattern--2ac021d5-f9f0-490b-a0a1-0ed809484197",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--4cc55ba4-cdb5-4d93-bfe3-7260983de7f7",
+      "name": "Command and Scripting Interpreter",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1059",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--4b080e7b-ddbc-4b6f-99ef-8c5f5ce3310d",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "target_ref": "attack-pattern--4cc55ba4-cdb5-4d93-bfe3-7260983de7f7",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--ebe4c675-bbaf-447a-97b0-1938abbda9d2",
+      "name": "Boot or Logon Autostart Execution",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1547",
+          "url": "https://attack.mitre.org/techniques/T1547/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--94990321-587e-4fa2-bce3-1aa5635c9dff",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "target_ref": "attack-pattern--ebe4c675-bbaf-447a-97b0-1938abbda9d2",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--b7239639-4f82-401f-b26a-83decdf9167c",
+      "name": "Exploitation for Privilege Escalation",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1068",
+          "url": "https://attack.mitre.org/techniques/T1068/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--a3bba634-5800-402e-af70-601faf0f3b84",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "target_ref": "attack-pattern--b7239639-4f82-401f-b26a-83decdf9167c",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--ccdc0a66-c19c-4b63-a15d-cc487360d1e4",
+      "name": "Credentials from Password Stores",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1555",
+          "url": "https://attack.mitre.org/techniques/T1555/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--9357b2f0-4b93-4479-9f89-145fef42e911",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "target_ref": "attack-pattern--ccdc0a66-c19c-4b63-a15d-cc487360d1e4",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--992bd12c-ed5a-4b35-a7a0-d5b652d484c8",
+      "name": "Steal Application Access Token",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1528",
+          "url": "https://attack.mitre.org/techniques/T1528/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--0eef24a7-56d1-4126-b49e-dea88fd0a749",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "target_ref": "attack-pattern--992bd12c-ed5a-4b35-a7a0-d5b652d484c8",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--f235b8a7-1824-44c6-b34b-a21baee1fce4",
+      "name": "Exfiltration Over Web Service",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1567",
+          "url": "https://attack.mitre.org/techniques/T1567/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--3b898a1e-5625-4f82-9783-f55191c4d0ff",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--aaa6249f-a83a-4df5-8c90-76b9beea3e45",
+      "target_ref": "attack-pattern--f235b8a7-1824-44c6-b34b-a21baee1fce4",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "course-of-action",
+      "spec_version": "2.1",
+      "id": "course-of-action--2a7155c9-e0e7-4b39-9f6e-876cf223bbf0",
+      "name": "Remediation: CRITICAL - Patch immediately",
+      "description": "Remediation guidance for: U.S. CISA adds Microsoft Azure API and Ping Identity PingIDM flaws to its Known Exploited Vulnerabilities catalog\nPriority: CRITICAL - Patch immediately\nCISA KEV confirmed - treat as immediate emergency.\nNVD Reference: https://nvd.nist.gov/vuln/detail/CVE-2026-139934",
+      "created": "2026-12-05T20:54:26Z",
+      "modified": "2026-12-05T20:54:26Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

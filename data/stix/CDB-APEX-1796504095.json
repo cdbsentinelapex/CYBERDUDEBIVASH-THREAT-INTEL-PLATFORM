@@ -1,0 +1,248 @@
+{
+  "type": "bundle",
+  "id": "bundle--a8827c76-0644-4e8b-b524-a8542d5f050c",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "green"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--730a625b-ff46-4557-9915-105bc63ccf85",
+      "name": "CDB-UNATTR-CVE Campaign",
+      "description": "Critical vBulletin Flaw Allows Remote Code Execution Without Login",
+      "created": "2026-12-05T20:54:55Z",
+      "modified": "2026-12-05T20:54:55Z",
+      "confidence": 46,
+      "aliases": [
+        "CDB-UNATTR-CVE"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 6.9,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 6.9,
+          "threat_category": "Remote Code Execution",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via rce → execution chain: lateral movement",
+          "risk_factors": [
+            "EPSS_score",
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P3",
+          "threat_level": "MEDIUM",
+          "recommended_action": "Medium severity threat (score 6.9/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-03T14:46:13Z",
+          "x_cdb_source_url": "https://securityaffairs.com/204603/hacking/critical-vbulletin-flaw-allows-remote-code-execution-without-login.html",
+          "x_cdb_source_name": "securityaffairs.com",
+          "x_cdb_retrieval_timestamp": "2026-12-05T20:54:12Z",
+          "x_cdb_publication_timestamp": "2026-12-03T14:46:13Z",
+          "x_cdb_content_hash": "9ff4329e6ee6e54b35b7a217fb2bb33d0cdd1e7480d9927966ff72d01ae369c3",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "0e696c76fd5f2d0e52b009283d507340a676a9719f4fb5fe526ab1bf985b77fc",
+          "x_cdb_trust_score": 6.04
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--0d59b6f5-9315-4ef5-8271-653e44d6fd16",
+      "name": "CVE-2026-137328",
+      "created": "2026-12-05T20:54:55Z",
+      "modified": "2026-12-05T20:54:55Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-137328",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-137328"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 0.62
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--b03b642e-b52e-44e5-bc70-d6fdc332b6bd",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--730a625b-ff46-4557-9915-105bc63ccf85",
+      "target_ref": "vulnerability--0d59b6f5-9315-4ef5-8271-653e44d6fd16",
+      "created": "2026-12-05T20:54:55Z",
+      "modified": "2026-12-05T20:54:55Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--e32a8de2-e1c1-47fa-8278-3cb20ec6aaac",
+      "name": "CVE-2026-137329",
+      "created": "2026-12-05T20:54:55Z",
+      "modified": "2026-12-05T20:54:55Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-137329",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-137329"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 0.62
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--9e28960f-79f9-44a0-89f6-0976ee315f65",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--730a625b-ff46-4557-9915-105bc63ccf85",
+      "target_ref": "vulnerability--e32a8de2-e1c1-47fa-8278-3cb20ec6aaac",
+      "created": "2026-12-05T20:54:55Z",
+      "modified": "2026-12-05T20:54:55Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--dc204867-1d92-438d-aa06-a02034a19c5a",
+      "name": "CVE-2026-137330",
+      "created": "2026-12-05T20:54:55Z",
+      "modified": "2026-12-05T20:54:55Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-137330",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-137330"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 0.62
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--c28a2716-6b8b-42df-90ca-5a7de7fd10fa",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--730a625b-ff46-4557-9915-105bc63ccf85",
+      "target_ref": "vulnerability--dc204867-1d92-438d-aa06-a02034a19c5a",
+      "created": "2026-12-05T20:54:55Z",
+      "modified": "2026-12-05T20:54:55Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--73264231-f000-4760-b877-295c6f5c197e",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-05T20:54:55Z",
+      "modified": "2026-12-05T20:54:55Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--497cdb57-847c-4b23-8d20-d6288ac6033d",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--730a625b-ff46-4557-9915-105bc63ccf85",
+      "target_ref": "attack-pattern--73264231-f000-4760-b877-295c6f5c197e",
+      "created": "2026-12-05T20:54:55Z",
+      "modified": "2026-12-05T20:54:55Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--544a2503-62a0-4c02-92a2-40cdd77daa27",
+      "name": "Command and Scripting Interpreter",
+      "created": "2026-12-05T20:54:55Z",
+      "modified": "2026-12-05T20:54:55Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1059",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--36580493-3ebd-4519-a0c9-59ed2fc715e1",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--730a625b-ff46-4557-9915-105bc63ccf85",
+      "target_ref": "attack-pattern--544a2503-62a0-4c02-92a2-40cdd77daa27",
+      "created": "2026-12-05T20:54:55Z",
+      "modified": "2026-12-05T20:54:55Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}
