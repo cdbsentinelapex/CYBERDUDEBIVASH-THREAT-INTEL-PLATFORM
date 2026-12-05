@@ -117,6 +117,9 @@ on:
   # schedule:
   #   - cron: '17 */4 * * *'
   #   - cron: '0 0 1 * *'
+  # Six-hour recovery candidate; do not merge or enable before budget and writer-authority admission.
+  schedule:
+    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       force_full_sync:
