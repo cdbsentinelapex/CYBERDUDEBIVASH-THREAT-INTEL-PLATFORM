@@ -117,9 +117,9 @@ on:
   # schedule:
   #   - cron: '17 */4 * * *'
   #   - cron: '0 0 1 * *'
-  # Six-hour recovery candidate; do not merge or enable before budget and writer-authority admission.
+  # Twelve-hour recovery candidate; activation requires revised customer freshness contract, budget and writer-authority admission.
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '17 */12 * * *'
   workflow_dispatch:
     inputs:
       force_full_sync:
