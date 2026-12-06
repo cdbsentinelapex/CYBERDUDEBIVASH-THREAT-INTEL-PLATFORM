@@ -1,0 +1,534 @@
+{
+  "version": "47.1.0",
+  "generated_at": "2026-12-06T13:50:13.344525+00:00",
+  "platform": "SENTINEL APEX",
+  "total_advisories": 119,
+  "engines": {
+    "G01_SensorNetwork": {
+      "status": "OK",
+      "summary": {
+        "operated": false,
+        "capability": "feed_ingestion",
+        "note": "No sensor network is operated. These are the intelligence feed sources the platform ingests.",
+        "sensors_operated": 0,
+        "source_count": 8,
+        "sources": "8 items",
+        "advisories_total": 119,
+        "advisories_without_source": 0,
+        "advisories_24h": 29,
+        "advisories_7d": 119,
+        "global_threat_level": "HIGH",
+        "generated_at": "2026-12-06T13:50:13.366916+00:00"
+      }
+    },
+    "G02_HoneypotGrid": {
+      "status": "OK",
+      "summary": {
+        "operated": false,
+        "capability": "exploitation_evidence",
+        "note": "No honeypots are operated. Exploitation evidence comes from the feed: CISA KEV status, public exploit references and EPSS.",
+        "honeypots_operated": 0,
+        "kev_confirmed": 1,
+        "public_exploit_available": 11,
+        "weaponized": 1,
+        "epss_scored": 52,
+        "epss_high": 0,
+        "kev_advisories": "1 items",
+        "generated_at": "2026-12-06T13:50:13.367148+00:00"
+      }
+    },
+    "G03_MalwareCloud": {
+      "status": "OK",
+      "summary": {
+        "method": "Malware family names matched in advisory titles (no sandbox or sample analysis is operated).",
+        "malware_families_detected": 0,
+        "top_families": "0 items",
+        "technique_distribution": "13 items",
+        "advisories_with_family": 0,
+        "generated_at": "2026-12-06T13:50:13.381874+00:00"
+      }
+    },
+    "G04_ActorRegistry": {
+      "status": "OK",
+      "summary": {
+        "registry_id": "registry--2ce804e12c3d",
+        "method": "Actor tags observed in the feed; placeholder tags (UNC-CDB-*, CDB-UNATTR-*) are not actors.",
+        "total_actors": 5,
+        "known_actors": 0,
+        "discovered_actors": 5,
+        "profiles_available": 8,
+        "unattributed_advisories": 65,
+        "actors": "5 items",
+        "generated_at": "2026-12-06T13:50:13.382381+00:00"
+      }
+    },
+    "G05_CampaignCorrelation": {
+      "status": "OK",
+      "summary": {
+        "total_campaigns": 7,
+        "campaigns": "7 items",
+        "correlation_methods": "2 items",
+        "generated_at": "2026-12-06T13:50:13.382927+00:00"
+      }
+    },
+    "G06_IOCReputation": {
+      "status": "OK",
+      "summary": {
+        "ioc_types_scored": "1 items",
+        "total_iocs_scored": 44,
+        "malicious_count": 5,
+        "suspicious_count": 13,
+        "kev_cves": 1,
+        "ioc_reputations": "44 items",
+        "generated_at": "2026-12-06T13:50:13.383412+00:00"
+      }
+    },
+    "G07_DetectionGenerator": {
+      "status": "OK",
+      "summary": {
+        "detection_pack_id": "detpack--dc05595148fc",
+        "source": "Per-advisory rules from scripts/detection_bundle_injector.py (served at /api/v1/detections).",
+        "sigma_rules": "50 items",
+        "kql_queries": "50 items",
+        "suricata_rules": "50 items",
+        "yara_rules": "0 items",
+        "total_rules": 219,
+        "sigma_count": 73,
+        "kql_count": 73,
+        "suricata_count": 73,
+        "yara_count": 0,
+        "advisories_with_detections": 73,
+        "high_risk_without_detections": 22,
+        "stats": "5 keys",
+        "generated_at": "2026-12-06T13:50:13.383767+00:00"
+      }
+    },
+    "G08_TAXIIServer": {
+      "status": "OK",
+      "summary": {
+        "taxii_server": "6 keys",
+        "collections": "2 items",
+        "collection_count": 2,
+        "current_stats": "2 keys",
+        "generated_at": "2026-12-06T13:50:13.383828+00:00"
+      }
+    },
+    "G09_DarkWebIntel": {
+      "status": "OK",
+      "summary": {
+        "operated": false,
+        "capability": "feed_advisories",
+        "note": "No dark-web monitoring is operated (/api/dark-web/* returns 503). Figures count feed advisories about ransomware and data leaks.",
+        "sources_monitored": 0,
+        "source_count": 0,
+        "ransomware_advisories": 0,
+        "leak_or_credential_advisories": 11,
+        "relevant_advisories": 11,
+        "intelligence_signals": "3 keys",
+        "top_ransomware_groups": "0 items",
+        "generated_at": "2026-12-06T13:50:13.387999+00:00"
+      }
+    },
+    "G10_AttackSurface": {
+      "status": "OK",
+      "summary": {
+        "report_id": "asm--9c9ee662f65e",
+        "method": "Keyword signals in advisory titles; no external scanning is operated.",
+        "exposure_categories": "2 keys",
+        "vulnerable_services": "1 items",
+        "total_exposures": 19,
+        "critical_exposures": 15,
+        "risk_summary": "3 keys",
+        "generated_at": "2026-12-06T13:50:13.388566+00:00"
+      }
+    },
+    "G11_GlobalAttackMap": {
+      "status": "OK",
+      "summary": {
+        "map_id": "attackmap--5ffb0e16f256",
+        "note": "A flow is counted only when the same advisory has an actor country and a target country. Origins count advisories whose threat actor has a country. Origins are not estimated.",
+        "attack_flows": [],
+        "total_flows": 0,
+        "active_corridors": 0,
+        "attributed_advisories": 0,
+        "unattributed_advisories": 119,
+        "origin_countries": {},
+        "hotspots": [],
+        "generated_at": "2026-12-06T13:50:13.388689+00:00"
+      }
+    },
+    "G12_AIThreatHunter": {
+      "status": "OK",
+      "summary": {
+        "hunt_id": "aihunt--5e226cf8e1fd",
+        "method": "Grouping by shared ATT&CK techniques and 7-day technique counts.",
+        "threat_clusters": "10 items",
+        "infrastructure_reuse": "0 items",
+        "emerging_predictions": "5 items",
+        "hunt_hypotheses": "5 items",
+        "clusters_identified": 10,
+        "trending_techniques": 5,
+        "stats": "4 keys",
+        "generated_at": "2026-12-06T13:50:13.389460+00:00"
+      }
+    }
+  },
+  "engines_ok": 12,
+  "engines_total": 12,
+  "exposure_index": 6.0,
+  "exposure_trend": "INCREASING",
+  "platform_health": {
+    "total_advisories": 119,
+    "critical_count": 4,
+    "kev_count": 1,
+    "actors_tracked": 5,
+    "iocs_total": 44,
+    "cves_tracked": 44,
+    "malware_families": 0,
+    "detection_rules": 219,
+    "hunt_hypotheses": 5,
+    "sensor_count": 0,
+    "honeypots": 0,
+    "taxii_collections": 2,
+    "darkweb_sources": 0,
+    "feed_sources": 8,
+    "total_flows": 0,
+    "campaign_count": 7
+  },
+  "threat_hunts": [
+    {
+      "hunt_id": "HUNT-C23A08B2",
+      "hypothesis": "Cloud infrastructure compromise via stolen API keys or OAuth token abuse",
+      "priority": "HIGH",
+      "actor_tags": [
+        "Active Exploitation Cluster"
+      ],
+      "mitre_tactics": [
+        "T1078"
+      ],
+      "data_sources": [
+        "EDR Telemetry",
+        "Network Logs",
+        "Cloud Audit Logs"
+      ],
+      "status": "ACTIVE",
+      "created_at": "2026-12-06T13:50:13.344525+00:00"
+    },
+    {
+      "hunt_id": "HUNT-6EB115A3",
+      "hypothesis": "Remote access trojan persistence via startup folder and registry run keys",
+      "priority": "HIGH",
+      "actor_tags": [
+        "UNK"
+      ],
+      "mitre_tactics": [
+        "T1547"
+      ],
+      "data_sources": [
+        "EDR Telemetry",
+        "Network Logs",
+        "Cloud Audit Logs"
+      ],
+      "status": "ACTIVE",
+      "created_at": "2026-12-06T13:50:13.344525+00:00"
+    },
+    {
+      "hunt_id": "HUNT-6329A3B9",
+      "hypothesis": "Nation-state persistence via registry/WMI/scheduled-task abuse",
+      "priority": "HIGH",
+      "actor_tags": [
+        "UNK"
+      ],
+      "mitre_tactics": [
+        "T1053"
+      ],
+      "data_sources": [
+        "EDR Telemetry",
+        "Network Logs",
+        "Cloud Audit Logs"
+      ],
+      "status": "ACTIVE",
+      "created_at": "2026-12-06T13:50:13.344525+00:00"
+    },
+    {
+      "hunt_id": "HUNT-0A0E5CE8",
+      "hypothesis": "Covert data exfiltration via encrypted C2 channels",
+      "priority": "HIGH",
+      "actor_tags": [
+        "UNK"
+      ],
+      "mitre_tactics": [
+        "T1041"
+      ],
+      "data_sources": [
+        "EDR Telemetry",
+        "Network Logs",
+        "Cloud Audit Logs"
+      ],
+      "status": "ACTIVE",
+      "created_at": "2026-12-06T13:50:13.344525+00:00"
+    }
+  ],
+  "campaigns": [
+    {
+      "campaign_id": "CAMP-BC5AF389",
+      "campaign_name": "VULNERABILITY_EXPLOITATION_CLUSTER",
+      "name": "Vulnerability Exploitation Cluster",
+      "actors": [
+        "Vulnerability Exploitation Cluster"
+      ],
+      "threat_actor": "Vulnerability Exploitation Cluster",
+      "incidents": 46,
+      "avg_risk_score": 3.8,
+      "techniques": [
+        "T1190",
+        "T1210",
+        "T1566",
+        "T1539",
+        "T1083",
+        "T1059",
+        "T1078",
+        "T1203"
+      ],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-06T13:50:13.344525+00:00"
+    },
+    {
+      "campaign_id": "CAMP-E396CB85",
+      "campaign_name": "UNATTRIBUTED",
+      "name": "Unattributed",
+      "actors": [
+        "Unattributed"
+      ],
+      "threat_actor": "Unattributed",
+      "incidents": 26,
+      "avg_risk_score": 6.5,
+      "techniques": [
+        "T1190",
+        "T1210",
+        "T1539",
+        "T1059",
+        "T1547",
+        "T1078",
+        "T1203"
+      ],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-06T13:50:13.344525+00:00"
+    },
+    {
+      "campaign_id": "CAMP-6D09C491",
+      "campaign_name": "IOT/OT_THREAT_CLUSTER",
+      "name": "IoT/OT Threat Cluster",
+      "actors": [
+        "IoT/OT Threat Cluster"
+      ],
+      "threat_actor": "IoT/OT Threat Cluster",
+      "incidents": 3,
+      "avg_risk_score": 6.3,
+      "techniques": [
+        "T1486",
+        "T1190"
+      ],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-06T13:50:13.344525+00:00"
+    },
+    {
+      "campaign_id": "CAMP-C4139B17",
+      "campaign_name": "APT41_(DOUBLE_DRAGON)",
+      "name": "APT41 (Double Dragon)",
+      "actors": [
+        "APT41 (Double Dragon)"
+      ],
+      "threat_actor": "APT41 (Double Dragon)",
+      "incidents": 2,
+      "avg_risk_score": 6.5,
+      "techniques": [
+        "T1059",
+        "T1190"
+      ],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-06T13:50:13.344525+00:00"
+    },
+    {
+      "campaign_id": "CAMP-F9B204F1",
+      "campaign_name": "RANSOMWARE_ECOSYSTEM_ACTORS",
+      "name": "Ransomware Ecosystem Actors",
+      "actors": [
+        "Ransomware Ecosystem Actors"
+      ],
+      "threat_actor": "Ransomware Ecosystem Actors",
+      "incidents": 2,
+      "avg_risk_score": 6.5,
+      "techniques": [
+        "T1486",
+        "T1190"
+      ],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-06T13:50:13.344525+00:00"
+    },
+    {
+      "campaign_id": "CAMP-2FF85C1A",
+      "campaign_name": "ACTIVE_EXPLOITATION_CLUSTER",
+      "name": "Active Exploitation Cluster",
+      "actors": [
+        "Active Exploitation Cluster"
+      ],
+      "threat_actor": "Active Exploitation Cluster",
+      "incidents": 1,
+      "avg_risk_score": 9.5,
+      "techniques": [],
+      "status": "ACTIVE",
+      "last_seen": "2026-12-06T13:50:13.344525+00:00"
+    }
+  ],
+  "actor_registry": [
+    {
+      "actor_id": "actor--aefcd0db195c",
+      "name": "Active Exploitation Cluster",
+      "aliases": [],
+      "origin": "Unknown",
+      "motivation": "Unknown",
+      "sectors": [],
+      "active_since": "Unknown",
+      "confidence": "LOW",
+      "profiled": false,
+      "observed_advisories": 1,
+      "max_observed_risk": 9.5,
+      "observed_techniques": [],
+      "observed_cves": [
+        "CVE-2026-139934"
+      ],
+      "threat_level": "CRITICAL"
+    },
+    {
+      "actor_id": "actor--902e0ca7e657",
+      "name": "Vulnerability Exploitation Cluster",
+      "aliases": [],
+      "origin": "Unknown",
+      "motivation": "Unknown",
+      "sectors": [],
+      "active_since": "Unknown",
+      "confidence": "LOW",
+      "profiled": false,
+      "observed_advisories": 46,
+      "max_observed_risk": 8.8,
+      "observed_techniques": [
+        "T1055",
+        "T1059",
+        "T1078",
+        "T1083",
+        "T1190",
+        "T1203",
+        "T1210",
+        "T1539",
+        "T1566"
+      ],
+      "observed_cves": [
+        "CVE-2021-39155",
+        "CVE-2023-1454",
+        "CVE-2026-104640",
+        "CVE-2026-111968",
+        "CVE-2026-118419",
+        "CVE-2026-119041",
+        "CVE-2026-128903",
+        "CVE-2026-13141",
+        "CVE-2026-132060",
+        "CVE-2026-132067",
+        "CVE-2026-136050",
+        "CVE-2026-136104",
+        "CVE-2026-137989",
+        "CVE-2026-141014",
+        "CVE-2026-141056",
+        "CVE-2026-141087",
+        "CVE-2026-143982",
+        "CVE-2026-145576",
+        "CVE-2026-145577",
+        "CVE-2026-145655",
+        "CVE-2026-145658",
+        "CVE-2026-145666",
+        "CVE-2026-145675",
+        "CVE-2026-145760"
+      ],
+      "threat_level": "HIGH"
+    },
+    {
+      "actor_id": "actor--48d6142b428b",
+      "name": "APT41 (Double Dragon)",
+      "aliases": [],
+      "origin": "Unknown",
+      "motivation": "Unknown",
+      "sectors": [],
+      "active_since": "Unknown",
+      "confidence": "LOW",
+      "profiled": false,
+      "observed_advisories": 2,
+      "max_observed_risk": 8.1,
+      "observed_techniques": [
+        "T1059",
+        "T1190"
+      ],
+      "observed_cves": [],
+      "threat_level": "HIGH"
+    },
+    {
+      "actor_id": "actor--b6e78ab52367",
+      "name": "IoT/OT Threat Cluster",
+      "aliases": [],
+      "origin": "Unknown",
+      "motivation": "Unknown",
+      "sectors": [],
+      "active_since": "Unknown",
+      "confidence": "LOW",
+      "profiled": false,
+      "observed_advisories": 3,
+      "max_observed_risk": 7.7,
+      "observed_techniques": [
+        "T1190",
+        "T1486"
+      ],
+      "observed_cves": [],
+      "threat_level": "HIGH"
+    },
+    {
+      "actor_id": "actor--4dff317e645e",
+      "name": "Ransomware Ecosystem Actors",
+      "aliases": [],
+      "origin": "Unknown",
+      "motivation": "Unknown",
+      "sectors": [],
+      "active_since": "Unknown",
+      "confidence": "LOW",
+      "profiled": false,
+      "observed_advisories": 2,
+      "max_observed_risk": 6.8,
+      "observed_techniques": [
+        "T1190",
+        "T1486"
+      ],
+      "observed_cves": [],
+      "threat_level": "MEDIUM"
+    }
+  ],
+  "top_threats": [
+    {
+      "title": "CISA Warns of Microsoft Azure API Authorization Vulnerability Exploited in Attac",
+      "risk": 9.5,
+      "kev": true
+    },
+    {
+      "title": "Critical JetBrains TeamCity flaw exploited to hijack build agents",
+      "risk": 9.0,
+      "kev": false
+    },
+    {
+      "title": "Critical vBulletin Flaw Allows Remote Code Execution Without Login",
+      "risk": 9.0,
+      "kev": false
+    },
+    {
+      "title": "Hackers now exploiting critical Veeam flaws patched in August",
+      "risk": 9.0,
+      "kev": false
+    }
+  ]
+}

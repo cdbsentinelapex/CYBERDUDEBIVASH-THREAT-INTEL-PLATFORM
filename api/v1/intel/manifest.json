@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-06T14:02:16Z",
+  "generator": "generate_api_manifests.py",
+  "version": "v201.0",
+  "architecture": "immutable-api-first-v150.0",
+  "bundles": {
+    "latest": {
+      "path": "api/v1/intel/latest.json",
+      "count": 83,
+      "sha256": "a5bbfa23ecc909b1102c6fb9e35c9d8dcb22efefd865dd2c78a6c2c5585c4dbc",
+      "generated_at": "2026-12-06T14:02:16Z"
+    },
+    "latest_pro": {
+      "path": "api/v1/intel/latest_pro.json",
+      "count": 83,
+      "report_url_count": 75,
+      "sha256": "7d80b625595cdf866fd737e0f861ab2e5a0dd3be8fc7abeebe91de7f0cfca54d",
+      "generated_at": "2026-12-06T14:02:16Z"
+    },
+    "top10": {
+      "path": "api/v1/intel/top10.json",
+      "count": 10,
+      "sha256": "963faf0f300143d51850dc4d4fb3d0c91eb6657294dfd71e5d71a73b53fc3559",
+      "generated_at": "2026-12-06T14:02:16Z"
+    },
+    "apex": {
+      "path": "api/v1/intel/apex.json",
+      "count": 83,
+      "apex_enriched": 83,
+      "sha256": "fcc19562b78d8961eed319fd198b0f11d51b4c5769f2553aa85f9df8585192a4",
+      "generated_at": "2026-12-06T14:02:16Z"
+    }
+  },
+  "source": {
+    "path": "api/feed.json",
+    "count": 83,
+    "sha256": "5c5733a2ee1eabc209813ac63c10ab083e3c74fd7f99aede7525de75fa9f6acc"
+  }
+}

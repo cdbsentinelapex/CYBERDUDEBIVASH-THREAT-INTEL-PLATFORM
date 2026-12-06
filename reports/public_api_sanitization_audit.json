@@ -1,0 +1,597 @@
+{
+  "report_type": "public_api_sanitization_audit",
+  "generated_at": "2026-12-06T14:02:16Z",
+  "pre_sanitize": {
+    "total_items": 83,
+    "leaking_items": 83,
+    "clean_items": 0,
+    "leak_rate_pct": 100.0,
+    "field_counts": {
+      "report_url": 83,
+      "pdf_url": 83,
+      "internal_report_url": 83,
+      "apex_ai": 83,
+      "stix_bundle": 22,
+      "kill_chain_phases": 75,
+      "stix_bundle_url": 22
+    },
+    "leaking_details": [
+      {
+        "id": "intel--88a3946ea3ad83c8b118c4ae",
+        "title": "U.S. CISA adds Acronis Backup\u00a0flaw to its Known Exploited Vulnerabilities catalo",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--df048656abc3e68766a553ae",
+        "title": "Hackers Exploit N-able N-central 4EverAble2Shell Flaw to Gain Root Access on IT ",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--09eac7c8ebc1280ea59f0886",
+        "title": "Greece takes tax portal offline after cyberattack on government systems",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--5388901c391222d9d351f482",
+        "title": "Hackers Use AI to Breach DoorDash and Steal Users\u2019 Home Addresses and Phone Numb",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--b43b21cd1ba1d1ad4414dec2",
+        "title": "Woolworths Confirms Customer Data Stolen in Cyberattack on 14 Million-Record Dat",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--5616f54ebebeed9fd44e73ff",
+        "title": "FBI Warns Hackers Are Using ARTEX AI to Automate Cyberattacks on US Government a",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--7b7804c86c1c621c67d9d74f",
+        "title": "Zimbra Flaws Let Attackers Hijack Mailboxes and Bypass Password Resets",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--e5ce1cbbdddb47fa72fd3ccc",
+        "title": "Critical JetBrains TeamCity flaw exploited to hijack build agents",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--efabc6bbf1f02b3154a9b188",
+        "title": "CVE-2026-104640 - EditorsKit <= 1.40.6 - Contributor+ SSRF via Template Library ",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "stix_bundle",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--307332c346153ceab88f1d38",
+        "title": "CVE-2026-111968 - Mail Subscribe List <= 2.1.10 - Widget Settings Update and Sub",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "stix_bundle",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--154f614e9b15ec0d08a5ad39",
+        "title": "CVE-2026-118419 - WP Directory Kit < 1.6.5 - Unauthenticated Reflected Cross-Sit",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "stix_bundle",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--bf3953251df49c902e90b1d4",
+        "title": "CVE-2026-119041 - WP Crowdfunding <= 2.2.2 - Unauthenticated User Profile Data D",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "stix_bundle",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--250d005aecffb59659dcedf5",
+        "title": "CVE-2026-128903 - Social News Center <= 0.0.8 - Unauthenticated Instagram OAuth ",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "stix_bundle",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--5488e7f37c77319111c482e9",
+        "title": "CVE-2026-132060 - Webcomic <= 5.0.8 - Unauthenticated Non-Public Comic Media Dis",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "stix_bundle",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--46ddd0f1cfe5b4d648b10df4",
+        "title": "CVE-2026-132067 - Amazon Product in a Post <= 5.2.2 - Unauthenticated Custom But",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "stix_bundle",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--4fc7be3b29e5e95effdc287b",
+        "title": "CVE-2026-13141 - Hostinger < 3.0.70 - Unauthenticated Sensitive Information Disc",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "stix_bundle",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--06c6c88fff41271b2f45999f",
+        "title": "CVE-2026-136104 - WordPress All-in-One WP Migration plugin < 7.114 - PHP Object ",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "stix_bundle",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--8d8c4535cc25ec3a1c6fe2f9",
+        "title": "CVE-2026-136756 - Text::Minify::XS versions from 0.3.0 before 0.7.10 for Perl ha",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "stix_bundle",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--bb4070364e4e5fb1fdadd44b",
+        "title": "CVE-2026-145760 - Text::Minify::XS versions before 0.7.10 for Perl terminate the",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "stix_bundle",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--8644a9b90d0be2f9",
+        "title": "Algernon: Authorization bypass on case-insensitive filesystems",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--1bfac5dc469386f7",
+        "title": "Istio: Ambient mode mTLS bypass via PeerAuthentication bug",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--ea810dd62777d3a0",
+        "title": "cross-spawn: Command injection on Windows when the command is not a plain progra",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--68db785f08af8e46",
+        "title": "Istio: istiod crash (DoS) via istio.io/debug XDS request with a malformed resour",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--48c2f226979d1d6c",
+        "title": "Istio: istiod crash (DoS) when a ServiceEntry claims an IP-addressed waypoint's ",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--e9e6458bcd8219db",
+        "title": "websocket-driver: Server crash triggered by client sending message data in the s",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--a3a36259123d1672",
+        "title": "Rack: Multipart parser searches the load path for every unknown part charset, al",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--c5822705a57d1e9c",
+        "title": "Socket.IO: Engine.IO DoS via memory exhaustion",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--c2fa3259d4d23ebd",
+        "title": "GotaTun: Oversized UDP datagram can stop default Windows Device reception",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--22ae32c560cae5e0",
+        "title": "Mongoose: sanitizeProjection can be bypassed to include fields deselected with s",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--574b65673120a6b5",
+        "title": "Laravel: Numeric validation can exhaust resources via extreme exponent input",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--d0b6aad57a50d1fe",
+        "title": "Fulgur is vulnerable to denial of service via unbounded CSS counters() expansion",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--9474b5e09d5a00f7",
+        "title": "websocket-driver: Excessive memory use caused by draft-75/76 buffering",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--46bc18a5e8686547",
+        "title": "websocket-driver: Memory exhaustion triggered by client continuing to send messa",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--61984b0c0c9c2341",
+        "title": "Istio: AuthorizationPolicy method rules are bypassed over HTTP/2 by changing the",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--fb0e93cac786e9ca",
+        "title": "Istio: Sidecar TPROXY mode: mTLS/AuthorizationPolicy bypass via stale conntrack ",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--4b7a771b2492cf5f",
+        "title": "Vue I18n: Prototype Pollution via the locale argument of mergeLocaleMessage, mer",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--44c7aa3737cf5ae7",
+        "title": "Vue I18n: sanitizeTranslatedHtml bypass via unterminated attribute values",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--bb3ef00ff633a0db",
+        "title": "PDM: A project pdm.toml can still set cache_dir, which brings back project-contr",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--3e2ad054d54a2d5b",
+        "title": "Laravel: Sanctum guard can resolve the lowest-ID user when evaluated inside an e",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--cb3b60f94488a520",
+        "title": "Istio: BackendTLSPolicy fails open to plaintext on sidecars when its CA referenc",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--0b33d6667d70f6ff",
+        "title": "Mongoose: sanitizeFilter bypass via MongoDB internal top-level query operators s",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--332c9ae5b4433290",
+        "title": "Istio: AuthorizationPolicy conditions on request.headers[:authority] are bypasse",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--cdc3fa0788c9926a",
+        "title": "Laravel: Nested sometimes validation rules skipped when value is __missing__",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--d1171598fefc0c24",
+        "title": "Laravel: IP Spoofing via Host Header in TrustProxies Middleware Forge/Vapor Auto",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--da5d77cf97d3cb06",
+        "title": "Istio: istiod crash via AuthorizationPolicy with empty to or from entry in ambie",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--629dfd1d7e8dda90",
+        "title": "Istio: Cross-cluster secret disclosure via spoofed CLUSTER_ID in multicluster is",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--949a71744fc68741",
+        "title": "openssl-encrypt sequential XOR cancels the last key-derivation stage",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--cb4fa4b567f0a2b3",
+        "title": "silverstripe/userforms allows cross-site scripting through uploaded XML-based fi",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--fd3ff081eaa43171",
+        "title": "Laravel: SQL Injection in Laravel PostgreSQL Query Grammar",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      },
+      {
+        "id": "intel--77a6751d66b3345a",
+        "title": "Istio: AuthorizationPolicy ipBlocks, notIpBlocks and source.ip not enforced on w",
+        "fields": [
+          "report_url",
+          "pdf_url",
+          "internal_report_url",
+          "apex_ai",
+          "kill_chain_phases"
+        ]
+      }
+    ],
+    "PASS": false
+  },
+  "post_sanitize": {
+    "total_items": 83,
+    "leaking_items": 0,
+    "clean_items": 83,
+    "leak_rate_pct": 0.0,
+    "field_counts": {},
+    "leaking_details": [],
+    "PASS": true
+  },
+  "VERDICT": "PASS",
+  "sanitizer_active": true
+}

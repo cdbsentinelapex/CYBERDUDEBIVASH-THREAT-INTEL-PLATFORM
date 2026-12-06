@@ -1,0 +1,3619 @@
+{
+  "schema": "sentinel_apex_deployment_manifest_v1",
+  "version": "201.0",
+  "pipeline_run_id": "47654061620",
+  "git_sha": "26fe18d52bafc46bb9ca4b9059a52f6e32668b02",
+  "generated_at": "2026-12-06T14:05:07Z",
+  "total_files": 902,
+  "report_count": 294,
+  "files": {
+    ".nojekyll": {
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "size": 1
+    },
+    ".well-known/security.txt": {
+      "sha256": "e8c2939cf35e9e237b751701fc3b0e25124636c168ea8c16e44091bb8cdafa1d",
+      "size": 938
+    },
+    "404.html": {
+      "sha256": "552fa47e3eaa3ec3f2abb06dbc2a4050749887132472dccc4ca5f77238ceaafe",
+      "size": 6405
+    },
+    "CNAME": {
+      "sha256": "6f13a6105f111c70b01dd7f84cee43ebd3ffa5519ead2a41f07bd85d99cae2d8",
+      "size": 25
+    },
+    "DASHBOARD-OVERVIEW-LIVE-VIDEO.mp4": {
+      "sha256": "0903855a6e705a3a7f401410eb3aaaf2d2cb176cc4ed3e522c4ef9490755e941",
+      "size": 34427647
+    },
+    "PAYMENT-GATEWAY.html": {
+      "sha256": "3c9886ba96048c2de808a40314e4d734e05bcea921d50f7148619434243a7079",
+      "size": 2882
+    },
+    "_headers": {
+      "sha256": "ca557887c69dc314033c5c5e3d0086d63fc64eee542d7a3fd45a2f931a16ddc2",
+      "size": 5616
+    },
+    "about.html": {
+      "sha256": "4a598a20ddc7657a38f4d5393540cea8f8c8f19c1cccb9aff79780e933c1e033",
+      "size": 17562
+    },
+    "admin.html": {
+      "sha256": "1caeb9bdde5899de5ec410b7c205a855ab91ce42f11a720c68c0df52692563a8",
+      "size": 48403
+    },
+    "advisories.html": {
+      "sha256": "28ea992920674c60d2e0086c3b65c018fc4c8f340e2057c42da0714c737a89b7",
+      "size": 11117
+    },
+    "ai-runtime-defense.html": {
+      "sha256": "99b257480967870f5411156fe194748d6ca9dca778804c4c3da4dbd226e14826",
+      "size": 12248
+    },
+    "ai-security-ops-hub.html": {
+      "sha256": "a87a5508f1b824ae646b382abfbd8571d944bf34de7621bf067d5a187f393268",
+      "size": 2515
+    },
+    "ai-threat-tracker.html": {
+      "sha256": "59d4be0c98224a30c29e6fc0d1567f25122487242f4f79259830b7ec4ccf68ee",
+      "size": 79491
+    },
+    "alternative-to-mandiant.html": {
+      "sha256": "0d7601deb2522249fec3c722d6349e7a172c66fe91b12fa164d15b56e20cf615",
+      "size": 16119
+    },
+    "alternative-to-recorded-future.html": {
+      "sha256": "3119d4a3df91f2d4aa3a914a7587d6832223fd19f56248487ac258bf3f0280fd",
+      "size": 15447
+    },
+    "apex_openapi_v3.yaml": {
+      "sha256": "c5b69f87150eecc52e2923e5d5b223a11baf609ce2926d9bf216f98beda5ca54",
+      "size": 30436
+    },
+    "api/__init__.py": {
+      "sha256": "11ccb22cd08729df0814b7cec37caa41fd1d68c5cd499c31b0403aedbe90e18d",
+      "size": 139
+    },
+    "api/actors/index.json": {
+      "sha256": "bb545c31d825b4fbeb24e22c9b446799a869bb64e229f7e78cfc6b4b1f72ac8d",
+      "size": 13189
+    },
+    "api/ai/ai_index.json": {
+      "sha256": "99ef85c1b1c00d765febed4ec68945c2a397df19b1fa62bffde2b93c1c3a33c9",
+      "size": 4003
+    },
+    "api/ai/analyze.json": {
+      "sha256": "620420ddeb166c50c5afc51d8cf37824204aeda9b46aa047a258c718f7096fe0",
+      "size": 23405
+    },
+    "api/ai/apex_report.json": {
+      "sha256": "4dee38fe207375127f3ec07650c6e7d40ef99de34dabf696992a7039777b0e03",
+      "size": 116
+    },
+    "api/ai/correlate.json": {
+      "sha256": "f7e9db9936150b895505c043b9754447c287d4b385b52184f5635398f9f9bb90",
+      "size": 14069
+    },
+    "api/ai/executive-brief.json": {
+      "sha256": "4dee38fe207375127f3ec07650c6e7d40ef99de34dabf696992a7039777b0e03",
+      "size": 116
+    },
+    "api/ai/health.json": {
+      "sha256": "243a26ff07a297c8548062d24b49b78d02e1f3ad183165d7595bf1d044a83ff0",
+      "size": 2207
+    },
+    "api/ai/hub.json": {
+      "sha256": "6f44085a066aa40bc6ef874cfe74544d39ed236af694af76be4e44321d6789ba",
+      "size": 3277
+    },
+    "api/ai/respond.json": {
+      "sha256": "7d0f6cafc552dd9a1a802e98583ec4bb65a25d69993cf37a4d6fa21073eedfdc",
+      "size": 71399
+    },
+    "api/ai/tracker.json": {
+      "sha256": "6a7da09f7a35818b33586c25408d2eafa085593fcca3f66ac5292d4d904cc8c8",
+      "size": 86463
+    },
+    "api/alerts.py": {
+      "sha256": "ac480972762df30eeb70d05c4693fba24c8393eee5786bae4eef6c18c54befb1",
+      "size": 19784
+    },
+    "api/apex_v2/actors.json": {
+      "sha256": "60ea4f4ce37635272e9a41fcc68d8df9b0a0f21e36a6e50a5f9b7ad67a433518",
+      "size": 9638
+    },
+    "api/apex_v2/critical.json": {
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "size": 2
+    },
+    "api/apex_v2/dashboard_intel.json": {
+      "sha256": "e00fdf910dd655b2581d68ef3f5f38ad8cf8667d9eb341e9add1bfddeb30e5d6",
+      "size": 2491
+    },
+    "api/apex_v2/priority.json": {
+      "sha256": "1682e8015defb5e0691a592bf4be29eef1bafd0d5594cf869f336c855af602ac",
+      "size": 156486
+    },
+    "api/apex_v2/timeline.json": {
+      "sha256": "4cf958573404385115c7fd91299a8320d928b189dfcad08d29cd30028bcc6dcd",
+      "size": 393
+    },
+    "api/apex_v2/trending.json": {
+      "sha256": "8dac4f56652eacc5f55d2d430a9b25bf3c6345d266ef62aa1a95657853779565",
+      "size": 243
+    },
+    "api/attck/coverage_summary.json": {
+      "sha256": "a6666a22dbbff2b79a981ec046372c518d3174c36a8f9756a50049be11a632df",
+      "size": 9541
+    },
+    "api/attck/navigator.json": {
+      "sha256": "4a72d6a402a80167e3cb65c26f5feeaa7c2d9bf72a9ebadd015db5b2f6835e5d",
+      "size": 30085
+    },
+    "api/auth.py": {
+      "sha256": "df8314abf51f577ea996dd071cfb50b7a76aac8e0953d92e6957e33a37f57cdb",
+      "size": 17460
+    },
+    "api/billing.py": {
+      "sha256": "080a61787814ed466e9be3e1de07b97590f6825938d1cd386c260d132b206db3",
+      "size": 21394
+    },
+    "api/brand_protection.py": {
+      "sha256": "b2968b40eb60d526e386cb43d619e25aa67a7b5f15482e66b667407c5d77154d",
+      "size": 3083
+    },
+    "api/campaigns/index.json": {
+      "sha256": "70c45de91c9396431b6e841b630e89d27e4bf8e84f873b77856263f72c3e6c44",
+      "size": 12757
+    },
+    "api/copilot.py": {
+      "sha256": "42d83aa4af78fb8c6d50ce3844dfd6924dd8efe6c5222e8e4b0034d0b50ee09f",
+      "size": 64195
+    },
+    "api/dashboard/executive.json": {
+      "sha256": "60c2f4e6f1c83407c395d4f4c3db6ff674e9e546d5d370a9b6e51e4cd76704b7",
+      "size": 3206
+    },
+    "api/dashboard/live_metrics.json": {
+      "sha256": "acf0fcb99505530aec4567986aa60516f42485cf7c7c159018905c07b91cc30a",
+      "size": 549
+    },
+    "api/dashboard/status_bar.json": {
+      "sha256": "1f3415d1b5d3af7ce04af0b80eedb6e249702617e723ee38e0ed4ea8efb3d01a",
+      "size": 257
+    },
+    "api/detection_quality.json": {
+      "sha256": "0f830b100de793e5d599709bc81f3e06dddc16f6f0210c3ae4ae4e3f47484ebd",
+      "size": 43197
+    },
+    "api/detection_rules.json": {
+      "sha256": "1755d032f1204410e14b5f693adaf76ee43baf1f89384c87c14128327bd4431f",
+      "size": 143
+    },
+    "api/detections/apex-detection-index.json": {
+      "sha256": "e54d4da383043fbd61d8df79628892acce189c97b7030287a3c418e1b5dc7d5d",
+      "size": 976
+    },
+    "api/detections/apex-package-manifest.json": {
+      "sha256": "3ad593151878c2071cc4ee82fb5ba46933fc9a6dadcf98f4cd2193bb0cfbe5aa",
+      "size": 1287
+    },
+    "api/detections/apex-sentinel-arm-template.json": {
+      "sha256": "394939b2acd4f010fbca6e37e7d581eb0b2732c0ace7c3aa942485563c5db729",
+      "size": 20700
+    },
+    "api/detections/apex-splunk-content-bundle.json": {
+      "sha256": "062ba402d0e271bfcc43e5f3cc78dc5a7b6a421574595655b4c842d283b2c1c9",
+      "size": 24314
+    },
+    "api/detections/behavioral_manifest.json": {
+      "sha256": "8afa46591e1b109df0161e97470619c94aef2f32bc206ba67970147b2ce672fc",
+      "size": 6397
+    },
+    "api/detections/detection-index.json": {
+      "sha256": "27aae006304d796dcd24f008ebac607c1fce96b665c59cf9008ee0272d90f30d",
+      "size": 547
+    },
+    "api/detections/intel--0480eaa264dc898151449221.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/detections/intel--0480eaa264dc898151449221_full.json": {
+      "sha256": "5b2727744ac93091772d2c055f916aa782d85a6bc238790315027c03d2508f6f",
+      "size": 21441
+    },
+    "api/detections/intel--11f3d939c15d69eba10ccb5a.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/detections/intel--11f3d939c15d69eba10ccb5a_full.json": {
+      "sha256": "798e3e0f25ea5af285481b3e36f096031fdac95d9d21061f6551b2b11ffc58c8",
+      "size": 19732
+    },
+    "api/detections/intel--1e933a57a0897562d3f5ac01.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/detections/intel--1e933a57a0897562d3f5ac01_full.json": {
+      "sha256": "c218e2f419ae849389e737ce07bbbe8f2c074b6314dd336a5700399f89304a01",
+      "size": 18735
+    },
+    "api/detections/intel--27e3b060487d8bd84b86b7ac.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/detections/intel--27e3b060487d8bd84b86b7ac_full.json": {
+      "sha256": "42d753bfcd7999078e690176c1599674c895b6e73068d646c9a3f92ac237b0d5",
+      "size": 18702
+    },
+    "api/detections/intel--70dc4c482d03c866f394dc32.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/detections/intel--70dc4c482d03c866f394dc32_full.json": {
+      "sha256": "9e7bc5e1a1b559d5454aa03b3ed9f53a2a9509bf63c611368bd0482d3f83913e",
+      "size": 18735
+    },
+    "api/detections/intel--7451f493ec173808c4bd26c0.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/detections/intel--7451f493ec173808c4bd26c0_full.json": {
+      "sha256": "ed9e12e55af070ae10453ce6fed0745b98959194f710390bbafff524ef9e051f",
+      "size": 20206
+    },
+    "api/detections/intel--7b8717436cb504e96ade43bc.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/detections/intel--7b8717436cb504e96ade43bc_full.json": {
+      "sha256": "fe7a960139cbd7304c6e7e4dbaa818ea947adaf7c138d46905819d3d58705e95",
+      "size": 18457
+    },
+    "api/detections/intel--8436ef84a26f5d14e01feaa4.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/detections/intel--8436ef84a26f5d14e01feaa4_full.json": {
+      "sha256": "bfb655bc72d4ba2ebdc3c39303d107ff0f8721cd6c8796b2af683a10a456fad3",
+      "size": 18408
+    },
+    "api/detections/intel--a74d0267735c6b96861ddf94.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/detections/intel--a74d0267735c6b96861ddf94_full.json": {
+      "sha256": "ff658840e3574499119762dd6b308d2f28284d609a070d5a8674693ac8852a06",
+      "size": 18239
+    },
+    "api/detections/intel--ff1ab1a1c16f82371ba751f6.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/detections/intel--ff1ab1a1c16f82371ba751f6_full.json": {
+      "sha256": "6f827109a31fdd58c0fb9016551dac5b163d7e37ef357463ac2fc5b7c9b1f82a",
+      "size": 18425
+    },
+    "api/detections/intel--ff51162f3a8787497d6030f6.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/detections/intel--ff51162f3a8787497d6030f6_full.json": {
+      "sha256": "85143a07dc9365c092d49434fe41228e11b1d0d85538b143fdcf02f6eee4a87f",
+      "size": 18495
+    },
+    "api/detections/summary.json": {
+      "sha256": "bc974238fd007bb562027a04b418e616e41a309408535a7f401df6969f1b5c66",
+      "size": 275
+    },
+    "api/engine_connector.py": {
+      "sha256": "36ce558e4a8fe16fd4f6b002c39fbc500f2ba6e3a164445270b6b59b9c5f996b",
+      "size": 19752
+    },
+    "api/engines.json": {
+      "sha256": "53470aabf855d31a8ba8edc6f918df4f9b6711c128cf716387de5e27b703a49b",
+      "size": 14958
+    },
+    "api/enterprise.py": {
+      "sha256": "b57d6eaef69355cacd1cb5cde227ec17bcb55ee0d97f7a657be1edfa2ebeaaaa",
+      "size": 13517
+    },
+    "api/exports/feed.csv": {
+      "sha256": "c1788f5e5641f0f68a078aa0d9218c543dffa527b7100aed0e84c075a2b95760",
+      "size": 17922
+    },
+    "api/exports/feed.misp.json": {
+      "sha256": "558c91557fb2e91cd774c80ae127f480bd7ef14740c6a124f40ac4b67b13e3dc",
+      "size": 22694
+    },
+    "api/exports/feed.stix.json": {
+      "sha256": "d6761c671687a84c2a2294015aced703b35789ecf6912ed7c2e782e515519f56",
+      "size": 37601
+    },
+    "api/feed.baseline.json": {
+      "sha256": "7b63528a8a42039012df7219a0f236a3a6f90eeb4f1c8ca88c6753c3c62f3231",
+      "size": 1090212
+    },
+    "api/feed.json": {
+      "sha256": "f217eef8589a84ddb45cb0fec246e25c5f71bf21a46732b76d141135df86cf9f",
+      "size": 1243079
+    },
+    "api/feed.json.lock": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    "api/feed.trial.json": {
+      "sha256": "27d5a00d24cfbd653f596983e675549df474d2f754aa08539e568f842e3658b8",
+      "size": 7459
+    },
+    "api/feed_enterprise.json": {
+      "sha256": "a5495f9dffedd76ba88aabc6e3a4c8a4a4c343467ee06884d3f90cad82b556b9",
+      "size": 278197
+    },
+    "api/feed_mssp.json": {
+      "sha256": "f0df38520db02c7813b30eb82aecab54e0c59dd73ac358b79ec5219785ba54b1",
+      "size": 905558
+    },
+    "api/feed_public.json": {
+      "sha256": "f0df38520db02c7813b30eb82aecab54e0c59dd73ac358b79ec5219785ba54b1",
+      "size": 905558
+    },
+    "api/geopolitical.py": {
+      "sha256": "29a819367a938c5b0c6b638540c927473f31a6e9b0fcc61628efa962c98f09e1",
+      "size": 5769
+    },
+    "api/governance_status.json": {
+      "sha256": "92d689bf5765a6140b68be3083b522adeabb206cd09e83a63f22a4e0389bd468",
+      "size": 1038
+    },
+    "api/graph/edges.json": {
+      "sha256": "ea7b024f3c3c9101abe82d2296bcbaeb90a4b6491bed7eea96a26e2ac7325e88",
+      "size": 479394
+    },
+    "api/graph/graph.json": {
+      "sha256": "f43c443650c5832812916ab7c6a22a6dab83df06792450c8531fa0d44c0bd0c6",
+      "size": 1388854
+    },
+    "api/graph/nodes.json": {
+      "sha256": "0dba7b0bffb0db64a11f484e0a2071cb2742153d066d53a27d89b3d2d8b1e34b",
+      "size": 256087
+    },
+    "api/graph/pivot/actor_advisories.json": {
+      "sha256": "031cc376105ed434dd9b79021a50b5481a2ca03d4592ef46f84f88aa22ee117f",
+      "size": 54643
+    },
+    "api/graph/pivot/actor_ttps.json": {
+      "sha256": "d423ac02ddbdc2deaaf4751f644737785445d32985809ce8b4003ae891aaeae9",
+      "size": 3381
+    },
+    "api/graph/pivot/cve_advisories.json": {
+      "sha256": "b0370ebb318b05c89604100de149b3c03304a1f9caffc6f8e9230974fe659d20",
+      "size": 22841
+    },
+    "api/graph/pivot/ttp_advisories.json": {
+      "sha256": "9d92f79b6bcf3642755eb9bc89e3604feea8af62bd2c146a2c16ba7868057528",
+      "size": 74364
+    },
+    "api/graph/stats.json": {
+      "sha256": "091206e34e0b51db970c0e4fce9d553479a74140c7d0f81231fc77da6ebe99d9",
+      "size": 2687
+    },
+    "api/health.json": {
+      "sha256": "3dd50a8ae49a4aa4aa837563251ef19a2873cb440a09ee6f600c219aae32b13f",
+      "size": 1279
+    },
+    "api/health.py": {
+      "sha256": "a4fcc65e0175bd632e3c3624167f1a9e8516a54950ab054ca7e13f7124635e7c",
+      "size": 13360
+    },
+    "api/incident_response.py": {
+      "sha256": "ee403d1e7da492de6cfdf833769a1b296ee1abaaf404ae9f93584bd139cf4b6c",
+      "size": 9124
+    },
+    "api/index.html": {
+      "sha256": "9e6f56e130638f22cdc6491aff26be5541023af270dae73d62ffe25b82718d02",
+      "size": 12374
+    },
+    "api/intel_quality.json": {
+      "sha256": "0cd23ce2cb841587e7bdd0481272174386b12e72a7f9e93eee3d668b0f6d443b",
+      "size": 868
+    },
+    "api/ioc/ioc_feed.json": {
+      "sha256": "4258ba1ed5948b084dae42bb4e451afbfb36d60cc6232b32a26c7ee369ee97dc",
+      "size": 87122
+    },
+    "api/ioc/summary.json": {
+      "sha256": "8abb7a7e1e1a62f1db4d6066e864fb9009a8c6c6c5b8b7711138862d0957db20",
+      "size": 231
+    },
+    "api/ioc_quality.json": {
+      "sha256": "e5a39beca511f12d2d24e1160f3e8e1027e87a7b407aa8b3cc58e040419c4db0",
+      "size": 112577
+    },
+    "api/iocs/feed.json": {
+      "sha256": "70a5dc5d9f6e288d65922800022ed3809994805799814e6435d3e406dc40f4c5",
+      "size": 77
+    },
+    "api/latest.json": {
+      "sha256": "e6fd338619aac274770c730399f0fd6e9cc7830d76b92addc533ca1dd4b310d7",
+      "size": 120
+    },
+    "api/malware/index.json": {
+      "sha256": "943bbac745fd5d3cca965cc5d5c4f5192830faf6fb88ae8a75d1225788083761",
+      "size": 11695
+    },
+    "api/monetization.py": {
+      "sha256": "06f4f3c0abec572792bcdce5b00dcbaa36dc1b1c0a3a81e51f52a77349fe9673",
+      "size": 70299
+    },
+    "api/mssp/analytics.json": {
+      "sha256": "b70d610a36a8b65ed2a602deeb669a1acd0f6cc9d04848d85926acb8cea7756e",
+      "size": 999
+    },
+    "api/mssp/tenants.json": {
+      "sha256": "6bdc96208a1e26abc1a919d7c8fee3f842382b324de5bcd25b12ab7d58025dc2",
+      "size": 885
+    },
+    "api/nlq.py": {
+      "sha256": "c513c0f0fcbbb70acb94edff5104f712f90484df0854d352ddfeb573aafbd7c6",
+      "size": 21634
+    },
+    "api/onboarding.py": {
+      "sha256": "83e11f6758d873572eadec35800b14cee6b7d93fdf12d3b63d2a90f25d9b200a",
+      "size": 23378
+    },
+    "api/paywall_filter.py": {
+      "sha256": "1c56c145daba241c8371a334e7819dded4e6a8d6809b2752c58ca552738f66e5",
+      "size": 12013
+    },
+    "api/platform/status.json": {
+      "sha256": "acf0fcb99505530aec4567986aa60516f42485cf7c7c159018905c07b91cc30a",
+      "size": 549
+    },
+    "api/rate_limiter.py": {
+      "sha256": "c2fa16e2badd19862d19cc4de4ef9a4fd4d0f40db21d38f2ffb14ec76e0ffd43",
+      "size": 8075
+    },
+    "api/rbac.py": {
+      "sha256": "610c87d2bb09e086726db5d843ffa349c6c4544acbe864f6b058a3569a7ccc29",
+      "size": 7845
+    },
+    "api/realtime_streaming.py": {
+      "sha256": "af4ab73c8f2ea3a1ef449c416a2b202ffb43e94e03023f4fdb6d47fcf6667a5d",
+      "size": 17778
+    },
+    "api/reports/index.json": {
+      "sha256": "b138366cb3562ba7cf6329e91b4f892b3706c5bdaad4c191b6643f958e4d4e5a",
+      "size": 18464
+    },
+    "api/reports/latest.json": {
+      "sha256": "b138366cb3562ba7cf6329e91b4f892b3706c5bdaad4c191b6643f958e4d4e5a",
+      "size": 18464
+    },
+    "api/reports/stats.json": {
+      "sha256": "12a65f373218fa19bf06ca077c150f38ec6ef32d3d78979f9ebb6ee25c078883",
+      "size": 410
+    },
+    "api/requirements.txt": {
+      "sha256": "8d6e6bc51efb83d706731cfa526292c42911f5f3bb4fb8f388bd3641a59b9b1a",
+      "size": 841
+    },
+    "api/schemas.py": {
+      "sha256": "e3964ff382175facf37027b4c90d6e3311b15fd52d983ba86470350d97dcd95c",
+      "size": 11432
+    },
+    "api/soc/alerts.json": {
+      "sha256": "faabc052d5d527e3bcfbc41cfd2fff0b109ba80ee43c85895bf362d7880c0ce0",
+      "size": 2868
+    },
+    "api/soc/investigations.json": {
+      "sha256": "48227844937a70d4d113f1e53219ea1b639e4d9a8f8376176df11f33d2f99b33",
+      "size": 141
+    },
+    "api/stats.json": {
+      "sha256": "a8d715de1f41450031c85afc938ee3e6def01dc7641f786139620dc21c6cd54c",
+      "size": 1729
+    },
+    "api/status.json": {
+      "sha256": "33a2defb48406ab70fd59e3a45e2e16a55e78ff0713f0f8c7b1d8c7e4b3c3b1b",
+      "size": 1092
+    },
+    "api/subscription.py": {
+      "sha256": "ef761eb2bf70ab9f4deb0d75f882bc1fe1033e3ff12128f0fb9c3ce8d7f45ae0",
+      "size": 24506
+    },
+    "api/taxii.py": {
+      "sha256": "605ba48b41c6a0b04697194e548a2d229787f9c0fd1fabab746efa10086f2d04",
+      "size": 8779
+    },
+    "api/trust/trust_center.json": {
+      "sha256": "332538659cf21cd4765b3ad85646b598207874e4068dfe70fcdb502910b49ec5",
+      "size": 2043
+    },
+    "api/user_auth.py": {
+      "sha256": "68a5cc3d5fb16451fe7dfb346388ef479a0161b33fa51e333d39502006db649e",
+      "size": 18685
+    },
+    "api/v1/detections/intel--009160e4e6f3c0f0.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--014faace6452d685.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--01c599dde1e59111.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--03ac32a33c738899.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--0528533549a48736.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--05b1b3da1ba6d406.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--06c6c88fff41271b2f45999f.json": {
+      "sha256": "e620b8ad67332ee1b4f3fae757ae96cb84eda801aceef3340b2f8acf835524da",
+      "size": 2327
+    },
+    "api/v1/detections/intel--0794ffa11cdf5155.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--07bae6fe85534f10.json": {
+      "sha256": "904633d208b0dd447e22c4ef3cbf85b9939e435ccae5bf889c76e3aae6f26254",
+      "size": 2301
+    },
+    "api/v1/detections/intel--08b2aee0def157d077fc9695.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--08cd3c64612396fb.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--099429ee8edb63e3.json": {
+      "sha256": "869969235965575758fdd5d0b9a742011ac15b1ec4546465ee40f480ad8805a3",
+      "size": 2587
+    },
+    "api/v1/detections/intel--0b33d6667d70f6ff.json": {
+      "sha256": "807ea21a5db12cdc8370c5b4038a3235e5d3e73c64569f8ce5a9ca673d14ed30",
+      "size": 2328
+    },
+    "api/v1/detections/intel--0b60b1fc88edca8a.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--0cb575dda5e37f44.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--0dd56f8c79de7709.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--0f864857493b0f5c.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--14b270ac540c1b29.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--154f614e9b15ec0d08a5ad39.json": {
+      "sha256": "5ffb1aa0e27ee115576a302681f7f8b8c856a22c94e09a7ed7a6f98891b255ba",
+      "size": 2323
+    },
+    "api/v1/detections/intel--177bc9aec3575be0.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--198fbdb271c16d0c.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--19e2e32281fef7a5.json": {
+      "sha256": "4c76297770dcf691c99919ed9e434d2472374b08b10958261448fce87f3bee80",
+      "size": 2295
+    },
+    "api/v1/detections/intel--1b58d946f7c6facb.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--1bfac5dc469386f7.json": {
+      "sha256": "327868db3c5f0bef8f94211c60d4ce7925f75bc453221cf1c95c6c6442dc8df3",
+      "size": 2242
+    },
+    "api/v1/detections/intel--1c941fc855edc8d6.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--1da82b5143ce7c42.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--1dd49de89fa55ab7.json": {
+      "sha256": "a40051cd2bd68fb61c089253ef3151659bf16856987ed65d20db1469c95f1889",
+      "size": 2272
+    },
+    "api/v1/detections/intel--1debc99a3baaf9bd.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--1fa0170438a03b42.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--217394ac1f1e68ae.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--22ae32c560cae5e0.json": {
+      "sha256": "99c00b9f680179229ae5f7587ca2fe5fb6d1e68ff3c6ee8309b056e493bc55a9",
+      "size": 2299
+    },
+    "api/v1/detections/intel--22f1f9434aca978f.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--239aac7831a66042.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--250d005aecffb59659dcedf5.json": {
+      "sha256": "7a13b5cb97a3ae9c77ebe2709e7173e5444a37a888c11c066716a5c653cb3be2",
+      "size": 2322
+    },
+    "api/v1/detections/intel--2603f5252b87eadb.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--27a4e9f41bfc7726.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--280f40d7228746fb6909f3de.json": {
+      "sha256": "dcf8f23e7a5dfae71dc68ed63bd89898f97ccd87c56328b80ef19aae0e0d247c",
+      "size": 113
+    },
+    "api/v1/detections/intel--2a47ed4e5dac4f45.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--2d873aa0c994dc47.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--2e661a9706ffc6f8.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--2f56cbbd3f7fd211.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--307332c346153ceab88f1d38.json": {
+      "sha256": "3854e75cd48f198dbae7c5ceeb3c6338e91daf147c5ce1267993132103ee76b7",
+      "size": 2316
+    },
+    "api/v1/detections/intel--3093ec19dd1ebe23.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--310878c606627166.json": {
+      "sha256": "cb5904171cffa2960fcdf9718d91dd7d9754d62f6923108096014a780594963a",
+      "size": 2289
+    },
+    "api/v1/detections/intel--332c9ae5b4433290.json": {
+      "sha256": "1db07352126eac6ed1657f5bc36674b86f21b95d8c2fe6210c1c1cb7a2459a42",
+      "size": 2312
+    },
+    "api/v1/detections/intel--364a7bed81fa0a59.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--368cd456ae7384d0.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--37207a945025646027c04625.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--39d7e1f68d3b9325.json": {
+      "sha256": "c7a8e5e62c327aa8151b01d3786ee3e8e9ea95ac4d9dab26b9b12bfc801964b4",
+      "size": 2307
+    },
+    "api/v1/detections/intel--3ae5dfa26d70280c.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--3b421afdecedf205.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--3dd66d77ce4a4253.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--3e2ad054d54a2d5b.json": {
+      "sha256": "dc4a6c0ce4bf7032e7637db3e139d9b81eda865c264d53657d0c4d8e0d6cfdaa",
+      "size": 2331
+    },
+    "api/v1/detections/intel--4036afd35ef59564.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--41a58213dd118e77.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--4372642553316ef7.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--43db8c3f7d4d03a6.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--43fb70ed6671becd.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--44c7aa3737cf5ae7.json": {
+      "sha256": "3b6f6f80b87e4d34050727bb32ead884e63d6e259256d648b906fb2b6cef45c5",
+      "size": 2263
+    },
+    "api/v1/detections/intel--45253139d042f9e8.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--46bc18a5e8686547.json": {
+      "sha256": "42d8732954d870f8cc640e728d16b2be65b98aed268a15e4554c596102966093",
+      "size": 2330
+    },
+    "api/v1/detections/intel--46ddd0f1cfe5b4d648b10df4.json": {
+      "sha256": "86be8c8c240bfad91c3434b86007c5155a6ee6728d8db4982e91d96f6f65fcef",
+      "size": 2296
+    },
+    "api/v1/detections/intel--477bf96ebf3ef04e.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--483bc1b3ef08fca2.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--48ad7e3c2b845d65.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--48c2f226979d1d6c.json": {
+      "sha256": "177bf2f30bf29910f121f0fb0c63f93c972662e5cab8c57e4f1e59b453dc5b59",
+      "size": 2294
+    },
+    "api/v1/detections/intel--4a959679efdaed95.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--4af39e67b903a703.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--4b7a771b2492cf5f.json": {
+      "sha256": "d34a5d33c2906cf26c32e7b4f2c636a80eef96db49f7bef66b1720ef0bae7f70",
+      "size": 2325
+    },
+    "api/v1/detections/intel--4ccd53a489977ee8.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--4eb0bd0b2966a368.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--4f9b20b59bcc53c7.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--4fbf30f2778e7c0e.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--4fc7be3b29e5e95effdc287b.json": {
+      "sha256": "554b78627dc61c7bd6e11e907ad0d4cfd73e188651fdf1ea18f415afaea62ba0",
+      "size": 2304
+    },
+    "api/v1/detections/intel--5084e03db15c0274.json": {
+      "sha256": "68f097c5ace3a098c4f5b7b9fdede78288ecb9b3a9976b776b8219b40dcc4794",
+      "size": 2299
+    },
+    "api/v1/detections/intel--536c6dc48a5b9b6c.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--53aebbd7f76c65f1.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--546a2c11ca8f81a3.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--5488e7f37c77319111c482e9.json": {
+      "sha256": "d0b1b4c3e46c73a3cb15dfb1a90c9fdfcf47380592f15b2536178a35a1bec8f3",
+      "size": 2291
+    },
+    "api/v1/detections/intel--549136866a95719e.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--5620ba75ecf22dcd.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--57373a670161a7f0.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--574b65673120a6b5.json": {
+      "sha256": "2d2648cfa812165bf4bb084e9fc001d248b5afc943acb0f650ff386e81b8f15a",
+      "size": 3146
+    },
+    "api/v1/detections/intel--5766ac1ec3ec77b8.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--577dca6fe224f6c7.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--58cce34465118986.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--5f9fdb02b85c8e3b.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--5fce1d07434e1e2b.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--5fdfe758072d8bfd.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--606c9c9478b6184c4ded2fc0.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--61984b0c0c9c2341.json": {
+      "sha256": "37b33adf589b6798fbcd4260fe7786818895642d6dcf4bfed4be6258008ff2bd",
+      "size": 2299
+    },
+    "api/v1/detections/intel--61c9f012008521c1.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--6293358e3fae31be.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--629dfd1d7e8dda90.json": {
+      "sha256": "4a6c0c258a427c2ffb4d03f3c267e35d0a5d1a9b8ab4697499dc3ea6e0d03682",
+      "size": 2286
+    },
+    "api/v1/detections/intel--63c5c0ba1fe7759e.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--64a8e392b99a2b68.json": {
+      "sha256": "1ddb218cb5dabb0355fb20a7a25f41a2aba7e7bc52bc78f1e1a573ccdc4a77ad",
+      "size": 2254
+    },
+    "api/v1/detections/intel--650f569c99ec6d30.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--654af9067e5285db.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--670bd14474099d61.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--68b7a293245de401.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--68db785f08af8e46.json": {
+      "sha256": "0a2ce3e70005f41baf623d1bea886a9c4ad95f139a9b5064afbf4a0b4e6fb033",
+      "size": 3162
+    },
+    "api/v1/detections/intel--6b6843b1c01c3d02.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--6b70b71edffb5ed6.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--6ba6f62b0b21b973.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--6c96c8da3cbcee53.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--70a2ea9e15c2de95.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--714dd1d8bd3d4602.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--74000cef8c46981b.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--744881b65c8f8ac7.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--77a6751d66b3345a.json": {
+      "sha256": "6ea37b2b1cbb7629b9e4d823e64254a167aa77abef224ce554b4c07d15a94274",
+      "size": 3193
+    },
+    "api/v1/detections/intel--7a22d15602924bb4.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--7c824724b41ebed0.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--7cb7401d8041bb5e.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--7d016f9755bfa7cd.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--7d286cd52d1b4c6c.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--81d24b5b6c9f7c61.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--820007123a6f4203.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--8267dc720dbd4123.json": {
+      "sha256": "347557f51ea07341340f1715e1ea83ef3a8d25d299371be3a583df0e0ece34dd",
+      "size": 2582
+    },
+    "api/v1/detections/intel--8427c03863c80c12.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--861d8067d7af6a8d.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--8644a9b90d0be2f9.json": {
+      "sha256": "5452f3dbe6fbc7f1e7ad27aa7f1ad2379c48c51e8f5040994e6cbd30ac77ddf0",
+      "size": 2235
+    },
+    "api/v1/detections/intel--86782eb3caa589f7.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--86b40cbeeae309d3.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--874c53e0db205d29.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--87e2cfe271768a6e.json": {
+      "sha256": "2a3875584dc88027f407e08355306c768db1f04f978a0292369ee22132189e24",
+      "size": 2343
+    },
+    "api/v1/detections/intel--8850139ae0af0740.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--8926b226646e44e2.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--896c9153e1f94570.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--8a7738bba351ff8a.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--8b8969cbc40fd4bc.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--8d8c4535cc25ec3a1c6fe2f9.json": {
+      "sha256": "eddf1b4a66211295676569925147fb8645569437081489d64013f8fad44d9730",
+      "size": 2370
+    },
+    "api/v1/detections/intel--8e1123e2f81b6160.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--8e4357efef0f297b.json": {
+      "sha256": "e8eb7c3c5539643bc26650af543be9a463799f369f5bf9b0a25ed885897e7c53",
+      "size": 2281
+    },
+    "api/v1/detections/intel--90b6130c49fe86a9.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--9474b5e09d5a00f7.json": {
+      "sha256": "da26e942fbb6e93db10b37b61ec5a4eb6bbb03ba29e98daff5a14dcd833bc9cb",
+      "size": 2265
+    },
+    "api/v1/detections/intel--949a71744fc68741.json": {
+      "sha256": "1bd7fbf6e856188a355d4bd98fa1312737c1f22ba77913924c15035a04cc8d42",
+      "size": 2252
+    },
+    "api/v1/detections/intel--94de39fe236e0d8e.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--964e2f23f46469ad.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--9d4940248dcf5ab7.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--a23749f255eb58ba.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--a240390c4258bec2.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--a34a35307a740a070f45dc56.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--a356ab689af66557.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--a3a36259123d1672.json": {
+      "sha256": "b57b3ad19456b27c2ea17cdd1a31f67ae6e47cb3d9b953276fa20d932f29525c",
+      "size": 2318
+    },
+    "api/v1/detections/intel--a4069e400032ddda.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--a5957632e4c08f8c.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--a5c62533664fd2a9.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--a75c63045541def8.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--ab51718a140fd072.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--abc3cd23820ace1b.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--af5d84bf72614a52.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--af6dfbbe8d36e655.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--b2900f606a697b93.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--b5ae8d0516108eb7.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--b6b0b5d0b54a558b.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--b8572e3e0d721fd5.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--b9361ce9af7bcb3e.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--bb3ef00ff633a0db.json": {
+      "sha256": "2bc9d113e9ac879fd991c27c1e398bd8181e42982ca0b0ffbf628cf2babf28a3",
+      "size": 2319
+    },
+    "api/v1/detections/intel--bb4070364e4e5fb1fdadd44b.json": {
+      "sha256": "2e5da6bd3091d118368a15f9b758af28bdb099d4f2934c8e6cb2083a071a0240",
+      "size": 2352
+    },
+    "api/v1/detections/intel--bbefd909f2b0a5a3.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--bed1e71e18be2128.json": {
+      "sha256": "4e0f354d588efa7f7f3d7efa3330ed33e5ea781831f72ae716311b46fe3701ff",
+      "size": 2293
+    },
+    "api/v1/detections/intel--bf3953251df49c902e90b1d4.json": {
+      "sha256": "52caf834e02d0e9090f31fcd1a9a5dd844f3db8a717c3fd9611198fc72df3ab9",
+      "size": 2313
+    },
+    "api/v1/detections/intel--c0a14170a2bf94f6.json": {
+      "sha256": "7de7627aca657c364e0df072304433034cb4b55424502ec89e66256be24bef19",
+      "size": 2334
+    },
+    "api/v1/detections/intel--c2fa3259d4d23ebd.json": {
+      "sha256": "2c079631f5205edb29b3f6bbf5a9943e3d4bd94056bac1ee0628a019d64e4d9e",
+      "size": 2263
+    },
+    "api/v1/detections/intel--c4bd340408e6221e.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--c4cd64bba9049747.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--c5822705a57d1e9c.json": {
+      "sha256": "009ead03ddec7287099994b637eacacb59f0ef069b3b81483ccdd31fd0f9c59c",
+      "size": 2204
+    },
+    "api/v1/detections/intel--c5f3c00e2b947265.json": {
+      "sha256": "770d7032a63ce90b5400a9425674bf6a5f34ed63f6eff2decb90bef8685187c9",
+      "size": 2345
+    },
+    "api/v1/detections/intel--c60d08d56c11cc68.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--c63d7819e47d3c1e.json": {
+      "sha256": "3cd33c338427d93a6b5f8220aa7d9395e0ac5bb31cb122b4d59db276080f28fa",
+      "size": 2304
+    },
+    "api/v1/detections/intel--c6ce1b43915e3d2e.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--c761cc25bd8e33bb.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--c78458b5db981e1c.json": {
+      "sha256": "9943bced86664e93d19f3e22ab37ed4d8655f697ab0b59e69040bf4a8ebda5fa",
+      "size": 2259
+    },
+    "api/v1/detections/intel--c9089e706839f532.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--cac019b13e3533d4.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--cb3b60f94488a520.json": {
+      "sha256": "a2093cd69e1baa2d932d39208e4fe0e70df9893ff171644db9cb41a8df0cf00c",
+      "size": 2306
+    },
+    "api/v1/detections/intel--cb4fa4b567f0a2b3.json": {
+      "sha256": "d2acde3d8102b004f9abfaa846ae8cf9408f712b27a23571f069d5069cdca60c",
+      "size": 2298
+    },
+    "api/v1/detections/intel--cdc3fa0788c9926a.json": {
+      "sha256": "397eaa791c1663507aab8347892aa6269d5637e49b05b18773ec52b352322fc2",
+      "size": 2282
+    },
+    "api/v1/detections/intel--cddf491db8a32c99.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--d04378b49a0af70d.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--d0b6aad57a50d1fe.json": {
+      "sha256": "01e0d2bed6512d337f75268bc6a5fbd7289fe11bc341caa43c78be23e0c0a3fa",
+      "size": 2258
+    },
+    "api/v1/detections/intel--d1171598fefc0c24.json": {
+      "sha256": "b34c2d83d0d09fca5a237adcaf5887fcb78d8d29e9a94b10f5333b6a6873fc76",
+      "size": 2301
+    },
+    "api/v1/detections/intel--d23546822dfbafb2.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--d2f40d133031f93c.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--d39abfb1f6121e0f.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--d4f6b8da87b71b42.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--d7cb4a38eee6a275.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--d888c43f29458b19.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--da5d77cf97d3cb06.json": {
+      "sha256": "d65476ad335a30069dc95b7720bede97b828e47c4be536c333ef5128e16ec39f",
+      "size": 2298
+    },
+    "api/v1/detections/intel--da5e83e265ff461aee9fabc0.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--dba010d1e7fe0603.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--df049d071364f1b4.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--df8f35b763d7578a.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--e43b74f8c1752340.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--e48c080c6d5c86f8.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--e5c3245b6ba3d990.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--e6069bd94ffd6284.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--e6290398fd93d82c.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--e8bacfdbc2cc0376.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--e935358d15a91b98.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--e9e6458bcd8219db.json": {
+      "sha256": "725399dc3da20b4c97fda579f3c979a561040b5d5a2c910980fa1d0b7c1d6046",
+      "size": 2319
+    },
+    "api/v1/detections/intel--ea810dd62777d3a0.json": {
+      "sha256": "0052932dc376ca32d6f7829d5a4724f9c869840c8ae15d29f85cbdb9808950d6",
+      "size": 2318
+    },
+    "api/v1/detections/intel--eb4ae69c35bfeb03.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--ec203f97cf839b20.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--ed10b2091b720352c5fa9a98.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--ed2e35a53f9d2410.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--ed6ae6767b425c6b.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--ee68b52dbd6ecebc.json": {
+      "sha256": "a9e035e9fdee603242bc7853ebc951cdc03018ad71c9315d36b6ba65590a8812",
+      "size": 2214
+    },
+    "api/v1/detections/intel--ef147487d453ac94.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--efabc6bbf1f02b3154a9b188.json": {
+      "sha256": "30a9441cbae23bfc2f1e65f21f2d45ac43992e1da4db3eae8ac4f47707adb73a",
+      "size": 2286
+    },
+    "api/v1/detections/intel--f3cc1029567b6228.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--f3ff24663ba8e175.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--f499a15fa30c3766.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--f5792c9602dea5d2.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--f6504fad92a1b264.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--fb0e93cac786e9ca.json": {
+      "sha256": "0319ac9c1be0b70d855256a0ddd9a1a0e363628df82d4c6566f837eb0ff0eec0",
+      "size": 2292
+    },
+    "api/v1/detections/intel--fb27f417e7fc456f.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--fbb22b13d5fa0d32.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--fcf515ec2ac0b0e8.json": {
+      "sha256": "83b27a6a2b37e46c858bbaa9a4a2bb5895fea92e71525fbabacc086ddb40ea86",
+      "size": 2299
+    },
+    "api/v1/detections/intel--fd3ff081eaa43171.json": {
+      "sha256": "aef127b2ee8c0808468e318b2b9037257bb35e976bbcb0d6833e7ebd1e270738",
+      "size": 2543
+    },
+    "api/v1/detections/intel--fd67179087e36db9.json": {
+      "sha256": "06b309667857eac74746b625b8cdf6dd96a374da4f144054cde9c8de07477b5f",
+      "size": 2331
+    },
+    "api/v1/detections/intel--fea2d1d827243c0b.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--feeb20195861bf44.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/detections/intel--fffa49e1baa7b190.json": {
+      "sha256": "6cedbdfce8049b3843e848efa39d83bcce5ab2ba92edd113b9b13bf526a0f93d",
+      "size": 110
+    },
+    "api/v1/intel/ai_summary.json": {
+      "sha256": "e76b646e9ac9e01c1c43d487eb09071aef5af802aa1ffd18f2173f977cfcafc0",
+      "size": 5118
+    },
+    "api/v1/intel/apex.json": {
+      "sha256": "39aae7c3f712ee80521f5e587b36abbb6df21bbb8077fc886ada02759c0a15ae",
+      "size": 969647
+    },
+    "api/v1/intel/daily_brief_meta.json": {
+      "sha256": "5be3d28abd1bbab67dc8b89d1a94768bc3faf4dadbb9c4ce7851fd29358aa30f",
+      "size": 511
+    },
+    "api/v1/intel/latest.json": {
+      "sha256": "65ac67cb8427218385ddb8fdc31e7dda690e62edf661a2c8bc4598998d54bd13",
+      "size": 154253
+    },
+    "api/v1/intel/manifest.json": {
+      "sha256": "1e1d0126c16bb925e84de9301cba7ebb5b84240623ada5359935cbc1784fc63f",
+      "size": 1262
+    },
+    "api/v1/intel/top10.json": {
+      "sha256": "ddf211507eb6a178ce7bbc4b94d94e2747880e6326652ff9e2e5a53d1bbbd084",
+      "size": 115892
+    },
+    "api/v1/intel/weekly_brief.json": {
+      "sha256": "717dffc9b6507becc9a8240aebec08856d991b4ee0cdd0f9d75e54c8b9f57e77",
+      "size": 1331
+    },
+    "api/v1_router.py": {
+      "sha256": "736b3d74c6f95d42021da404fdb35c786a251c8b21800ed596e8ac25650b27f7",
+      "size": 25655
+    },
+    "api/vendor_risk.py": {
+      "sha256": "9c659245280ab8c4331eb07ece07919f7a1dd1f5e8ed6fab0085d7692650f636",
+      "size": 3787
+    },
+    "api/version.json": {
+      "sha256": "9f270779d98c967377693ebee1f4e30e29f0d9eff285dd6ed724631b2dfc89bb",
+      "size": 344
+    },
+    "api-docs.html": {
+      "sha256": "6df5dc631299387ab70bb22a16f375b4a6bf2145b1ff8d78f82dd6d37c5ce473",
+      "size": 43957
+    },
+    "api-key-manager.html": {
+      "sha256": "dad523c07d8c004ff19e76024684082b89520dd4eaa11d7c4e99725518762190",
+      "size": 81168
+    },
+    "api-management-center.html": {
+      "sha256": "fc9683d40c6c6dc139c6877ffdcc861cb53d96cae9f1f45891dcef0bcf1ad27a",
+      "size": 2908
+    },
+    "api-reference-card.html": {
+      "sha256": "f7981aadbd676b796189b4c4e2cbf523e886d760e4f84a13686e8b7fafa348e9",
+      "size": 56000
+    },
+    "assets/icons/icon-128x128.png": {
+      "sha256": "af1821c22e9a86d6a880b70f4109fb9cd2f1d8a1d6c2988df2404bf6042af00e",
+      "size": 7272
+    },
+    "assets/icons/icon-144x144.png": {
+      "sha256": "da119fbac74e1d7c25f1cedd462d9dc0981fdb331718e82769675f7b1e931462",
+      "size": 8333
+    },
+    "assets/icons/icon-152x152.png": {
+      "sha256": "51dc7c356d611834eada53a7c0cf374e96d6d52cf51a3a239d105129ba227766",
+      "size": 8858
+    },
+    "assets/icons/icon-192x192.png": {
+      "sha256": "f9973d6efde5968e4e4422266e4444b95ef7c8e10365f93cb09197a985ded2a6",
+      "size": 11787
+    },
+    "assets/icons/icon-384x384.png": {
+      "sha256": "024ceed89196b33519ca771526237ab260b1c07e291eb31384169d7d18e1190c",
+      "size": 26913
+    },
+    "assets/icons/icon-512x512.png": {
+      "sha256": "3cc0a0ab0707b8dab063d5b1563e0b08f327f7f99e7d9f85c094de1a73f0849f",
+      "size": 38193
+    },
+    "assets/icons/icon-72x72.png": {
+      "sha256": "67f4eba594ec2250d7e1e4e04f67ae249b920f90660168b90d58cf5fdf875c34",
+      "size": 3657
+    },
+    "assets/icons/icon-96x96.png": {
+      "sha256": "c12da0f851427d9bec41520fdf9f3f740d4ec2c9b303166cad67f57cf1bd5e37",
+      "size": 5320
+    },
+    "assets/js/engines/canvas-lifecycle-engine.js": {
+      "sha256": "8b7ec7d3f924c76e50c1ff128aac86d550e8a1fff5905fe5d6096764526d946f",
+      "size": 8209
+    },
+    "assets/js/engines/compositor-governance-engine.js": {
+      "sha256": "bbc243d2942fe6bde881b0c4f899956ba6378782ff4eec1b974ca1f207b4b31c",
+      "size": 6435
+    },
+    "assets/js/engines/renderer-governance-engine.js": {
+      "sha256": "9c6af23effd0ab25344e27e1654068ba1423fc59c7e8790117c1e1fa03b48948",
+      "size": 5984
+    },
+    "assets/js/engines/telemetry-engine.js": {
+      "sha256": "045d795af966b331a84330f3b58bdd2df31054ba91ea4ad8068865beffd50d98",
+      "size": 6266
+    },
+    "assets/sentinel-apex-og-banner.jpg": {
+      "sha256": "46ad0bee9054c7f80e6856279e373c05869e74b700b27f462666d10019a2ecdb",
+      "size": 103031
+    },
+    "assets/sentinel-apex-thumbnail.jpg": {
+      "sha256": "6a4cca35c61c69ff7af97ed1eae94cb57cf7ff66af3ecd0ee754ccd66e84f1a5",
+      "size": 311833
+    },
+    "billing-center.html": {
+      "sha256": "a407702895bf8636a05ee4643b576fac373439e8d6df3aa1e351357ee5f15ec6",
+      "size": 2389
+    },
+    "billing.html": {
+      "sha256": "39e43c7777af97b2fbc5ef00c029a4f10ce806494ffe56ec8b48d8dc1a6f21ac",
+      "size": 23459
+    },
+    "blog/2026/04/abb-edgenius-management-portal.html": {
+      "sha256": "3f350e2cbe2f30f6bfd2cdb40971e22c4e113079b38d93e8702585e580cb0a12",
+      "size": 13189
+    },
+    "blog/2026/05/11th-may-threat-intelligence-report.html": {
+      "sha256": "9c5a4da87a40afbc351678fc56fa1fe61c7ba88619616663c7d91461df7d37fb",
+      "size": 13233
+    },
+    "blog/2026/05/cve-2025-68670-discovering-an-rce-vulnerability-in-xrdp.html": {
+      "sha256": "2a805bae34a689f186fa7e2c109d53a4cfbaa395085fd8cc7164d475d613ca41",
+      "size": 13117
+    },
+    "blog/2026/05/hackers-use-fake-deepseek-tui-github-repositories-to-deliver-malware.html": {
+      "sha256": "6c0bcb4f42764e50d88fea0cecacd9cf17efb0b2ff0804ae71828ec09d7a650d",
+      "size": 17829
+    },
+    "blog/2026/05/hackers-use-plugx-like-dll-sideloading-chain-in-fake-claude-malware-campaign.html": {
+      "sha256": "5281890d7f631f36ef12db31e31937ae65fd60102963af839f7a6334e1e9c7ef",
+      "size": 15138
+    },
+    "blog/2026/05/hackers-use-weaponized-jpeg-file-to-deploy-trojanized-screenconnect-malware.html": {
+      "sha256": "0743fcac4d6bc404e5c60bb0eeb19ac69ae458c893d835a0f3b74b773958ccef",
+      "size": 15520
+    },
+    "blog/2026/05/hitachi-energy-pcm600.html": {
+      "sha256": "39c9ab56ebd5ddee5cd9d156d15ea10580ad81419244f52df0d515cc2106c0ad",
+      "size": 13958
+    },
+    "blog/2026/05/ivanti-epmm-cve-2026-6973-rce-under-active-exploitation-grants-admin-level-acces.html": {
+      "sha256": "94183b37aba7f2979afc9ec0da49d82c642151a245173ff58549383bb12c6972",
+      "size": 12933
+    },
+    "blog/2026/05/new-cpanel-vulnerabilities-could-allow-file-access-and-remote-code-execution.html": {
+      "sha256": "914b307f507cfaa29fb550ad69f5688cead9e522d749cd04dc1fb0cf03f140ef",
+      "size": 14145
+    },
+    "blog/2026/05/oceanlotus-suspected-of-using-pypi-to-deliver-zichatbot-malware.html": {
+      "sha256": "09e92245d5dc77f909ee97f2cb0375b2b10ec08b72bde94624b7d8ec012414bc",
+      "size": 17624
+    },
+    "blog/2026/05/official-jdownloader-site-served-malware-to-windows-and-linux-users-between-may-.html": {
+      "sha256": "23f1eb641c850cf94d46342f739c1d93b304d0faf01ef224d4c70f58438cc642",
+      "size": 14084
+    },
+    "blog/feed.xml": {
+      "sha256": "3e4f6f88e4a95aed572bd845bf5396bb608fdba7f24b1639fa3fbb5ce15bf9e6",
+      "size": 6009
+    },
+    "blog/index.html": {
+      "sha256": "ddf2c50de770b9822dc312294962121857df8829ade0f2d3780c6d6dcb27c55f",
+      "size": 9895
+    },
+    "blog/index.json": {
+      "sha256": "c40b054c9c087256bd66627e694d5e35146f9b0bdf3a97359c26768c08498697",
+      "size": 4844
+    },
+    "capability-directory.html": {
+      "sha256": "9be605ee1d0d66e8c489f1da9016c4d6d12eeb6ba38a432aad94afd32018fa17",
+      "size": 6538
+    },
+    "case-studies.html": {
+      "sha256": "328ad82d655025c14b30a0851e47a549137018902c87a81b1dffd2ff31311e2a",
+      "size": 10553
+    },
+    "command-floor.html": {
+      "sha256": "abc8fd35e04d3fb0471dfcf730155655fe84970f7cb6fc1cf0c43cfadbbcf50d",
+      "size": 48782
+    },
+    "compare.html": {
+      "sha256": "3437dd1d2da808cffd6369d517f9b3f62519156602875e6f5f69a95dee98864d",
+      "size": 28705
+    },
+    "compliance.html": {
+      "sha256": "60a10d2a92c52c5ea2a0c16c632bd4c8a921bd456a8e897f646f7cba589ae7fa",
+      "size": 28085
+    },
+    "contact-enterprise.html": {
+      "sha256": "96829777236d979a3d2f799f95a0524044852db8a301be32d40261baa802b5c7",
+      "size": 35452
+    },
+    "css/apex-design-tokens.css": {
+      "sha256": "8d9f4178bb778ce239b1ec59f6bd376f62ba0dd9182fc47b03459be59c715bea",
+      "size": 25861
+    },
+    "css/card_renderer_styles.css": {
+      "sha256": "7d11e089b1562a1f0df9fb007c5a5798427e8a3cbcc18f618ac2a755adb249d1",
+      "size": 47897
+    },
+    "css/components.css": {
+      "sha256": "3cc47ed1d66e12e69ddacf0967b82034e36779b85ebc85636fdf4eceafabee48",
+      "size": 31195
+    },
+    "css/hero.css": {
+      "sha256": "a4e3987fd022dcf5cf7978ccdaddcb482f5f481a5cb76ec55b8632f13c5fe475",
+      "size": 8296
+    },
+    "css/homepage-design-system.css": {
+      "sha256": "c88748f069d7a14b76ad2d9d92c9da042bbd82e179fd6bc4059437232640600c",
+      "size": 230568
+    },
+    "css/tokens.css": {
+      "sha256": "cf5217a3486fdc3e2ede9ae13bc2dca280a352705173bcd54bcf1f5782b3c87a",
+      "size": 14582
+    },
+    "customer/api-keys.html": {
+      "sha256": "ed23363733f154a9ac20a647de0c0b4b1accfcd2e604219e9c53270c249524dc",
+      "size": 23781
+    },
+    "customer-dashboard.html": {
+      "sha256": "285dcb16eced1206233a29d9bb859af57d5f038734d1290ebfd2f2fb449f256f",
+      "size": 2409
+    },
+    "customer-intake.html": {
+      "sha256": "25e20342c1814cef83d400c3944b17e3617f4703dd7d2c511a1d7c028f79bf9e",
+      "size": 3023
+    },
+    "customer-portal.html": {
+      "sha256": "7b9972b619aa307e84dcca00c5188f644e065a2fb04bead4334a1b6822c14e49",
+      "size": 2886
+    },
+    "customer-success-stories.html": {
+      "sha256": "2dab3d6a68e0381317734814cc604d18717469b71f9e1e11d0f2fb3551ca040c",
+      "size": 10508
+    },
+    "customer-success.html": {
+      "sha256": "7633b44764ac99f304d6f6be21a80c61cd25524794381996c51e1039535a674d",
+      "size": 14854
+    },
+    "customer-value-dashboard.html": {
+      "sha256": "d06729328b2b2ba1243d70d68f0d46f33e748fa584c661bf64094ed3e775aae7",
+      "size": 16510
+    },
+    "cve.html": {
+      "sha256": "80330e8f715158e285d00c05e42e02089495ccd81a78290b0296d2e43268c583",
+      "size": 22352
+    },
+    "cves.html": {
+      "sha256": "08253e589f613f279b1531d3288ffe97fa559d54b15d608b41434e25626adf73",
+      "size": 51749
+    },
+    "cyber-kits.html": {
+      "sha256": "eed39ecdea4ec93d5276a4a353acd4366da15a9a617f34ce29a427762344093c",
+      "size": 2679
+    },
+    "cyber-watchdog.html": {
+      "sha256": "12497f7c151b75073e5dcb5a260fc9b991b22dd097019d58082cdd31a83ebd49",
+      "size": 90746
+    },
+    "daily-operations-center.html": {
+      "sha256": "9e9439122397efdb35708cf691b2612b76f4c8d4d4b044b3f1830cbf0c85cb3c",
+      "size": 2399
+    },
+    "dashboard/agents_control_panel.html": {
+      "sha256": "3c5cc846cc8861b2a339587bb9cbbbdc91ddc19f79b2266e63146920ee2f15f1",
+      "size": 39909
+    },
+    "dashboard/analyst_dashboard.html": {
+      "sha256": "66390c4b6214359463e26bbca3334b4640608cc060bf8c18688e45c5b6815019",
+      "size": 66938
+    },
+    "dashboard/enterprise-command-center.html": {
+      "sha256": "839b0fc48a9774d7c9c1e9bb1cc45191a6b8ceb83ecbda46ad61251ef8249268",
+      "size": 48331
+    },
+    "dashboard/enterprise_dashboard.html": {
+      "sha256": "fc13a8cd31ad3d24b37cdd5dbad2a280ac85de7914228844038e8b5b76c0881e",
+      "size": 71957
+    },
+    "dashboard/enterprise_dashboard_v2.html": {
+      "sha256": "d50eb8ed9e0498a157c9123b6c1b7b04df1928c572f1d656ccfb561095b2d944",
+      "size": 43810
+    },
+    "dashboard/mission-control-dashboard.html": {
+      "sha256": "203a8d45f6d07248775d678400c29f4e2c80d8ece8c9939476ffb1a29579cbad",
+      "size": 18723
+    },
+    "dashboard/orchestration_hub.html": {
+      "sha256": "7e20296be7172a27ab25d1e8546330e6b90328789e50c84b1d2bcab4454ea1e5",
+      "size": 37086
+    },
+    "dashboard/revenue_dashboard.html": {
+      "sha256": "4d3906d2d03476efd68c1c84baf8ececef7b43f8085eca38425880fc5f16cee5",
+      "size": 28401
+    },
+    "dashboard/social_distribution.html": {
+      "sha256": "70413ee51b0e4264280c093a3d8269a74271d62b9a67deeb91d86c84859e6d9e",
+      "size": 35537
+    },
+    "dashboard/source_fabric_dashboard.html": {
+      "sha256": "3fca3ec0a7965c6e154dff9ed90fe62b95e22cc5edeb6db2333874b9e95a33a7",
+      "size": 19384
+    },
+    "dashboard/threat_graph_dashboard.html": {
+      "sha256": "27545c30121f7529e5ce728575ccb40c32d99850e844c377c196ca56deeace8e",
+      "size": 1868
+    },
+    "dashboard/v70_dashboard_engine.js": {
+      "sha256": "33961abaccc646a5686c096a99bd32e8bf2068272f108fcb881c2ffc1ebb0702",
+      "size": 21634
+    },
+    "dashboard/web3_dashboard.html": {
+      "sha256": "5948743a68736925ca7b42adc1d19fcc32e0694eb3b9b7592845d9f180ef96e6",
+      "size": 17073
+    },
+    "dashboard.html": {
+      "sha256": "d83aba23d95439f0cb5ddf9e2133a069f4251bcc0ee371dc0e06cf903ad4c866",
+      "size": 47493
+    },
+    "demo-intelligence-center.html": {
+      "sha256": "ad5980aee7269cfbb58c0d8f3dd24e604708bf9adc81899dec65b569aef1face",
+      "size": 19183
+    },
+    "demo.html": {
+      "sha256": "dfff23ecf69669a2c0ed8e2924158a9a97796675f956ac7ecfbd5522cd2f9d9b",
+      "size": 57596
+    },
+    "dependency-platform.html": {
+      "sha256": "22f0c419a22cbac27e80f52911eb28580c9bc3a393a43d6f702a6f6b75654aa4",
+      "size": 2376
+    },
+    "developer-portal.html": {
+      "sha256": "3c7ba1c8b2ac8753a34ef9937e7e08417198df850d1c927c67f70dc195f333c8",
+      "size": 39705
+    },
+    "docs/faq.html": {
+      "sha256": "15e2dd900328b8b164a102d886ee8efa7a29f6961856282d1b531c8b83a36465",
+      "size": 15485
+    },
+    "docs/index.html": {
+      "sha256": "7e3c8c96aa1c4c30d97f88833968532f76bf340c9b304c02522da91bd755f2c9",
+      "size": 10707
+    },
+    "docs/quickstart.html": {
+      "sha256": "c1c69309fd484f65c28201f8e728e81359c2cb7d8ae43977652e62e48e1e7556",
+      "size": 14503
+    },
+    "editorial-policy.html": {
+      "sha256": "faa2549622f160b9f6640c210e39c18f242eda6d2dd73da9ee9b67a5d3278ca3",
+      "size": 14014
+    },
+    "enterprise-action-dashboard.html": {
+      "sha256": "b2db7ebbad68640a9736f544d235e7a29f8943a1bbeafec4a9f4aca7eea69993",
+      "size": 23907
+    },
+    "enterprise-assurance-center.html": {
+      "sha256": "2f983a7e08e62e1eacdb49fe4ef2e1187b85d6805550fb3ac285e4f83d173d05",
+      "size": 18066
+    },
+    "enterprise-compliance.html": {
+      "sha256": "4ea3ed13cbc82ef5edadf4f617b6fda6b3af1f7b4e00d6a3cb76f555fed1d4fa",
+      "size": 29308
+    },
+    "enterprise-cyber-intelligence-os.html": {
+      "sha256": "55dd71daab4e24d513c29cc64ac978f740b3122c72083b4ee78add7e125059cd",
+      "size": 40583
+    },
+    "enterprise-demo.html": {
+      "sha256": "cf5fa99105a75725ed3a0c8065b4dd6307a511d9b3378f89f8f444c3e9ca5d7e",
+      "size": 12454
+    },
+    "enterprise-excellence-center.html": {
+      "sha256": "e02546ee9b4eb0d11fa2ee9d6605a77e22862eb1ac1b5b1978ebc7fecba26932",
+      "size": 18500
+    },
+    "enterprise-governance-center.html": {
+      "sha256": "db574b7c1c35b6dbc765102e43dcd72c47e4e3bbf5ba22f9930b5add248acbc8",
+      "size": 20178
+    },
+    "enterprise-hardening-center.html": {
+      "sha256": "e95d615a88f74026d4ef1d692c23c254ad90762cb521d71b20778662e9cfcea1",
+      "size": 20576
+    },
+    "enterprise-homepage.html": {
+      "sha256": "cd67871d00ec6d8190b60c13f7cd1b6d971a3fa76aefbb676f24f350b9556ea2",
+      "size": 36203
+    },
+    "enterprise-intelligence-health-dashboard.html": {
+      "sha256": "2ab325a20cc39f9c2ebe07e60e8631703e7f8c758a055fe7f6ca9de5828d8ba5",
+      "size": 32636
+    },
+    "enterprise-knowledge-center.html": {
+      "sha256": "583d434b61bb88cd64d41378804eeadc202a04d63e257e45b3ef27758449f366",
+      "size": 63788
+    },
+    "enterprise-knowledge-graph.html": {
+      "sha256": "70e5dabe6f162fd6167a289808c0d5839e853539ad87d6f902c8984d62501b9a",
+      "size": 32706
+    },
+    "enterprise-onboarding.html": {
+      "sha256": "2081bd5f33be443c0a2e2257d0850d8dca9f25aa4b96a4188134172abd4a9756",
+      "size": 19170
+    },
+    "enterprise-operations.html": {
+      "sha256": "55b981b694db7b81a2b0019abe4bf67830c18be268fed22aa2b582dfc01084df",
+      "size": 43758
+    },
+    "enterprise-pricing.html": {
+      "sha256": "de88aa57ad98966646d370f903fa47e17410e4c31f6d78e1f10efa4b35a4c003",
+      "size": 29108
+    },
+    "enterprise-procurement-pack.html": {
+      "sha256": "d7f814a31e121b05e38c93840ba0c6e31cde1d09b3b118dbf423299fd08ac561",
+      "size": 50369
+    },
+    "enterprise-quality-center.html": {
+      "sha256": "c1727c9f4b8cbfb35bae332e689d85d9ee521f7ba0bced6f4514526837f74aba",
+      "size": 26939
+    },
+    "enterprise-security-pack.html": {
+      "sha256": "bce29a37ef2228ea9877e48e7c5434aee3941581c0b913ade4c0af453c27b02d",
+      "size": 4672
+    },
+    "enterprise-source-fabric-center.html": {
+      "sha256": "45305d964496b883160cff3cd27e76eac9ab523cf5bae6ce7e1f18f89048e2d7",
+      "size": 23754
+    },
+    "enterprise-trust-center.html": {
+      "sha256": "9d4c1c34b13a954b5d7708a51100c37b81d957b91d8b751b8c3a4e7ee5a1518f",
+      "size": 18460
+    },
+    "enterprise-trust-dashboard.html": {
+      "sha256": "ab134ee7fed49668111ba426ea4e7b20d5a6826ba7d188d84307e8a180135d7c",
+      "size": 29209
+    },
+    "enterprise-use-cases.html": {
+      "sha256": "26b5b727fe5d20d5e37ba49832fb3caea15ed231be655308f6b38b527a84c094",
+      "size": 14697
+    },
+    "enterprise.html": {
+      "sha256": "5a20d85c6fd5b9a9d3ad8f5ebd2510263f243191945c3d58e4f307b0b07b0758",
+      "size": 55921
+    },
+    "eula.html": {
+      "sha256": "a85b5b23211729106fb368ea5b16c98f5225149c20722b86e6b799196dc5d1a6",
+      "size": 12284
+    },
+    "evidence-threat-map.html": {
+      "sha256": "07bfc7515a6ed6ea0a5f3c5e48565cb90fa6d2c62b28316e1287558af45f162a",
+      "size": 2479
+    },
+    "executive-briefing.html": {
+      "sha256": "7191feba1fb782b1cca9b2ccfd6f69271b031833cb5facf7bc1ee62e0a5e9f92",
+      "size": 26148
+    },
+    "executive-dashboard.html": {
+      "sha256": "13bf2591dfbc3e9e05773472a2462d687075bf997cbd954513d5b48a5ab2807c",
+      "size": 24178
+    },
+    "executive-reporting-center.html": {
+      "sha256": "e09c5432071482da6a690e7d6e734d7599a0a2f66fad5e81ce253923cf2c94bb",
+      "size": 2470
+    },
+    "favicon.ico": {
+      "sha256": "f564ca132e516f8a78d862ffe9f8261d07c850a283772a6aeb260d806848efa5",
+      "size": 9569
+    },
+    "feed.json": {
+      "sha256": "aa635481409ac78ad7b80ea829b0b96fc31e8702a6b5d7f142eff97076649370",
+      "size": 328
+    },
+    "feed_manifest.json": {
+      "sha256": "bd681b1a04127645363f839c716d96d8dbaeb235bd7f0eccbf0a5a4de6cddbb0",
+      "size": 120
+    },
+    "get-api-key.html": {
+      "sha256": "185ba135965925f9cc987cd92c0862169fd9c599b84eb7acd6aab235b5386412",
+      "size": 39799
+    },
+    "global-deployment.html": {
+      "sha256": "5a611d818c31969528c5ec239178369e37a97cfa13c438a6bed90e15da47fafb",
+      "size": 23027
+    },
+    "graph-ops-center.html": {
+      "sha256": "a1828f951b8f27fa093d0c5f986765bdda4c3aaffd1552b0074fbe794008b2d4",
+      "size": 37955
+    },
+    "index.html": {
+      "sha256": "c2d9a295b417b32466bda00ea1d2725c7f08239c0d842383ab4e7fa1732d3089",
+      "size": 660218
+    },
+    "instagram-live-studio.html": {
+      "sha256": "ca9a8c0d29a585bb23990f7e3ddf31d5ebcf61e41ced5bd9c6ea7c3a01375d6e",
+      "size": 14279
+    },
+    "integration-catalog.html": {
+      "sha256": "37ba09336415f44d09b7b8945fca2884fdbce07c7e3f8343394a053d9aabd585",
+      "size": 4657
+    },
+    "intelligence-archive.html": {
+      "sha256": "cbe329be9ae141f1fc574f3600b7f6381c8cbe26c533e244d55e3b6897e1ecb3",
+      "size": 26193
+    },
+    "iocs.html": {
+      "sha256": "982d5b6fa0cba0a6aa7f733cc560f2f61a6feb1f887f02274c8636e0e948d77d",
+      "size": 20429
+    },
+    "js/__tests__/apex-dashboard-gateway-503.test.js": {
+      "sha256": "1d317c4c14ad4bf16e03f23f0e7a114547e5205a0f728094b1955a3e0f649bb3",
+      "size": 9318
+    },
+    "js/__tests__/apex-dashboard-snapshot.test.js": {
+      "sha256": "ecb8a756945b880bc29814c6f772bcd5ae1e1aa75909faf60247b35b668b8e45",
+      "size": 11593
+    },
+    "js/__tests__/apex-data-plane.test.js": {
+      "sha256": "44c823ca202a380f76caa9dea8393648f3b865534cf024b739f7a8ab53f87d4c",
+      "size": 7630
+    },
+    "js/__tests__/api_adapter.evidence_truth.test.js": {
+      "sha256": "b82d6385f02a08635ef01a70fa34f65588f0a9198816d80e6093e409862768fd",
+      "size": 7431
+    },
+    "js/__tests__/api_adapter.soc_priority.test.js": {
+      "sha256": "162de75cfb4eaeb5f6016f6a6980aafc1bd2e9efafefe436c9a1ff9839e7bd52",
+      "size": 12073
+    },
+    "js/__tests__/api_adapter.threat_category.test.js": {
+      "sha256": "5d525d15c0adbb0d758c630b14d5b8aa224b40d589dd912ef0ab4310c8d3310f",
+      "size": 4542
+    },
+    "js/__tests__/capability-discovery.test.js": {
+      "sha256": "203a7b6bd760b4410bcd5484366c423bc2fd5a0f27b1d0a26382030f563f70f1",
+      "size": 7410
+    },
+    "js/__tests__/checkout.test.js": {
+      "sha256": "079d8bf95ef1906e8080dbb2490bab69e39cc35b45e22345946fe1b3d93c30a9",
+      "size": 6970
+    },
+    "js/__tests__/dashboard-state.test.js": {
+      "sha256": "8f99d2678fa7e50dad64ef42bf95527f6420a18dbce4bcc05dfd23382b68f424",
+      "size": 5934
+    },
+    "js/__tests__/dashboard_contract_validator.soc_priority.test.js": {
+      "sha256": "e4956374a6b3ccd0e83accc9289faf7cb32217fff19952938384b208a6409ab7",
+      "size": 3438
+    },
+    "js/__tests__/feed-state.test.js": {
+      "sha256": "6a81e79193623f31251aaf219eb16cfc3f27fdad7236ea1defe26a75fe5fa22f",
+      "size": 14357
+    },
+    "js/__tests__/index_html_ioc_total.test.js": {
+      "sha256": "4629e985a3e46908d98b257f8fc7a5b6d6e734249cfee314a9a29861ff6ad4eb",
+      "size": 5274
+    },
+    "js/__tests__/index_html_legacy_pipeline_contract.test.js": {
+      "sha256": "d9b4530a066870ec5392e7de4a7c65e5246ff41771e224912133c801942cf935",
+      "size": 16033
+    },
+    "js/__tests__/index_html_no_retired_facebook_page.test.js": {
+      "sha256": "e7f022d9b793bdc16b66088685ee94b98683cd05798bd0230cbd2aeb9637a547",
+      "size": 3614
+    },
+    "js/__tests__/live_grid_truth_boundary.test.js": {
+      "sha256": "0d6cd2e8857c64468daabb0a0383009dfa9c2602563bd0c6e2782cfcf8d45373",
+      "size": 7964
+    },
+    "js/__tests__/metric-normalize.test.js": {
+      "sha256": "3e60eb1f7bb910e57d10870e8385df6c3f4908726db581ceaa40ca5087ba1289",
+      "size": 7965
+    },
+    "js/__tests__/store_live_stats_contract.test.js": {
+      "sha256": "32914533e9164ac30b928828fe3db33493aa282857a5ca083ae72bab997c09b8",
+      "size": 4377
+    },
+    "js/apex-dashboard-snapshot.js": {
+      "sha256": "8ddc87abebfcb2e82db2d65e81dfba486d88d9db190134019b7a54ba39db3e7a",
+      "size": 18044
+    },
+    "js/apex-data-plane.js": {
+      "sha256": "6b30b97866ca35181483ffb5d42471fb52e8bf2c35908225b15db97d692a4e13",
+      "size": 11671
+    },
+    "js/apex-status-model.js": {
+      "sha256": "d6b4c9d1fc407fa975b94260b814e5f9d260b9ae8fbceab4673ece88dc1b9d18",
+      "size": 7811
+    },
+    "js/apex-track.js": {
+      "sha256": "4e89dc9bc028d051b78466a9e1fa8c94fd045cd5e47e00d3489f67f8cbe221cb",
+      "size": 5720
+    },
+    "js/api_adapter.js": {
+      "sha256": "e1ecb3a376608b3f47fc0790cd9359b484ff7de8d64e6362bb5e442bbe4982f1",
+      "size": 67642
+    },
+    "js/capability-discovery.js": {
+      "sha256": "1c83ea97dd3f3d55d701786e7ab29a7a870e533ef67ebecefd013a5e2ff44032",
+      "size": 10427
+    },
+    "js/card_renderer.js": {
+      "sha256": "d2b32bd7e85bc4856a5b732cfee4be49e335d55f2283457dea72cd61c9dd04d3",
+      "size": 47197
+    },
+    "js/card_renderer_integration.js": {
+      "sha256": "7bc052673cbf3a7fac0db4d4f5d77b05acb025dbb8c54f0c30d7b65c28e156c4",
+      "size": 16804
+    },
+    "js/checkout.js": {
+      "sha256": "c8712d11c737207a98d5a6bf480fffaec41de4feeeee9fcfc7b5cfe16679bea5",
+      "size": 6562
+    },
+    "js/customer-report-catalog-view.js": {
+      "sha256": "83f1efe475e9df6bea794815a431cd0846cec6cb828428a6ee6d555c5a8e15c9",
+      "size": 4771
+    },
+    "js/dashboard-evidence-bridge.js": {
+      "sha256": "e35f0f6bda43d7fa98610925c93599e948c6acef743113051ddeffb561df23b3",
+      "size": 11007
+    },
+    "js/dashboard-state.js": {
+      "sha256": "4827862238e2f008cf664c7d0c4fd28f4e7a203264cd234090edcab9734cb4ef",
+      "size": 10476
+    },
+    "js/dashboard_contract_validator.js": {
+      "sha256": "0156de51b1d4885940eae020cf9672f411a6be1826612c59b19e2a80ffa6c85a",
+      "size": 17946
+    },
+    "js/engines/canvas-lifecycle-engine.js": {
+      "sha256": "8b7ec7d3f924c76e50c1ff128aac86d550e8a1fff5905fe5d6096764526d946f",
+      "size": 8209
+    },
+    "js/engines/compositor-governance-engine.js": {
+      "sha256": "28106bad62654d5087e483a74e78284d28d4b22de37b2bbe96e4bf98465329bd",
+      "size": 6347
+    },
+    "js/engines/gpu-tier-engine.js": {
+      "sha256": "ab225adce8d707f264d29a2c5d5f7fe0c878a9d2f08fb46fc92d34d5d945f82b",
+      "size": 11864
+    },
+    "js/engines/renderer-governance-engine.js": {
+      "sha256": "9c6af23effd0ab25344e27e1654068ba1423fc59c7e8790117c1e1fa03b48948",
+      "size": 5984
+    },
+    "js/engines/renderer-recovery-engine.js": {
+      "sha256": "9c44aa5c7442f6fea7f579ea4559f93c2672a409358d2257ab65f7e54357a04b",
+      "size": 11094
+    },
+    "js/engines/telemetry-engine.js": {
+      "sha256": "045d795af966b331a84330f3b58bdd2df31054ba91ea4ad8068865beffd50d98",
+      "size": 6266
+    },
+    "js/feed-state.js": {
+      "sha256": "0f89cd0a80aa73f42be2500a39a67aa5e67170181fa2e0a29593b300cda7ff3a",
+      "size": 12975
+    },
+    "js/feed-topic-view.js": {
+      "sha256": "eb4bb79c8eea1f4ebc71b612f904c97003c47612bb2a0ee623c942ad5cc63101",
+      "size": 3569
+    },
+    "js/frame-guard.js": {
+      "sha256": "3d7af6d809f35f786d1306be7474c778bfe83983fd0c6f5be18631b6cc192f92",
+      "size": 1254
+    },
+    "js/homepage-dashboard-engine.js": {
+      "sha256": "3881b79caac566dd22a944089d83cf632fcf3e4c5502231dad5ef724f6f20a12",
+      "size": 530777
+    },
+    "js/metric-normalize.js": {
+      "sha256": "19f2d4f3313cbb7bb144948f9e565b1de5dc568ab84fa6f6da53a3f80822129d",
+      "size": 3566
+    },
+    "js/p0-public-contract.js": {
+      "sha256": "a8dd859f0ae6bfa535abd4a332baa18affc0a12449fd42068e3555155c7795e7",
+      "size": 2550
+    },
+    "js/sentinel-live-feeds.js": {
+      "sha256": "2b48ab08b7590bd19ca51899b53441c4dddf595e46c1ca9bea20a82dbfbc2f54",
+      "size": 48064
+    },
+    "js/sla-monitor.js": {
+      "sha256": "7358b5ed9d08bee3ec6c63de92b17082398ff8d3dd9b29340327ac112d709ea5",
+      "size": 18476
+    },
+    "js/soc-ops-model.js": {
+      "sha256": "3247310854da2823b8fc1c6986b0becc200b8b0dfd912bf3013ef165dbf65e5b",
+      "size": 8985
+    },
+    "js/trial_conversion_engine.js": {
+      "sha256": "8ea84018f4a7f55198dfd9578b3371dd3b59ee474e41b89c5184bbd82290b0ec",
+      "size": 7603
+    },
+    "kev.html": {
+      "sha256": "30d5df1fce6511ab8ea269acc2a1dc4100d73fe8ccb8c28fb668025a0da746f0",
+      "size": 21594
+    },
+    "last-verified.html": {
+      "sha256": "b8b79ae96911ad50c4a40d228f3d18e9d0eddf80a81aa7c5ca1b939c31f49ed3",
+      "size": 14052
+    },
+    "latest.json": {
+      "sha256": "9c35d2170f5ce99b36e5810ab4e4079731e0606d08ced7a1efebaddd22be2053",
+      "size": 344
+    },
+    "lead-capture.html": {
+      "sha256": "1d85fa903d151545dac2738c66dcb78ea8179c56c0dcb033d0167f0f27a0cd81",
+      "size": 12442
+    },
+    "lead-pipeline.html": {
+      "sha256": "ae69eebdda1c68f55f3de2944d4439fa3c8ab40668cfe227115f6efc11488611",
+      "size": 20627
+    },
+    "llms-full.txt": {
+      "sha256": "4eb880a0ac90bebf896bda1ac945e3a745b495187d1cf99eaf9d376bd73fecf6",
+      "size": 9242
+    },
+    "llms.txt": {
+      "sha256": "80514226bfe15d1f33aabdc7979fb3a2c49488c5623488b8f423502525f912e4",
+      "size": 3668
+    },
+    "login.html": {
+      "sha256": "9763d35171c6494522e52030105ad282424a3a59494d11d4a785b5bd7957fff5",
+      "size": 30180
+    },
+    "lookup.html": {
+      "sha256": "047c7c8da6223be0e547bef83c15da87cd8232539f965c22ef90ddce237d9291",
+      "size": 17237
+    },
+    "malware-intel-hub.html": {
+      "sha256": "c2e0091c9911f98fd214adebe3008c34631346e029e56d6e4e536e58aa91266f",
+      "size": 15057
+    },
+    "manifest.json": {
+      "sha256": "6c81a305a3b921f8d1f19830f2611276c5a57be003d72e4cd34d0db59840b090",
+      "size": 2266
+    },
+    "methodology.html": {
+      "sha256": "cb6d7e03fc19bae703f5490f5ecd0b90a4200be4b46e449670411c86ab7f06f1",
+      "size": 14142
+    },
+    "mssp-customer-center.html": {
+      "sha256": "039b6601eab7ebff58682b3be4569ce602762fa0cc78def62ad663fe2deab2ad",
+      "size": 2352
+    },
+    "mssp-lead-tracker.html": {
+      "sha256": "96f84f8ad0c0082e41f2a1815151b74c9bf70e4242e45150264d142eb414afc3",
+      "size": 4651
+    },
+    "mssp-onboarding-kit.html": {
+      "sha256": "c47f0aa7361ad56ad983831beb3437eaac29c4661f5d36ec9322ed25ae494548",
+      "size": 4657
+    },
+    "mssp-partner-onboarding.html": {
+      "sha256": "967f2f38573f7efb502505683487a604ea737ebe253ca2786fc52fe01400c207",
+      "size": 25756
+    },
+    "mssp-partner-portal.html": {
+      "sha256": "1d9a8cb0b53a927fd5e57db7390b14144332384ebd40c1ecc103d4de5edb2157",
+      "size": 2333
+    },
+    "mssp-tenant-dashboard.html": {
+      "sha256": "b46d2eae4ec2e78a2505e39b5f0f9db94d97769747422beb3af3075e1c5e54d5",
+      "size": 22667
+    },
+    "mssp-training-center.html": {
+      "sha256": "e58bff228f75c2275429eb5c314c5e70985050072fd7b698849436f18292a640",
+      "size": 4660
+    },
+    "mssp.html": {
+      "sha256": "be8e2437bd3111de0fad4b8cad469b80197356d47b172038659325a132e9d023",
+      "size": 35746
+    },
+    "my-exposure-center.html": {
+      "sha256": "d45aa0f00cf0e7180bd11880648bb38c3b388adf8554e20a72452c438932d5c1",
+      "size": 2462
+    },
+    "observability.html": {
+      "sha256": "01cc231a105d898e8fb0b49a572a727ec73e9a8d03ecdca39057b55f0107d203",
+      "size": 25360
+    },
+    "onboarding.html": {
+      "sha256": "00806515c1fd96258beb05665e7f00b0359809025e164a526774daa7708a82f4",
+      "size": 42727
+    },
+    "partner.html": {
+      "sha256": "e6d4e44fbf39c74d43349febce6e1268e88664dbe9732c1ff1c354204f408cd7",
+      "size": 22385
+    },
+    "payment-confirmation.html": {
+      "sha256": "750b9b83375b861d3f58ac45aa6d758d6ac473ba71c8fd85da61fc330047872e",
+      "size": 2440
+    },
+    "payment-status-dashboard.html": {
+      "sha256": "06e4833403e116e5e3706c038112c7073cc3103796d62dbc4526ca7143d3706f",
+      "size": 33223
+    },
+    "payment-submission.html": {
+      "sha256": "82f9591551aced573c41e5daa0937bf977c959e755fbe848d1fe79a48386a134",
+      "size": 3152
+    },
+    "platform-capabilities.html": {
+      "sha256": "66fb60ac1249eec1d0bb6e5b437a640d201cacda1118305e5b04718aed94152a",
+      "size": 17222
+    },
+    "pricing.html": {
+      "sha256": "d4426ccb768aa0ea3e2912ae10a0e3031dbae2bf86b3cc704280096237891bb2",
+      "size": 43512
+    },
+    "privacy.html": {
+      "sha256": "44188b9af7762a3b7321799a989f2d5229e57d07f3eae58ab877c02d98afa15b",
+      "size": 20509
+    },
+    "ransomware.html": {
+      "sha256": "6ba62967a88a5c2e97afef19eede1900e3780beb1e15836c3d14a031205dd60d",
+      "size": 22247
+    },
+    "reference-architecture.html": {
+      "sha256": "8711fa2f1bbd84e128cbbdc2abe64865478c08bdcbc9edfd63e182eb99ef3658",
+      "size": 28134
+    },
+    "referral.html": {
+      "sha256": "a94efbeae3bfb9ade88c9f0dd72e7bd651ad60ee38d3426605380a0b92b2ab49",
+      "size": 23739
+    },
+    "reports/2026/12/intel--0021aa277a17e7c1.html": {
+      "sha256": "0840f5c126b976715d1e2382fceebc9e6752f74d5322421891687de0691e3bce",
+      "size": 104005
+    },
+    "reports/2026/12/intel--01d3d8264583e327.html": {
+      "sha256": "cf31353803c820531fcedf49f3fba8673e3627cd77597c16136e8e1553d908f4",
+      "size": 105819
+    },
+    "reports/2026/12/intel--025371ee48680832.html": {
+      "sha256": "a48841276696002b50c73ac8b071c1520b853035e175eec9cf973b284a6d7356",
+      "size": 102848
+    },
+    "reports/2026/12/intel--06939f4195615663.html": {
+      "sha256": "70124b07e20220f2292dd68db0f24bb0ce5d3d4fcda28403f35397c91b5c1eb2",
+      "size": 105811
+    },
+    "reports/2026/12/intel--06c6c88fff41271b2f45999f.html": {
+      "sha256": "d839b406f99e76e81b5453c6be02f6907bd33cd25ff6060ecde069c7681dacf4",
+      "size": 96071
+    },
+    "reports/2026/12/intel--076ffbb7036642d3.html": {
+      "sha256": "947ac094780ac744a1a3c75cef150ebeac89db4c4f7554fdc2404e5976ef5970",
+      "size": 104005
+    },
+    "reports/2026/12/intel--07804b3ae78d2e93.html": {
+      "sha256": "470d3ce2a85bcf10500a18c9f073c49d677632fb810afc31b321448ea5869578",
+      "size": 105811
+    },
+    "reports/2026/12/intel--09eac7c8ebc1280ea59f0886.html": {
+      "sha256": "7270c3bf3af990341313651a144ee3d0c9ea6e86ede1751a4402088eadf67f25",
+      "size": 94508
+    },
+    "reports/2026/12/intel--0b4fba72d4f0c831.html": {
+      "sha256": "6321a367ac557212f12f02b0228cb9e7381a1ff6fa4a1ffdfca3656dbb00a535",
+      "size": 102812
+    },
+    "reports/2026/12/intel--0c93fe6fbe2dd111.html": {
+      "sha256": "656a19f09e1511c1d1b1efae3e2406145320b138fd250b1dbe85fe08a9c1f88a",
+      "size": 105662
+    },
+    "reports/2026/12/intel--0cb8780e212ceac6.html": {
+      "sha256": "c4ed78735f8f90c42da6dd6a763dcc0fd88cc8b320ee4fc06552be3abbaee197",
+      "size": 105358
+    },
+    "reports/2026/12/intel--0d0edd42cb170304.html": {
+      "sha256": "9b8807b0650c8e211a4bf85ca8e3b65a64e980ff98db571e0c1d1670ff343bad",
+      "size": 104822
+    },
+    "reports/2026/12/intel--0da3e678a030f2aa.html": {
+      "sha256": "9a1f841f66a8deef710b8a562034c2f200b43cd273755d44374399c3ea4351fe",
+      "size": 106271
+    },
+    "reports/2026/12/intel--0dd43bb9f2924a71.html": {
+      "sha256": "4aa00d400f5833b1f6a45f5ff1388b495686a7620dfd8ddc2e414d473a0772d3",
+      "size": 104000
+    },
+    "reports/2026/12/intel--106e986281c63f2e.html": {
+      "sha256": "2a24634d56898f6f9706bcf2d3addd07a948116fca8e219ea1e3f636abca7a8c",
+      "size": 105806
+    },
+    "reports/2026/12/intel--129326165b0f6204.html": {
+      "sha256": "678450dac6616c94bea1e707bc39b7cfe6af7db0c0970168e8bebf1d32854502",
+      "size": 106614
+    },
+    "reports/2026/12/intel--12de3363d024cacbd4a3de7b.html": {
+      "sha256": "c72166fbf21d3dd109cb144ea9a7988807766c277666488d309b4538d21c2e46",
+      "size": 104508
+    },
+    "reports/2026/12/intel--149c56966dbec4b8.html": {
+      "sha256": "8bf6afa70b9de2dccacff28eb6a10b470727929764aa4b28b5b40332cc5260f9",
+      "size": 104629
+    },
+    "reports/2026/12/intel--15016d3db75fb337.html": {
+      "sha256": "ecccd25ff28dea179a80d80eadbc03d66fe283159950175697878a827993ce28",
+      "size": 105828
+    },
+    "reports/2026/12/intel--154f614e9b15ec0d08a5ad39.html": {
+      "sha256": "90c77114ce8c8cfed2576946ac0b84525127f6cf71d8b556ded5ce926da6cdaf",
+      "size": 96352
+    },
+    "reports/2026/12/intel--1576236626e94ac3.html": {
+      "sha256": "c1aedf907389b22ea59580db1bfdc69f7da47b37fb3624a3aa05f5f337850d94",
+      "size": 102860
+    },
+    "reports/2026/12/intel--162ec400a10316bf.html": {
+      "sha256": "a41a5883f8fb20f5d2e66b2d08c6d6fbd5f981a7f8612ce16e136eb8d192c3b5",
+      "size": 105878
+    },
+    "reports/2026/12/intel--1a397a3734c5609022acb55c.html": {
+      "sha256": "a9e7d9534a20a56a28eba6e440c80c9e4152c5b67c87c7ecec15e3ef0d27ae94",
+      "size": 104507
+    },
+    "reports/2026/12/intel--1a5769d61248481d.html": {
+      "sha256": "f73bd430d6fd1bb94821234bd2509f7116e1a5c1eea28914df6f0619abd76851",
+      "size": 106608
+    },
+    "reports/2026/12/intel--1afa469a58a063d6.html": {
+      "sha256": "77350f744072c5becd01f32ea4e3570301858afa90f849463e04f509d8b460e9",
+      "size": 105625
+    },
+    "reports/2026/12/intel--1dd30cd56a1716868b55edbc.html": {
+      "sha256": "d5eadf965d570f9264412bf5a0c85fe11ce4cc919167ccfe4926665287b1a3fd",
+      "size": 105983
+    },
+    "reports/2026/12/intel--1df48ec8e8f7b968.html": {
+      "sha256": "9096663f4e489b5483e977eb3cc240d9b3812c86b0716a7ad18bd0ea78a98434",
+      "size": 103999
+    },
+    "reports/2026/12/intel--1e6931261fc6ab40.html": {
+      "sha256": "5ee840a9727c7e2d5e193a262bcb143eadf43942663679de6cdd7df5a76017a4",
+      "size": 104260
+    },
+    "reports/2026/12/intel--209e3574abd613dc.html": {
+      "sha256": "ffd772924ede9e67c31d66c5cb6ebfedd88dcc5d6851cd8bec9d7a091448ef47",
+      "size": 104103
+    },
+    "reports/2026/12/intel--239ce1cd9cd367bd.html": {
+      "sha256": "3765ff915065a3f99b1ff288cbc4822b8952fff6716dab5ab13f59cef947d0b3",
+      "size": 104260
+    },
+    "reports/2026/12/intel--248524038f9f2780.html": {
+      "sha256": "6ea5918d8e8648b6671398b6e2a4372b73760e47efd71e41f8ef073c2fe94191",
+      "size": 102971
+    },
+    "reports/2026/12/intel--24b44907d6b25ca1.html": {
+      "sha256": "a4dbd6742d8e4d6246941b5743d30041d36c40943e051848f371d14237fdc615",
+      "size": 102934
+    },
+    "reports/2026/12/intel--24c80c7da9233348.html": {
+      "sha256": "51f0ce224ac0ccd2f2f3625cc31347337c87ae5c07d4c80b3d07cb0c55672249",
+      "size": 103014
+    },
+    "reports/2026/12/intel--250d005aecffb59659dcedf5.html": {
+      "sha256": "3efc626892351e4ac201297f19deef0c117c187a2e3761ff49f274897058d5f6",
+      "size": 97849
+    },
+    "reports/2026/12/intel--26751713f3bac93b.html": {
+      "sha256": "3a9dfcce70a226af0e4df529f9ea1980699c68a9a75ae9058ebc76de2c748377",
+      "size": 105812
+    },
+    "reports/2026/12/intel--267ec380b42da2ab.html": {
+      "sha256": "1c7f82377b17f577ba52eae56598763a3ebac33731ff6d1e1282d750fc59726e",
+      "size": 105852
+    },
+    "reports/2026/12/intel--26982c90fb85f60d.html": {
+      "sha256": "30e0bc47d10047e4c5ac699627974fec330663f30d72fa2dd9ec28cfb5d9e030",
+      "size": 103264
+    },
+    "reports/2026/12/intel--279132b322e5ee06.html": {
+      "sha256": "5bae3c1f03c5ecfec2ed4320b9aca6111645566e5f975afa3eb2b8d5c473333b",
+      "size": 103915
+    },
+    "reports/2026/12/intel--27934241abfc321d.html": {
+      "sha256": "ae07a9066ff8f2124639c479f3775f1ce6ea4b3002967d24939cb497de619f10",
+      "size": 106257
+    },
+    "reports/2026/12/intel--2976d5bcbd29429781e8b5c7.html": {
+      "sha256": "98ad45f8ddcb8074cb985af7f59c2fc93770ace06284d917e54518609c1f6e36",
+      "size": 104508
+    },
+    "reports/2026/12/intel--2bfd37db0d738a8b.html": {
+      "sha256": "1c02cf2c87e1668aba6be0377bf27144d485d827ef48c4d6537074364e95b88d",
+      "size": 105654
+    },
+    "reports/2026/12/intel--2d7da1061350e4df.html": {
+      "sha256": "9955b9a2284da4d07cdf6b87eb9008b026c0e40922212058dcd4a8365c4ce535",
+      "size": 102860
+    },
+    "reports/2026/12/intel--2dcaa75756b8bcb4.html": {
+      "sha256": "baa4ddaea30803355e554ea81d8becfa69fc4688906ae0d7ef7fa67252d1c032",
+      "size": 105026
+    },
+    "reports/2026/12/intel--2e7223311b69d2bf.html": {
+      "sha256": "4f2e24e0b8216d0d704e81e956557dbaa1232070a78adce80f62c1d837a53e75",
+      "size": 102974
+    },
+    "reports/2026/12/intel--2f1af5c817b7ab7a9765da7a.html": {
+      "sha256": "3aa867b20a5962a79e02ae330d7517f4b47bd5d222599816f1a25984f79e9e18",
+      "size": 96303
+    },
+    "reports/2026/12/intel--2f9b5871e4c02c1a.html": {
+      "sha256": "7d0cec094014845e9b8837ac3da8ed79e6177ed20ee5e0dc7bae92e838a4185b",
+      "size": 102848
+    },
+    "reports/2026/12/intel--302070a69bfc46cc.html": {
+      "sha256": "5bf2f90da29deb40b6c864982c7ea9a1264d4401abd35f872dc6583797563ac7",
+      "size": 106374
+    },
+    "reports/2026/12/intel--307332c346153ceab88f1d38.html": {
+      "sha256": "e64197c63990fca06c2f7c6f5875f47fb60cd9cd4ed16c083cc751e4f65b9e54",
+      "size": 96503
+    },
+    "reports/2026/12/intel--3130fed795fd9f5a.html": {
+      "sha256": "c97fe759ed71f1e8e18d9ae7073a90b5a87eafabccf8fb9e782356c3f77585e6",
+      "size": 105820
+    },
+    "reports/2026/12/intel--3133a5ac317054b4.html": {
+      "sha256": "1f2ce98167471b2fc724adce3bf8067609f2e8829852439ed65776a2098fb85d",
+      "size": 105863
+    },
+    "reports/2026/12/intel--319e1f81d337245d.html": {
+      "sha256": "9ba031f53b553293cebbae77be252cadb0a143ad7564654892b7a2203bf6a7b6",
+      "size": 104018
+    },
+    "reports/2026/12/intel--328477d18073caba.html": {
+      "sha256": "5fc66d787718c986fa8a39230120cdc127696389afe5cf30ff0947c94549dd8c",
+      "size": 102884
+    },
+    "reports/2026/12/intel--332778110f6cc1f2.html": {
+      "sha256": "b76855f4af484a61081b5c6c022e351bb6c96069d8163121e603456a5b633d2f",
+      "size": 105983
+    },
+    "reports/2026/12/intel--3347b9aab81dafdf.html": {
+      "sha256": "3855ebf99edfffe861dcf626544a3ca906f114d432da1d2f6e8fec28fdb138cf",
+      "size": 102914
+    },
+    "reports/2026/12/intel--33b7fdd068a43bd8.html": {
+      "sha256": "a99a3a6edd7b3767d0a44f84c063f62db6bc527724989c5b74b365158b9b12b1",
+      "size": 105765
+    },
+    "reports/2026/12/intel--345d5d1235ebc33b.html": {
+      "sha256": "f026cd2affab5c475ebec6d6019e983565020b0c537e610b67e5ae0fbd17c10a",
+      "size": 105304
+    },
+    "reports/2026/12/intel--34d407580c59bffe.html": {
+      "sha256": "fd9befc2c6df4c3d06e4d5ee836225670463662213c19ae2f2d966cddbc229fd",
+      "size": 102971
+    },
+    "reports/2026/12/intel--3606b3523363b330a52f2ace.html": {
+      "sha256": "b75ae6dde3744d66e790baa64ef0d01f12cc959d7e4eda0b374f5ebda1d4866a",
+      "size": 105176
+    },
+    "reports/2026/12/intel--3695039c4c64eb18.html": {
+      "sha256": "3388375a8c77372469e63eaf2a4d3fa592e9cde48b4bd1bbd16f26cb3f2d5875",
+      "size": 104010
+    },
+    "reports/2026/12/intel--38ab39e756517a68.html": {
+      "sha256": "5df6d8e9ef23a301a859c7f361e485abbffaf1aef5dc9367981b1de83ad35adf",
+      "size": 102802
+    },
+    "reports/2026/12/intel--39da8ab51f792df6.html": {
+      "sha256": "dd4bd453faf64090f6af47b9fe9fecbcd119ae05b48444a52cab52c7a6b8cc13",
+      "size": 105812
+    },
+    "reports/2026/12/intel--3a81f8edca6c19d3.html": {
+      "sha256": "5489d4114d97966773849b91c64f06a3cfec77f304dc08462d4dd5b542ccd00a",
+      "size": 106609
+    },
+    "reports/2026/12/intel--3b310459427f5781.html": {
+      "sha256": "b2651659295a20fd772dc5a52a55b76245eaac06475f5259ea1322b3dd77ff11",
+      "size": 106036
+    },
+    "reports/2026/12/intel--3b4fec2cd207f04be005db3a.html": {
+      "sha256": "9dffd23c6e873714444101d2031d088f59ce79e4244e00a0b1198b32ac778cc4",
+      "size": 93764
+    },
+    "reports/2026/12/intel--3b6b7f3bd4e60ee4.html": {
+      "sha256": "293371fa3db7b2eb3895d9db8319edc2fee595e7c6fa3a7101dba65621477155",
+      "size": 103498
+    },
+    "reports/2026/12/intel--3f2b28423532dfcc.html": {
+      "sha256": "a5c621c05d521072af2b0c6cf3a0da8ceb25811444b38aee59f45c8ac552db95",
+      "size": 105969
+    },
+    "reports/2026/12/intel--3ff04b1b2a9e1d42.html": {
+      "sha256": "55c70bfaa8d37a4a1d6836223d8e6d2df9232970d902bbe748465f7ae5332664",
+      "size": 104243
+    },
+    "reports/2026/12/intel--40f2845e99853e30.html": {
+      "sha256": "462971deaac93f58a8e2a06abcb5d3c201dc09501d948469704efb276ca7105d",
+      "size": 105906
+    },
+    "reports/2026/12/intel--422a41d63978cd85.html": {
+      "sha256": "ad3390b6404eb5c374e21b3b708b997238e8c79bd7b0fe57c5dc119c5a69a7f7",
+      "size": 104871
+    },
+    "reports/2026/12/intel--450acb4e2356cb1c.html": {
+      "sha256": "6931fbb92aa2638255caa664b74c2bc6c253accaab8de2cfdc34eadea9c3df30",
+      "size": 102728
+    },
+    "reports/2026/12/intel--45c970c1e2a00120.html": {
+      "sha256": "b855d46a14c6be508a383428bf6c21f37e220572537ea395699966ab1419a80b",
+      "size": 106796
+    },
+    "reports/2026/12/intel--46ddd0f1cfe5b4d648b10df4.html": {
+      "sha256": "c2cb21cce9d07b588c01194d8e4c1b58bdb128298b87c6e376875d0b9519dd64",
+      "size": 96794
+    },
+    "reports/2026/12/intel--47008551f96a87fe.html": {
+      "sha256": "945f91bbfc1a64bcdcc21a3604c7fe06d7005dcf569fda4412b5d69cf7a05a8d",
+      "size": 103990
+    },
+    "reports/2026/12/intel--4730ea216f7fc4e8.html": {
+      "sha256": "7dbcc0e03b8bd12d0628838f0a25a48a2b5b4faded5ea2545641c2a91a2eb2b7",
+      "size": 105099
+    },
+    "reports/2026/12/intel--47369a764d9bbbc0.html": {
+      "sha256": "ba25e7a5689f2e03de9f7e2f796f3c26c0362ee877c5fcd4af10448b18d66fde",
+      "size": 103498
+    },
+    "reports/2026/12/intel--4774f52778bc3e65.html": {
+      "sha256": "6e4ee84fc45016d7c76b1a74ffb1485b350e9fe8fa96869292ba1db3d47a9645",
+      "size": 103575
+    },
+    "reports/2026/12/intel--48e0642fc318f2c4.html": {
+      "sha256": "30c8b57ea184f5b0bc7edf468f46445b1a3b4981e51627a2d5c65d1e129077fe",
+      "size": 104949
+    },
+    "reports/2026/12/intel--4a352465919f2091.html": {
+      "sha256": "1e2d536e9f72a2bc3ca9f65a39b0e15fbe16e7b3f6f8b1f833e666dc5aa7be5c",
+      "size": 103345
+    },
+    "reports/2026/12/intel--4a620c07d1c5403d.html": {
+      "sha256": "e732f539ef31ea17a7a2d2959ebd28b9cb0da29820ad03d9f93b9152fe0c45dc",
+      "size": 104260
+    },
+    "reports/2026/12/intel--4bb46a4b78fdddd2.html": {
+      "sha256": "74a769e1cc8e3aa8981aa23e2f9c82094b5f2b5310af8221eba739cc2bec5d77",
+      "size": 102924
+    },
+    "reports/2026/12/intel--4bd2041e2967dd715da75167.html": {
+      "sha256": "f0069daa5f0f49dc30dd941915615e4ac296513193ccaab24ce826fc5ab2da79",
+      "size": 105839
+    },
+    "reports/2026/12/intel--4c0e8ec60c555ba6.html": {
+      "sha256": "f90a30bc229f82fc7c12a3981abcb247184d67e9e8effaac491bf04c3971cd18",
+      "size": 104260
+    },
+    "reports/2026/12/intel--4c1bf2ff20eb94e1.html": {
+      "sha256": "486727ccfdf3d1ac1f4789c25bf691c1b1b478ba954106bb9c9e7169ffe27e68",
+      "size": 106755
+    },
+    "reports/2026/12/intel--4c3dd77fb02c91216bf2fcaf.html": {
+      "sha256": "065a32c1c51f1e4de756d6a9e2301e9a7f08298f62d547b64930c9836aa7f524",
+      "size": 106280
+    },
+    "reports/2026/12/intel--4e946f0f32d9ea29.html": {
+      "sha256": "354062022fb6d10eb1c74c8b0af0311e2ddeeaf43674dee9fc3bf54b6dc41033",
+      "size": 105096
+    },
+    "reports/2026/12/intel--4ea447a7d310e652.html": {
+      "sha256": "f4428d9ccbed571d8a183e2fdb0fb9a0e817af467deb15695a0b389f3268c5eb",
+      "size": 104290
+    },
+    "reports/2026/12/intel--4eaba4793adfd6f0.html": {
+      "sha256": "4b5f2d92656fa77ae883cfdd9611d687cdd034b713a1917d257f67dc59357f10",
+      "size": 102612
+    },
+    "reports/2026/12/intel--4fc7be3b29e5e95effdc287b.html": {
+      "sha256": "719d7c8d614de4eff381db8cb661d048dd60419c56c89387c66a2b787af63a8c",
+      "size": 95976
+    },
+    "reports/2026/12/intel--5019c41938346525.html": {
+      "sha256": "583a43cf89cdb1ed664d0f73f6f2320d57a674f067319fa92a618aea606f37c4",
+      "size": 104018
+    },
+    "reports/2026/12/intel--50b7d204f18044f3.html": {
+      "sha256": "63ce0ad2704937bab99cf62befde2aa802cc54c9cac99e88e38f7ce07d9c4c67",
+      "size": 102848
+    },
+    "reports/2026/12/intel--50ff7a77013cd018.html": {
+      "sha256": "eefe6743242481853ec3454d6858201e429c01d040f58aed516831ada859359b",
+      "size": 102854
+    },
+    "reports/2026/12/intel--51ab2856e6d39037.html": {
+      "sha256": "3cbdbd984254def1b600a5ace5eb8a0f846703160d74929d1b3148b3923210c2",
+      "size": 105870
+    },
+    "reports/2026/12/intel--52b1d1952aa35970.html": {
+      "sha256": "3845c9fbcb06904d510054cf21490390d9d30e6facb3f80b7fcb0fb2ef6af706",
+      "size": 105924
+    },
+    "reports/2026/12/intel--52dce80ec122d376.html": {
+      "sha256": "000de5b529db97faac7e18cb34d19de822113af96ab770bfcb45289d360eeca3",
+      "size": 103749
+    },
+    "reports/2026/12/intel--5388901c391222d9d351f482.html": {
+      "sha256": "c21537903d601287ae3fd2593dab865355200107b153bfa3d0e07e0836c5b7ba",
+      "size": 95485
+    },
+    "reports/2026/12/intel--538c09c7ab36e69c.html": {
+      "sha256": "48dc7f6c8b54a06972312df1546bc369f81c7ea1eb15d88667de3721becaaae6",
+      "size": 105814
+    },
+    "reports/2026/12/intel--53de2e86c7e61070.html": {
+      "sha256": "b3ff7ad7481199283f807c14eec1b049b81357ee4c816dab0e9b2841090afa0b",
+      "size": 104194
+    },
+    "reports/2026/12/intel--5488e7f37c77319111c482e9.html": {
+      "sha256": "3bfdec38e4cfb40fc089e020bc9d140fd721595eebd606d399bb33facffae19f",
+      "size": 96717
+    },
+    "reports/2026/12/intel--55ce27f56c6653ef.html": {
+      "sha256": "26550ea74d01812a8f62866c4bfb5cc0048df0a198fbc25bffee49e2dae550ba",
+      "size": 105238
+    },
+    "reports/2026/12/intel--5616f54ebebeed9fd44e73ff.html": {
+      "sha256": "96ff102508556c784923cbb1170482aefd03e5f9aea3cb6302dde1daccfcd56e",
+      "size": 94490
+    },
+    "reports/2026/12/intel--56deccc923357c9062d867e5.html": {
+      "sha256": "73d0cbd6cea2a9f4b7ff9bcb3ea5cd9dd9bf35941839774252f3170b24d5277a",
+      "size": 105735
+    },
+    "reports/2026/12/intel--571f62d2dc5bb574.html": {
+      "sha256": "3fed29f420f8df59e3523af5c7d9bd3d0d08e395616c4aaf937ca9848ee3703e",
+      "size": 107711
+    },
+    "reports/2026/12/intel--583f95381274f59b.html": {
+      "sha256": "18eeb95aeb7af795a40fde5f4890090904a5d072337d816895c73aac13eecd51",
+      "size": 105635
+    },
+    "reports/2026/12/intel--59f28a73e0a56180.html": {
+      "sha256": "9308e9b0ce2697b20227da4c51d7985b79c699f1b052a40ec87bdd2b863deb9a",
+      "size": 105001
+    },
+    "reports/2026/12/intel--5a8a02df72251131.html": {
+      "sha256": "5d4d98c078157e7fb6c9541b16b85e939be0ce9688a9b7df5ceb3fb3d12035dd",
+      "size": 105671
+    },
+    "reports/2026/12/intel--5bc0df884ea1424a.html": {
+      "sha256": "e847556f419742087f4db6b5113252a9b55791774dc244e25b6737b073873258",
+      "size": 107126
+    },
+    "reports/2026/12/intel--5bc4b351b6876f24.html": {
+      "sha256": "38bf3c3fd318a1aefdd7f754243a17251383b7c8913cb86c5365bba50029a92e",
+      "size": 104026
+    },
+    "reports/2026/12/intel--5c504187c539e2e4.html": {
+      "sha256": "e2156bd81a6e194567699dacdbd740a2e311a6f2319ca8e0c04f6902207cbba3",
+      "size": 105092
+    },
+    "reports/2026/12/intel--5cd3091ecd7355d4.html": {
+      "sha256": "560fdd850d505dfbe5a748762ce90a792ab313f651f267a342cdd1ca42b854d8",
+      "size": 106680
+    },
+    "reports/2026/12/intel--5ea74e20c7866af499291726.html": {
+      "sha256": "cfeee6df1e9cf23f206ba30f3f46d22699b87946619092ace367aba5e394f62b",
+      "size": 104508
+    },
+    "reports/2026/12/intel--5f2bc892431ae3e8.html": {
+      "sha256": "2b72b779649629d3c59f88323a737266c9608cb2933e8e35f62daf32c14a1a79",
+      "size": 105811
+    },
+    "reports/2026/12/intel--5fac6b9d7e4c8a40e2d7db96.html": {
+      "sha256": "77638b83dc39ebc2a9323eef71f25068fbded50a01e7fd4c5f61595b77195b7c",
+      "size": 105144
+    },
+    "reports/2026/12/intel--60ca2ea672ebcc16.html": {
+      "sha256": "dae706518efa8c40b7e9505f3e3fb96f09def34bb9e83d49a054d80dd521c03b",
+      "size": 105593
+    },
+    "reports/2026/12/intel--625c86e5eff1f000.html": {
+      "sha256": "5b341c388f8a7671462d11ff1dcd07cbd0976fe9351d1811701f7131a805f518",
+      "size": 105903
+    },
+    "reports/2026/12/intel--62c1a5fdb70dd7ff.html": {
+      "sha256": "6a2449bc1a3a21d74d6f4de13012e9125d4c8b3a97601acf90d6f2b0000f357d",
+      "size": 102934
+    },
+    "reports/2026/12/intel--64147c4860db03b8.html": {
+      "sha256": "2b2233fc74e809e9843e7471c1d8441135d2a4596ba5476fbefb0e1bfcb4e499",
+      "size": 103399
+    },
+    "reports/2026/12/intel--64f5eb376a1f1f7d.html": {
+      "sha256": "174031af6668af81a45b61d2189464e5f7e664691c361ebcdbc82cd739e438d7",
+      "size": 103647
+    },
+    "reports/2026/12/intel--6513456a7f7f18bf.html": {
+      "sha256": "8f3de3f20573548350721aec8aeb9f00065cb2dd3486a9da3004e847c188824e",
+      "size": 104251
+    },
+    "reports/2026/12/intel--655afe8d99f8534e.html": {
+      "sha256": "2636b9757fb6280cd20fc9988d9245be524c6c30604555c5bf7a6795d50730fa",
+      "size": 106682
+    },
+    "reports/2026/12/intel--66d0c9996687c702.html": {
+      "sha256": "1ff5eeb2a5f71ed75b4e044b5f3e53c579f1571990fc8b0a737d3242d0b9f99d",
+      "size": 103566
+    },
+    "reports/2026/12/intel--67a58a712773418a.html": {
+      "sha256": "e3273db2913ea21c8b34f0f3c3dec5e04fbf8a96fc4c07003205ff2a7392ca73",
+      "size": 105985
+    },
+    "reports/2026/12/intel--67fb7261d1a2ba29.html": {
+      "sha256": "7b54430719a617229467d8ae21198f983cc9e949a0cb761763abc83bd0c6e013",
+      "size": 106679
+    },
+    "reports/2026/12/intel--69274d9392d2ced7.html": {
+      "sha256": "1e2cbcbab6f42e65e77ca7a517146778b01109f4315bba047e07c8fa9d5952cf",
+      "size": 103403
+    },
+    "reports/2026/12/intel--695fd4b45f7dee39.html": {
+      "sha256": "22578757bf0a7cd1562f7141f85a13581d6242d1a54bc5120848f8a2f9b1d986",
+      "size": 104627
+    },
+    "reports/2026/12/intel--6987b6138a6777f0.html": {
+      "sha256": "8f0798d36b03d0aea478ab25f65403b3d9ac6669a594a34c17ce2c3d60147856",
+      "size": 105705
+    },
+    "reports/2026/12/intel--69d87f89a5bf2031.html": {
+      "sha256": "9f7a8d813cbdf4b5f20fc9370fdd18dac948b2d69f2280ae2c82ebab937e63ba",
+      "size": 105769
+    },
+    "reports/2026/12/intel--6d159dc381fc8554.html": {
+      "sha256": "c2f036c7fabf9f0e565d40aa3fa37c8bcfb88fecf13008336c48e89f4c5190c4",
+      "size": 103011
+    },
+    "reports/2026/12/intel--6d2f4637f2ce12a8707c2155.html": {
+      "sha256": "e0820eea7b27807385fdcf8d3c123979305d913bb0c97f2d8134b9cc30341843",
+      "size": 95818
+    },
+    "reports/2026/12/intel--6d3848812f39a46a.html": {
+      "sha256": "f3f9a238aff6073102b6e9d271c81c114f1c55b4a7e36c4ebb3db8286b372083",
+      "size": 105257
+    },
+    "reports/2026/12/intel--6da13b394f72025b.html": {
+      "sha256": "74b94f70963e919fc3cb4f5637e3874a435a264b07b347a97900651996f79f23",
+      "size": 107334
+    },
+    "reports/2026/12/intel--6f8aa7d6fe5d17e1.html": {
+      "sha256": "38915963a543d29a584cd9b073706808e845997556540bbb967f37cc03948ea6",
+      "size": 106015
+    },
+    "reports/2026/12/intel--6fab5fd62cc6c2c5.html": {
+      "sha256": "2cdd21cc5ac67fa818223487f3e0933c5c4700b166ce1eb0cae5e4723067c218",
+      "size": 105811
+    },
+    "reports/2026/12/intel--70631e978ae76cf8.html": {
+      "sha256": "864a493c3143f36027895f0ada5019d6bb5a859d80de292bac888633a61bac72",
+      "size": 102848
+    },
+    "reports/2026/12/intel--709247cf6f076520.html": {
+      "sha256": "f87e9fd7484dbb3edf5677b6a10638dfd953b033e9a1d432706949acbf535b80",
+      "size": 106891
+    },
+    "reports/2026/12/intel--70be240f452ce80a.html": {
+      "sha256": "db3d42d261f2758305c65c53f3fad60b833169e700b966c48e03c6446c170ff7",
+      "size": 104267
+    },
+    "reports/2026/12/intel--70fb75a46313a700.html": {
+      "sha256": "c6edabe4ce985f0691417bc31eda47adaf96bc6b26b01736ae43d3bf9057e36e",
+      "size": 105852
+    },
+    "reports/2026/12/intel--71f8404e9fa39dea.html": {
+      "sha256": "eeb1ef928e41b93006e2fa7cf2b3dc98865d1261823fed806686bd905f8d4b11",
+      "size": 104908
+    },
+    "reports/2026/12/intel--7230b4182b698f66.html": {
+      "sha256": "69e0236c5d2c6a124bf7cb1cb16a9a6fc3fac0af381d15240ae4b437efacde12",
+      "size": 104260
+    },
+    "reports/2026/12/intel--7253bb3cf0fc6c9e.html": {
+      "sha256": "3596922b7910da0b227e35c340f2a93b46d68254f9dc427b289722a4c13a04da",
+      "size": 102619
+    },
+    "reports/2026/12/intel--73c715114d037fb9.html": {
+      "sha256": "e08007eb245462bfde5ad2b7f355a95a5faeee1349431b3218f065eb51c14055",
+      "size": 107106
+    },
+    "reports/2026/12/intel--74264971f4989d06.html": {
+      "sha256": "4cef8f983c05f1957fc9b421dd886019cad1a2436c29416809d0b38d455e3c37",
+      "size": 102848
+    },
+    "reports/2026/12/intel--75f4814243e70df1.html": {
+      "sha256": "64c9feb759992b845c9e778444577d1e68503db62b1ac17950b7a6280f8af01d",
+      "size": 105197
+    },
+    "reports/2026/12/intel--7691b760c6e387bb.html": {
+      "sha256": "58fcc3bf137c39dfa009cc2e86db0cccc46a5d9af55e44cbe6ce382f5cf8e5d5",
+      "size": 106940
+    },
+    "reports/2026/12/intel--76a5c109516c7230.html": {
+      "sha256": "90e7ad5a9c12d3bec2c1b38153aad2f47ea425cbbbeb18151385b307e134f5f8",
+      "size": 105860
+    },
+    "reports/2026/12/intel--76e5d33785e0626a.html": {
+      "sha256": "96b3f9b931757c744aed3e1f3da67f95c6370b275ad97a37e47ad52750c2750c",
+      "size": 104260
+    },
+    "reports/2026/12/intel--792d98ddfa1b9d3f9ff17c46.html": {
+      "sha256": "e9b285209471d5c74b22374d5e45d4f47cecd6183c6ff06826a5abf7f69aaf17",
+      "size": 105221
+    },
+    "reports/2026/12/intel--7b4f5b5afcb65788.html": {
+      "sha256": "6cabd6e5d6d6259bb59500ce0dc40498a5eb329a78cabce21455f07f0f5eb694",
+      "size": 105951
+    },
+    "reports/2026/12/intel--7b6894be0693883e.html": {
+      "sha256": "18276a626199ab4e65c189120dab788d662d9cccfd8a5ac0cf23fa3dfef914c3",
+      "size": 104003
+    },
+    "reports/2026/12/intel--7bc85c7934d6c46b.html": {
+      "sha256": "d43a77e3ca774dadb6e73638e5198931dfe05d380503c96feb369fb9badc20ff",
+      "size": 106721
+    },
+    "reports/2026/12/intel--7c35c4590d266971.html": {
+      "sha256": "11b3318baf85577894c3c7260dcd1e1def628fedf0a3f2dcc53d7513f30d0443",
+      "size": 106039
+    },
+    "reports/2026/12/intel--7cac8dbeffd65ef3.html": {
+      "sha256": "9329baf22f549b7cc75329053886f2eceab0920393d930383329782d8d8b9299",
+      "size": 105039
+    },
+    "reports/2026/12/intel--7cfcfea13ddbd505.html": {
+      "sha256": "074b66677601413e1638a3fee81a01ed872060791438f0fbf7204a8f48e2e0b8",
+      "size": 104260
+    },
+    "reports/2026/12/intel--7e643d1468964ed0.html": {
+      "sha256": "817c6998803f6533a7b4012d6d9e46b100c7b0af477e21ca9e691e3f378abf85",
+      "size": 104260
+    },
+    "reports/2026/12/intel--7e75533b28f1eda8.html": {
+      "sha256": "f6b26cf6c1d2eb39f834abe5d344a53594ad54652ab4147c6a760cc7c3294d16",
+      "size": 105216
+    },
+    "reports/2026/12/intel--802530555bbc85e0.html": {
+      "sha256": "409164e7b04b3efd7e20915df970e7ce31f48b85da435efc613885a6054d5fbe",
+      "size": 104823
+    },
+    "reports/2026/12/intel--8074a252bcc23961.html": {
+      "sha256": "b799a5ef14f0d69cc01a9d0a6c7520f5ea06b05fcef068cc9c76a1a5805b9a51",
+      "size": 105592
+    },
+    "reports/2026/12/intel--80d9be0d6b5bcb24.html": {
+      "sha256": "0f793ba7e6b3399606c587050864778ac97ed44c51bbb99a80a94e489365c47b",
+      "size": 105265
+    },
+    "reports/2026/12/intel--815f9e7fe5906051.html": {
+      "sha256": "5b805d8df89a4a42b1fdf6f75babf77fae170292faeae1301130fc4e80d98b93",
+      "size": 105844
+    },
+    "reports/2026/12/intel--81fca4e14069e768.html": {
+      "sha256": "c194d7151c51b0eae3d9fa1a6167058361f9960059bd643b930741bb8a05032e",
+      "size": 102722
+    },
+    "reports/2026/12/intel--82cc5b5948ee883e.html": {
+      "sha256": "f574b305ef7dd01f0b251517f0012d3c52f55feafcdf6d8da163b544a1e3d128",
+      "size": 104999
+    },
+    "reports/2026/12/intel--82e44f50a15825ae.html": {
+      "sha256": "e8a49945ffbb1f323b05a9a2ff2216da4cab3b35ed75bc05867206f94f2c6dac",
+      "size": 103969
+    },
+    "reports/2026/12/intel--849d31c1e6a5fbe3.html": {
+      "sha256": "3619dcf205010190f9db8a05a8ad9a4ca90ee8013101cc0a1ddd630a1e801ed1",
+      "size": 104260
+    },
+    "reports/2026/12/intel--84abcd7960777a91.html": {
+      "sha256": "f668b7ef8c58aeaac64c1c73d9b759fe2ad2b9b25d9d3d72dbc3f97ec9fa5d42",
+      "size": 105173
+    },
+    "reports/2026/12/intel--856301c65a1e1340.html": {
+      "sha256": "d854c233c8dcda36c5e2dd6791bd5a58d752ea88e11b90a872bdfe08be282398",
+      "size": 102800
+    },
+    "reports/2026/12/intel--864d177ba60c13ab.html": {
+      "sha256": "78c0dc33b5508c14c9351e1324172daf44a3d0fd41da521138617171ffc663c5",
+      "size": 104018
+    },
+    "reports/2026/12/intel--868f364748cd9d6c.html": {
+      "sha256": "43d67f0b8eebe39b5f229712ffff2bf7237da388a52f7f92ba25e4bd611af380",
+      "size": 103199
+    },
+    "reports/2026/12/intel--86f56538473549d8.html": {
+      "sha256": "811e75e1e52b7e89c7ac25f8663e5ad899b384f6586fa65da40410e558eb63ea",
+      "size": 102924
+    },
+    "reports/2026/12/intel--877390a6e5d82b06.html": {
+      "sha256": "51a0c5c5bf5a330ab2a9426e52edc80b693fdf71de86d231e2db3060d000e5a0",
+      "size": 105268
+    },
+    "reports/2026/12/intel--8797c0f48499bcb2.html": {
+      "sha256": "6b331ce74b66dcdd23dc47f26bf22b7d568500fa3af718f1842fbb6a3ef70127",
+      "size": 105921
+    },
+    "reports/2026/12/intel--8847876d86d2cdc9.html": {
+      "sha256": "739bf0fca60447ca7486f2b5faa1522b6eade84f2cb7e97f65893e866334195f",
+      "size": 106030
+    },
+    "reports/2026/12/intel--8991c29282804409.html": {
+      "sha256": "62650e8d6134f0d5cd50c8c9e41d56d2e8a80b58498ceca97bbd0f2cb1080aa1",
+      "size": 102996
+    },
+    "reports/2026/12/intel--89afce15981ce1c14b221afb.html": {
+      "sha256": "9788f1d906e336dce103eeff8c8103f0b99f4e4a229bc1c4fdfad9004eca46d8",
+      "size": 105144
+    },
+    "reports/2026/12/intel--8a74a50897bc538d.html": {
+      "sha256": "5e7a1b7d43071b13edca063192c3321cf1e5c9ddb4697e253816da4cbcf05b96",
+      "size": 106849
+    },
+    "reports/2026/12/intel--8bcb9f739350f8e6.html": {
+      "sha256": "4f6825a04c705be0801abed7110e06eabf7ac11e3c6080beed82685a0944afd6",
+      "size": 102954
+    },
+    "reports/2026/12/intel--8c479f831c3353c1.html": {
+      "sha256": "ccc4a09c8e840c3b4ad85842dae53896ebfee5d196abd203f417d1600625fae2",
+      "size": 102884
+    },
+    "reports/2026/12/intel--8cb546528333d23c.html": {
+      "sha256": "1b3a74f68e49ade25fdde7961129aa3d99a2fda822eac46a07009fab08d2a2c9",
+      "size": 103156
+    },
+    "reports/2026/12/intel--8d50d614226ad3dd.html": {
+      "sha256": "2a7b43839b55438f5fc5e9fec949443a850792da60d78327803154548d7cc5ab",
+      "size": 107346
+    },
+    "reports/2026/12/intel--8d8c4535cc25ec3a1c6fe2f9.html": {
+      "sha256": "33af5110782a9b8817ad4f866937ac4fec2d27b8b0dc139a8220b879a3c48f41",
+      "size": 95492
+    },
+    "reports/2026/12/intel--8ec968f2a421ed26.html": {
+      "sha256": "c5aa217783fc93d2c07f8cef70ec7ca562b5e608202dd3962c947b2a3415c054",
+      "size": 105211
+    },
+    "reports/2026/12/intel--9052ee75cd226ba3.html": {
+      "sha256": "ebd8df0e7865ea1597700915dfc6baca088135c37e8d9c280cf44d10476a3d62",
+      "size": 104022
+    },
+    "reports/2026/12/intel--90c93358434c0dac.html": {
+      "sha256": "460a520e7541e3ae5db625a20dee57a7279d1f1401853b9e6480fd16e2468908",
+      "size": 106090
+    },
+    "reports/2026/12/intel--921279a9bd942500.html": {
+      "sha256": "3fb1163bc7b89f4e89037ea05d056977b6284f7af260593bedc50a4b77bae0ac",
+      "size": 106310
+    },
+    "reports/2026/12/intel--954653578834cc59.html": {
+      "sha256": "e794f32120fac627c8c8d3ad8af92aaf15bb2afaed953bd81f33466e14081ded",
+      "size": 104267
+    },
+    "reports/2026/12/intel--971190bb031a264d.html": {
+      "sha256": "21eae25aa122d6027ea0b966443ab9aade63845ab035dcc181f0b3dcbec037a0",
+      "size": 103369
+    },
+    "reports/2026/12/intel--97336c9108a0ac13.html": {
+      "sha256": "09a449950dae86e492ee69301338878daaf967137d2e469ce83b59a14592f835",
+      "size": 106948
+    },
+    "reports/2026/12/intel--9872ebfccf82a833.html": {
+      "sha256": "c5a62f213821e22a0324720a850f87918ec25a4af3e907f37f3497c3aa9e28da",
+      "size": 106888
+    },
+    "reports/2026/12/intel--9c9ddf552e889066.html": {
+      "sha256": "7227c85a1df74adda25f1f057de29447bee650adf0770042a24a7bce6f286f94",
+      "size": 105827
+    },
+    "reports/2026/12/intel--9cfef729ac48802b.html": {
+      "sha256": "827a2fd13a640fc5a1c88b8ab880f5962683d06feb372036ebbe88621c9bab3b",
+      "size": 102964
+    },
+    "reports/2026/12/intel--9de4d8fef5a2aaa7.html": {
+      "sha256": "5632c00bc81239ad3f19f40dc1838678cebe5789e8ab9548676fd5e72b48a0c6",
+      "size": 105663
+    },
+    "reports/2026/12/intel--a00c38998efe389b.html": {
+      "sha256": "1c717fe4eb444e744e0b6ccfa460c465a0f558091453d4288df5cd19d1cf3ad8",
+      "size": 106001
+    },
+    "reports/2026/12/intel--a03837dd16b4a869.html": {
+      "sha256": "98da3b185f1290ad606df6cfd5ee86e83e856a53d5c07e3b8e65002f54f2f613",
+      "size": 102924
+    },
+    "reports/2026/12/intel--a0779227913959f7.html": {
+      "sha256": "3db0c07eb294ba01bbe254fa3689b5501842d74d35accba25ac3f4f0f7903ad0",
+      "size": 105863
+    },
+    "reports/2026/12/intel--a0b5608f001ab9a3.html": {
+      "sha256": "25802c97db7729f5c931e876d025ff0b2880e89bb4585b9192f5fb4cb807a423",
+      "size": 107297
+    },
+    "reports/2026/12/intel--a0f9e50fbd855777.html": {
+      "sha256": "a2ff9410a6665dca447c749297598690cc7b2382ce4778221dd442e663cc53cf",
+      "size": 106681
+    },
+    "reports/2026/12/intel--a1e7c6164790db68.html": {
+      "sha256": "45cdcd095462aff321faf7826df687f6a83db5cc6cdedf2fdf496f7b6d94e293",
+      "size": 104970
+    },
+    "reports/2026/12/intel--a257a1ce5e3755e4.html": {
+      "sha256": "b9dd3ddb87a3b3e9369b1659dc50b86e3fcd1ae8f7a863aba3b36f65d8b9de25",
+      "size": 103342
+    },
+    "reports/2026/12/intel--a3198c7c389000d0.html": {
+      "sha256": "be7045885e9ff0c75ea9814236ea241faee23787979614390c90f0e889c61010",
+      "size": 104260
+    },
+    "reports/2026/12/intel--a3a9df7fb5b67808.html": {
+      "sha256": "8fda1d86c4e1357f6a208c5ae4092238030a7552a2246a150238573c792abea8",
+      "size": 102936
+    },
+    "reports/2026/12/intel--a3f4337673ac4f43.html": {
+      "sha256": "3c1590c6dbd31c676d909ac036a7775df4cd4dabdfc120ad51dca8d26f953e2d",
+      "size": 103579
+    },
+    "reports/2026/12/intel--a4bac92bd36adf1d.html": {
+      "sha256": "fff8dd63d6d8cc9ff07b5aeec125287a079206f2f7e28d1f253f9267c7e910e1",
+      "size": 102924
+    },
+    "reports/2026/12/intel--a61b64284898ab39.html": {
+      "sha256": "8e50734f509a79c4a561736c1b0a7346c6de55ee2f347b1e43512eca209e2cda",
+      "size": 105853
+    },
+    "reports/2026/12/intel--a634484771431ea2.html": {
+      "sha256": "195869aad41ad0ba60f150b8587c0fef3e5d5bd5dc74dc2be69bd545b7e39e27",
+      "size": 105662
+    },
+    "reports/2026/12/intel--a733107e1d28934f.html": {
+      "sha256": "1620ba135139419f25e58272fa9803df29709b0a50b9799b44b55a06c77c9610",
+      "size": 105030
+    },
+    "reports/2026/12/intel--a7776dcce5f17177.html": {
+      "sha256": "43ff8d32e35f570718474f4b298913310536a62052d5e9e6d466c4a45105c210",
+      "size": 106233
+    },
+    "reports/2026/12/intel--a78f1d6f9c3aa576.html": {
+      "sha256": "a219d99ecd2b095a5bbe500baf55ef033e1a86294b29dfcc70c1cb89c1446d7a",
+      "size": 105679
+    },
+    "reports/2026/12/intel--a875bc02c7298708.html": {
+      "sha256": "0a7c2c0e07b2e07a0d76ec6750f47cb2fa9eaef78b38cf26f76ed5502f542c08",
+      "size": 107305
+    },
+    "reports/2026/12/intel--a903f9e8cf339f55.html": {
+      "sha256": "66a8548be4c12a8b568626894005cb3232dc82007a92e512363be7b17fa1eb43",
+      "size": 105046
+    },
+    "reports/2026/12/intel--a9d6043ecaada0a8.html": {
+      "sha256": "00382c9357f48b73567fc403ed9a3377b7a1b09a3ed46caa5dce428406e26c35",
+      "size": 107846
+    },
+    "reports/2026/12/intel--a9d6db5696dca449.html": {
+      "sha256": "1f0f99f4bd0b7c34cbe86550fac55144e5e227a27c2ffd6c2b8f91f57478eaec",
+      "size": 105903
+    },
+    "reports/2026/12/intel--ab8c11560666ae9c.html": {
+      "sha256": "3fe30cff6dfd9233f322aa5007a27a1cca9004814bc555e52d6454f7bb1df635",
+      "size": 104882
+    },
+    "reports/2026/12/intel--adecad3a9ab68ab4.html": {
+      "sha256": "6a302ffa8da6d269b5d8c1bf8fd7f6535ecb5fcb4c39e56aa27bdfde7dd6b95b",
+      "size": 106214
+    },
+    "reports/2026/12/intel--ae491e9c6d95fa3d.html": {
+      "sha256": "d0d1b1f6208515bd242d09bdbc37dc6d7ad6b487fda51f25849fb82df2fc2087",
+      "size": 103472
+    },
+    "reports/2026/12/intel--b0097c9eee206696.html": {
+      "sha256": "0b9fd703098842937907e29a7d5e4095efece21a2dfce3376e668535f2f9b5d8",
+      "size": 105852
+    },
+    "reports/2026/12/intel--b02fb59229015839.html": {
+      "sha256": "3318f88c6cf5275a6a0622d458b5beeb4a639bc586595ce75f51b14fa2774742",
+      "size": 107048
+    },
+    "reports/2026/12/intel--b194bf260b60ebe5.html": {
+      "sha256": "083fda69de87b84a0c3ed63bb95a8bfbe35bdaad351985c538a145eb9d0e9191",
+      "size": 103015
+    },
+    "reports/2026/12/intel--b22a3d8e8a06a8d3.html": {
+      "sha256": "ca31f4025a5b182a643e034ce79967cdf93c114614a99bf865315d66a8f38008",
+      "size": 102904
+    },
+    "reports/2026/12/intel--b2d98c5ddaee2e2c.html": {
+      "sha256": "6f55267fe035d27c65e4aacf0fc7698245d76fe3cce9eb7bd5c145c12ce3cc2f",
+      "size": 104474
+    },
+    "reports/2026/12/intel--b38abaab26e51091.html": {
+      "sha256": "41f2b498d658b671cef872a21b8c89658ef3d3ed3ddb1e0cf3e5be4c05417837",
+      "size": 105859
+    },
+    "reports/2026/12/intel--b3dd0a2d82018607.html": {
+      "sha256": "8104573b960c336b9c9f1d4c52ad03ebc529ec108e89d498bd09cc094469395c",
+      "size": 106609
+    },
+    "reports/2026/12/intel--b43b21cd1ba1d1ad4414dec2.html": {
+      "sha256": "b62287e8cc96e4a16e0a534d5493f9fec642a3cc8e8b9a0d20798e5191dfd9a9",
+      "size": 94349
+    },
+    "reports/2026/12/intel--b45f87a603d74c32.html": {
+      "sha256": "bc7ffe21203a956cc831229d1da32f1a20131d8a5289fb01ca6e1a9684a91af0",
+      "size": 106121
+    },
+    "reports/2026/12/intel--b6047ee84e3f2178.html": {
+      "sha256": "5208aa330f4c1055b620c943421a545106cb525a69cfbff8215a05ddead2fc8a",
+      "size": 104260
+    },
+    "reports/2026/12/intel--b60efea4c48cc086.html": {
+      "sha256": "3b7369a8dd6f117061079aed2b79184c4e9d33c28db6c34761c5bfada56ddf7e",
+      "size": 104103
+    },
+    "reports/2026/12/intel--b8574fd1a1edf645.html": {
+      "sha256": "6534ad8d2aa5e62e0ce139e9dc005baae60d0b167de74a2509227b3274b4bc96",
+      "size": 103024
+    },
+    "reports/2026/12/intel--b85b30bbbda6189f.html": {
+      "sha256": "f31ac6962159837d99f3243ce1ef1db47782ee1c5d05999998bf6b0392ff53c3",
+      "size": 105683
+    },
+    "reports/2026/12/intel--b8945c95ba5f44e7.html": {
+      "sha256": "9508c8eaee643838a114cd39609cf9fe7247b004ef0049cbabeb4b13e877f37d",
+      "size": 105966
+    },
+    "reports/2026/12/intel--b92520e4ed5567e6.html": {
+      "sha256": "f5331d9c7e359d26576aa7f54ceac3abbcf8211c40906a158c7dc35417afafdd",
+      "size": 102704
+    },
+    "reports/2026/12/intel--b9f12e2660dbc16a.html": {
+      "sha256": "c5087fe3313cb0664d7a8bf57c5bd749fca05143beeccc8ddc52b14c8ee7b6c4",
+      "size": 104859
+    },
+    "reports/2026/12/intel--babb8d38d63e6362.html": {
+      "sha256": "46db218f966bd5a5a1ddbb92cd589010500ccbf06f24b2e53f39fab94aca8783",
+      "size": 102612
+    },
+    "reports/2026/12/intel--bb1ffe1b29455845.html": {
+      "sha256": "51505e0d9487bdef717b3b78e85b59e2286b72c61147b0d4669ed7ae3fdf0250",
+      "size": 105810
+    },
+    "reports/2026/12/intel--bb4070364e4e5fb1fdadd44b.html": {
+      "sha256": "16d0649f4eee0a24624bc06667abd9b5c9e173c7678e8938ad3be85b9767fe78",
+      "size": 105838
+    },
+    "reports/2026/12/intel--bb4a03cb08889285.html": {
+      "sha256": "a03b185da11f56065e80bad6c3e9305c36993c68a226017be38e46b7b0f496db",
+      "size": 105893
+    },
+    "reports/2026/12/intel--bbc10fe57c047ea7.html": {
+      "sha256": "c86c2d6c2530d749c710d249ee01d71aacd6ba77f4b52882a47e3dbc1e0cbc6e",
+      "size": 105268
+    },
+    "reports/2026/12/intel--bc2ba622c0941c98.html": {
+      "sha256": "3d520503272f4c0010ea27b2923c9615f7fb9d3cc33d5814ed28f923c6932d1d",
+      "size": 105733
+    },
+    "reports/2026/12/intel--bf3953251df49c902e90b1d4.html": {
+      "sha256": "9aa74eb4ecc6e7d35ca7da495acfef5156fa018e1b9ab364c6d74e81dc5a3d7a",
+      "size": 96913
+    },
+    "reports/2026/12/intel--bf69284cc0a0678f.html": {
+      "sha256": "cbb1d4d07480a9d52313515a356a576596cd77b375e0e12a6d46c56a6db6df90",
+      "size": 104633
+    },
+    "reports/2026/12/intel--c1d7fc3e8758abec.html": {
+      "sha256": "4d4667f9ce6b72763cf04274081a7aa1c26c4615641be01b50e085236fad8c50",
+      "size": 106866
+    },
+    "reports/2026/12/intel--c1ddd33ca694df51.html": {
+      "sha256": "bb3ecd41233745a30dc34030380cb4926f799a9e5979c97a73ee967bb702725b",
+      "size": 105860
+    },
+    "reports/2026/12/intel--c1e737bd9120b94e.html": {
+      "sha256": "9870e352ca568324fe5e44b0974185e460fa85fc63ba3df128a84b19c4100856",
+      "size": 104183
+    },
+    "reports/2026/12/intel--c334e10cf5860cda.html": {
+      "sha256": "b2a9036e9d7e7f85c50e9818f6a55419c96f0b2a324e8a235c17274c52778cdc",
+      "size": 105263
+    },
+    "reports/2026/12/intel--c33a6ca709a744ff.html": {
+      "sha256": "621846d8f82207b1a3a271b977b3f2c4e3de849fd4c05771ce66be7cb2302c0b",
+      "size": 105964
+    },
+    "reports/2026/12/intel--c397021dfc1affa8.html": {
+      "sha256": "b1def5af0b809b37e095d4766658326a16d6339a6900dadeb77bccb4e8fdb36d",
+      "size": 104079
+    },
+    "reports/2026/12/intel--c7167cbddb7c2c2d.html": {
+      "sha256": "4fe17ae2d59c31c21a584b7307e05404627623ee5199c41e1cbb4c3c9883bf24",
+      "size": 103138
+    },
+    "reports/2026/12/intel--c81ceefdc36df737.html": {
+      "sha256": "8d7046ac091e1bdef420335983834e37092e007f2902fb980da4674d29d31a21",
+      "size": 107252
+    },
+    "reports/2026/12/intel--c90e68c68cad9bdb.html": {
+      "sha256": "1dcd83fb50b7405daef5808ce65f14c6e9815629faf1a2a42c4af931f2d06fd2",
+      "size": 106899
+    },
+    "reports/2026/12/intel--caed974598aa3e27.html": {
+      "sha256": "19e4ca2b54d595db09a8dfb1a42b3915f19d82b113cfa73c592ed1fb9509e1d8",
+      "size": 104267
+    },
+    "reports/2026/12/intel--cd35b721dfad3803.html": {
+      "sha256": "64220d32c1d9c4b2684dfdf937592b418773d0bac417bccbfbc92b20c9555c95",
+      "size": 105065
+    },
+    "reports/2026/12/intel--ce5f5b5da9267cb0.html": {
+      "sha256": "aaad42e7fc478fe9768ddf7e65d2c02ed77331f8e98e2f56228752cf95a6181d",
+      "size": 105726
+    },
+    "reports/2026/12/intel--d1c100d85d66a675.html": {
+      "sha256": "c025d29f59c95685886bc9371d098e139a8bbc43ee65a8eb74f3f5f7b27fd392",
+      "size": 103535
+    },
+    "reports/2026/12/intel--d3c34c90b3e53080.html": {
+      "sha256": "e681f09a9ede4e4f29507c56a08790d8a5089e75cefbfbb6c65fdb60acf6465a",
+      "size": 103505
+    },
+    "reports/2026/12/intel--d49304d0dde11822.html": {
+      "sha256": "f6693d74648adad88ed832f693999a2fe44576817a9bcb776769ff6cd576ad9c",
+      "size": 107712
+    },
+    "reports/2026/12/intel--d53504fbb3d21a90.html": {
+      "sha256": "23b314d30b29c8d610a8b87305a65c1bdae12af631d7120df05e96a803b340a2",
+      "size": 103408
+    },
+    "reports/2026/12/intel--d5cb6a04b42f63a9.html": {
+      "sha256": "3dc79f17c8103a3038671e77789809531972bd77b22d755b4b7ec83529b91799",
+      "size": 103381
+    },
+    "reports/2026/12/intel--d69d447bc7568e6578249bb4.html": {
+      "sha256": "1fe8af842e0221673dcca13a54e7e6e3bc7931f4a074dc61023782c40f947c73",
+      "size": 104510
+    },
+    "reports/2026/12/intel--d6a00a0d8244a4ce.html": {
+      "sha256": "89cbbeda7156160f53a2195e53084354a9e7f7737099fc65b8ca144f8774ddc7",
+      "size": 104260
+    },
+    "reports/2026/12/intel--d74e068bb39cfef7.html": {
+      "sha256": "7cd210dd54c48fe649d45654f2a73b0069aa8b9689d39b5303d3f6f700c3f37a",
+      "size": 104972
+    },
+    "reports/2026/12/intel--d7dd8ef6f4f02a1b.html": {
+      "sha256": "b9606b39a496f4fbd4cef6aabe342661095d44f18c3f5725d483b514d3047413",
+      "size": 106006
+    },
+    "reports/2026/12/intel--d91c2fec18418be8.html": {
+      "sha256": "7dc0e4b8d2db2c992c2fe8abd1ea9f7d1d310ffb7a6a00eb87fd314257545e57",
+      "size": 102836
+    },
+    "reports/2026/12/intel--d99edb3084cb8ac6.html": {
+      "sha256": "cb19248c42e0e902693f59d415490e70ee10b6df9ab6954551de8e424aa08ec2",
+      "size": 105642
+    },
+    "reports/2026/12/intel--da05e838df4f3613.html": {
+      "sha256": "e6717c18c490e0fde2e81d57fa4fda85a2d4daace7333ebccd8ec62d7983cbeb",
+      "size": 104251
+    },
+    "reports/2026/12/intel--db4efb09b8a35d8f.html": {
+      "sha256": "2bcd4309aec82317afb31f795e8e5be662126a5c8b62137d6d12598a5ca37f73",
+      "size": 106077
+    },
+    "reports/2026/12/intel--dbac2cf6636b8846.html": {
+      "sha256": "c458be3e991f2f5727fce42ef2f3ab74f8ac13505ee556c7d44bc55159c58ed0",
+      "size": 102994
+    },
+    "reports/2026/12/intel--dd663305dfcc810d.html": {
+      "sha256": "ad64e5457c1524fee8e00500d7541ae791f69681500ddd68a8560a4d22bb3940",
+      "size": 104822
+    },
+    "reports/2026/12/intel--dd8f47b40847c71e.html": {
+      "sha256": "7cf5c3a75c269b953de926eb99f8bb92bd01b3abb2992f7c00a7506e85870366",
+      "size": 105702
+    },
+    "reports/2026/12/intel--df223a92d95d1daf.html": {
+      "sha256": "c1d6d6b79ae778419b938682f119af57d606b144962000037806c6005a034e9e",
+      "size": 105764
+    },
+    "reports/2026/12/intel--e14a9c5c1da4bd05.html": {
+      "sha256": "742dd82d6506f5f60f48d8a053fb92dd7b758533a3cebfcb161852dd04764329",
+      "size": 103319
+    },
+    "reports/2026/12/intel--e27b7a2a81554310.html": {
+      "sha256": "11904f63fe2332ec0a5aa739027d6581ee9177fd23e845ce49ce4b9a2dc05ca7",
+      "size": 105989
+    },
+    "reports/2026/12/intel--e4b30c81f6765a5348a8cc57.html": {
+      "sha256": "6d8aff2b762bdadc23afc0641ba5d95904566bd1f7e1709635a6f8a19082abb7",
+      "size": 104253
+    },
+    "reports/2026/12/intel--e4bc4e21322f0a51.html": {
+      "sha256": "2fd72b004616a610ea6a57c64f68c8c639349a2a53883e5cabc43c1120904248",
+      "size": 102420
+    },
+    "reports/2026/12/intel--e51a755ad58d7694.html": {
+      "sha256": "62051e48aa99e98c73b8ce4419d5f1f04e1c4e1c2000d8e2847a038fa5492df9",
+      "size": 105811
+    },
+    "reports/2026/12/intel--e5261256ccafcf47222d90e9.html": {
+      "sha256": "8a27e1c7d18f2c347dbfd3fcd0701d50291158b7a29e33547f91b533eb46df94",
+      "size": 105185
+    },
+    "reports/2026/12/intel--e60fe6bb7b892a13.html": {
+      "sha256": "d7924c4381d431aea1266c7344678b3b107b07ff04ab9bea6cb55c5e0de638da",
+      "size": 102884
+    },
+    "reports/2026/12/intel--e868ac97605f0633.html": {
+      "sha256": "e9ee2802c93d58fee452b06e083b0c3184c86ad80b3755c352cbfef660e5f643",
+      "size": 105656
+    },
+    "reports/2026/12/intel--e9142332f01a6524.html": {
+      "sha256": "7657a08eb8a23fcc9e1a554d948ca7fbe52fa19fa8fc58ee49deb0597f5824dc",
+      "size": 105138
+    },
+    "reports/2026/12/intel--e9416d253f5cecef.html": {
+      "sha256": "9bb05305f92f38f0d7ddfd04c75efa5a20f495dee83997d51ddbe9d39453b923",
+      "size": 102971
+    },
+    "reports/2026/12/intel--e950322b7600ebe1.html": {
+      "sha256": "91706ca89aa5fb1b48b8124255a85a683c48a2ce7a5adfbe17657b269a063cf6",
+      "size": 105811
+    },
+    "reports/2026/12/intel--e9703717f6cb73294607035a.html": {
+      "sha256": "93388691eac55cfcd225f1cf3a4e39b521df4c07e7f3011c03655d631e7edbf4",
+      "size": 106229
+    },
+    "reports/2026/12/intel--ec2f9e2da3f816e9.html": {
+      "sha256": "9fece371c572982b7daead53c4a60e485e8de3f539b8ffcac9f9c9dca0dcd8ff",
+      "size": 104842
+    },
+    "reports/2026/12/intel--ece4ff5894e8d13a.html": {
+      "sha256": "db7a998a07c6fcb8257510dc8280fa0b55e5de4028a206cc8e9f05a4445350e5",
+      "size": 105660
+    },
+    "reports/2026/12/intel--ed482adf215fba2b.html": {
+      "sha256": "fccfa75ff1fccc3866902964cf0dee3b2e309c45c55a41d19d4151740e79d8ab",
+      "size": 102752
+    },
+    "reports/2026/12/intel--ee0431f49f0f098c.html": {
+      "sha256": "17db2e2e74f17b43d5570862c6ee86e29c8ee0a5ba52e1a66a63ca552602c82c",
+      "size": 102764
+    },
+    "reports/2026/12/intel--efabc6bbf1f02b3154a9b188.html": {
+      "sha256": "84d5f27ec7af621979939e7d3235eb7f395f2f20ba30abb961f59cb69b385e15",
+      "size": 96098
+    },
+    "reports/2026/12/intel--f0393c964bfd5aeb18a14b4d.html": {
+      "sha256": "953cbcb1a6bebb075d50e5a46e15f6d95f90e67c9d4d47707b6f828b8fc9a911",
+      "size": 95315
+    },
+    "reports/2026/12/intel--f2a96d03ed319df8.html": {
+      "sha256": "c89692770794b55168fe617e751f3224ab133e45bce62f6867f39f47100c7051",
+      "size": 106609
+    },
+    "reports/2026/12/intel--f3f2478bdd8c3532.html": {
+      "sha256": "1dee6b9cd496acae1115e3c328219ba6379c526b49a2957bb1981bfb7bdaaa25",
+      "size": 103523
+    },
+    "reports/2026/12/intel--f5a11681c385ec4a.html": {
+      "sha256": "5d1dd5f7451383d1b10845699ce83eea6f342da33cf8ab83495c3ee4966c6644",
+      "size": 106013
+    },
+    "reports/2026/12/intel--f5baafebacff61d7.html": {
+      "sha256": "b31657c7d1996ee40d11e3cd03ba7d842be111e46691195dfad79f5bf0a994b4",
+      "size": 102914
+    },
+    "reports/2026/12/intel--f825970a5345be24.html": {
+      "sha256": "8643470d27e318d114151c72a14e8c7baff3908690765de092b39084aa0b8361",
+      "size": 105875
+    },
+    "reports/2026/12/intel--f9f08eeb762238e9.html": {
+      "sha256": "5d10ff436a2f13051c7b99713e366b18a2bd8ed14fd249531057a8a253b32140",
+      "size": 102941
+    },
+    "reports/2026/12/intel--fa6738649998e01c.html": {
+      "sha256": "fa8502b78bad7e3a3029c7e377a53c1dd4d6af1cc1d41977d5909cfe4845c8af",
+      "size": 102836
+    },
+    "reports/2026/12/intel--fd43ae8732b64350.html": {
+      "sha256": "3a75109e707efff2d00c565964f9252fc86ca753c37c530e70870b27b1203f72",
+      "size": 104267
+    },
+    "reports/2026/12/intel--fd46206fe229fe42.html": {
+      "sha256": "38cdd29df67bf05f8f1bc439debbce4d981ba2abd0e52e78e33b7db2e6f6a904",
+      "size": 105855
+    },
+    "reports/2026/12/intel--ff2124794e311b6f.html": {
+      "sha256": "07eaefe2bdb1a95de69fe51d21f0e28a1f5f2e3b44748d1991f8a0d8541c3e60",
+      "size": 104267
+    },
+    "reports/2026/12/intel--fff3e7dc1bad6cc40730d80a.html": {
+      "sha256": "7f06b3da152b5f1e1c8c1380820f21dcc94d0a83d41fd718a7b22e7c70197ab3",
+      "size": 104549
+    },
+    "reports/public_api_sanitization_audit.json": {
+      "sha256": "a54e3c80d8d13169c71748009f5f617b4847880c3028871c812b9f47c61f2f83",
+      "size": 16951
+    },
+    "revenue-dashboard.html": {
+      "sha256": "ac2c1b1709ebf0e6479aba4ba8515130808e08eeacead6b3c113a2b3457dc1c9",
+      "size": 17896
+    },
+    "robots.txt": {
+      "sha256": "6739e4dfe658241d8c6f3f3197d39d60908a03c4d2e0538686a588b23435bcee",
+      "size": 1376
+    },
+    "roi-calculator.html": {
+      "sha256": "42a6a0780cd56e6a11dcdace0bda52b199f721338f4a6f08afec635b7c6b2818",
+      "size": 17309
+    },
+    "security-compliance.html": {
+      "sha256": "3390cd69eb67f36a18f80c41ff3e1336822c81548dcb304d5b2b9968bfc5ab2a",
+      "size": 37353
+    },
+    "security-questionnaire-pack.html": {
+      "sha256": "98be2f4a0d278ee49201f79543aef2ac2229a5273e116eb99e1986e77c4c63d0",
+      "size": 4681
+    },
+    "security.txt": {
+      "sha256": "e8c2939cf35e9e237b751701fc3b0e25124636c168ea8c16e44091bb8cdafa1d",
+      "size": 938
+    },
+    "sentinel-onboarding.html": {
+      "sha256": "68b906e71fbe93759dac2e0f3d4d6c3903f77bc5fbb89b787763b45e11e2f40c",
+      "size": 3534
+    },
+    "service-worker.js": {
+      "sha256": "2473be4c0590d1cf03e6b258e3c32baa52f4c1d2011c611192db3f4528580bfa",
+      "size": 5856
+    },
+    "services.html": {
+      "sha256": "6170e4756c7be97004d53a89c0a2d87c4a70a07939c4fcf357c80cbeb565285f",
+      "size": 41367
+    },
+    "sitemap-cves.xml": {
+      "sha256": "3fc290f1e485ae7ba1784d6e13a76e1292b9a75a8fda08accafc0c129415bdf3",
+      "size": 1081
+    },
+    "sitemap-index.xml": {
+      "sha256": "ce6c1613490c3561ce7e4a4f17dd63a8b96f7df0b1cf749e92fcbc1f302078ff",
+      "size": 975
+    },
+    "sitemap-iocs.xml": {
+      "sha256": "df6000161bd4964c3ad8d0f4e49827e47c538dcf60d889de3326a56bfb4bcf24",
+      "size": 1013
+    },
+    "sitemap-programmatic.xml": {
+      "sha256": "4b44bc3982de422e0152af2257738a8ddf388fdd634ad3182b0709a9d84a0524",
+      "size": 3773
+    },
+    "sitemap-reports.xml": {
+      "sha256": "173bdbed32ae4e884f9a9ec0b80f675dd1d8fa3f02173f72d459149c7e90f984",
+      "size": 551
+    },
+    "sitemap-threats.xml": {
+      "sha256": "2f094ee2287bb35fc6de69ca2b0ed1d6023020e2edf81c61bfddec0b37063dae",
+      "size": 2525
+    },
+    "sitemap.xml": {
+      "sha256": "ffdb18f09b37dce196f4f7cb0cf44df2bf3326b07e932bf440c0a9d2b4babd45",
+      "size": 9188
+    },
+    "sla-overview.html": {
+      "sha256": "6c8e1e7fa23d5e635f3ad79f94b91eef03926f31bd03462a823d0e6c55eaff5c",
+      "size": 4636
+    },
+    "sla.html": {
+      "sha256": "4d40b8b4de4cd82c0b97df755081221248aca70337e991ecd711b2efd5f64ff4",
+      "size": 9601
+    },
+    "soc-integrations.html": {
+      "sha256": "44b462c468ff584df1fdeea45f2f4f9ff3782c4b01b1912e82b0bcd0a9d1e1eb",
+      "size": 38383
+    },
+    "soc-operations-center.html": {
+      "sha256": "4f8558dacd6076a5300b7e352507f5174e01b9fb8b35ed7573fba40214182aef",
+      "size": 19070
+    },
+    "soc-workspace.html": {
+      "sha256": "e80336ef856e0a4337992210b148610f7e7cc01296dcc26565b4a27bc4ca1b4b",
+      "size": 2503
+    },
+    "status.html": {
+      "sha256": "2b98a5b833532c4a7fac1cf08690f1300a73ee7e7b1769c5c39c098be2e6386d",
+      "size": 31372
+    },
+    "store.html": {
+      "sha256": "22ffca0c3c4bf268b86a790878dc3cb1b1bf4bbc3cb008f935c4d1587ffefc62",
+      "size": 79732
+    },
+    "subscription-management.html": {
+      "sha256": "05d3ef5d436041317471b4d09d7296a8e306a00acfd5d4027b5ea071e0976f32",
+      "size": 15896
+    },
+    "support-center.html": {
+      "sha256": "e2521a0e84b07868af44b68b01c39ffdbecd9e9579e06d5869d31d7e94380f93",
+      "size": 7738
+    },
+    "telemetry-embedding.html": {
+      "sha256": "75e582cd7906cbfb08c6e5d60d444b39727e1b80b1662713025b111e2d6da848",
+      "size": 2390
+    },
+    "telemetry-visibility-ops.html": {
+      "sha256": "6c640d13d8606922e1d42f1404caaf24df878ae25c8eea28a6e48862756f77f7",
+      "size": 2350
+    },
+    "terms.html": {
+      "sha256": "88970ab57d03bad95229b974ca76cdac0c36fab70532ac7e6c3d724536f2ee5a",
+      "size": 12424
+    },
+    "testimonials.html": {
+      "sha256": "41fa3c1d06a236bc80745baae8c25b53cf6f2dcffb7bdff02d3c883e5f979b3e",
+      "size": 10501
+    },
+    "threat-actors.html": {
+      "sha256": "8f9c259a002c51a7d3ffdf2912057584033d899bc7521988178be9c19eb055b8",
+      "size": 22810
+    },
+    "threat-intel-certification-dashboard.html": {
+      "sha256": "da0a7fe669bf92934caa08e226eadcf6fbc844b4d9f15edf0eef3523d0264e24",
+      "size": 38822
+    },
+    "threats.html": {
+      "sha256": "4c42365ba411173ce4645cef5b3531e89184318e59d1851a23234013e37b8c3d",
+      "size": 25598
+    },
+    "trial-center.html": {
+      "sha256": "5315d488f80eea6d295b3f791fe7f9935e456d13fb5136fac2871540f514f446",
+      "size": 30623
+    },
+    "trust-center.html": {
+      "sha256": "e744b01fe237ced77bea0dacc94a0029268f093a8dfbf6862394fdc7d5922444",
+      "size": 32416
+    },
+    "unified-ops-hub.html": {
+      "sha256": "62d9d69ff9ae5058ecd359bc75e5c6f431d00828b362134de0164975e364a7da",
+      "size": 2502
+    },
+    "upgrade.html": {
+      "sha256": "e99e3bea24c638ad548bc3d81b4b25299c909f104c9dc71d358a34604e8cde66",
+      "size": 78377
+    },
+    "user-test-kit.html": {
+      "sha256": "e5092ee259cf469abaf27a1419e98875464068ef23a6c5144f40af1f6f641f3e",
+      "size": 9760
+    },
+    "value-center.html": {
+      "sha256": "9426b729787c666156ba5f9c6e49e86b78248b69a61b270ec8fe6b214f367963",
+      "size": 2433
+    },
+    "vendor-assessment-pack.html": {
+      "sha256": "fabfedf0adb3c2fef1e33e351cb3c2f912e4855248e327d0f512ce982f725e2d",
+      "size": 4666
+    },
+    "version.json": {
+      "sha256": "6a9a4dac6c37f5fc9bdef11c28389e066704f7868561f3518cf63f37c6d6be1f",
+      "size": 436
+    },
+    "vulnerabilities.html": {
+      "sha256": "ab0535e6f475ecdeecea0f9e7a9a0f6eafd5ab9f8c79113fbb261c2d9225a820",
+      "size": 19018
+    },
+    "weekly-brief.html": {
+      "sha256": "48d2952c9d3341ac79553b677a8bd7ab4e27abf15e89c4ebdeca7ebd3a73b9e0",
+      "size": 13025
+    },
+    "welcome.html": {
+      "sha256": "8a4b3e2b5b4b24c14be5ac5e20efbe499cbc893f4c8f4dec38126aabb6d60448",
+      "size": 9537
+    }
+  }
+}

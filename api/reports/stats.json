@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-06T14:04:30Z",
+  "platform": "CYBERDUDEBIVASH SENTINEL APEX v161.2",
+  "window_hours": 24.0,
+  "total_reports": 23,
+  "by_severity": {
+    "CRITICAL": 6,
+    "HIGH": 3,
+    "MEDIUM": 13,
+    "LOW": 0,
+    "UNKNOWN": 1
+  },
+  "by_month": {
+    "2026-12": 23
+  },
+  "latest_report_ts": "2026-12-06T12:56:50Z",
+  "oldest_report_ts": "2026-12-06T01:18:28Z"
+}
