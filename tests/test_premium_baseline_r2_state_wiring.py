@@ -28,7 +28,8 @@ UPLOAD = "python3 scripts/r2_state_sync.py --upload --only api/feed.baseline.jso
 
 def _steps():
     workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-    (job,) = workflow["jobs"].values()
+    # Publisher job is the authority; auxiliary read-only jobs are not writers.
+    job = workflow["jobs"]["generate-and-sync"]
     return job["steps"]
 
 
@@ -98,3 +99,36 @@ def test_no_broad_sweep_moves_the_baseline():
 
     assert "api/feed.baseline.json" in rs.BROAD_SWEEP_EXCLUDED_PATHS
     assert dict(rs.STATE_FILES)["api/feed.baseline.json"] == "premium/state/feed.baseline.json"
+
+
+def test_prior_capture_isolated_from_authoritative_r2_writer():
+    """An auxiliary job must never acquire the production writer's authority."""
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    jobs = workflow["jobs"]
+    capture = jobs["capture-prior-receipt"]
+    publisher = jobs["generate-and-sync"]
+    assert set(jobs) == {"capture-prior-receipt", "generate-and-sync"}
+    assert capture["permissions"] == {"contents": "read"}
+    assert "env" not in capture
+    assert "environment" not in capture
+    assert capture["timeout-minutes"] <= 4
+    assert "vars.CDB_PRIOR_RECEIPT_CAPTURE_ADMITTED == 'true'" in capture["if"]
+    assert "github.ref == 'refs/heads/main'" in capture["if"]
+    assert publisher["needs"] == "capture-prior-receipt"
+    assert "needs.capture-prior-receipt.result == 'success'" in publisher["if"]
+    assert "needs.capture-prior-receipt.result == 'skipped'" in publisher["if"]
+    checkout, verify = capture["steps"]
+    assert checkout["uses"].startswith("actions/checkout@")
+    assert len(checkout["uses"].split("@", 1)[1]) == 40
+    assert checkout["with"]["persist-credentials"] is False
+    assert checkout["with"]["fetch-depth"] == 1
+    assert set(checkout["with"]["sparse-checkout"].split()) == {
+        "scripts/customer_report_fetchback_probe.mjs",
+        "scripts/capture_prior_generation_receipt.mjs",
+    }
+    assert verify["run"] == "node scripts/capture_prior_generation_receipt.mjs"
+    assert verify["timeout-minutes"] <= 2
+    assert set(capture["outputs"]) == {"receipt_b64", "receipt_sha256"}
+    assert "secrets." not in yaml.safe_dump(capture)
+    assert "r2_state_sync" not in yaml.safe_dump(capture)
+    assert "r2_reports_verifier" not in yaml.safe_dump(capture)
