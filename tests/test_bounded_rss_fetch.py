@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 from threading import Lock
 import time
+import http.client
 import urllib.error
 import pytest
 
@@ -70,3 +71,30 @@ def test_order_dedup_and_concurrency(monkeypatch):
 
 def test_empty():
     assert list(rss.iter_fetches([])) == []
+
+
+@pytest.mark.parametrize("error,reason", [
+    (http.client.IncompleteRead(b"partial", 20), "HTTP_PROTOCOL_FAILURE"),
+    (http.client.BadStatusLine("invalid"), "HTTP_PROTOCOL_FAILURE"),
+    (urllib.error.URLError(TimeoutError()), "NETWORK_TIMEOUT"),
+    (urllib.error.URLError("DNS failure"), "NETWORK_FAILURE"),
+])
+def test_protocol_failures_are_isolated(monkeypatch, error, reason):
+    bad = "https://example.test/bad"
+    good = "https://example.test/good"
+    def fake(req, timeout):
+        if req.full_url == bad:
+            raise error
+        return Response()
+    monkeypatch.setattr(rss, "safe_urlopen", fake)
+    results = list(rss.iter_fetches([bad, good]))
+    assert [r.reason for r in results] == [reason, "OK"]
+    assert results[0].body == b"" and results[1].body == b"<rss/>"
+
+
+@pytest.mark.parametrize("length,reason", [("6", "OK"), ("7", "INCOMPLETE_RESPONSE"), ("-1", "INVALID_CONTENT_LENGTH"), ("invalid", "INVALID_CONTENT_LENGTH")])
+def test_declared_length(monkeypatch, length, reason):
+    monkeypatch.setattr(rss, "safe_urlopen", lambda *a, **k: Response(headers={"Content-Length": length}))
+    result = rss.fetch_one("https://example.test/feed")
+    assert result.reason == reason
+    assert result.body == (b"<rss/>" if reason == "OK" else b"")
