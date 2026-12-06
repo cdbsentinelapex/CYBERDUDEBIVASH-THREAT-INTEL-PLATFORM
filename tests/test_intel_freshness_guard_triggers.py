@@ -10,7 +10,8 @@ Now. Freshness is owned by the local automation factory (CDB-APEX-INTEL-FRESHNES
 the guard is manual-only (see tests/test_actions_lean_profile.py and
 docs/ops/ACTIONS_LEAN_PROFILE_AND_FACTORY_TAKEOVER.md). This file keeps what is still valuable:
 
-* the guard stays runnable by hand (workflow_dispatch) with no automatic trigger;
+* the six-hour candidate retains manual entry and enforces read-only scheduled permissions;
+* activation is separately blocked by the unchanged repository Actions budget ratchet;
 * F4: a `workflow_run` trigger names workflows by DISPLAY NAME, and a name that no longer matches
   silently never fires. Every remaining `workflow_run` reference, in ANY workflow, must resolve to
   exactly one existing workflow;
@@ -51,9 +52,18 @@ def _names() -> dict:
     return by_name
 
 
-def test_guard_is_manual_only_and_still_runnable_by_hand():
-    on = _on(_load(GUARD))
-    assert set(on) == {"workflow_dispatch"}, on
+def test_guard_has_exact_six_hour_schedule_and_manual_entry():
+    doc = _load(GUARD)
+    on = _on(doc)
+    assert set(on) == {"workflow_dispatch", "schedule"}, on
+    assert on["schedule"] == [{"cron": "37 */6 * * *"}]
+    scheduled = doc["jobs"]["scheduled-guard"]
+    assert scheduled["permissions"] == {"actions": "read", "contents": "read"}
+    assert scheduled["timeout-minutes"] == 5
+    assert scheduled["if"] == "github.event_name == 'schedule' && github.ref == 'refs/heads/main'"
+    assert doc["jobs"]["guard"]["if"] == "github.event_name == 'workflow_dispatch'"
+    env = scheduled["steps"][-1]["env"]
+    assert env["DRY_RUN"] == env["MONITOR_ONLY"] == "1"
 
 
 def test_every_workflow_run_reference_resolves_to_exactly_one_workflow():
