@@ -949,7 +949,7 @@ def ingest_rss_feeds(feed_state: FeedState, max_per_feed: int = 10) -> List[Dict
             "https://cvefeed.io/rssfeed/latest.xml",
         ]
 
-    from bounded_rss_fetch import iter_fetches
+    from bounded_rss_fetch import iter_fetches, parse_downloaded_feed
 
     global _last_http_reason_code
     _last_http_reason_code = None
@@ -985,7 +985,7 @@ def ingest_rss_feeds(feed_state: FeedState, max_per_feed: int = 10) -> List[Dict
 
         try:
             # Parse downloaded bytes only; do not let feedparser make another HTTP request.
-            parsed = feedparser.parse(result.body, response_headers=result.headers or {})
+            parsed = parse_downloaded_feed(result, feedparser.parse)
             entries = getattr(parsed, "entries", [])
             if not entries:
                 reason = "PARSER_FAILURE" if getattr(parsed, "bozo", False) else "ZERO_OUTPUT"

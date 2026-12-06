@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import http.client
+from io import BytesIO
 import urllib.error
 import urllib.request
 
@@ -68,3 +69,9 @@ def iter_fetches(urls):
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         for start in range(0, len(unique), WORKERS):
             yield from pool.map(fetch_one, unique[start:start + WORKERS])
+
+
+def parse_downloaded_feed(result, parser):
+    """Parse a downloaded body as a stream, never as a resource locator."""
+    with BytesIO(result.body) as stream:
+        return parser(stream, response_headers=result.headers or {})

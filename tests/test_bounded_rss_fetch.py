@@ -98,3 +98,28 @@ def test_declared_length(monkeypatch, length, reason):
     result = rss.fetch_one("https://example.test/feed")
     assert result.reason == reason
     assert result.body == (b"<rss/>" if reason == "OK" else b"")
+
+
+@pytest.mark.parametrize("body", [b"<rss/>", b"/etc/passwd", b"https://example.test/other", b""])
+def test_downloaded_body_is_always_a_stream(body):
+    from io import BytesIO
+    headers = {"content-location": "https://example.test/feed", "content-type": "application/rss+xml"}
+    result = rss.FetchResult("https://example.test/feed", body, headers)
+    observed = []
+    def parser(stream, *, response_headers):
+        assert isinstance(stream, BytesIO)
+        assert stream.read() == body
+        assert response_headers == headers
+        observed.append(stream)
+        return "parsed"
+    assert rss.parse_downloaded_feed(result, parser) == "parsed"
+    assert observed[0].closed
+
+
+def test_downloaded_stream_real_feedparser():
+    feedparser = pytest.importorskip("feedparser")
+    body = b'<rss version="2.0"><channel><title>Test</title><item><title>Advisory</title><link>https://example.test/advisory</link></item></channel></rss>'
+    result = rss.FetchResult("https://example.test/feed", body, {"content-type": "application/rss+xml"})
+    parsed = rss.parse_downloaded_feed(result, feedparser.parse)
+    assert len(parsed.entries) == 1
+    assert parsed.entries[0].title == "Advisory"
