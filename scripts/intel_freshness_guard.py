@@ -55,6 +55,7 @@ REF = os.environ.get("PUBLISHER_REF", "main")
 DISPATCH_AT_HOURS = float(os.environ.get("DISPATCH_AT_HOURS", "4"))
 COOLDOWN_MINUTES = float(os.environ.get("COOLDOWN_MINUTES", "90"))
 DRY_RUN = os.environ.get("DRY_RUN", "") == "1"
+MONITOR_ONLY = os.environ.get("MONITOR_ONLY", "") == "1"
 ACTIVE_STATUSES = ("queued", "in_progress", "waiting", "pending", "requested")
 # A real publisher run is killed by its own job timeout (130 min). An
 # "active" run older than this is a zombie (one has sat "pending" since
@@ -182,7 +183,9 @@ def main() -> int:
             "exit": 1,
         }
     active = list(active_by_id.values())
-    if verdict["action"] == "dispatch" and not DRY_RUN:
+    if verdict["action"] == "dispatch" and MONITOR_ONLY:
+        verdict.update({"action": "alert", "reason": "recovery_required_monitor_only", "exit": 1})
+    if verdict["action"] == "dispatch" and not DRY_RUN and not MONITOR_ONLY:
         req = urllib.request.Request(
             f"https://api.github.com/repos/{REPO}/actions/workflows/{WORKFLOW}/dispatches",
             data=json.dumps({"ref": REF}).encode(), method="POST",

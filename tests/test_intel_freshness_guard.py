@@ -205,3 +205,19 @@ def test_unavailable_api_during_cooldown_alerts_without_redispatch():
         assert verdict["exit"] == 1
     assert g.decide(health("stale", 9), [], [run(30, conclusion="success")], NOW,
                     health_http_status=200)["reason"] == "cooldown"
+
+
+def test_scheduled_monitor_alerts_without_dispatch_even_if_dry_run_unset(monkeypatch, capsys):
+    import json
+    monkeypatch.setattr(g, "MONITOR_ONLY", True)
+    monkeypatch.setattr(g, "DRY_RUN", False)
+    monkeypatch.setattr(g, "_get_json", lambda url, token=None:
+                        (503, health("stale", 9)) if url == g.HEALTH_URL else (200, {"workflow_runs": []}))
+    def deny_post(*args, **kwargs):
+        raise AssertionError("monitor must not dispatch")
+    monkeypatch.setattr(g, "_open_https", deny_post)
+    assert g.main() == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["action"] == "alert"
+    assert report["reason"] == "recovery_required_monitor_only"
+    assert "dispatch_status" not in report
