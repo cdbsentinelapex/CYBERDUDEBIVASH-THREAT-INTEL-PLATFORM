@@ -306,3 +306,35 @@ def test_sparse_receipt_phase5_requires_exact_http200_cohort(tmp_path, monkeypat
     assert not validator.phase5_historical_report_audit(
         [], {"files": {}}, admitted_prior_receipt=admitted,
     ).success
+
+
+def test_same_run_prior_receipt_loader_binds_protected_workflow(monkeypatch):
+    import base64
+    import hashlib
+    binding = {
+        "repository": "cdbsentinelapex/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM",
+        "commit": "a" * 40, "run_id": "123", "run_attempt": "1",
+        "producer_job": "capture-prior-receipt",
+    }
+    raw = json.dumps({"binding": binding}).encode()
+    for key, value in {
+        "GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/main",
+        "GITHUB_REF_PROTECTED": "true", "GITHUB_JOB": "generate-and-sync",
+        "GITHUB_EVENT_NAME": "schedule", "GITHUB_REPOSITORY": binding["repository"],
+        "GITHUB_SHA": binding["commit"], "GITHUB_RUN_ID": binding["run_id"],
+        "GITHUB_RUN_ATTEMPT": binding["run_attempt"],
+        "CDB_PRIOR_RECEIPT_B64": base64.b64encode(raw).decode(),
+        "CDB_PRIOR_RECEIPT_SHA256": hashlib.sha256(raw).hexdigest(),
+    }.items():
+        monkeypatch.setenv(key, value)
+    assert validator._load_same_run_prior_receipt() == (raw, hashlib.sha256(raw).hexdigest())
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    with pytest.raises(ValueError, match="RUN_BINDING"):
+        validator._load_same_run_prior_receipt()
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    monkeypatch.setenv("GITHUB_REF_PROTECTED", "false")
+    with pytest.raises(ValueError, match="AUTHORITY"):
+        validator._load_same_run_prior_receipt()
+    monkeypatch.delenv("CDB_PRIOR_RECEIPT_B64")
+    monkeypatch.delenv("CDB_PRIOR_RECEIPT_SHA256")
+    assert validator._load_same_run_prior_receipt() is None

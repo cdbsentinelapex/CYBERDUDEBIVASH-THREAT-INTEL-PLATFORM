@@ -1272,6 +1272,54 @@ def _write_confidence_report(report: ConvergenceReport) -> None:
 # Main convergence orchestrator
 # ---------------------------------------------------------------------------
 
+def _load_same_run_prior_receipt() -> tuple[bytes, str] | None:
+    """Accept evidence only from the isolated pre-publication job's outputs.
+
+    Workflow provenance is the authority boundary, not a self-computed digest
+    from a file. No CLI flag, user dispatch input, or untrusted file is accepted.
+    """
+    import base64
+    import binascii
+    import hmac
+
+    encoded = os.environ.get("CDB_PRIOR_RECEIPT_B64", "")
+    digest = os.environ.get("CDB_PRIOR_RECEIPT_SHA256", "")
+    if not encoded and not digest:
+        return None
+    if (not encoded or len(encoded) > 65536
+            or re.fullmatch(r"[0-9a-f]{64}", digest) is None
+            or os.environ.get("GITHUB_ACTIONS") != "true"
+            or os.environ.get("GITHUB_REF") != "refs/heads/main"
+            or os.environ.get("GITHUB_REF_PROTECTED") != "true"
+            or os.environ.get("GITHUB_JOB") != "generate-and-sync"
+            or os.environ.get("GITHUB_EVENT_NAME") not in {"schedule", "workflow_dispatch"}
+            or os.environ.get("GITHUB_REPOSITORY", "").lower() !=
+               "cdbsentinelapex/cyberdudebivash-threat-intel-platform"):
+        raise ValueError("PRIOR_RECEIPT_AUTHORITY_INVALID")
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+        receipt = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeError, binascii.Error, RecursionError) as exc:
+        raise ValueError("PRIOR_RECEIPT_ENCODING_INVALID") from exc
+    if not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), digest):
+        raise ValueError("PRIOR_RECEIPT_DIGEST_MISMATCH")
+    bindings = {
+        "repository": os.environ.get("GITHUB_REPOSITORY"),
+        "commit": os.environ.get("GITHUB_SHA"),
+        "run_id": os.environ.get("GITHUB_RUN_ID"),
+        "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        "producer_job": "capture-prior-receipt",
+    }
+    if (not isinstance(receipt, dict)
+            or not all(isinstance(x, str) and x for x in bindings.values())
+            or re.fullmatch(r"[0-9a-f]{40}", bindings["commit"]) is None
+            or any(re.fullmatch(r"[1-9][0-9]*", bindings[k]) is None
+                   for k in ("run_id", "run_attempt"))
+            or receipt.get("binding") != bindings):
+        raise ValueError("PRIOR_RECEIPT_RUN_BINDING_INVALID")
+    return raw, digest
+
+
 def run_convergence_protocol() -> int:
     """
     Execute the full 5-phase deployment convergence protocol.
@@ -1291,6 +1339,8 @@ def run_convergence_protocol() -> int:
     log.info("Max retries      : %d (backoff %d-%ds + jitter %ds)", MAX_RETRIES, BACKOFF_BASE, BACKOFF_MAX, JITTER_MAX)
     log.info("Confirm passes   : %d consecutive required", CONFIRM_RUNS)
     log.info("Confidence gates : STABLE≥%d / DEGRADED≥%d / FAILED<%d", CONFIDENCE_STABLE, CONFIDENCE_FAIL, CONFIDENCE_FAIL)
+
+    admitted_prior_receipt = _load_same_run_prior_receipt()
 
     # Load data
     feed = _load_feed()
@@ -1328,7 +1378,12 @@ def run_convergence_protocol() -> int:
     phases.append(p4)
 
     # ── Phase 5 ──────────────────────────────────────────────────────────
-    p5 = phase5_historical_report_audit(feed, manifest)
+    if admitted_prior_receipt is None:
+        p5 = phase5_historical_report_audit(feed, manifest)
+    else:
+        p5 = phase5_historical_report_audit(
+            feed, manifest, admitted_prior_receipt=admitted_prior_receipt,
+        )
     phases.append(p5)
 
     # ── Confidence scoring ────────────────────────────────────────────────

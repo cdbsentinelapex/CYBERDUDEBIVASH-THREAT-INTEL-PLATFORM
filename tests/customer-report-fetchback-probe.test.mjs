@@ -323,3 +323,28 @@ test('untrusted fetch exception details never enter public probe output',async()
   assert.equal(r.probes[0].reason,'UNCLASSIFIED_FETCH_FAILURE');
   assert.ok(!JSON.stringify(r).includes('secret-token-never-print'));
 });
+
+
+// Same-run receipt producer uses existing exact public body parity verification.
+test('prior-generation receipt capture is bounded and rejects catalog drift', async()=>{
+  const {capturePriorReceipt}=await import('../scripts/capture_prior_generation_receipt.mjs');
+  const clock=Date.parse('2026-10-15T12:00:00Z');
+  const c=catalog();
+  c.generated_at='2026-10-15T11:55:00Z';c.validated_at='2026-10-15T11:56:00Z';
+  c.reports=[{...one,tlp:'TLP:CLEAR',timestamp:'2026-10-15T11:50:00Z'},
+    {...two,url:ORIGIN+two.path,tlp:'TLP:CLEAR',timestamp:'2026-10-15T11:45:00Z'}];
+  let count=0;
+  const transport=fake(c);
+  const result=await capturePriorReceipt({now:()=>clock,binding:{run_id:'123'},
+    fetchFn:async(...args)=>{count++;return transport(...args)}});
+  assert.equal(count,4);
+  assert.equal(result.reports.length,2);
+  assert.ok(result.reports.every(r=>r.http_status===200 && r.tlp==='TLP:CLEAR'));
+  let calls=0;
+  await assert.rejects(capturePriorReceipt({now:()=>clock,binding:{},fetchFn:async(url,opts)=>{
+    calls++;
+    if(calls===4) return response(JSON.stringify({...c,policy_version:'changed'}));
+    return transport(url,opts);
+  }}),/PRIOR_PUBLIC_EVIDENCE_UNAVAILABLE/);
+  assert.equal(calls,4);
+});

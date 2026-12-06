@@ -902,7 +902,7 @@ class TestWorkflowStepHasReportsBucketCredentials(unittest.TestCase):
         with open(workflow_path, encoding="utf-8") as f:
             workflow = yaml.safe_load(f)
 
-        job = next(iter(workflow["jobs"].values()))
+        job = workflow["jobs"]["generate-and-sync"]
         steps = job["steps"]
         matches = [s for s in steps if "STAGE 3.6a" in s.get("name", "")]
         self.assertEqual(
@@ -939,7 +939,7 @@ class TestWorkflowStepHasReportsBucketCredentials(unittest.TestCase):
         with open(workflow_path, encoding="utf-8") as f:
             workflow = yaml.safe_load(f)
 
-        job = next(iter(workflow["jobs"].values()))
+        job = workflow["jobs"]["generate-and-sync"]
         steps = job["steps"]
         matches = [s for s in steps if "STAGE 3.6a" in s.get("name", "")]
         self.assertEqual(len(matches), 1)
