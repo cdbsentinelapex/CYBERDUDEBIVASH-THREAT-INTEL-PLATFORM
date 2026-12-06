@@ -1,0 +1,376 @@
+{
+  "type": "bundle",
+  "id": "bundle--0e561a33-1cd0-4795-8b3e-b498451166d1",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "green"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--260cd23d-d3fc-45de-8ce6-1e2281d2bb7c",
+      "name": "CDB-UNATTR-APT Campaign",
+      "description": "G.SKILL’s Official Website Hacked to Deliver Windows Malware Via Software Downloads",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "confidence": 54,
+      "aliases": [
+        "CDB-UNATTR-APT"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 5.5,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 5.5,
+          "threat_category": "Remote Code Execution",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via rce → execution chain: impact",
+          "risk_factors": [
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P3",
+          "threat_level": "MEDIUM",
+          "recommended_action": "Medium severity threat (score 5.5/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-05T02:12:14Z",
+          "x_cdb_source_url": "https://cybersecuritynews.com/g-skills-official-website-hacked/",
+          "x_cdb_source_name": "cybersecuritynews.com",
+          "x_cdb_retrieval_timestamp": "2026-12-06T20:16:56Z",
+          "x_cdb_publication_timestamp": "2026-12-05T02:12:14Z",
+          "x_cdb_content_hash": "ab56c46a7e24af1bd8de5c5e5c1c9c6c3ce2237cfe7551261ed3f135b40d2fd9",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "cf0912faf2aa794eb44aedb7af9df5183be4dab3d63882fca25bf9c7decc4051",
+          "x_cdb_trust_score": 5.61
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--4d5b2a77-7b90-4258-a898-77551f29b895",
+      "name": "Valid Accounts",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1078",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--12630eb2-b63c-4c63-96bf-38b3c80b9f5e",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--260cd23d-d3fc-45de-8ce6-1e2281d2bb7c",
+      "target_ref": "attack-pattern--4d5b2a77-7b90-4258-a898-77551f29b895",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--2c37ec89-c678-4c30-85aa-fd67dd7c158d",
+      "name": "Exploitation for Client Execution",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1203",
+          "url": "https://attack.mitre.org/techniques/T1203/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--736e98de-74cf-4ce0-9338-eaf2de9e0504",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--260cd23d-d3fc-45de-8ce6-1e2281d2bb7c",
+      "target_ref": "attack-pattern--2c37ec89-c678-4c30-85aa-fd67dd7c158d",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--aaae96c5-6c47-46f2-8100-fa47eeb1f5a8",
+      "name": "Command and Scripting Interpreter",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1059",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--c392dac1-9b64-4f9c-84fa-0a0702437d50",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--260cd23d-d3fc-45de-8ce6-1e2281d2bb7c",
+      "target_ref": "attack-pattern--aaae96c5-6c47-46f2-8100-fa47eeb1f5a8",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--03825eb4-85c5-4b86-bc69-b364b3f4e53b",
+      "name": "Boot or Logon Autostart Execution",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1547",
+          "url": "https://attack.mitre.org/techniques/T1547/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--ba7a72c8-7805-49d7-8a94-2f012c7d1893",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--260cd23d-d3fc-45de-8ce6-1e2281d2bb7c",
+      "target_ref": "attack-pattern--03825eb4-85c5-4b86-bc69-b364b3f4e53b",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--cc623eef-b9a2-4cd8-afa3-01176750ea8d",
+      "name": "Data from Information Repositories",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1213",
+          "url": "https://attack.mitre.org/techniques/T1213/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--eb79cade-fa35-42f0-aa47-546f3c66af78",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--260cd23d-d3fc-45de-8ce6-1e2281d2bb7c",
+      "target_ref": "attack-pattern--cc623eef-b9a2-4cd8-afa3-01176750ea8d",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--d2413847-e06f-494d-b50f-1978bfcb098b",
+      "name": "Application Layer Protocol",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1071",
+          "url": "https://attack.mitre.org/techniques/T1071/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--893d79e2-000a-40cc-be18-4d90cb6fb117",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--260cd23d-d3fc-45de-8ce6-1e2281d2bb7c",
+      "target_ref": "attack-pattern--d2413847-e06f-494d-b50f-1978bfcb098b",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--96abe44b-b5f0-46a3-9de4-63fd142db734",
+      "name": "Exfiltration Over Web Service",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1567",
+          "url": "https://attack.mitre.org/techniques/T1567/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--9c51462d-61c4-4777-a5cf-c39b578dc0db",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--260cd23d-d3fc-45de-8ce6-1e2281d2bb7c",
+      "target_ref": "attack-pattern--96abe44b-b5f0-46a3-9de4-63fd142db734",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--8e367210-15b0-4a1e-805c-0c23572e53c6",
+      "name": "Exfiltration Over C2 Channel",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1041",
+          "url": "https://attack.mitre.org/techniques/T1041/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--9b7551d5-5caa-4007-8e0a-8545d4212ad2",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--260cd23d-d3fc-45de-8ce6-1e2281d2bb7c",
+      "target_ref": "attack-pattern--8e367210-15b0-4a1e-805c-0c23572e53c6",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--ba0fe95d-736b-436c-8897-4f095411766a",
+      "name": "Data Encrypted for Impact",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1486",
+          "url": "https://attack.mitre.org/techniques/T1486/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--88ad2c82-7392-4270-adeb-3350b2ea5b1b",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--260cd23d-d3fc-45de-8ce6-1e2281d2bb7c",
+      "target_ref": "attack-pattern--ba0fe95d-736b-436c-8897-4f095411766a",
+      "created": "2026-12-06T20:17:05Z",
+      "modified": "2026-12-06T20:17:05Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

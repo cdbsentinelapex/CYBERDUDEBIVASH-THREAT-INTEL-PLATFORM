@@ -1,0 +1,208 @@
+{
+  "type": "bundle",
+  "id": "bundle--2e0f82dc-26c9-4bf5-b253-0b67e2bccba1",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "green"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--b78d489d-abe4-41cd-991b-72268807411e",
+      "name": "CDB-UNATTR-CVE Campaign",
+      "description": "SECURITY AFFAIRS AI-CYBERSECURITY NEWSLETTER ROUND 11",
+      "created": "2026-12-06T20:17:27Z",
+      "modified": "2026-12-06T20:17:27Z",
+      "confidence": 30,
+      "aliases": [
+        "CDB-UNATTR-CVE"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 0.6,
+          "campaign_id": "CDB-CONTI",
+          "campaign_confidence": 0.6,
+          "threat_category": "Remote Code Execution",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via rce → execution chain: lateral movement → impact",
+          "risk_factors": [
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P4",
+          "threat_level": "LOW",
+          "recommended_action": "Medium severity threat (score 4.7/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-06T17:17:20Z",
+          "x_cdb_source_url": "https://securityaffairs.com/204803/ai/security-affairs-ai-cybersecurity-newsletter-round-11.html",
+          "x_cdb_source_name": "securityaffairs.com",
+          "x_cdb_retrieval_timestamp": "2026-12-06T20:17:23Z",
+          "x_cdb_publication_timestamp": "2026-12-06T17:17:20Z",
+          "x_cdb_content_hash": "17592ac373bdf4c728c3a34453f9b196814c56cc7548822815732bee31772d53",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 1,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry"
+          ],
+          "x_cdb_trust_score": 6.04
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--6405ddfb-d66a-48d8-8f5e-6c87783991b9",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-06T20:17:27Z",
+      "modified": "2026-12-06T20:17:27Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--cc98791c-c658-4dd9-9820-da1630c8dd1b",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--b78d489d-abe4-41cd-991b-72268807411e",
+      "target_ref": "attack-pattern--6405ddfb-d66a-48d8-8f5e-6c87783991b9",
+      "created": "2026-12-06T20:17:27Z",
+      "modified": "2026-12-06T20:17:27Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--741e7020-6bb8-4565-a022-244f19974dd8",
+      "name": "Valid Accounts",
+      "created": "2026-12-06T20:17:27Z",
+      "modified": "2026-12-06T20:17:27Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1078",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--d148445d-122e-4cd4-a1ee-71bbfe51a3ec",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--b78d489d-abe4-41cd-991b-72268807411e",
+      "target_ref": "attack-pattern--741e7020-6bb8-4565-a022-244f19974dd8",
+      "created": "2026-12-06T20:17:27Z",
+      "modified": "2026-12-06T20:17:27Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--5e699fcf-b27d-45a2-bc15-ff47dec86925",
+      "name": "Modify Authentication Process",
+      "created": "2026-12-06T20:17:27Z",
+      "modified": "2026-12-06T20:17:27Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1556",
+          "url": "https://attack.mitre.org/techniques/T1556/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--479ed186-31e9-4992-90f2-bb92253d3349",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--b78d489d-abe4-41cd-991b-72268807411e",
+      "target_ref": "attack-pattern--5e699fcf-b27d-45a2-bc15-ff47dec86925",
+      "created": "2026-12-06T20:17:27Z",
+      "modified": "2026-12-06T20:17:27Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--a1b9019e-07e2-4657-9669-9b57fd82f969",
+      "name": "Data Encrypted for Impact",
+      "created": "2026-12-06T20:17:27Z",
+      "modified": "2026-12-06T20:17:27Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1486",
+          "url": "https://attack.mitre.org/techniques/T1486/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--d5a245e8-114b-4ba9-8bcd-50cf1803963b",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--b78d489d-abe4-41cd-991b-72268807411e",
+      "target_ref": "attack-pattern--a1b9019e-07e2-4657-9669-9b57fd82f969",
+      "created": "2026-12-06T20:17:27Z",
+      "modified": "2026-12-06T20:17:27Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}
