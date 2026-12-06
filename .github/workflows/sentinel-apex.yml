@@ -166,7 +166,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  capture-prior-receipt:
+    # Opt-in only after account-wide request headroom and writer exclusion are admitted.
+    # Same workflow run; independent read-only runner, no production credentials.
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.CDB_PRIOR_RECEIPT_CAPTURE_ADMITTED == 'true' }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs:
+      receipt_b64: ${{ steps.capture.outputs.receipt_b64 }}
+      receipt_sha256: ${{ steps.capture.outputs.receipt_sha256 }}
+    steps:
+      - name: Checkout bounded receipt verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            scripts/customer_report_fetchback_probe.mjs
+            scripts/capture_prior_generation_receipt.mjs
+          sparse-checkout-cone-mode: false
+      - name: Capture prior public delivery evidence
+        id: capture
+        timeout-minutes: 2
+        run: node scripts/capture_prior_generation_receipt.mjs
+
   generate-and-sync:
+    needs: capture-prior-receipt
     runs-on: ubuntu-latest
     # v184.1: raised 90->130. STAGE 3.5's own timeout-minutes went 12->50 (see
     # that step's comment) to match r2_upload.py's documented 45-min internal
@@ -180,9 +207,11 @@ jobs:
     # from spawning a new pipeline cycle. schedule + workflow_dispatch always run.
     # This eliminates the CI self-trigger feedback loop on Stage-4 git commits.
     if: |
-      github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.actor != 'github-actions[bot]')
+      !cancelled() &&
+      (needs.capture-prior-receipt.result == 'success' || needs.capture-prior-receipt.result == 'skipped') &&
+      (github.event_name == 'schedule' ||
+       github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && github.actor != 'github-actions[bot]'))
 
     env:
       # All secrets at job level - accessible to Python scripts via os.environ
@@ -4614,6 +4643,8 @@ jobs:
           UPSTREAM_APEX_OUTCOME: ${{ steps.p0_apex_enrichment.outcome }}
           UPSTREAM_REGRESSION_OUTCOME: ${{ steps.p0_regression_suite.outcome }}
           PAGES_BASE_URL: "https://intel.cyberdudebivash.com"
+          CDB_PRIOR_RECEIPT_B64: ${{ needs.capture-prior-receipt.outputs.receipt_b64 }}
+          CDB_PRIOR_RECEIPT_SHA256: ${{ needs.capture-prior-receipt.outputs.receipt_sha256 }}
           CONVERGENCE_PHASE1_WAIT: "90"
           CONVERGENCE_PHASE2_WAIT: "45"
           CONVERGENCE_MAX_RETRIES: "8"
