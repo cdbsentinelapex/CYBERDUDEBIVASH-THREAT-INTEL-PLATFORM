@@ -75,6 +75,8 @@ def sample(run: Callable[..., Any], repo: str, now: datetime, env: Dict[str, str
     hour, err = _count(run, repo, now - timedelta(hours=1), env, cwd, timeout_s)
     if err:
         return Sample(day, None, err)
+    if hour > day:
+        return Sample(day, None, "inconsistent rolling counts: hourly exceeds daily; recheck next cycle")
     return Sample(day, hour, "")
 
 
@@ -82,8 +84,12 @@ def classify(s: Sample, limits: Dict[str, Any]) -> Tuple[str, bool, Dict[str, An
     """(state, burst, numbers). `burst` is independent of the daily state: a short spike is what trips an account."""
     cap = limits["daily_run_cap"]
     warn_at, crit_at = int(cap * limits["warn_fraction"]), int(cap * limits["critical_fraction"])
-    d = s.total_24h or 0
+    # Unknown usage is not zero usage; independent callers must fail closed.
+    if (s.error or type(s.total_24h) is not int or type(s.total_1h) is not int
+            or s.total_24h < 0 or s.total_1h < 0):
+        raise ValueError("Actions usage sample is incomplete or invalid")
+    d = s.total_24h
     state = CRITICAL if d >= crit_at else WARN if d >= warn_at else OK
-    burst = (s.total_1h or 0) >= limits["hourly_burst_limit"]
+    burst = s.total_1h >= limits["hourly_burst_limit"]
     return state, burst, {"runs_24h": d, "runs_1h": s.total_1h, "cap": cap, "warn_at": warn_at, "critical_at": crit_at,
                           "percent_of_cap": round(100.0 * d / cap, 1), "hourly_burst_limit": limits["hourly_burst_limit"]}
