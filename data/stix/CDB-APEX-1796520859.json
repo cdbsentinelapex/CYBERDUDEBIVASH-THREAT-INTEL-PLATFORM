@@ -1,0 +1,196 @@
+{
+  "type": "bundle",
+  "id": "bundle--1ffe9613-659d-440a-953b-696eeaccd00c",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "red"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--c9823069-64d6-4b59-a175-c86ff034a0f9",
+      "name": "CDB-UNATTR-CVE Campaign",
+      "description": "Hackers Exploit N-able N-central 4EverAble2Shell Flaw to Gain Root Access on IT Servers",
+      "created": "2026-12-06T01:34:19Z",
+      "modified": "2026-12-06T01:34:19Z",
+      "confidence": 99,
+      "aliases": [
+        "CDB-UNATTR-CVE"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 7.2,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 7.2,
+          "threat_category": "Zero Day Exploit",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via zero day → execution chain: initial access → persistence → privilege escalation → impact",
+          "risk_factors": [
+            "EPSS_score",
+            "CISA_KEV",
+            "IOC_density",
+            "MITRE_coverage",
+            "exploitation_context"
+          ],
+          "soc_priority": "P2",
+          "threat_level": "HIGH",
+          "recommended_action": "Risk 10.0/10 — CISA KEV-confirmed active exploitation; 67% EPSS exploitation probability; in-the-wild exploitation reported; 43 IOCs extracted",
+          "x_cdb_published_at": "2026-12-04T14:10:29Z",
+          "x_cdb_source_url": "https://cybersecuritynews.com/4everable2shell-flaw/",
+          "x_cdb_source_name": "cybersecuritynews.com",
+          "x_cdb_retrieval_timestamp": "2026-12-06T01:33:56Z",
+          "x_cdb_publication_timestamp": "2026-12-04T14:10:29Z",
+          "x_cdb_content_hash": "5c2d8dee7fc2d25973993cb6106cf58abec338fba70d584388ad8cec88fba292",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "406464370ead386bc26db3e8a8c177f83b351e950293bab7dad54c27111427aa",
+          "x_cdb_trust_score": 5.61
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--63ad08ad-ebf1-4782-9a76-7b1d97bbadbd",
+      "name": "CVE-2026-90436",
+      "created": "2026-12-06T01:34:19Z",
+      "modified": "2026-12-06T01:34:19Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-90436",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-90436"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 66.63,
+      "x_cdb_kev_confirmed": true
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--c2d8f071-4b28-4294-b2b4-10e0f8944ef1",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--c9823069-64d6-4b59-a175-c86ff034a0f9",
+      "target_ref": "vulnerability--63ad08ad-ebf1-4782-9a76-7b1d97bbadbd",
+      "created": "2026-12-06T01:34:19Z",
+      "modified": "2026-12-06T01:34:19Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--29ee34d2-da64-48e1-87f4-04d3a201cef5",
+      "name": "Valid Accounts",
+      "created": "2026-12-06T01:34:19Z",
+      "modified": "2026-12-06T01:34:19Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1078",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--0bf55ef4-9ba6-4636-ac20-976f82137a34",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--c9823069-64d6-4b59-a175-c86ff034a0f9",
+      "target_ref": "attack-pattern--29ee34d2-da64-48e1-87f4-04d3a201cef5",
+      "created": "2026-12-06T01:34:19Z",
+      "modified": "2026-12-06T01:34:19Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--f832da9f-76c6-41d8-a8b8-ddaba057e2f6",
+      "name": "Exploitation for Client Execution",
+      "created": "2026-12-06T01:34:19Z",
+      "modified": "2026-12-06T01:34:19Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1203",
+          "url": "https://attack.mitre.org/techniques/T1203/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--45aae98a-5277-440b-85b5-ded64f854a99",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--c9823069-64d6-4b59-a175-c86ff034a0f9",
+      "target_ref": "attack-pattern--f832da9f-76c6-41d8-a8b8-ddaba057e2f6",
+      "created": "2026-12-06T01:34:19Z",
+      "modified": "2026-12-06T01:34:19Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "course-of-action",
+      "spec_version": "2.1",
+      "id": "course-of-action--72230680-1e0d-4b84-8442-7611705d6a9e",
+      "name": "Remediation: CRITICAL - Patch immediately",
+      "description": "Remediation guidance for: Hackers Exploit N-able N-central 4EverAble2Shell Flaw to Gain Root Access on IT Servers\nPriority: CRITICAL - Patch immediately\nCISA KEV confirmed - treat as immediate emergency.\nNVD Reference: https://nvd.nist.gov/vuln/detail/CVE-2026-90436",
+      "created": "2026-12-06T01:34:19Z",
+      "modified": "2026-12-06T01:34:19Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

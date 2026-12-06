@@ -1,0 +1,163 @@
+{
+  "type": "bundle",
+  "id": "bundle--a488d3e2-b36d-43c4-be53-8172946038c8",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "amber"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--cb2715c7-022c-4619-91f6-7b8ec4853fb3",
+      "name": "CDB-UNATTR-RAN Campaign",
+      "description": "CISA Warns of Microsoft Azure API Authorization Vulnerability Exploited in Attacks",
+      "created": "2026-12-06T01:34:05Z",
+      "modified": "2026-12-06T01:34:05Z",
+      "confidence": 70,
+      "aliases": [
+        "CDB-UNATTR-RAN"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 7.5,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 7.5,
+          "threat_category": "Phishing",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via phishing → execution chain: privilege escalation → impact",
+          "risk_factors": [
+            "EPSS_score",
+            "CISA_KEV",
+            "IOC_density",
+            "MITRE_coverage",
+            "exploitation_context"
+          ],
+          "soc_priority": "P2",
+          "threat_level": "HIGH",
+          "recommended_action": "Risk 7.5/10 — CISA KEV-confirmed active exploitation",
+          "x_cdb_published_at": "2026-12-05T06:30:10Z",
+          "x_cdb_source_url": "https://cybersecuritynews.com/microsoft-azure-api-authorization-vulnerability/",
+          "x_cdb_source_name": "cybersecuritynews.com",
+          "x_cdb_retrieval_timestamp": "2026-12-06T01:33:56Z",
+          "x_cdb_publication_timestamp": "2026-12-05T06:30:10Z",
+          "x_cdb_content_hash": "3f202313e5034e2869d76b830d588214e0d3d2092bf8660d1932704723e9a7f2",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "b9dc12c3b119736a633e7222e4375ff81774d00ee4d2e2baa280a083e136fb0e",
+          "x_cdb_trust_score": 5.61
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--443ab485-18fb-479c-9f32-27cbd5494311",
+      "name": "CVE-2026-139934",
+      "created": "2026-12-06T01:34:05Z",
+      "modified": "2026-12-06T01:34:05Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-139934",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-139934"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 1.5,
+      "x_cdb_kev_confirmed": true
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--5341dfa0-31b6-49a0-b097-1baf639fcc38",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--cb2715c7-022c-4619-91f6-7b8ec4853fb3",
+      "target_ref": "vulnerability--443ab485-18fb-479c-9f32-27cbd5494311",
+      "created": "2026-12-06T01:34:05Z",
+      "modified": "2026-12-06T01:34:05Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--e6c8f274-78ec-4eba-963b-eab2fde5feea",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-06T01:34:05Z",
+      "modified": "2026-12-06T01:34:05Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--2b9136f8-a02a-410c-bec2-4cfe46f4ade6",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--cb2715c7-022c-4619-91f6-7b8ec4853fb3",
+      "target_ref": "attack-pattern--e6c8f274-78ec-4eba-963b-eab2fde5feea",
+      "created": "2026-12-06T01:34:05Z",
+      "modified": "2026-12-06T01:34:05Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "course-of-action",
+      "spec_version": "2.1",
+      "id": "course-of-action--8c622628-2c8b-42d4-b14e-83128f64bbe8",
+      "name": "Remediation: CRITICAL - Patch immediately",
+      "description": "Remediation guidance for: CISA Warns of Microsoft Azure API Authorization Vulnerability Exploited in Attacks\nPriority: CRITICAL - Patch immediately\nCISA KEV confirmed - treat as immediate emergency.\nNVD Reference: https://nvd.nist.gov/vuln/detail/CVE-2026-139934",
+      "created": "2026-12-06T01:34:05Z",
+      "modified": "2026-12-06T01:34:05Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

@@ -1,0 +1,411 @@
+{
+  "type": "bundle",
+  "id": "bundle--6a377b0d-6b2c-45ed-ba41-849c657a5108",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "green"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--3784250b-46d5-4183-9a76-01c0d86db36e",
+      "name": "CDB-UNATTR-RAT Campaign",
+      "description": "Kaspersky uncovers new HiveMind backdoor targeting Russia and Belarus",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "confidence": 59,
+      "aliases": [
+        "CDB-UNATTR-RAT"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 5.5,
+          "campaign_id": "CDB-CONTI",
+          "campaign_confidence": 5.5,
+          "threat_category": "Phishing",
+          "behavioral_tags": [
+            "living_off_the_land"
+          ],
+          "ai_summary": "Initial access via phishing → execution chain: execution → persistence → defense evasion → lateral movement → malware behaviors: living off the land",
+          "risk_factors": [
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P3",
+          "threat_level": "MEDIUM",
+          "recommended_action": "Risk 5.5/10 — 8 IOCs extracted",
+          "x_cdb_published_at": "2026-12-04T22:34:20Z",
+          "x_cdb_source_url": "https://securityaffairs.com/204682/malware/kaspersky-uncovers-new-hivemind-backdoor-targeting-russia-and-belarus.html",
+          "x_cdb_source_name": "securityaffairs.com",
+          "x_cdb_retrieval_timestamp": "2026-12-06T01:34:31Z",
+          "x_cdb_publication_timestamp": "2026-12-04T22:34:20Z",
+          "x_cdb_content_hash": "10592b4cb7b92664985fae09b8ddcf067862fa4d95b43cbaa278afc66ace34e1",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "1ee73ed1d28ce331e3683e2047598e271208a975f6ddc9a6853e9ab0eeee1975",
+          "x_cdb_trust_score": 6.04
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--cf3626e0-23ae-4683-beac-8ec54e07a54a",
+      "name": "Active Scanning",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1595",
+          "url": "https://attack.mitre.org/techniques/T1595/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--5dcea3a2-871f-49f5-9990-417be822b500",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--3784250b-46d5-4183-9a76-01c0d86db36e",
+      "target_ref": "attack-pattern--cf3626e0-23ae-4683-beac-8ec54e07a54a",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--824699ac-dcf5-481c-afb4-1305f3573a87",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--082a6d55-9199-4f8a-bec0-adca5fb10d91",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--3784250b-46d5-4183-9a76-01c0d86db36e",
+      "target_ref": "attack-pattern--824699ac-dcf5-481c-afb4-1305f3573a87",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--950fe78a-494a-4ab0-8c16-c6c52b5d86eb",
+      "name": "Valid Accounts",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1078",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--89bb07e3-04fe-40d7-a401-118d9f215d02",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--3784250b-46d5-4183-9a76-01c0d86db36e",
+      "target_ref": "attack-pattern--950fe78a-494a-4ab0-8c16-c6c52b5d86eb",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--2142d030-f392-4efa-ba84-15976ce9a242",
+      "name": "Exploitation for Client Execution",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1203",
+          "url": "https://attack.mitre.org/techniques/T1203/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--5af222b6-0a96-4546-8c51-3e92df4aabd0",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--3784250b-46d5-4183-9a76-01c0d86db36e",
+      "target_ref": "attack-pattern--2142d030-f392-4efa-ba84-15976ce9a242",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--1984f12f-bffc-4910-b76a-ce9383f07a53",
+      "name": "PowerShell",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1059.001",
+          "url": "https://attack.mitre.org/techniques/T1059/001/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--57141fb3-9841-4877-8465-c42b9a0163ba",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--3784250b-46d5-4183-9a76-01c0d86db36e",
+      "target_ref": "attack-pattern--1984f12f-bffc-4910-b76a-ce9383f07a53",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--425cc837-ef75-42ea-8589-5b5c7d0fc998",
+      "name": "Command and Scripting Interpreter",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1059",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--1276fd0a-ea3c-457c-bb88-3957939dd0ac",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--3784250b-46d5-4183-9a76-01c0d86db36e",
+      "target_ref": "attack-pattern--425cc837-ef75-42ea-8589-5b5c7d0fc998",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--d467d316-7eec-4dbd-baf1-a748df7755ce",
+      "name": "Boot or Logon Autostart Execution",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1547",
+          "url": "https://attack.mitre.org/techniques/T1547/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--983a8aa1-fb9a-47c1-8e8b-87fb529328d6",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--3784250b-46d5-4183-9a76-01c0d86db36e",
+      "target_ref": "attack-pattern--d467d316-7eec-4dbd-baf1-a748df7755ce",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--bb12ad51-aae0-4859-86e0-da23c352da11",
+      "name": "Obfuscated Files or Information",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1027",
+          "url": "https://attack.mitre.org/techniques/T1027/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--29c665d0-2be7-4756-b32f-ee02db924eb9",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--3784250b-46d5-4183-9a76-01c0d86db36e",
+      "target_ref": "attack-pattern--bb12ad51-aae0-4859-86e0-da23c352da11",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--35e73af4-070b-42dd-9c12-7bd9b8469064",
+      "name": "Credentials from Password Stores",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1555",
+          "url": "https://attack.mitre.org/techniques/T1555/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--534691ac-fa45-4819-b71c-b504f1204c57",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--3784250b-46d5-4183-9a76-01c0d86db36e",
+      "target_ref": "attack-pattern--35e73af4-070b-42dd-9c12-7bd9b8469064",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--b85ee7c9-d96b-4370-a179-45ece7a562d8",
+      "name": "Application Layer Protocol",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1071",
+          "url": "https://attack.mitre.org/techniques/T1071/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--9775bbe8-3f51-42c3-919b-ca574194e86b",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--3784250b-46d5-4183-9a76-01c0d86db36e",
+      "target_ref": "attack-pattern--b85ee7c9-d96b-4370-a179-45ece7a562d8",
+      "created": "2026-12-06T01:34:40Z",
+      "modified": "2026-12-06T01:34:40Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

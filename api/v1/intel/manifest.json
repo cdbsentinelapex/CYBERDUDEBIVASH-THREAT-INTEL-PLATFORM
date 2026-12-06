@@ -1,40 +1,40 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-08-26T09:55:27Z",
+  "generated_at": "2026-12-06T02:09:25Z",
   "generator": "generate_api_manifests.py",
-  "version": "v184.0",
+  "version": "v201.0",
   "architecture": "immutable-api-first-v150.0",
   "bundles": {
     "latest": {
       "path": "api/v1/intel/latest.json",
-      "count": 109,
-      "sha256": "13182b15edec45155594c10ac7a62ee3bc8826202320409128d960eefc928476",
-      "generated_at": "2026-08-26T09:55:27Z"
+      "count": 220,
+      "sha256": "e94595014e24cc96aa92600758dc0ed93d6e0a2c82b7d36ab45b6be37d5a8154",
+      "generated_at": "2026-12-06T02:09:25Z"
     },
     "latest_pro": {
       "path": "api/v1/intel/latest_pro.json",
-      "count": 109,
-      "report_url_count": 79,
-      "sha256": "3287c69e3a07073d8046f834dfeadb452191f7a14c2ca798e3340b3608f2f1a6",
-      "generated_at": "2026-08-26T09:55:27Z"
+      "count": 220,
+      "report_url_count": 210,
+      "sha256": "65729bcf42e89cd5b6c4fe64813179e41b39b46ac6af5240e7d185f5614addf5",
+      "generated_at": "2026-12-06T02:09:25Z"
     },
     "top10": {
       "path": "api/v1/intel/top10.json",
       "count": 10,
-      "sha256": "dba58fa7f602a82942e9370fd719b218ca52fcfccfd8fc29701e59d3f2045e0f",
-      "generated_at": "2026-08-26T09:55:27Z"
+      "sha256": "dad97cea149d522a17ec62a47e9ebf78ccbeb6881af4c3bfbbdc9a81d2c0c448",
+      "generated_at": "2026-12-06T02:09:25Z"
     },
     "apex": {
       "path": "api/v1/intel/apex.json",
-      "count": 109,
-      "apex_enriched": 109,
-      "sha256": "f51c2ba166d0a6e62b438cc2fedb6282acd1263a6487ba083bb61305d0b9f713",
-      "generated_at": "2026-08-26T09:55:27Z"
+      "count": 220,
+      "apex_enriched": 220,
+      "sha256": "6cbf2e233c7c506b40b407751d7ae5f0cf636dd7f1d7ca072fb82d77fb70a392",
+      "generated_at": "2026-12-06T02:09:25Z"
     }
   },
   "source": {
     "path": "api/feed.json",
-    "count": 109,
-    "sha256": "dd743f6b1c6649799dcd807556465afea8ed3f6f358bf7951d6188966de5a0c2"
+    "count": 220,
+    "sha256": "3a211697a4be40962fa95c55ac00ddd3d12a2a3fa6ec5e1a889cd5c6639d0971"
   }
 }

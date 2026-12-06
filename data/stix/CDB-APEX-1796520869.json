@@ -1,0 +1,147 @@
+{
+  "type": "bundle",
+  "id": "bundle--e3d116a7-f2e8-473b-ae21-1fee00bdf49d",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "red"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--17b334f4-befa-4530-a660-ee3106fb62ff",
+      "name": "CDB-UNATTR-APT Campaign",
+      "description": "New Linux Backdoor Could Let Hackers Secretly Control Devices Through Encrypted Networks",
+      "created": "2026-12-06T01:34:29Z",
+      "modified": "2026-12-06T01:34:29Z",
+      "confidence": 60,
+      "aliases": [
+        "CDB-UNATTR-APT"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 10.0,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 10.0,
+          "threat_category": "Remote Code Execution",
+          "behavioral_tags": [
+            "network_c2"
+          ],
+          "ai_summary": "Initial access via rce → execution chain: impact → malware behaviors: network c2",
+          "risk_factors": [
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P1",
+          "threat_level": "MEDIUM",
+          "recommended_action": "Risk 10.0/10 — 6 IOCs extracted",
+          "x_cdb_published_at": "2026-12-04T13:27:46Z",
+          "x_cdb_source_url": "https://cybersecuritynews.com/new-linux-backdoor/",
+          "x_cdb_source_name": "cybersecuritynews.com",
+          "x_cdb_retrieval_timestamp": "2026-12-06T01:33:56Z",
+          "x_cdb_publication_timestamp": "2026-12-04T13:27:46Z",
+          "x_cdb_content_hash": "c5f8aa5cf237191e2f321b72a7298366cce0ccabdd14ec24568b6677668f747d",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "f421b0d2f4598dfe27ad72b6c3a4207324bc66ac35f2cda748e50282bbc65445",
+          "x_cdb_trust_score": 5.61
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--291463e4-dc50-4bb5-acc4-1827164cac32",
+      "name": "Valid Accounts",
+      "created": "2026-12-06T01:34:29Z",
+      "modified": "2026-12-06T01:34:29Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1078",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--67b61417-845c-439c-8156-70ba2eafe93a",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--17b334f4-befa-4530-a660-ee3106fb62ff",
+      "target_ref": "attack-pattern--291463e4-dc50-4bb5-acc4-1827164cac32",
+      "created": "2026-12-06T01:34:29Z",
+      "modified": "2026-12-06T01:34:29Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--42a36acd-b1c8-4bd2-8f2a-599b24087aef",
+      "name": "Exploitation for Client Execution",
+      "created": "2026-12-06T01:34:29Z",
+      "modified": "2026-12-06T01:34:29Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1203",
+          "url": "https://attack.mitre.org/techniques/T1203/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--7a1dc08b-ba4c-4d88-8148-91bdb6d608e2",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--17b334f4-befa-4530-a660-ee3106fb62ff",
+      "target_ref": "attack-pattern--42a36acd-b1c8-4bd2-8f2a-599b24087aef",
+      "created": "2026-12-06T01:34:29Z",
+      "modified": "2026-12-06T01:34:29Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

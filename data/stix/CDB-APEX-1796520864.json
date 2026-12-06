@@ -1,0 +1,214 @@
+{
+  "type": "bundle",
+  "id": "bundle--3f0ff3a1-5e1b-4d9d-b50d-3cf4d44d8d58",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "red"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--e98e61d6-4fd7-4613-a15a-bdd8b863169a",
+      "name": "CDB-UNATTR-APT Campaign",
+      "description": "PhantomScan Malware Abuses Signed Canon Utility to Execute Malicious Code on Windows PCs",
+      "created": "2026-12-06T01:34:24Z",
+      "modified": "2026-12-06T01:34:24Z",
+      "confidence": 70,
+      "aliases": [
+        "CDB-UNATTR-APT"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 10.0,
+          "campaign_id": "CDB-CONTI",
+          "campaign_confidence": 10.0,
+          "threat_category": "Phishing",
+          "behavioral_tags": [
+            "process_injection",
+            "registry_persistence"
+          ],
+          "ai_summary": "Initial access via phishing → execution chain: execution → defense evasion → collection → impact → malware behaviors: process injection, registry persistence",
+          "risk_factors": [
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P1",
+          "threat_level": "MEDIUM",
+          "recommended_action": "Risk 10.0/10 — 19 IOCs extracted",
+          "x_cdb_published_at": "2026-12-04T13:56:29Z",
+          "x_cdb_source_url": "https://cybersecuritynews.com/phantomscan-malware/",
+          "x_cdb_source_name": "cybersecuritynews.com",
+          "x_cdb_retrieval_timestamp": "2026-12-06T01:33:56Z",
+          "x_cdb_publication_timestamp": "2026-12-04T13:56:29Z",
+          "x_cdb_content_hash": "aeadcc3de15899f23ae78d982c7b29df7f76606544e4295c1f4c7853b130105c",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "ff24acf42c82eaf4e8fef003a3e0450998a17f75b3ed324ef67111a42bf895ff",
+          "x_cdb_trust_score": 5.61
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--ff0498f3-d6ad-49b8-b91a-d1ecfeb806ef",
+      "name": "Valid Accounts",
+      "created": "2026-12-06T01:34:24Z",
+      "modified": "2026-12-06T01:34:24Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1078",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--d8400d25-e7fd-420d-a171-0c6acba0c688",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--e98e61d6-4fd7-4613-a15a-bdd8b863169a",
+      "target_ref": "attack-pattern--ff0498f3-d6ad-49b8-b91a-d1ecfeb806ef",
+      "created": "2026-12-06T01:34:24Z",
+      "modified": "2026-12-06T01:34:24Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--7b419513-c4cb-4aae-8092-0a030c01906a",
+      "name": "Phishing",
+      "created": "2026-12-06T01:34:24Z",
+      "modified": "2026-12-06T01:34:24Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1566",
+          "url": "https://attack.mitre.org/techniques/T1566/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--81a7399a-de44-4d12-ad5b-65744cc418af",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--e98e61d6-4fd7-4613-a15a-bdd8b863169a",
+      "target_ref": "attack-pattern--7b419513-c4cb-4aae-8092-0a030c01906a",
+      "created": "2026-12-06T01:34:24Z",
+      "modified": "2026-12-06T01:34:24Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--183f53a1-f514-400c-baa3-6787fd93879c",
+      "name": "Command and Scripting Interpreter",
+      "created": "2026-12-06T01:34:24Z",
+      "modified": "2026-12-06T01:34:24Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1059",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--94de36c3-1142-4ee6-aa2b-8f18ef507ad5",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--e98e61d6-4fd7-4613-a15a-bdd8b863169a",
+      "target_ref": "attack-pattern--183f53a1-f514-400c-baa3-6787fd93879c",
+      "created": "2026-12-06T01:34:24Z",
+      "modified": "2026-12-06T01:34:24Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--dffd2d9d-002a-4710-a6fc-f6b16b418444",
+      "name": "Exploitation for Client Execution",
+      "created": "2026-12-06T01:34:24Z",
+      "modified": "2026-12-06T01:34:24Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1203",
+          "url": "https://attack.mitre.org/techniques/T1203/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--2d170ccd-6d68-4dc1-9570-54c7a079bdcc",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--e98e61d6-4fd7-4613-a15a-bdd8b863169a",
+      "target_ref": "attack-pattern--dffd2d9d-002a-4710-a6fc-f6b16b418444",
+      "created": "2026-12-06T01:34:24Z",
+      "modified": "2026-12-06T01:34:24Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}
