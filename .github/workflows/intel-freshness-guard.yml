@@ -57,6 +57,9 @@ on:
   #     - "SLA Heartbeat v201.0"
   #   types: [completed]
   #   branches: [main]
+  # Owner-requested six-hour candidate; do not merge until Actions budget admission.
+  schedule:
+    - cron: '37 */6 * * *'
   workflow_dispatch: {}
 
 concurrency:
@@ -64,15 +67,17 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  actions: write
   contents: read
 
 jobs:
   guard:
     name: Published feed freshness guard
+    permissions:
+      actions: write
+      contents: read
     # A workflow_run trigger counts only for runs of this repository's own
     # code. The guard reads nothing from the triggering run.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -86,4 +91,28 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
+        run: python3 scripts/intel_freshness_guard.py
+
+  scheduled-guard:
+    name: Six-hour read-only freshness verification
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: scripts/intel_freshness_guard.py
+          sparse-checkout-cone-mode: false
+      - name: Verify public freshness without dispatch authority
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DRY_RUN: '1'
+          MONITOR_ONLY: '1'
         run: python3 scripts/intel_freshness_guard.py
