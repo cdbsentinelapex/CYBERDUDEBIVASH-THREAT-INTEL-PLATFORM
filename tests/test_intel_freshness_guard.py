@@ -184,3 +184,24 @@ def test_freshness_guard_preserves_existing_recovery_when_run_state_is_verified(
     assert report["action"] == "dispatch"
     assert report["reason"] == "stale_no_active_publisher"
     assert report["dry_run"] is True
+
+
+def test_migrated_repository_is_the_default_for_local_guard(monkeypatch):
+    import runpy
+    monkeypatch.delenv("REPO", raising=False)
+    module = runpy.run_path(g.__file__)
+    assert module["REPO"] == "cdbsentinelapex/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM"
+    monkeypatch.setenv("REPO", "explicit-owner/explicit-repo")
+    assert runpy.run_path(g.__file__)["REPO"] == "explicit-owner/explicit-repo"
+
+
+def test_unavailable_api_during_cooldown_alerts_without_redispatch():
+    for status in (401, 403, 429, 500, 502, 503, 504):
+        verdict = g.decide(health("stale", 9), [], [run(30, conclusion="success")], NOW,
+                           health_http_status=status)
+        assert verdict["action"] == "alert"
+        assert verdict["reason"] == "customer_api_unavailable_during_cooldown"
+        assert verdict["health_http_status"] == status
+        assert verdict["exit"] == 1
+    assert g.decide(health("stale", 9), [], [run(30, conclusion="success")], NOW,
+                    health_http_status=200)["reason"] == "cooldown"
