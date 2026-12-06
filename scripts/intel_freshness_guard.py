@@ -108,6 +108,24 @@ def decide(health: dict | None, active_runs: list, guard_dispatches: list, now: 
             "age_seconds": age, "exit": 0}
 
 
+def monitor_verdict(verdict: dict, health: dict | None, health_http_status: int) -> dict:
+    """Scheduled verification is never green merely because recovery is pending."""
+    if verdict["action"] == "dispatch":
+        return {**verdict, "action": "alert", "reason": "recovery_required_monitor_only", "exit": 1}
+    if verdict["exit"] != 0:
+        return verdict
+    intel = (health or {}).get("intelligence") or {}
+    age = intel.get("age_seconds")
+    if health_http_status != 200 or intel.get("status") != "fresh":
+        reason = "customer_freshness_not_verified_monitor_only"
+    elif type(age) not in (int, float) or not -float("inf") < age < float("inf"):
+        reason = "customer_freshness_age_invalid_monitor_only"
+    else:
+        return verdict
+    return {**verdict, "action": "alert", "reason": reason,
+            "health_http_status": health_http_status, "exit": 1}
+
+
 def _parse(iso: str) -> datetime:
     return datetime.fromisoformat(iso.replace("Z", "+00:00"))
 
@@ -183,8 +201,8 @@ def main() -> int:
             "exit": 1,
         }
     active = list(active_by_id.values())
-    if verdict["action"] == "dispatch" and MONITOR_ONLY:
-        verdict.update({"action": "alert", "reason": "recovery_required_monitor_only", "exit": 1})
+    if MONITOR_ONLY:
+        verdict = monitor_verdict(verdict, health, health_http_status)
     if verdict["action"] == "dispatch" and not DRY_RUN and not MONITOR_ONLY:
         req = urllib.request.Request(
             f"https://api.github.com/repos/{REPO}/actions/workflows/{WORKFLOW}/dispatches",
