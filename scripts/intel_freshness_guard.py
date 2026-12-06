@@ -47,7 +47,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 HEALTH_URL = os.environ.get("HEALTH_URL", "https://intel.cyberdudebivash.com/api/health")
-REPO = os.environ.get("REPO", "cyberdudebivash/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM")
+REPO = os.environ.get("REPO", "cdbsentinelapex/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM")
 WORKFLOW = os.environ.get("PUBLISHER_WORKFLOW", "sentinel-apex.yml")
 REF = os.environ.get("PUBLISHER_REF", "main")
 # The publisher takes ~75-85 min; dispatching at 4h keeps a displaced run's
@@ -96,6 +96,12 @@ def decide(health: dict | None, active_runs: list, guard_dispatches: list, now: 
         if last.get("conclusion") == "failure" and mins < 4 * 60:
             return {"action": "alert", "reason": "publisher_failing", "age_seconds": age, "exit": 1}
         if mins < COOLDOWN_MINUTES and last.get("conclusion") != "cancelled":
+            # Preserve cooldown (no duplicate dispatch), but never report a
+            # customer API outage as a successful guard result.
+            if health_http_status != 200:
+                return {"action": "alert", "reason": "customer_api_unavailable_during_cooldown",
+                        "health_http_status": health_http_status,
+                        "publisher_active": False, "age_seconds": age, "exit": 1}
             return {"action": "none", "reason": "cooldown", "age_seconds": age, "exit": 0}
     return {"action": "dispatch", "reason": "stale_no_active_publisher" if state != "fresh" else "approaching_stale",
             "age_seconds": age, "exit": 0}
