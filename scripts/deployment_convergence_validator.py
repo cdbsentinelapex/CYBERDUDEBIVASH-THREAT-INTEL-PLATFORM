@@ -1004,7 +1004,10 @@ def _fetch_live_customer_ready_catalog() -> dict:
     return parsed
 
 
-def phase5_historical_report_audit(feed: List[dict], manifest: dict) -> PhaseResult:
+def phase5_historical_report_audit(
+    feed: List[dict], manifest: dict, *,
+    admitted_prior_receipt: tuple[bytes, str] | None = None,
+) -> PhaseResult:
     """
     Phase 5: Historical report continuity verification.
     Ensures historical reports (not just latest) remain accessible.
@@ -1024,7 +1027,7 @@ def phase5_historical_report_audit(feed: List[dict], manifest: dict) -> PhaseRes
     # live schema-2 ready-only Worker snapshot. No extra publication-status
     # GETs for already known withheld historical candidates.
     _, local_historical = _extract_report_urls(feed, manifest)
-    if not local_historical:
+    if not local_historical and admitted_prior_receipt is None:
         # A <=15-record candidate index has no disjoint historical sample.
         # Preserve the original fail-closed diagnostic WITHOUT consuming an
         # extra Worker request or changing the shared Cloudflare budget.
@@ -1043,6 +1046,7 @@ def phase5_historical_report_audit(feed: List[dict], manifest: dict) -> PhaseRes
             local_catalog, ready_catalog, manifest_files=manifest.get("files", {}),
             latest_limit=MAX_REPORT_PROBES,
             historical_limit=HIST_PROBE_COUNT,
+            admitted_prior_receipt=admitted_prior_receipt,
         )
         log.info("Phase 5: live ready-only catalog selected %d historical reports; delivery unverified",
                  len(historical_urls))
@@ -1077,13 +1081,16 @@ def phase5_historical_report_audit(feed: List[dict], manifest: dict) -> PhaseRes
 
     unprobed = len(historical_urls) - len(results)
     effective_total = len(results) - gate_rejected
-    effective_ok = ok - gate_rejected
+    effective_ok = sum(1 for r in results if r.success and not r.gate_rejected and r.status_code == 200)
+    exact_cohort = (len(results) == len(historical_urls)
+                    and len({r.url for r in results}) == len(results)
+                    and {r.url for r in results} == set(historical_urls))
     # Gate-rejected 404s are expected denials, not proof that any historical
     # report was actually delivered. A zero-denominator cohort must not earn
     # a 100% continuity verdict or the Phase 5 release-confidence points.
     success_rate = (effective_ok / effective_total) if effective_total else 0.0
     phase_success = (
-        unprobed == 0 and gate_rejected == 0 and effective_total > 0
+        exact_cohort and unprobed == 0 and gate_rejected == 0 and effective_total > 0
         and effective_ok == effective_total
     )  # A ready-only catalog row becoming gated at HEAD time is drift,
        # NOT successful publication; fail closed even if others returned 200.

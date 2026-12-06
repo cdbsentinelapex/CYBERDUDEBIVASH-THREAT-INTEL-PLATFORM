@@ -29,11 +29,14 @@ def select_authorized_historical_probes(
     local_catalog: Any, public_catalog: Any, *, manifest_files: Any,
     latest_limit: int = 15, historical_limit: int = 5,
     now: datetime | None = None,
+    admitted_prior_receipt: tuple[bytes, str] | None = None,
 ) -> list[str]:
     """Return public ready-only historical candidates, not delivery proof.
 
     Fail CLOSED on invalid counts, stale/invalid generation, inconsistent local
     provenance, missing historical cohort, TLP restrictions, or path anomalies.
+    The optional receipt must be authenticated by an independent protected
+    generation authority. This function is not an admission authority.
     """
     clock = now if now is not None else datetime.now(timezone.utc)
     if clock.tzinfo is None or clock.utcoffset() is None:
@@ -108,7 +111,35 @@ def select_authorized_historical_probes(
 
     historical = public_chronology["historical"]
     if not historical:
-        raise ReportSelectionBlocked("No historical ready-only cohort distinct from latest")
+        if admitted_prior_receipt is None:
+            raise ReportSelectionBlocked("No historical ready-only cohort distinct from latest")
+        # Never substitute age or report count for earlier-generation delivery.
+        # Only an independently admitted receipt may enable this evidence path.
+        if _utc(local_catalog.get("generated_at")) != generated:
+            raise ReportSelectionBlocked("Prior receipt path requires local/live generation parity")
+        try:
+            from .prior_generation_continuity import select_prior_generation_probes
+        except ImportError:
+            from prior_generation_continuity import select_prior_generation_probes
+        if not isinstance(admitted_prior_receipt, tuple) or len(admitted_prior_receipt) != 2:
+            raise ReportSelectionBlocked("Invalid admitted receipt")
+        receipt_bytes, admitted_sha256 = admitted_prior_receipt
+        try:
+            historical = select_prior_generation_probes(
+                receipt_bytes=receipt_bytes, admitted_sha256=admitted_sha256,
+                current_catalog=public_catalog, now=clock, limit=historical_limit,
+            )
+        except ValueError as exc:
+            raise ReportSelectionBlocked("Prior generation evidence rejected: " + str(exc)) from exc
+        # The fallback must not broaden the existing Pages manifest boundary.
+        manifest_reports = {"/" + p for p in manifest_files
+                            if isinstance(p, str) and p.startswith("reports/") and p.endswith(".html")}
+        for url in historical:
+            path = url.removeprefix("https://intel.cyberdudebivash.com")
+            if local_by_path[path].get("tlp") != "TLP:CLEAR":
+                raise ReportSelectionBlocked("Prior receipt report not public in local index")
+            if manifest_reports and path not in manifest_reports:
+                raise ReportSelectionBlocked("Prior receipt report missing from Pages manifest")
     if len(historical) > historical_limit:
         raise ReportSelectionBlocked("Historical probe budget exceeded")
     return historical
