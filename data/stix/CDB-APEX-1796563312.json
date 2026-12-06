@@ -1,0 +1,145 @@
+{
+  "type": "bundle",
+  "id": "bundle--95f11f3e-5495-4f8d-a1ee-7c6e58643dbe",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "red"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--17ec8599-b75e-4960-8dbf-d5a09a8a9127",
+      "name": "CDB-APT-22 Campaign",
+      "description": "Schneider Electric EcoStruxure Power Build Rapsody software",
+      "created": "2026-12-06T13:21:52Z",
+      "modified": "2026-12-06T13:21:52Z",
+      "confidence": 42,
+      "aliases": [
+        "CDB-APT-22"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 10.0,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 10.0,
+          "threat_category": "Remote Code Execution",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via rce",
+          "risk_factors": [
+            "EPSS_score",
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P1",
+          "threat_level": "MEDIUM",
+          "recommended_action": "Critical severity threat (score 10.0/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-11-24T12:00:00Z",
+          "x_cdb_source_url": "https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-02",
+          "x_cdb_source_name": "cisa.gov",
+          "x_cdb_retrieval_timestamp": "2026-12-06T13:21:30Z",
+          "x_cdb_publication_timestamp": "2026-11-24T12:00:00Z",
+          "x_cdb_content_hash": "4c652e47b63aa1678f554dca61ec3cc7fadce8eb7fd9145a931021260174f156",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 1,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry"
+          ],
+          "x_cdb_trust_score": 7.77
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--9454d388-72cf-4af6-83c7-71fd4cf35585",
+      "name": "CVE-2026-119055",
+      "created": "2026-12-06T13:21:52Z",
+      "modified": "2026-12-06T13:21:52Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-119055",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-119055"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 0.18
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--8190424f-caa5-49a6-a86d-814b199238e2",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--17ec8599-b75e-4960-8dbf-d5a09a8a9127",
+      "target_ref": "vulnerability--9454d388-72cf-4af6-83c7-71fd4cf35585",
+      "created": "2026-12-06T13:21:52Z",
+      "modified": "2026-12-06T13:21:52Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--6ba7fd8a-6e98-4668-96d5-54adf949fa70",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-06T13:21:52Z",
+      "modified": "2026-12-06T13:21:52Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--17e5d377-69ca-4540-b758-d47694647994",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--17ec8599-b75e-4960-8dbf-d5a09a8a9127",
+      "target_ref": "attack-pattern--6ba7fd8a-6e98-4668-96d5-54adf949fa70",
+      "created": "2026-12-06T13:21:52Z",
+      "modified": "2026-12-06T13:21:52Z",
+      "object_marking_refs": [
+        "marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

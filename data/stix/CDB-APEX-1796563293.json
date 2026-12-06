@@ -1,0 +1,195 @@
+{
+  "type": "bundle",
+  "id": "bundle--5375e45c-a258-446c-82a7-a8a9b53780c8",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "amber"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--26fad113-eab0-412a-87ab-e285a1454084",
+      "name": "CDB-UNATTR-CVE Campaign",
+      "description": "CISA Adds Two Known Exploited Vulnerabilities to Catalog",
+      "created": "2026-12-06T13:21:33Z",
+      "modified": "2026-12-06T13:21:33Z",
+      "confidence": 70,
+      "aliases": [
+        "CDB-UNATTR-CVE"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 9.0,
+          "campaign_id": "CDB-CONTI",
+          "campaign_confidence": 9.0,
+          "threat_category": "Remote Code Execution",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via rce",
+          "risk_factors": [
+            "EPSS_score",
+            "CISA_KEV",
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P1",
+          "threat_level": "HIGH",
+          "recommended_action": "Risk 9.0/10 — CISA KEV-confirmed active exploitation",
+          "x_cdb_published_at": "2026-11-30T12:00:00Z",
+          "x_cdb_source_url": "https://www.cisa.gov/news-events/alerts/2026/11/30/cisa-adds-two-known-exploited-vulnerabilities-catalog",
+          "x_cdb_source_name": "cisa.gov",
+          "x_cdb_retrieval_timestamp": "2026-12-06T13:21:30Z",
+          "x_cdb_publication_timestamp": "2026-11-30T12:00:00Z",
+          "x_cdb_content_hash": "03e3bd3918cec799a43067412861d7b799692e4617abfbea1723a98ae0674dac",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 1,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry"
+          ],
+          "x_cdb_trust_score": 7.77
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--92a31b45-5d06-49f3-abf6-beb66b422cc6",
+      "name": "CVE-2026-125160",
+      "created": "2026-12-06T13:21:33Z",
+      "modified": "2026-12-06T13:21:33Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-125160",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-125160"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 0.86,
+      "x_cdb_kev_confirmed": true
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--5e2298b5-7482-4ddd-a8fc-81ff489fca93",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--26fad113-eab0-412a-87ab-e285a1454084",
+      "target_ref": "vulnerability--92a31b45-5d06-49f3-abf6-beb66b422cc6",
+      "created": "2026-12-06T13:21:33Z",
+      "modified": "2026-12-06T13:21:33Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--0b631ff9-c0af-4a38-a58e-a36e7e8c096e",
+      "name": "CVE-2026-61500",
+      "created": "2026-12-06T13:21:33Z",
+      "modified": "2026-12-06T13:21:33Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-61500",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-61500"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 0.86,
+      "x_cdb_kev_confirmed": true
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--10aa95a3-e533-4b76-a980-f769b67dadde",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--26fad113-eab0-412a-87ab-e285a1454084",
+      "target_ref": "vulnerability--0b631ff9-c0af-4a38-a58e-a36e7e8c096e",
+      "created": "2026-12-06T13:21:33Z",
+      "modified": "2026-12-06T13:21:33Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--8d658d55-9c3f-4dcb-a0fd-706fe83c4840",
+      "name": "File and Directory Discovery",
+      "created": "2026-12-06T13:21:33Z",
+      "modified": "2026-12-06T13:21:33Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1083",
+          "url": "https://attack.mitre.org/techniques/T1083/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--9966a05d-ece4-4d1b-9f5d-598ebdd4b974",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--26fad113-eab0-412a-87ab-e285a1454084",
+      "target_ref": "attack-pattern--8d658d55-9c3f-4dcb-a0fd-706fe83c4840",
+      "created": "2026-12-06T13:21:33Z",
+      "modified": "2026-12-06T13:21:33Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "course-of-action",
+      "spec_version": "2.1",
+      "id": "course-of-action--2ba74241-22e5-4d46-a9b5-dd855d749833",
+      "name": "Remediation: CRITICAL - Patch immediately",
+      "description": "Remediation guidance for: CISA Adds Two Known Exploited Vulnerabilities to Catalog\nPriority: CRITICAL - Patch immediately\nCISA KEV confirmed - treat as immediate emergency.\nNVD Reference: https://nvd.nist.gov/vuln/detail/CVE-2026-125160",
+      "created": "2026-12-06T13:21:33Z",
+      "modified": "2026-12-06T13:21:33Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "type": "bundle",
+  "id": "bundle--993a2e29-f70b-45a5-8646-27d032bb8c21",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "green"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--8179fce3-4bad-4c10-8033-e93e7e1239bc",
+      "name": "CDB-UNATTR-CVE Campaign",
+      "description": "Hackers Use AI to Breach DoorDash and Steal Users’ Home Addresses and Phone Numbers",
+      "created": "2026-12-06T13:21:17Z",
+      "modified": "2026-12-06T13:21:17Z",
+      "confidence": 49,
+      "aliases": [
+        "CDB-UNATTR-CVE"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 5.5,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 5.5,
+          "threat_category": "Phishing",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via phishing → execution chain: impact",
+          "risk_factors": [
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P3",
+          "threat_level": "LOW",
+          "recommended_action": "Medium severity threat (score 5.5/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-06T12:56:50Z",
+          "x_cdb_source_url": "https://cybersecuritynews.com/hackers-use-ai-to-breach-doordash/",
+          "x_cdb_source_name": "cybersecuritynews.com",
+          "x_cdb_retrieval_timestamp": "2026-12-06T13:21:14Z",
+          "x_cdb_publication_timestamp": "2026-12-06T12:56:50Z",
+          "x_cdb_content_hash": "009f43a66b66cd325209a2b86503e55550b9832edc69ab54129c17998636d20d",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "af348e8905c885baaf7624ddc6c7926eb01f91c7ade0ddb028642a527b916454",
+          "x_cdb_trust_score": 5.61
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--48238fb8-113c-45b9-8025-e3302d605de1",
+      "name": "Phishing",
+      "created": "2026-12-06T13:21:17Z",
+      "modified": "2026-12-06T13:21:17Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1566",
+          "url": "https://attack.mitre.org/techniques/T1566/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--da29e0a1-8b6d-4dc3-9cac-b5e9a70f932a",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--8179fce3-4bad-4c10-8033-e93e7e1239bc",
+      "target_ref": "attack-pattern--48238fb8-113c-45b9-8025-e3302d605de1",
+      "created": "2026-12-06T13:21:17Z",
+      "modified": "2026-12-06T13:21:17Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

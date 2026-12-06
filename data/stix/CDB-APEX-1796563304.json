@@ -1,0 +1,178 @@
+{
+  "type": "bundle",
+  "id": "bundle--69e285f2-6ae1-4e3c-831d-bee4edbcb862",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "amber"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--f1aaf275-29bd-4dc1-9adf-53b3bb02ad5d",
+      "name": "CDB-APT-22 Campaign",
+      "description": "Danfoss AK-SM 8xxA Series",
+      "created": "2026-12-06T13:21:44Z",
+      "modified": "2026-12-06T13:21:44Z",
+      "confidence": 42,
+      "aliases": [
+        "CDB-APT-22"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 7.5,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 7.5,
+          "threat_category": "Remote Code Execution",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via rce → execution chain: initial access",
+          "risk_factors": [
+            "EPSS_score",
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P2",
+          "threat_level": "MEDIUM",
+          "recommended_action": "High severity threat (score 7.5/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-11-24T12:00:00Z",
+          "x_cdb_source_url": "https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03",
+          "x_cdb_source_name": "cisa.gov",
+          "x_cdb_retrieval_timestamp": "2026-12-06T13:21:30Z",
+          "x_cdb_publication_timestamp": "2026-11-24T12:00:00Z",
+          "x_cdb_content_hash": "dba2a5947d73e2c9da86371cb09098b7b1bceb660ff02dbcbbebc6e713af19e3",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 1,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry"
+          ],
+          "x_cdb_trust_score": 7.77
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--9872b8cc-845a-430c-a13a-b83c9f2109e5",
+      "name": "CVE-2026-129713",
+      "created": "2026-12-06T13:21:44Z",
+      "modified": "2026-12-06T13:21:44Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-129713",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-129713"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 1.97
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--78b94655-9b4e-4cb9-92d3-2d70155d91bf",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--f1aaf275-29bd-4dc1-9adf-53b3bb02ad5d",
+      "target_ref": "vulnerability--9872b8cc-845a-430c-a13a-b83c9f2109e5",
+      "created": "2026-12-06T13:21:44Z",
+      "modified": "2026-12-06T13:21:44Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--b6e96a04-c9fc-4282-9c75-31a96c3fb534",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-06T13:21:44Z",
+      "modified": "2026-12-06T13:21:44Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--beced42d-42bc-4762-b7e6-722fc9467ed6",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--f1aaf275-29bd-4dc1-9adf-53b3bb02ad5d",
+      "target_ref": "attack-pattern--b6e96a04-c9fc-4282-9c75-31a96c3fb534",
+      "created": "2026-12-06T13:21:44Z",
+      "modified": "2026-12-06T13:21:44Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--ac6da593-64ca-4e57-92b9-4bddc50226c4",
+      "name": "Command and Scripting Interpreter",
+      "created": "2026-12-06T13:21:44Z",
+      "modified": "2026-12-06T13:21:44Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1059",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--33fff834-fcd6-4da0-a1f0-05b0dc1527b4",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--f1aaf275-29bd-4dc1-9adf-53b3bb02ad5d",
+      "target_ref": "attack-pattern--ac6da593-64ca-4e57-92b9-4bddc50226c4",
+      "created": "2026-12-06T13:21:44Z",
+      "modified": "2026-12-06T13:21:44Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

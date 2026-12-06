@@ -1,0 +1,309 @@
+{
+  "type": "bundle",
+  "id": "bundle--b917916e-34af-4c18-8fa6-b3a3a51fcb9b",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "green"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--74cc0742-2f82-4bf6-8791-9737a9b6d3ae",
+      "name": "CDB-CN-01 Campaign",
+      "description": "FBI Warns Hackers Are Using ARTEX AI to Automate Cyberattacks on US Government and Businesses",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "confidence": 55,
+      "aliases": [
+        "CDB-CN-01"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 5.5,
+          "campaign_id": "CDB-SALT TYP",
+          "campaign_confidence": 5.5,
+          "threat_category": "Credential Theft",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via credential → execution chain: credential access → lateral movement → impact",
+          "risk_factors": [
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P3",
+          "threat_level": "LOW",
+          "recommended_action": "Medium severity threat (score 5.5/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-06T06:08:51Z",
+          "x_cdb_source_url": "https://cybersecuritynews.com/fbi-warns-artex-automated-cyberattacks/",
+          "x_cdb_source_name": "cybersecuritynews.com",
+          "x_cdb_retrieval_timestamp": "2026-12-06T13:21:14Z",
+          "x_cdb_publication_timestamp": "2026-12-06T06:08:51Z",
+          "x_cdb_content_hash": "4186e33631510678aab8d75976d4c1983316d030938f3d1a27b3f514cd310a20",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "dc73100321f5afc8c77211d6964412157f60ddfb58681e38e69565be4787239e",
+          "x_cdb_trust_score": 5.61
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--ef644160-2e04-4460-8f34-7afc7c095f2d",
+      "name": "Active Scanning",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1595",
+          "url": "https://attack.mitre.org/techniques/T1595/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--3e53b9f0-8e5e-48da-9763-d149b588a4fa",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--74cc0742-2f82-4bf6-8791-9737a9b6d3ae",
+      "target_ref": "attack-pattern--ef644160-2e04-4460-8f34-7afc7c095f2d",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--4b23bc64-d078-46f3-ac87-9ad1c44a5425",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--27345bf5-cd22-423d-9adc-c8485ab824f9",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--74cc0742-2f82-4bf6-8791-9737a9b6d3ae",
+      "target_ref": "attack-pattern--4b23bc64-d078-46f3-ac87-9ad1c44a5425",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--d25d7ea4-28e4-4757-8e3b-e7461cac5962",
+      "name": "Exploitation for Client Execution",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1203",
+          "url": "https://attack.mitre.org/techniques/T1203/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--72cc2378-353f-400b-bce0-ba16d8334322",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--74cc0742-2f82-4bf6-8791-9737a9b6d3ae",
+      "target_ref": "attack-pattern--d25d7ea4-28e4-4757-8e3b-e7461cac5962",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--3b536dfb-7565-4659-8f3d-33fbe77822aa",
+      "name": "Web Shell",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1505.003",
+          "url": "https://attack.mitre.org/techniques/T1505/003/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--d8bbf5d3-1c99-455a-bdde-d1b0408f0df5",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--74cc0742-2f82-4bf6-8791-9737a9b6d3ae",
+      "target_ref": "attack-pattern--3b536dfb-7565-4659-8f3d-33fbe77822aa",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--03dca5c1-7bab-4a96-9311-280af9af2f59",
+      "name": "Credentials from Password Stores",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1555",
+          "url": "https://attack.mitre.org/techniques/T1555/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--12f3d37f-fd65-45c3-97be-8fdc7635cfb3",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--74cc0742-2f82-4bf6-8791-9737a9b6d3ae",
+      "target_ref": "attack-pattern--03dca5c1-7bab-4a96-9311-280af9af2f59",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--af0b6b38-63c7-40b6-8a43-f9db9ab7a93f",
+      "name": "Password Spraying",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1110.003",
+          "url": "https://attack.mitre.org/techniques/T1110/003/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--bea59e5b-7e5b-4543-a161-77c226283a14",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--74cc0742-2f82-4bf6-8791-9737a9b6d3ae",
+      "target_ref": "attack-pattern--af0b6b38-63c7-40b6-8a43-f9db9ab7a93f",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--f0d1a826-71bc-46d8-99bf-0e2996aaf4be",
+      "name": "Data Encrypted for Impact",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1486",
+          "url": "https://attack.mitre.org/techniques/T1486/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--d565839c-d24d-4615-8c60-73b723da0651",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--74cc0742-2f82-4bf6-8791-9737a9b6d3ae",
+      "target_ref": "attack-pattern--f0d1a826-71bc-46d8-99bf-0e2996aaf4be",
+      "created": "2026-12-06T13:21:21Z",
+      "modified": "2026-12-06T13:21:21Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

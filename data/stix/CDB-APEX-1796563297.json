@@ -1,0 +1,208 @@
+{
+  "type": "bundle",
+  "id": "bundle--e75edc31-376f-4ef1-bc43-d6a9c736a14b",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "green"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--22edc1b0-0050-4e2a-8e22-3ca85de8a85c",
+      "name": "CDB-APT-22 Campaign",
+      "description": "Defending Against Malicious Use of Agentic Offensive Frameworks",
+      "created": "2026-12-06T13:21:37Z",
+      "modified": "2026-12-06T13:21:37Z",
+      "confidence": 38,
+      "aliases": [
+        "CDB-APT-22"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 5.5,
+          "campaign_id": "CDB-CONTI",
+          "campaign_confidence": 5.5,
+          "threat_category": "Remote Code Execution",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via rce → execution chain: initial access",
+          "risk_factors": [
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P3",
+          "threat_level": "LOW",
+          "recommended_action": "Medium severity threat (score 5.5/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-11-30T12:00:00Z",
+          "x_cdb_source_url": "https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks",
+          "x_cdb_source_name": "cisa.gov",
+          "x_cdb_retrieval_timestamp": "2026-12-06T13:21:30Z",
+          "x_cdb_publication_timestamp": "2026-11-30T12:00:00Z",
+          "x_cdb_content_hash": "b2e45c443250a4e37553449dde4e55e92d21155dbbf68fe58916a5f0577284ab",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 1,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry"
+          ],
+          "x_cdb_trust_score": 7.77
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--49f55a11-a794-48d3-b8f6-df39e46baf9d",
+      "name": "Phishing",
+      "created": "2026-12-06T13:21:37Z",
+      "modified": "2026-12-06T13:21:37Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1566",
+          "url": "https://attack.mitre.org/techniques/T1566/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--162b64d9-004f-492c-8203-5e126df799c7",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--22edc1b0-0050-4e2a-8e22-3ca85de8a85c",
+      "target_ref": "attack-pattern--49f55a11-a794-48d3-b8f6-df39e46baf9d",
+      "created": "2026-12-06T13:21:37Z",
+      "modified": "2026-12-06T13:21:37Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--cbf99ea5-d30c-46d7-9280-e923fc8f30e4",
+      "name": "Exploitation for Client Execution",
+      "created": "2026-12-06T13:21:37Z",
+      "modified": "2026-12-06T13:21:37Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1203",
+          "url": "https://attack.mitre.org/techniques/T1203/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--5da601aa-12e7-422e-a168-8160a3a4917a",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--22edc1b0-0050-4e2a-8e22-3ca85de8a85c",
+      "target_ref": "attack-pattern--cbf99ea5-d30c-46d7-9280-e923fc8f30e4",
+      "created": "2026-12-06T13:21:37Z",
+      "modified": "2026-12-06T13:21:37Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--c6387132-f099-410c-a349-204e5d59c654",
+      "name": "Credentials from Password Stores",
+      "created": "2026-12-06T13:21:37Z",
+      "modified": "2026-12-06T13:21:37Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1555",
+          "url": "https://attack.mitre.org/techniques/T1555/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--709110a8-c893-4f90-b4c4-bed567822f0b",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--22edc1b0-0050-4e2a-8e22-3ca85de8a85c",
+      "target_ref": "attack-pattern--c6387132-f099-410c-a349-204e5d59c654",
+      "created": "2026-12-06T13:21:37Z",
+      "modified": "2026-12-06T13:21:37Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--76393b40-086d-41d4-af95-48c509b3a588",
+      "name": "Multi-Factor Authentication Interception",
+      "created": "2026-12-06T13:21:37Z",
+      "modified": "2026-12-06T13:21:37Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1111",
+          "url": "https://attack.mitre.org/techniques/T1111/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--ae9d84ae-6b09-4b66-ae10-08c9de4475dd",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--22edc1b0-0050-4e2a-8e22-3ca85de8a85c",
+      "target_ref": "attack-pattern--76393b40-086d-41d4-af95-48c509b3a588",
+      "created": "2026-12-06T13:21:37Z",
+      "modified": "2026-12-06T13:21:37Z",
+      "object_marking_refs": [
+        "marking-definition--34098fce-860f-479c-ad6f-e09814c4f58a"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

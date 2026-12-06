@@ -1,0 +1,458 @@
+{
+  "type": "bundle",
+  "id": "bundle--476ae636-5055-4e1a-bc25-fc03621da66f",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4",
+      "created": "2022-10-01T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "clear"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--80a43550-30f3-4ef8-85e8-190667e56faf",
+      "name": "CDB-UNATTR-CVE Campaign",
+      "description": "CVE-2026-128903 - Social News Center <= 0.0.8 - Unauthenticated Instagram OAuth Credentials Update",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "confidence": 21,
+      "aliases": [
+        "CDB-UNATTR-CVE"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 0.4,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 0.4,
+          "threat_category": "Threat Intel",
+          "behavioral_tags": [],
+          "ai_summary": "execution chain: lateral movement",
+          "risk_factors": [
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P4",
+          "threat_level": "MEDIUM",
+          "recommended_action": "Low severity threat (score 3.6/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-06T06:17:15Z",
+          "x_cdb_source_url": "https://cvefeed.io/vuln/detail/CVE-2026-128903",
+          "x_cdb_source_name": "cvefeed.io",
+          "x_cdb_retrieval_timestamp": "2026-12-06T13:21:52Z",
+          "x_cdb_publication_timestamp": "2026-12-06T06:17:15Z",
+          "x_cdb_content_hash": "a3f06dd45f2a07ba0ff99f21b2493f90a83a73c1eaf10d779f5d5675384aa925",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 1,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry"
+          ],
+          "x_cdb_trust_score": 5.18
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--82ebf1e4-7182-4814-86f9-e572514e6f92",
+      "name": "Valid Accounts",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1078",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--dcec0fca-f814-4ebf-89ea-2606a0f44157",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--80a43550-30f3-4ef8-85e8-190667e56faf",
+      "target_ref": "attack-pattern--82ebf1e4-7182-4814-86f9-e572514e6f92",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--a1e9b4e1-e86d-4a29-af5a-5e92bdd13a99",
+      "name": "Exploit Public-Facing Application",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1190",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--8577c5b1-9ffc-450c-9231-803ed1626d17",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--80a43550-30f3-4ef8-85e8-190667e56faf",
+      "target_ref": "attack-pattern--a1e9b4e1-e86d-4a29-af5a-5e92bdd13a99",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--5b713edc-d7f0-417d-9ace-0c5a3f97b0c6",
+      "name": "CVE-2026-132067",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-132067",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-132067"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--92f90ee1-e3dc-43a9-9da9-98ca18bc3bb6",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--80a43550-30f3-4ef8-85e8-190667e56faf",
+      "target_ref": "vulnerability--5b713edc-d7f0-417d-9ace-0c5a3f97b0c6",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--b02f1b80-4f2b-4048-a13e-10c7821f1a3f",
+      "relationship_type": "targets",
+      "source_ref": "vulnerability--5b713edc-d7f0-417d-9ace-0c5a3f97b0c6",
+      "target_ref": "attack-pattern--82ebf1e4-7182-4814-86f9-e572514e6f92",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "description": "CVE exploited via mapped ATT&CK technique",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--97d6387a-ec1b-4782-b96d-c0b321f61b18",
+      "relationship_type": "targets",
+      "source_ref": "vulnerability--5b713edc-d7f0-417d-9ace-0c5a3f97b0c6",
+      "target_ref": "attack-pattern--a1e9b4e1-e86d-4a29-af5a-5e92bdd13a99",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "description": "CVE exploited via mapped ATT&CK technique",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--04e658df-4dee-48ff-9f28-59218017efdc",
+      "name": "CVE-2026-136756",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-136756",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-136756"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--c43d6aaf-adec-475b-a877-e4c4d5dbf2b3",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--80a43550-30f3-4ef8-85e8-190667e56faf",
+      "target_ref": "vulnerability--04e658df-4dee-48ff-9f28-59218017efdc",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--d39be5de-29cf-4190-8a30-15a9107425cb",
+      "relationship_type": "targets",
+      "source_ref": "vulnerability--04e658df-4dee-48ff-9f28-59218017efdc",
+      "target_ref": "attack-pattern--82ebf1e4-7182-4814-86f9-e572514e6f92",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "description": "CVE exploited via mapped ATT&CK technique",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--fbede8cc-5b86-4e6c-9541-37ea94751351",
+      "relationship_type": "targets",
+      "source_ref": "vulnerability--04e658df-4dee-48ff-9f28-59218017efdc",
+      "target_ref": "attack-pattern--a1e9b4e1-e86d-4a29-af5a-5e92bdd13a99",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "description": "CVE exploited via mapped ATT&CK technique",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--b6be1652-64e3-4cdd-a3ba-47cc96fa9edc",
+      "name": "CVE-2026-128903",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-128903",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-128903"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--a0d602cd-3fd7-48e9-9182-6dda4f892ad6",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--80a43550-30f3-4ef8-85e8-190667e56faf",
+      "target_ref": "vulnerability--b6be1652-64e3-4cdd-a3ba-47cc96fa9edc",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--deab6dd6-fe05-4f64-bcad-4d3c694e29a2",
+      "relationship_type": "targets",
+      "source_ref": "vulnerability--b6be1652-64e3-4cdd-a3ba-47cc96fa9edc",
+      "target_ref": "attack-pattern--82ebf1e4-7182-4814-86f9-e572514e6f92",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "description": "CVE exploited via mapped ATT&CK technique",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--726d81ab-c0c2-4d35-bc83-794d14ae5ba5",
+      "relationship_type": "targets",
+      "source_ref": "vulnerability--b6be1652-64e3-4cdd-a3ba-47cc96fa9edc",
+      "target_ref": "attack-pattern--a1e9b4e1-e86d-4a29-af5a-5e92bdd13a99",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "description": "CVE exploited via mapped ATT&CK technique",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--42240bca-57bc-4f97-a0fd-4202875917e2",
+      "name": "CVE-2026-128903",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-128903",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-128903"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--7d510f6c-e62d-4ec7-92ed-3f000ce643a7",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--80a43550-30f3-4ef8-85e8-190667e56faf",
+      "target_ref": "vulnerability--42240bca-57bc-4f97-a0fd-4202875917e2",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--da7df3d1-3ead-40c4-8ac0-3fced09ccf3e",
+      "relationship_type": "targets",
+      "source_ref": "vulnerability--42240bca-57bc-4f97-a0fd-4202875917e2",
+      "target_ref": "attack-pattern--82ebf1e4-7182-4814-86f9-e572514e6f92",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "description": "CVE exploited via mapped ATT&CK technique",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--f6e0871b-7f4c-4ab8-ac9a-f5e6a2cf050c",
+      "relationship_type": "targets",
+      "source_ref": "vulnerability--42240bca-57bc-4f97-a0fd-4202875917e2",
+      "target_ref": "attack-pattern--a1e9b4e1-e86d-4a29-af5a-5e92bdd13a99",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "description": "CVE exploited via mapped ATT&CK technique",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--fd489033-b545-40c2-b6d1-a8447e5d397c",
+      "name": "CVE-2026-132060",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-132060",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-132060"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--932bb39e-5847-41c2-8bd6-ed4efc342b1d",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--80a43550-30f3-4ef8-85e8-190667e56faf",
+      "target_ref": "vulnerability--fd489033-b545-40c2-b6d1-a8447e5d397c",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--a76e9f46-5697-492a-91b9-26ecf8fcad69",
+      "relationship_type": "targets",
+      "source_ref": "vulnerability--fd489033-b545-40c2-b6d1-a8447e5d397c",
+      "target_ref": "attack-pattern--82ebf1e4-7182-4814-86f9-e572514e6f92",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "description": "CVE exploited via mapped ATT&CK technique",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--739d00d8-745f-436d-9dad-cfb37dca8043",
+      "relationship_type": "targets",
+      "source_ref": "vulnerability--fd489033-b545-40c2-b6d1-a8447e5d397c",
+      "target_ref": "attack-pattern--a1e9b4e1-e86d-4a29-af5a-5e92bdd13a99",
+      "created": "2026-12-06T13:22:29Z",
+      "modified": "2026-12-06T13:22:29Z",
+      "description": "CVE exploited via mapped ATT&CK technique",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}
