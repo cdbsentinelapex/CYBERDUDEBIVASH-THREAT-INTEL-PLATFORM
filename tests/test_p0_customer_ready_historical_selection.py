@@ -227,3 +227,82 @@ def test_public_catalog_fetch_rejects_oversized_response(monkeypatch):
     monkeypatch.setattr(validator, "_PROTOCOL_STARTED", None)
     with pytest.raises(RuntimeError, match="byte budget"):
         validator._fetch_live_customer_ready_catalog()
+
+
+# Candidate-only prior-generation integration. No real receipt or live I/O.
+def _sparse_receipt_fixture():
+    import hashlib
+    local, public = fixture()
+    public["reports"] = public["reports"][:13]
+    public.update(total_candidates=19, total_reports=19, customer_ready_count=13,
+                  withheld_count=6, reports_listed=13)
+    local["reports"] = public["reports"] + local["reports"][1:12:2]
+    stamp = CLOCK - timedelta(hours=10) + timedelta(minutes=11)
+    iso = lambda dt: dt.isoformat().replace("+00:00", "Z")
+    prior = {
+        "schema": "cdb-prior-delivery-v1", "generation_at": iso(stamp),
+        "policy_version": public["policy_version"],
+        "reports": [dict(r, observed_at=iso(stamp + timedelta(seconds=30)), http_status=200)
+                    for r in public["reports"][:6]],
+    }
+    raw = json.dumps(prior).encode()
+    return local, public, (raw, hashlib.sha256(raw).hexdigest())
+
+
+def test_sparse_receipt_path_requires_explicit_admission():
+    local, public, admitted = _sparse_receipt_fixture()
+    with pytest.raises(ReportSelectionBlocked, match="No historical"):
+        selected(local, public)
+    urls = select_authorized_historical_probes(
+        local, public, manifest_files={}, now=CLOCK, admitted_prior_receipt=admitted,
+    )
+    assert len(urls) == len(set(urls)) == 5
+    assert set(urls) <= {r["url"] for r in public["reports"][:6]}
+
+
+def test_sparse_receipt_path_rejects_untrusted_digest_and_generation_drift():
+    local, public, admitted = _sparse_receipt_fixture()
+    with pytest.raises(ReportSelectionBlocked, match="RECEIPT_DIGEST_MISMATCH"):
+        select_authorized_historical_probes(
+            local, public, manifest_files={}, now=CLOCK,
+            admitted_prior_receipt=(admitted[0], "0" * 64),
+        )
+    local["generated_at"] = "2026-11-22T02:00:00Z"
+    with pytest.raises(ReportSelectionBlocked, match="generation parity"):
+        select_authorized_historical_probes(
+            local, public, manifest_files={}, now=CLOCK, admitted_prior_receipt=admitted,
+        )
+
+
+def test_sparse_receipt_phase5_requires_exact_http200_cohort(tmp_path, monkeypatch):
+    local, public, admitted = _sparse_receipt_fixture()
+    path = tmp_path / "index.json"
+    path.write_text(json.dumps(local), encoding="utf-8")
+    monkeypatch.setattr(validator, "REPORTS_CATALOG_PATH", path)
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return CLOCK if tz is None else CLOCK.astimezone(tz)
+    monkeypatch.setattr(historical_selection, "datetime", FrozenDateTime)
+    monkeypatch.setattr(validator, "_fetch_live_customer_ready_catalog", lambda: public)
+    def probes(urls, label):
+        return [validator.ProbeResult(url=u, status_code=200, latency_ms=1, success=True)
+                for u in urls], len(urls), 0
+    monkeypatch.setattr(validator, "_probe_batch", probes)
+    assert validator.phase5_historical_report_audit(
+        [], {"files": {}}, admitted_prior_receipt=admitted,
+    ).success
+    def duplicate(urls, label):
+        return [validator.ProbeResult(url=urls[0], status_code=200, latency_ms=1, success=True)
+                for _ in urls], len(urls), 0
+    monkeypatch.setattr(validator, "_probe_batch", duplicate)
+    assert not validator.phase5_historical_report_audit(
+        [], {"files": {}}, admitted_prior_receipt=admitted,
+    ).success
+    def non200(urls, label):
+        return [validator.ProbeResult(url=u, status_code=204, latency_ms=1, success=True)
+                for u in urls], len(urls), 0
+    monkeypatch.setattr(validator, "_probe_batch", non200)
+    assert not validator.phase5_historical_report_audit(
+        [], {"files": {}}, admitted_prior_receipt=admitted,
+    ).success
