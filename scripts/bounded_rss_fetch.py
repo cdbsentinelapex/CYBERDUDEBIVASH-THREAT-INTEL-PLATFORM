@@ -1,0 +1,54 @@
+"""Bounded, ordered RSS downloads; workers never mutate ingestion state."""
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+import urllib.error
+import urllib.request
+
+try:
+    from cdb_safe_http import safe_urlopen
+except ImportError:
+    from scripts.cdb_safe_http import safe_urlopen
+
+WORKERS = 6
+TIMEOUT_SECONDS = 12
+MAX_BYTES = 4 * 1024 * 1024
+
+
+@dataclass(frozen=True)
+class FetchResult:
+    url: str
+    body: bytes = b""
+    headers: dict | None = None
+    reason: str = "OK"
+
+
+def fetch_one(url):
+    try:
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "CyberDudeBivash-SentinelAPEX/142.0 (Intel-Ingestor)",
+            "Accept-Encoding": "identity",
+        })
+        with safe_urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
+            if resp.headers.get("Content-Encoding", "identity").lower() not in ("", "identity"):
+                return FetchResult(url, reason="UNSUPPORTED_ENCODING")
+            body = resp.read(MAX_BYTES + 1)
+            if len(body) > MAX_BYTES:
+                return FetchResult(url, reason="RESPONSE_TOO_LARGE")
+            headers = {"content-location": resp.geturl()}
+            if resp.headers.get("Content-Type"):
+                headers["content-type"] = resp.headers["Content-Type"]
+        return FetchResult(url, body, headers)
+    except urllib.error.HTTPError as exc:
+        return FetchResult(url, reason=f"HTTP_{exc.code}")
+    except TimeoutError:
+        return FetchResult(url, reason="NETWORK_TIMEOUT")
+    except (OSError, ValueError):
+        return FetchResult(url, reason="NETWORK_FAILURE")
+
+
+def iter_fetches(urls):
+    """One fetch per distinct configured URL, bounded batches, original order."""
+    unique = list(dict.fromkeys(urls))
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for start in range(0, len(unique), WORKERS):
+            yield from pool.map(fetch_one, unique[start:start + WORKERS])

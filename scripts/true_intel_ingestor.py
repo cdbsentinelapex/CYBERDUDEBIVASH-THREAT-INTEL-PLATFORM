@@ -949,8 +949,13 @@ def ingest_rss_feeds(feed_state: FeedState, max_per_feed: int = 10) -> List[Dict
             "https://cvefeed.io/rssfeed/latest.xml",
         ]
 
+    from bounded_rss_fetch import iter_fetches
+
+    global _last_http_reason_code
+    _last_http_reason_code = None
     all_items: List[Dict] = []
     feed_stats: Dict[str, Dict] = {}
+    eligible_feeds = []
 
     for feed_url in rss_feeds:
         # Skip non-RSS looking URLs (some config entries are API endpoints)
@@ -961,15 +966,32 @@ def ingest_rss_feeds(feed_state: FeedState, max_per_feed: int = 10) -> List[Dict
             log.debug("[RSS] Skipping API endpoint: %s", feed_url[:60])
             continue
 
+        eligible_feeds.append(feed_url)
+
+    log.info("[RSS] Starting bounded downloads: %d unique feeds", len(set(eligible_feeds)))
+    failures = 0
+    for result in iter_fetches(eligible_feeds):
+        feed_url = result.url
         source_key = _rss_source_key(feed_url)
         stats = {"total": 0, "new": 0, "skipped": 0, "no_date": 0}
         newest_ts: Optional[datetime] = None
 
+        if result.reason != "OK":
+            failures += 1
+            feed_state.set_reason_code(source_key, result.reason)
+            log.warning("[RSS] Feed download failed %s: %s", source_key, result.reason)
+            feed_stats[source_key] = stats
+            continue
+
         try:
-            parsed = feedparser.parse(feed_url)
+            # Parse downloaded bytes only; do not let feedparser make another HTTP request.
+            parsed = feedparser.parse(result.body, response_headers=result.headers or {})
             entries = getattr(parsed, "entries", [])
             if not entries:
-                log.debug("[RSS] No entries: %s", feed_url[:60])
+                reason = "PARSER_FAILURE" if getattr(parsed, "bozo", False) else "ZERO_OUTPUT"
+                failures += int(reason == "PARSER_FAILURE")
+                feed_state.set_reason_code(source_key, reason)
+                log.debug("[RSS] No entries: %s", source_key)
                 feed_stats[source_key] = stats
                 continue
 
@@ -1035,11 +1057,18 @@ def ingest_rss_feeds(feed_state: FeedState, max_per_feed: int = 10) -> List[Dict
 
             if newest_ts:
                 feed_state.update_last_seen(source_key, newest_ts)
+            feed_state.set_reason_code(source_key, "OK" if stats["new"] else "ZERO_OUTPUT")
 
         except Exception as e:
-            log.warning("[RSS] Feed parse error %s: %s", feed_url[:60], e)
+            failures += 1
+            feed_state.set_reason_code(source_key, "PARSER_FAILURE")
+            log.warning("[RSS] Feed parse error %s: %s", source_key, type(e).__name__)
 
         feed_stats[source_key] = stats
+
+    if failures:
+        _last_http_reason_code = "RSS_PARTIAL_FAILURE"
+    log.info("[RSS] Downloads/parsing failures: %d", failures)
 
     # Summary log
     total_new = sum(s["new"] for s in feed_stats.values())
