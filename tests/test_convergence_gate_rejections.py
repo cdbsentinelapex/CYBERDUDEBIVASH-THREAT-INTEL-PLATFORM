@@ -413,7 +413,7 @@ def test_missing_historical_evidence_blocks_high_score_protocol(monkeypatch, tmp
         phase = dcv.PhaseResult(phase=number, name=name, success=True,
                                 probes=[], duration_s=0, message="offline healthy fixture")
         monkeypatch.setattr(dcv, name, lambda *a, result=phase: result)
-    monkeypatch.setattr(dcv, "_select_current_customer_ready_urls", lambda *a: OK_REPORTS[:2])
+    monkeypatch.setattr(dcv, "_select_customer_ready_cohorts", lambda *a: (OK_REPORTS[:2], []))
     monkeypatch.setattr(dcv, "_load_feed", lambda: [{"title": "offline fixture"}])
     monkeypatch.setattr(dcv, "_load_manifest", lambda: {"files": {}})
     monkeypatch.setattr(dcv, "_extract_report_urls", lambda *a: (OK_REPORTS[:2], []))

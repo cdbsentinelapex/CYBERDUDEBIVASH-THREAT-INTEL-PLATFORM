@@ -52,3 +52,71 @@ def test_public_ready_not_in_manifest():
 def test_empty_public():
     local,public=fixtures(); public.update(reports=[],reports_listed=0,customer_ready_count=0,withheld_count=34)
     with pytest.raises(ReportSelectionBlocked): choose(local,public)
+
+
+# Protocol integration: use the actual Phase 2-5 logic and score calculation
+# with an offline transport. No live requests or production writes.
+@pytest.mark.parametrize("mode", ["stable", "missing_catalog", "ready_denial"])
+def test_protocol_single_snapshot_and_fail_closed(monkeypatch, tmp_path, mode):
+    import json
+    import deployment_convergence_validator as dcv
+
+    local, public = fixtures()
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return CLOCK if tz is not None else CLOCK.replace(tzinfo=None)
+
+    catalog = tmp_path / "index.json"
+    catalog.write_text(json.dumps(local), encoding="utf-8")
+    monkeypatch.setattr(dcv, "datetime", FixedClock)
+    monkeypatch.setattr(dcv, "REPORTS_CATALOG_PATH", catalog)
+    monkeypatch.setattr(dcv, "CONFIDENCE_OUT", tmp_path / "confidence.json")
+    monkeypatch.setattr(dcv, "_load_same_run_prior_receipt", lambda: None)
+    monkeypatch.setattr(dcv, "_load_feed", lambda: [{"title": "offline"}])
+    monkeypatch.setattr(dcv, "_load_manifest", lambda: {"files": {}})
+    monkeypatch.setattr(dcv, "phase1_pages_push_detection", lambda: dcv.PhaseResult(
+        phase=1, name="offline", success=True, probes=[], duration_s=0, message="offline"))
+    monkeypatch.setattr(dcv, "_bounded_wait", lambda *_: None)
+    catalog_calls = []
+    def fetch():
+        catalog_calls.append(1)
+        if len(catalog_calls) > 1:
+            pytest.fail("generation rollover: a second catalog fetch is forbidden")
+        if mode == "missing_catalog":
+            raise OSError("offline unavailable")
+        return public
+    monkeypatch.setattr(dcv, "_fetch_live_customer_ready_catalog", fetch)
+    ready_urls = {row["url"] for row in public["reports"]}
+    denied_url = choose(local, public)[0]
+    probes = []
+    def batch(urls, label):
+        results = []
+        for url in urls:
+            probes.append((label, url))
+            if "/reports/" in url:
+                assert url in ready_urls
+            denied = mode == "ready_denial" and url == denied_url and label.startswith("Phase3")
+            results.append(dcv.ProbeResult(
+                url=url, status_code=404 if denied else 200, latency_ms=1.0,
+                success=True, gate_rejected=denied,
+            ))
+        return results, len(results), 0
+    monkeypatch.setattr(dcv, "_probe_batch", batch)
+    assert dcv.run_convergence_protocol() == (0 if mode == "stable" else 1)
+    assert len(catalog_calls) == 1
+    report = json.loads(dcv.CONFIDENCE_OUT.read_text(encoding="utf-8"))
+    current = {url for label, url in probes if label.startswith("Phase3")}
+    history = {url for label, url in probes if label.startswith("Phase5")}
+    assert not current & history
+    if mode == "stable":
+        assert len(current) == 15 and len(history) == 2
+        assert report["classification"] == "DEPLOYMENT_STABLE"
+        assert all(phase["success"] for phase in report["phases"])
+    elif mode == "missing_catalog":
+        assert not current and not history
+        assert report["classification"] == "DEPLOYMENT_FAILED"
+    else:
+        assert sum(url == denied_url and label.startswith("Phase3") for label, url in probes) == 1
+        assert report["classification"] == "DEPLOYMENT_FAILED"
+        assert not report["phases"][2]["success"]

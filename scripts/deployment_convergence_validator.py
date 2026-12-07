@@ -685,6 +685,15 @@ def phase3_incremental_retry(feed: List[dict], manifest: dict, selected_ready_ur
         results, ok, fail = _probe_batch(pending, f"Phase3-R{attempt+1}")
         all_results.extend(results)
 
+        # A previously admitted ready report becoming withheld/auth-only is
+        # publication drift, not a transient transport failure. Do not retry
+        # or certify this cohort on a subsequent contradictory response.
+        if selected_ready_urls is not None and any(
+            r.gate_rejected or r.status_code in (401, 403) for r in results
+        ):
+            log.error("P0 CURRENT_READY_DELIVERY_DRIFT: selected report withheld or auth-only")
+            break
+
         for r in results:
             if r.success and (selected_ready_urls is None or (r.status_code == 200 and not r.gate_rejected)):
                 url_status[r.url] = True
@@ -1011,26 +1020,44 @@ def _fetch_live_customer_ready_catalog() -> dict:
     return parsed
 
 
-def _select_current_customer_ready_urls(manifest: dict) -> List[str]:
-    """Select once per protocol using the existing shared request budget."""
+def _select_customer_ready_cohorts(
+    manifest: dict, admitted_prior_receipt: tuple[bytes, str] | None = None,
+) -> Tuple[List[str], List[str]]:
+    """Bind both cohorts to one bounded local/public snapshot and audit clock."""
     try:
-        from customer_ready_historical_selection import select_authorized_latest_probes
+        from customer_ready_historical_selection import (
+            select_authorized_latest_probes, select_authorized_historical_probes,
+        )
         if not REPORTS_CATALOG_PATH.is_file() or REPORTS_CATALOG_PATH.stat().st_size > 20_000_000:
             raise RuntimeError("Local report catalog unavailable or oversized")
         local = json.loads(REPORTS_CATALOG_PATH.read_text(encoding="utf-8"))
         ready = _fetch_live_customer_ready_catalog()
-        return select_authorized_latest_probes(
-            local, ready, manifest_files=manifest.get("files", {}),
+        clock = datetime.now(timezone.utc)
+        selection_args = dict(
+            manifest_files=manifest.get("files", {}),
             latest_limit=MAX_REPORT_PROBES, historical_limit=HIST_PROBE_COUNT,
+            now=clock,
         )
+        latest = select_authorized_latest_probes(local, ready, **selection_args)
     except (OSError, UnicodeError, ValueError, RuntimeError, TypeError) as exc:
         log.error("P0 CURRENT_READY_SELECTION_BLOCKED: %s", str(exc)[:240])
-        return []
+        return [], []
+    try:
+        historical = select_authorized_historical_probes(
+            local, ready, admitted_prior_receipt=admitted_prior_receipt, **selection_args,
+        )
+        if set(latest) & set(historical):
+            raise ValueError("Current and historical ready cohorts overlap")
+        return latest, historical
+    except (OSError, UnicodeError, ValueError, RuntimeError, TypeError) as exc:
+        log.error("P0 HISTORICAL_READY_SELECTION_BLOCKED: %s", str(exc)[:240])
+        return latest, []
 
 
 def phase5_historical_report_audit(
     feed: List[dict], manifest: dict, *,
     admitted_prior_receipt: tuple[bytes, str] | None = None,
+    selected_historical_urls: Optional[List[str]] = None,
 ) -> PhaseResult:
     """
     Phase 5: Historical report continuity verification.
@@ -1045,43 +1072,46 @@ def phase5_historical_report_audit(
     log.info("=" * 70)
     t0 = time.monotonic()
 
-    # The local schema-1 R2 index includes BOTH ready and policy-withheld
-    # candidate reports. It proves UTC chronology but not public eligibility.
-    # Run its existing strict precheck, then cross-check against a bounded
-    # live schema-2 ready-only Worker snapshot. No extra publication-status
-    # GETs for already known withheld historical candidates.
-    _, local_historical = _extract_report_urls(feed, manifest)
-    if not local_historical and admitted_prior_receipt is None:
-        # A <=15-record candidate index has no disjoint historical sample.
-        # Preserve the original fail-closed diagnostic WITHOUT consuming an
-        # extra Worker request or changing the shared Cloudflare budget.
-        reason = _historical_evidence_missing_reason()
-        log.error("Phase 5: %s", reason)
-        return PhaseResult(
-            phase=5, name="Historical Report Audit", success=False,
-            probes=[], duration_s=round(time.monotonic() - t0, 1),
-            message=reason,
-        )
-    try:
-        from customer_ready_historical_selection import select_authorized_historical_probes
-        ready_catalog = _fetch_live_customer_ready_catalog()
-        local_catalog = json.loads(REPORTS_CATALOG_PATH.read_text(encoding="utf-8"))
-        historical_urls = select_authorized_historical_probes(
-            local_catalog, ready_catalog, manifest_files=manifest.get("files", {}),
-            latest_limit=MAX_REPORT_PROBES,
-            historical_limit=HIST_PROBE_COUNT,
-            admitted_prior_receipt=admitted_prior_receipt,
-        )
-        log.info("Phase 5: live ready-only catalog selected %d historical reports; delivery unverified",
-                 len(historical_urls))
-    except (OSError, UnicodeError, ValueError, RuntimeError, urllib.error.URLError) as exc:
-        reason = "HISTORICAL READY-ONLY EVIDENCE MISSING: " + str(exc)[:240]
-        log.error("Phase 5: %s", reason)
-        return PhaseResult(
-            phase=5, name="Historical Report Audit", success=False,
-            probes=[], duration_s=round(time.monotonic() - t0, 1),
-            message=reason,
-        )
+    if selected_historical_urls is not None:
+        historical_urls = selected_historical_urls
+    else:
+        # The local schema-1 R2 index includes BOTH ready and policy-withheld
+        # candidate reports. It proves UTC chronology but not public eligibility.
+        # Run its existing strict precheck, then cross-check against a bounded
+        # live schema-2 ready-only Worker snapshot. No extra publication-status
+        # GETs for already known withheld historical candidates.
+        _, local_historical = _extract_report_urls(feed, manifest)
+        if not local_historical and admitted_prior_receipt is None:
+            # A <=15-record candidate index has no disjoint historical sample.
+            # Preserve the original fail-closed diagnostic WITHOUT consuming an
+            # extra Worker request or changing the shared Cloudflare budget.
+            reason = _historical_evidence_missing_reason()
+            log.error("Phase 5: %s", reason)
+            return PhaseResult(
+                phase=5, name="Historical Report Audit", success=False,
+                probes=[], duration_s=round(time.monotonic() - t0, 1),
+                message=reason,
+            )
+        try:
+            from customer_ready_historical_selection import select_authorized_historical_probes
+            ready_catalog = _fetch_live_customer_ready_catalog()
+            local_catalog = json.loads(REPORTS_CATALOG_PATH.read_text(encoding="utf-8"))
+            historical_urls = select_authorized_historical_probes(
+                local_catalog, ready_catalog, manifest_files=manifest.get("files", {}),
+                latest_limit=MAX_REPORT_PROBES,
+                historical_limit=HIST_PROBE_COUNT,
+                admitted_prior_receipt=admitted_prior_receipt,
+            )
+            log.info("Phase 5: live ready-only catalog selected %d historical reports; delivery unverified",
+                     len(historical_urls))
+        except (OSError, UnicodeError, ValueError, RuntimeError, urllib.error.URLError) as exc:
+            reason = "HISTORICAL READY-ONLY EVIDENCE MISSING: " + str(exc)[:240]
+            log.error("Phase 5: %s", reason)
+            return PhaseResult(
+                phase=5, name="Historical Report Audit", success=False,
+                probes=[], duration_s=round(time.monotonic() - t0, 1),
+                message=reason,
+            )
 
     if not historical_urls:
         # Missing audit evidence cannot establish historical continuity. Do not
@@ -1377,7 +1407,9 @@ def run_convergence_protocol() -> int:
     phases.append(p1)
 
     # ── Phase 2 ──────────────────────────────────────────────────────────
-    selected_ready_urls = _select_current_customer_ready_urls(manifest)
+    selected_ready_urls, selected_historical_urls = _select_customer_ready_cohorts(
+        manifest, admitted_prior_receipt,
+    )
     p2 = phase2_cdn_readiness_probe(feed, manifest, selected_ready_urls)
     phases.append(p2)
 
@@ -1403,12 +1435,9 @@ def run_convergence_protocol() -> int:
     phases.append(p4)
 
     # ── Phase 5 ──────────────────────────────────────────────────────────
-    if admitted_prior_receipt is None:
-        p5 = phase5_historical_report_audit(feed, manifest)
-    else:
-        p5 = phase5_historical_report_audit(
-            feed, manifest, admitted_prior_receipt=admitted_prior_receipt,
-        )
+    p5 = phase5_historical_report_audit(
+        feed, manifest, selected_historical_urls=selected_historical_urls,
+    )
     phases.append(p5)
 
     # ── Confidence scoring ────────────────────────────────────────────────
