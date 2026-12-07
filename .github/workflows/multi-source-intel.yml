@@ -57,11 +57,13 @@ jobs:
         run: python3 scripts/r2_state_sync.py --download
 
       - name: "True Incremental Intel Ingestion"
+        # Preserve the 25-minute job cap; reserve time for validation and publication.
+        timeout-minutes: 19
         env:
           GITHUB_TOKEN_INTEL: ${{ secrets.GH_INTEL_TOKEN }}
           CDB_JWT_SECRET: ${{ secrets.CDB_JWT_SECRET }}
           PYTHONPATH: ${{ github.workspace }}
-        run: python3 scripts/true_intel_ingestor.py
+        run: timeout --signal=TERM --kill-after=10s 18m python3 scripts/true_intel_ingestor.py
 
       - name: "Validate Manifest Integrity"
         run: python3 scripts/validate_manifest_integrity.py

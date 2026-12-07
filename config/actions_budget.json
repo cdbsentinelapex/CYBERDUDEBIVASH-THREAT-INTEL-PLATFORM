@@ -57,10 +57,10 @@
     }
   },
   "runtime_guard": {
-    "daily_run_cap": 150,
+    "daily_run_cap": 60,
     "warn_fraction": 0.5,
     "critical_fraction": 0.8,
-    "hourly_burst_limit": 40
+    "hourly_burst_limit": 10
   },
   "automatic_allowlist": [
     "ci.yml",

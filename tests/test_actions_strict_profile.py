@@ -77,7 +77,7 @@ def test_automatic_allowlist_only_shrinks_and_every_automatic_workflow_is_decide
 
 
 # The runtime circuit breaker (ops/local_factory/actions_usage.py) reads this block. It may only get STRICTER.
-RUNTIME_GUARD_LIMITS = {"daily_run_cap": 150, "warn_fraction": 0.5, "critical_fraction": 0.8, "hourly_burst_limit": 40}
+RUNTIME_GUARD_LIMITS = {"daily_run_cap": 60, "warn_fraction": 0.5, "critical_fraction": 0.8, "hourly_burst_limit": 10}
 
 
 def test_runtime_guard_can_only_get_stricter():
