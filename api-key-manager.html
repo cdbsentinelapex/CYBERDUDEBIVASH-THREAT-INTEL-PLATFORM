@@ -361,7 +361,7 @@ tbody td{padding:13px 16px;color:var(--text2);font-size:12px;vertical-align:midd
       </div>
       <div class="alert alert-info" style="margin-top:16px;">
         <span class="icon">ℹ</span>
-        <span>To rotate or revoke a key, email <a href="mailto:support@cyberdudebivash.com">support@cyberdudebivash.com</a> from your account email. A replacement key is issued and the old one is revoked.</span>
+        <span>To rotate or revoke a key, email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> from your account email. A replacement key is issued and the old one is revoked.</span>
       </div>
     </div>
 
@@ -385,7 +385,7 @@ tbody td{padding:13px 16px;color:var(--text2);font-size:12px;vertical-align:midd
       </div>
       <div class="form-section" style="max-width:640px;">
         <div class="form-title">Additional keys, rotation and revocation</div>
-        <p style="color:var(--text2);font-size:13px;line-height:1.6;margin:0 0 12px;">Handled by support so every key stays tied to a verified account. Email <a href="mailto:support@cyberdudebivash.com">support@cyberdudebivash.com</a> from your account email.</p>
+        <p style="color:var(--text2);font-size:13px;line-height:1.6;margin:0 0 12px;">Handled by support so every key stays tied to a verified account. Email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> from your account email.</p>
         <div class="code-block">curl -H "Authorization: Bearer YOUR_KEY" \
   https://intel.cyberdudebivash.com/api/feed</div>
       </div>
@@ -850,8 +850,13 @@ const API = 'https://intel.cyberdudebivash.com';
 let state = { token: null, tier: 'free', usage: {} };
 
 // ── Init ─────────────────────────────��───────────────────────��─────────────────
-window.onload = () => {
+window.onload = async () => {
   showAuthGate();
+  try {
+    const token = sessionStorage.getItem('sentinel_token');
+    if (!token) return;
+    await authenticateCredential(token, true);
+  } catch (_) { showAuthGate(); }
 };
 
 function showAuthGate() {
@@ -868,18 +873,38 @@ async function authenticate() {
   const input = document.getElementById('authInput');
   const val = input.value.trim();
   if (!val) return;
-  state.token = val;
-  const probe = await apiFetch('/api/account/usage');
-  if (probe && !probe.error) {
-    input.value = '';
+  input.value = '';
+  await authenticateCredential(val, false);
+}
+
+let authPending = false;
+async function authenticateCredential(credential, requireJwt) {
+  if (authPending) return;
+  authPending = true;
+  state.token = null;
+  showAuthGate();
+  try {
+    const options = { headers: { Authorization: 'Bearer ' + credential }, cache: 'no-store', redirect: 'error' };
+    const validation = await fetch('/api/auth/validate', options);
+    if (!validation.ok) throw new Error('Authentication not confirmed');
+    const verdict = await validation.json();
+    if (verdict.valid !== true || (requireJwt && verdict.jwt !== true)) throw new Error('Authentication not confirmed');
+    const usage = await fetch('/api/account/usage', options);
+    if (!usage.ok) throw new Error('Account access not confirmed');
+    const account = await usage.json();
+    if (!account || account.error) throw new Error('Account access not confirmed');
+    state.token = credential;
+    document.getElementById('authError').style.display = 'none';
     document.getElementById('authGate').style.display = 'none';
     await initDashboard();
-    return;
+  } catch (_) {
+    state.token = null;
+    showAuthGate();
+    document.getElementById('authErrorMsg').textContent = 'Unable to confirm account access. Please sign in again or contact support.';
+    document.getElementById('authError').style.display = 'block';
+  } finally {
+    authPending = false;
   }
-  state.token = null;
-  input.value = '';
-  document.getElementById('authErrorMsg').textContent = 'Authentication failed. Access remains locked.';
-  document.getElementById('authError').style.display = 'block';
 }
 
 async function initDashboard() {
@@ -1438,7 +1463,7 @@ async function downloadSLAReport() {
     &nbsp;|&nbsp; SENTINEL APEX&trade; v201.0
   </div>
   <div style="margin-bottom:4px;">
-    API Support: <a href="mailto:api@cyberdudebivash.com" style="color:rgba(0,255,136,0.6);text-decoration:none;">api@cyberdudebivash.com</a>
+    API Support: <a href="mailto:contact@cyberdudebivash.in" style="color:rgba(0,255,136,0.6);text-decoration:none;">contact@cyberdudebivash.in</a>
     &nbsp;|&nbsp; Dashboard: <a href="https://intel.cyberdudebivash.com" style="color:rgba(0,255,136,0.6);text-decoration:none;">intel.cyberdudebivash.com</a>
     &nbsp;|&nbsp; <a href="/upgrade.html" style="color:rgba(0,255,136,0.6);text-decoration:none;">Upgrade Plan</a>
   </div>
@@ -1447,5 +1472,6 @@ async function downloadSLAReport() {
   </div>
 </footer>
 
+<p style="text-align:center;padding:12px;overflow-wrap:anywhere">Customer support: <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> · <a href="tel:+918179881447">+91 8179881447</a></p>
 </body>
 </html>
