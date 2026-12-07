@@ -10,10 +10,12 @@ Status labels follow `AGENTS.md`: **IMPLEMENTED / TESTED / DEPLOYED / PRODUCTION
 | `ingest` (collect → normalize → dedup → enrich → diversity-shape → commit one state generation) | yes | yes | **no** | no | no |
 | `slot`, `status`, `rollback-state`, `selftest`, `exit-codes` | yes | yes | **no** | no | no |
 | Single-writer fencing, slot ledger, bounded retries, watchdog | yes | yes | **no** (uses the Local Factory's own `FileLock`, `msvcrt` branch untested here) | no | no |
-| `build-candidate`, `verify-candidate`, `admit`, `admission-confirm`, `admission-resolve`, `verify-published` (stages 9–12, see section 9) | yes | **tests written, NOT YET EXECUTED** (the verification shell was unavailable when they were written; run them before relying on any of this) | **no** | no | no |
-| Stages 5–8 (artifact generation, customer reports/dashboard feeds, TLP/entitlement/quality policy, full integrity chain) | **not delivered** — the generation chain still lives in the workflows; `config/workflow_execution_registry.json` records what is ported | — | — | — | — |
-| `registry` (workflow execution registry + coverage matrix, section 10) | yes | **tests written, NOT YET EXECUTED** | n/a | n/a | n/a |
-| `finops-request`, `finops-evaluate` (offline Cloudflare read-only admission evidence, section 10) | yes | **tests written, NOT YET EXECUTED** | n/a | n/a | n/a |
+| `build-candidate`, `verify-candidate`, `admit`, `admission-confirm`, `admission-resolve`, `verify-published` (stages 9–12, see section 9) | yes | yes (executed; see section 8 for the count) — `verify-published` against a fake origin only | **no** | no | no |
+| Stages 5–8 `stages-plan`, `stages-run` + stage evidence + generation-bound candidates (section 11) | yes | yes — plan of the REAL publisher job (every step classified, no credential/write step executable) and the executor over a synthetic publisher; **never executed over real committed state** | **no** | no | no |
+| PowerShell 7 adapter `windows/Invoke-CdbPipeline.ps1` (section 12) | yes | static contract tests only (exit-code table, CLI flags, cannot publish); **never parsed or run by PowerShell** (no `pwsh` in the cloud container) | **no** | no | no |
+| Independent CI certification (`ops/independent_ci`, section 13) | yes | yes — 77 offline tests; real exact-commit run of PR #1161's gates: four of five gates PASSED, one has no verdict (browser download blocked in the cloud) (see `INDEPENDENT_CI_PR1161_RECORD.md`) | **no** | no | no |
+| `registry` (workflow execution registry + coverage matrix, section 10) | yes | yes (executed) | n/a | n/a | n/a |
+| `finops-request`, `finops-evaluate` (offline Cloudflare read-only admission evidence, section 10) | yes | yes (executed) | n/a | n/a | n/a |
 
 Nothing here publishes. **Exit 0 from `ingest` means "a healthy state generation was durably committed for this slot", never "customers see it".** Every result JSON carries `"published": false`.
 
@@ -87,9 +89,12 @@ The NVD admitted-ledger is part of the committed generation on purpose: a CVE ca
 | 7 | INTEGRITY_FAILURE | **HOLD** — tampered workspace, shrinking state, NVD provider integrity violation | no — operator |
 | 8 | TIMEOUT | wall-clock ceiling hit; nothing committed | yes |
 | 9 | RETRIES_EXHAUSTED | slot used its `max_attempts_per_slot` (3) | operator |
-| 10–13 | PREPARED_NOT_PUBLISHED / ADMISSION_DENIED / PARTIAL_PUBLICATION / VERIFICATION_FAILED | reserved for stages 5–12 (not yet emitted) | — |
+| 10 | PREPARED_NOT_PUBLISHED | `build-candidate` sealed a candidate; `stages-run --mode stale_baseline_observation` recorded an observation. **Never a publication success** | — |
+| 11–13 | ADMISSION_DENIED / PARTIAL_PUBLICATION / VERIFICATION_FAILED | `admit` denied (**HOLD**); `admission-confirm PARTIAL` / `verify-published` partial (**HOLD**); `verify-published` mismatch | operator / authority |
 
-`hold_exit_codes` for factory steps: ingest `[6, 7]`, nvd-recover `[7]` (codes 11 and 12 will be added with the publication-side stages).
+`stages-run` maps a failed stage to the same contract: stage 5/6 failure or NOT_VERIFIED → `5`; stage 7 (TLP/entitlement/quality policy) failure → `6` HOLD; stage 8 (integrity chain) failure → `7` HOLD; timeout → `8`; observation that completed → `10`.
+
+`hold_exit_codes` for factory steps: ingest `[6, 7]`, nvd-recover `[7]`, stages-run `[6, 7]`, admit `[11]`, admission-confirm/verify-published `[12]`.
 
 ## 5. The 26-hour NVD backlog — exact catch-up procedure (Codex executes; nothing here has run against live NVD)
 
@@ -143,9 +148,9 @@ Resource ceilings: process wall clock 2400 s (watchdog writes the timeout result
 
 ## 8. Tests (all offline, deterministic, cloud-executed)
 
-`python -m pytest tests/test_portable_*.py` → the last run that completed was **116 passed** (before the stage 9–12, state-store, registry and FinOps tests were added; those new test files have been written but not yet executed, so no total is claimed for them): NVD recovery (26 h convergence, window halving, budgets, rate-limit/`Retry-After`, integrity rejection, crash-resume, corrupt segment, deep-backlog override, stuck evidence, parity with production `ingest_nvd_cves`), collection (source failure, hung source, zero output, no-new-intelligence, concentration, NVD shaping/drain without replay, two workspaces per process), slots/freshness arithmetic, ingest (cold state, duplicate slot, lock contention, bounded retries, interrupted attempt, dry-run purity, shrink guard, secret hygiene, admitted-ledger atomicity), workspace sealing/hostile archives, CLI contract, example factory jobs.
+`python3 -m pytest tests/test_portable_*.py` → **255 passed** in the cloud container (Python 3.13; this includes stages 9–12, state store, registry, FinOps, stages 5–8 and the adapter contract tests): NVD recovery (26 h convergence, window halving, budgets, rate-limit/`Retry-After`, integrity rejection, crash-resume, corrupt segment, deep-backlog override, stuck evidence, parity with production `ingest_nvd_cves`), collection (source failure, hung source, zero output, no-new-intelligence, concentration, NVD shaping/drain without replay, two workspaces per process), slots/freshness arithmetic, ingest (cold state, duplicate slot, lock contention, bounded retries, interrupted attempt, dry-run purity, shrink guard, secret hygiene, admitted-ledger atomicity), workspace sealing/hostile archives, CLI contract, example factory jobs.
 
-**Not tested here and required on the Windows host / live:** execution under PowerShell 7 and Task Scheduler, `msvcrt` lock branch, Job Object ceilings, real NVD/CISA/GitHub/abuse.ch/RSS collection (this cloud's egress proxy returns 403 for those hosts), seeding state from R2, publication, customer fetch-back.
+**Not tested here and required on the Windows host / live:** parsing and execution of `Invoke-CdbPipeline.ps1` under PowerShell 7, WSL2 hand-over of stages 5–8, execution of stages 5–8 over a real committed state generation, execution under PowerShell 7 and Task Scheduler, `msvcrt` lock branch, Job Object ceilings, real NVD/CISA/GitHub/abuse.ch/RSS collection (this cloud's egress proxy returns 403 for those hosts), seeding state from R2, publication, customer fetch-back.
 
 ## 9. Stages 9–12: candidate, admission, fetch-back (read side only; nothing publishes)
 
@@ -164,5 +169,87 @@ Rules the code enforces: the candidate carries payload + manifest + manifest has
 
 ## 10. Registry and Cloudflare FinOps evidence (offline)
 
-* `python3 ops/portable_pipeline/launch.py registry [--out f.json] [--matrix-out docs/ops/WORKFLOW_COVERAGE_MATRIX.md] [--check-matrix <file>]` builds `config/workflow_execution_registry.json` (curated judgement) merged with facts derived from every workflow file, and exits 4 on any gap (unclassified workflow, unknown vocabulary, a claimed replacement whose files or enabled factory job do not exist, a blocked entry that does not say what blocks it). The matrix file is generated, not hand-written; it has not been generated yet because the shell was unavailable.
+* `python3 ops/portable_pipeline/launch.py registry [--out f.json] [--matrix-out docs/ops/WORKFLOW_COVERAGE_MATRIX.md] [--check-matrix <file>]` builds `config/workflow_execution_registry.json` (curated judgement) merged with facts derived from every workflow file, and exits 4 on any gap (unclassified workflow, unknown vocabulary, a claimed replacement whose files or enabled factory job do not exist, a blocked entry that does not say what blocks it). The matrix file `docs/ops/WORKFLOW_COVERAGE_MATRIX.md` is generated, not hand-written (`registry --matrix-out`; a test fails if it is stale).
 * `finops-request` / `finops-evaluate` implement the offline half of the bounded read-only Cloudflare admission; see `docs/ops/CLOUDFLARE_READ_FINOPS_EVIDENCE_REQUEST.md`. **No live Cloudflare evidence exists yet, no reviewer receipt has been issued, and the `CURRENT_GENERATION_READ_FINOPS` contract text is not in this repository.**
+
+## 11. Stages 5–8: artifact generation, reports/feeds, policy, integrity (`stages-plan`, `stages-run`)
+
+**Design.** The publisher job (`.github/workflows/sentinel-apex.yml`, job `generate-and-sync`, 195 steps) stays the single source of truth for WHAT
+runs. Nothing is re-implemented. `config/portable_pipeline_stages.json` classifies every step by name (first rule wins; a step no rule covers makes the plan
+fail closed, `UNCLASSIFIED_STEP`). A step is **automatically demoted** to `PROTECTED_HANDOFF` when it references a non-optional secret or matches an external-write
+pattern (R2/KV/git/Pages/webhooks), whatever its rule says — the invariant is asserted over all real steps by a test.
+
+| Disposition | Meaning | Steps at the reviewed workflow blob |
+|---|---|---|
+| `RUN` | executed VERBATIM (bash) by `ops/independent_ci` inside a sealed COPY of the workspace re-seeded from the committed state generation; scrubbed env, no secrets, process-group timeouts, log caps | 146 (stage 5: 34, 6: 22, 7: 43, 8: 47) |
+| `PROTECTED_HANDOFF` | needs credentials or writes to a customer-visible system: listed in the evidence, **never executed here** | 26 (table below) |
+| `HOST_REPLACED` | GitHub-runner specifics (disk, checkout, lock, secret validation…): replaced by the sealed workspace, fence, host toolchain | 12 |
+| `PORTED` | stages 1–4: `ingest` | 4 |
+| `POST_PUBLICATION` | only meaningful against the deployed origin: `verify-published` (stage 11) and your post-publication customer verification | 7 |
+
+`python3 ops/portable_pipeline/launch.py stages-plan [--steps] [--out plan.json]` is offline (exit `0` plan OK, `4` plan blocked). `review_current` is `false` whenever the
+workflow differs from the blob the rules were reviewed against (`reviewed_workflow_blob_sha256`): re-read the diff and update the rules and the blob together.
+
+```bash
+python3 ops/portable_pipeline/launch.py stages-run --workspace <sealed ws> --state-dir <state> --slot 20261207T1200IST --repo <repo> \
+    [--out <run dir>] [--mode fresh_baseline|stale_baseline_observation] [--authorization-ref <text>] [--authorization-file <f>] [--timeout-scale 1.0-3.0] [--budget-minutes N]
+```
+
+* Requires: POSIX bash (Linux/WSL2), Python 3.11+, Node 22 and the repository's dependencies installed (workflow step 3: `requirements.txt` plus PyYAML/requests/feedparser), git ≥ 2.30. The state directory must hold a committed generation for the slot (fresh mode); the single-writer fence is held for the run (`3` = LOCKED).
+* Output: `<out>/stage-evidence.json` (`cdb_stage_evidence/1`: workspace commit/tree/listing, state generation + file hashes, plan/rules/workflow hashes, per-step status with log SHA-256, `job_env_withheld` (names only), `secrets_granted_by_name`, `protected_handoff[]`, `post_publication[]`, `staging.listing_sha256`) and `<out>/staging/` (the `dist/` tree). `published` and `evidence_is_publication_authorization` are always `false`.
+* `COMPLETE` requires: no failed step, no unsupported/timeout/error step, at least one passing step in EACH of stages 5, 6, 7, 8, and a non-empty `dist/`. Anything else is `FAILED` or `NOT_VERIFIED`; nothing is staged.
+* `build-candidate --stage-evidence <file> [--stage-evidence-sha256 <hex>]` binds the candidate to the evidence: slot, workspace commit, status `COMPLETE`, the **state generation the ingest committed**, and the staging tree hash must all match (`7` `STAGE_EVIDENCE_REJECTED` otherwise). The manifest gains `mode`, `observation_authorization`, `stages{evidence_sha256, plan_sha256, state_generation, staging_listing_sha256}`. `candidate.require_stage_evidence` (default `false` = pre-stages contract) makes a candidate without stage evidence unpublishable (`NO_STAGE_EVIDENCE`); turn it on once stages 5–8 are qualified on your host.
+* **Stale-baseline observation** (`--mode stale_baseline_observation`, separately authorized by the owner, `--authorization-ref` mandatory, exit `6` without it): runs over whatever baseline exists, labels every artifact, exits `10`, and any candidate built from it carries `STALE_BASELINE_OBSERVATION` and **can never be publishable**. Use it only to observe what the generation chain produces from an old baseline; never to publish. A fresh run still needs the ingest-committed generation: the pipeline never relabels stale intelligence as fresh.
+
+### Protected-handoff steps (the publication authority performs or replaces these; ordering is the workflow's)
+
+| # | Step | Why not executed here |
+|---|---|---|
+| 5 | Download Intel State from R2 | R2 state transfer (replaced by StateStore generations; see gap G2 for the premium baseline) |
+| 31 | STAGE 3.1.1 - v149 P4: SIEM + Enterprise webhook delivery | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 41 | STAGE 3.1.9 - Real OSINT IOC Enrichment (real_osint_ioc_enricher v184.0) | needs OTX_API_KEY, THREATFOX_API_KEY (optional enrichment source; see gap G3) |
+| 46 | STAGE 3.1.13 - Multi-Source Intelligence Collector (v184.0 -- source diversity) | needs GH_TOKEN, OTX_API_KEY (optional enrichment source; see gap G3) |
+| 47 | STAGE 3.1.14 - OSV.dev CVSS Fallback Enricher (v184.0 -- GAP-003) | needs GH_TOKEN (optional enrichment source; see gap G3) |
+| 48 | STAGE 3.1.15 - Exploit Maturity Enricher (v184.0 -- GAP-010) | needs GH_TOKEN (optional enrichment source; see gap G3) |
+| 53 | STAGE 3.1.18d - Premium baseline state from R2 (F26) | R2 state transfer (replaced by StateStore generations; see gap G2 for the premium baseline) |
+| 55 | STAGE 3.1.19b - Premium baseline state to R2 (F26) | R2 state transfer (replaced by StateStore generations; see gap G2 for the premium baseline) |
+| 74 | STAGE 3.4.10b - Commercial Source Exposure Enrichment (v1.0.0) | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 77 | STAGE 3.5 - Upload Intel to Cloudflare R2 (MANDATORY) | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 78 | STAGE 3.6 - R2 Upload Integrity Verifier (HARD FAIL) | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 79 | STAGE 3.5a - Bounded 24h Report Publisher (P0 R2 Cost Fix) | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 81 | STAGE 3.5.1 - R2 Reports Index Integrity Gate (v1.0 P0 Permanent Fix) | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 82 | STAGE 3.6a - RX-PUB-A0 Reports Artifact Identity Verifier (observability bake-in) | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 84 | STAGE 3.7 - Bust Worker KV Cache | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 120 | STAGE 3.93.6 - R2 Re-sync Final API Manifests (v184.0 CRITICAL FIX) | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 137 | STAGE 4 - Git Sync (persist metadata review PR) | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 138 | STAGE 4.1 - Final R2 Full Sync (v184.0 -- post-git-push complete feed) | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 139 | Upload Intel State to R2 (final, post-enrichment) | R2 state transfer (replaced by StateStore generations; see gap G2 for the premium baseline) |
+| 143 | STAGE 5.4.0c - Post-Barrier Report Publish | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 144 | STAGE 5.4.0d - Refresh Customer Reports Catalog | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 155 | P0 - Report Publishing Release Verdict | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 161 | STAGE 5 - Deploy to GitHub Pages | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+| 182 | STAGE 5.8.4b - Governance Telemetry Persistence (v184.0) | matched an external-write pattern (r2); demoted conservatively, review |
+| 185 | Upload Intel State to R2 (post-manifest-repair, final) | R2 state transfer (replaced by StateStore generations; see gap G2 for the premium baseline) |
+| 190 | STAGE 5.9.6 - P40.0 Late R2 Sync | writes to R2 / KV / git / Pages / webhooks, or needs their credentials |
+
+### Gaps that block calling stages 5–8 "complete" (none is hidden by a green test)
+
+* **G1 — never run over real committed state.** The classification is verified against the real workflow; execution is verified over a synthetic publisher. Run `stages-run` on the Windows host (WSL2) in observation mode first and record duration against `budget_minutes` (60) and the slot build deadline (`slots.build_deadline_minutes` = 40): **the real runtime is unmeasured and may require re-deriving the cadence.**
+* **G2 — premium baseline state.** `api/feed.baseline.json` is R2-authoritative (steps 53/55) and is **not** in `StateStore.TRACKED`; the host must seed it into the workspace before `stages-run` or the premium baseline engine (step 54, RUN) starts cold. Adding it to the state store is a state-schema change and was not made unilaterally.
+* **G3 — optional enrichment sources.** Steps 41, 46, 47, 48 (and 74, 31) need per-source keys (OTX, ThreatFox, GH token, Shodan…). They are handoff, so enrichment from those sources is **absent** unless the protected runtime runs them or the owner decides to grant specific keys by name (`optional_secrets` in the rules file; `NVD_API_KEY` is the only one granted today). The original steps are best-effort, but customer-visible enrichment depth differs: the owner should confirm that is acceptable.
+* **G4 — catalog and post-publication dependencies.** Step 144 (reports catalog refresh) and the R2 report publishers (79, 143) are handoff; the dist built by step 152 reflects the catalog as it exists in the workspace. Stage 11 (`verify-published`) is the only check that the deployed origin matches the candidate.
+* **G5 — `run_pipeline.py`** (step 22) is marked PORTED to stages 1–4 only for what `ingest` covers; its other responsibilities are not claimed.
+* **G6 — step 182** was demoted by the external-write pattern (`r2`); review whether it is actually local telemetry.
+
+## 12. PowerShell 7 adapter and Windows verification
+
+`ops/portable_pipeline/windows/Invoke-CdbPipeline.ps1` runs `slot → stages-plan → prepare-workspace → ingest → stages-run → build-candidate → verify-candidate → admit --reserve` and
+stops at exit `10` (prepared, **not published**). It adds no pipeline logic, handles no credential (NVD_API_KEY is inherited by name), parks HOLD codes in `<StateDir>\HOLD.json`
+(a later run refuses to start until an operator removes it), and never calls `admission-confirm`, `verify-published` or any publication step. Stages 5–8 run through
+`wsl.exe` (`-StagesHost Wsl`, default) because the steps are bash; the Python step engine returns `UNSUPPORTED_HOST` on native Windows.
+**Not parsed or executed by PowerShell here.** The step-by-step Windows procedure and the evidence to send back is `docs/ops/PORTABLE_PIPELINE_WINDOWS_VERIFICATION.md`.
+
+## 13. Independent CI certification
+
+`docs/ops/INDEPENDENT_CI_CERTIFICATION.md` (commands, schemas, exit codes, key custody, fail-closed rules) and `docs/ops/INDEPENDENT_CI_PR1161_RECORD.md` (the real exact-commit run).
+It uses no GitHub service, creates no status check, and ships with an EMPTY trust store: no attestation is binding until the owner adds a key.

@@ -108,6 +108,29 @@ def build_parser() -> argparse.ArgumentParser:
     bc.add_argument("--config")
     bc.add_argument("--out-root", help="default: <state-dir>/candidates")
 
+    bc.add_argument("--stage-evidence", help="stage-evidence.json written by `stages-run` for that slot (binds the payload to stages 5-8; observation mode is carried through)")
+    bc.add_argument("--stage-evidence-sha256", help="sha256 from the stages-run result; verified when given")
+
+    sp = sub.add_parser("stages-plan", help="offline: classify every step of the publisher job into stages 5-8 / handoff / post-publication (fail-closed on unknown steps)")
+    sp.add_argument("--repo", default=str(Path(__file__).resolve().parents[2]), help="git repository holding the workflow")
+    sp.add_argument("--commit", default="HEAD", help="commit whose workflow is classified (resolved to a full SHA)")
+    sp.add_argument("--rules", help="classification rules (default: config/portable_pipeline_stages.json)")
+    sp.add_argument("--out", help="write the plan JSON here")
+    sp.add_argument("--steps", action="store_true", help="include the per-step table in stdout (default: counts only)")
+
+    sr = sub.add_parser("stages-run", help="stages 5-8: run the classified steps in a sealed copy of the workspace, write stage evidence and the staging tree")
+    sr.add_argument("--workspace", required=True, help="sealed exact-commit workspace (the commit the plan is built from)")
+    sr.add_argument("--state-dir", required=True)
+    sr.add_argument("--slot", required=True, help="checkpoint id YYYYMMDDTHHMMIST")
+    sr.add_argument("--repo", default=str(Path(__file__).resolve().parents[2]), help="git repository holding the workflow objects for the workspace commit")
+    sr.add_argument("--rules")
+    sr.add_argument("--out", help="run directory (default: <state-dir>/stage-runs/<slot>-<utc stamp>)")
+    sr.add_argument("--mode", choices=["fresh_baseline", "stale_baseline_observation"], default="fresh_baseline")
+    sr.add_argument("--authorization-ref", help="observation mode only: the owner's separate written authorization (reference text)")
+    sr.add_argument("--authorization-file", help="observation mode only: file whose SHA-256 is recorded with the authorization")
+    sr.add_argument("--timeout-scale", type=float, default=1.0, help="multiply every step timeout (1.0-3.0)")
+    sr.add_argument("--budget-minutes", type=float, help="overall budget (default: budget_minutes of the rules)")
+
     vc = sub.add_parser("verify-candidate", help="re-hash a candidate directory; exit 7 if it differs from its manifest")
     vc.add_argument("--candidate", required=True)
 
@@ -319,6 +342,22 @@ def cmd_build_candidate(args) -> int:
         return _fail(X.INTEGRITY_FAILURE, seal["reason"], "workspace no longer matches its seal")
     if seal.get("commit") != (ev.get("workspace") or {}).get("commit"):
         return _fail(X.INTEGRITY_FAILURE, "WORKSPACE_COMMIT_MISMATCH", "candidate workspace is not the one that ingested this slot")
+    mode, auth, stage_block = "fresh_baseline", None, None
+    if args.stage_evidence:
+        from . import stages as ST
+        sev_path = Path(args.stage_evidence)
+        if args.stage_evidence_sha256 and sha256_file(sev_path) != args.stage_evidence_sha256:
+            return _fail(X.INTEGRITY_FAILURE, "STAGE_EVIDENCE_HASH_MISMATCH", "stage evidence differs from the hash reported by stages-run")
+        sev, why = ST.check_evidence(sev_path, slot=args.slot, workspace_commit=seal["commit"])
+        if sev is not None and sev.get("mode") == ST.MODE_FRESH and (sev.get("state") or {}).get("generation") != (ev.get("state_commit") or {}).get("generation"):
+            why.append("STAGE_EVIDENCE_STATE_GENERATION")
+        if sev is not None and (sev.get("staging") or {}).get("listing_sha256") != ST.staging_listing_sha256(Path(args.staging)):
+            why.append("STAGING_DIFFERS_FROM_STAGE_EVIDENCE")
+        if why:
+            return _fail(X.INTEGRITY_FAILURE, "STAGE_EVIDENCE_REJECTED", ",".join(sorted(set(why))))
+        mode, auth = sev["mode"], sev.get("observation_authorization")
+        stage_block = {"evidence_sha256": sha256_file(sev_path), "status": sev["status"], "plan_sha256": (sev.get("plan") or {}).get("plan_sha256"),
+                       "mode": mode, "state_generation": (sev.get("state") or {}).get("generation"), "staging_listing_sha256": sev["staging"]["listing_sha256"]}
     try:
         lease = Fence(sd).acquire(owner="build-candidate")
     except LockedError:
@@ -330,17 +369,83 @@ def cmd_build_candidate(args) -> int:
                               fence_token=lease.token, commit=seal["commit"], ingest_status=ev["status"],
                               ingest_evidence_sha256=sha256_file(ev_path), newest_source_item_at=(ev.get("collection") or {}).get("newest_source_item_at"),
                               synthetic=bool(seal.get("synthetic") or (ev.get("workspace") or {}).get("synthetic")), cfg=cfg.candidate,
-                              max_age_minutes=int(cfg.slots["candidate_max_age_minutes"]))
+                              max_age_minutes=int(cfg.slots["candidate_max_age_minutes"]), mode=mode, observation_authorization=auth, stages=stage_block)
         except C.CandidateRejected as exc:
             return _fail(X.POLICY_VIOLATION if exc.hold == 6 else (X.INTEGRITY_FAILURE if exc.hold == 7 else X.PREFLIGHT_BLOCKED), exc.code, exc.detail)
         m = out["manifest"]
         summary = {"candidate_path": out["path"], "candidate_id": m["candidate_id"], "manifest_sha256": out["manifest_sha256"], "slot": m["slot"],
                    "expires_at": m["expires_at"], "publishable": m["publishable"], "blocked_reasons": m["publishable_reasons_blocked"],
-                   "file_count": m["file_count"], "bytes": m["bytes"], "payload_freshness": m["payload"].get("freshness_state"), "synthetic": m["synthetic"]}
+                   "file_count": m["file_count"], "bytes": m["bytes"], "payload_freshness": m["payload"].get("freshness_state"), "synthetic": m["synthetic"],
+                   "mode": m["mode"], "stage_evidence_sha256": (m.get("stages") or {}).get("evidence_sha256")}
         if not m["publishable"]:
             return _result(X.COLLECTION_BLOCKED, "CANDIDATE_NOT_PUBLISHABLE", "BLOCKED", summary)
         return _result(X.PREPARED_NOT_PUBLISHED, "PREPARED_NOT_PUBLISHED", "PREPARED", summary,
                        note="Candidate prepared and sealed. It is NOT published; publication requires the protected authority's admission.")
+    finally:
+        lease.release()
+
+
+def cmd_stages_plan(args) -> int:
+    from . import stages as ST
+    try:
+        rules = ST.load_rules(Path(args.rules) if args.rules else None)
+        plan = ST.build_plan(Path(args.repo), args.commit, rules)
+    except ST.StageError as exc:
+        return _fail(X.PREFLIGHT_BLOCKED, exc.code, exc.detail[:400])
+    doc = plan.doc()
+    if args.out:
+        from .util import atomic_write_json
+        atomic_write_json(Path(args.out), doc)
+    summary = {k: doc[k] for k in ("workflow", "workflow_commit", "workflow_sha256", "rules_sha256", "plan_sha256", "review_current", "counts", "stages",
+                                   "errors", "warnings", "withheld_job_env")}
+    if args.steps:
+        summary["steps"] = doc["steps"]
+    return _result(X.OK if doc["ok"] else X.PREFLIGHT_BLOCKED, "PLAN_OK" if doc["ok"] else "PLAN_BLOCKED", "OK" if doc["ok"] else "BLOCKED", summary)
+
+
+def cmd_stages_run(args) -> int:
+    from . import stages as ST
+    sd = Path(args.state_dir)
+    try:
+        S.parse_slot_id(args.slot)
+        rules = ST.load_rules(Path(args.rules) if args.rules else None)
+        ws = W.resolve(Path(args.workspace))
+        seal = W.verify(ws)
+        if not seal["ok"]:
+            return _fail(X.INTEGRITY_FAILURE, seal["reason"], "workspace no longer matches its seal")
+        plan = ST.build_plan(Path(args.repo), seal["commit"], rules) if not seal.get("synthetic") else ST.build_plan(Path(args.repo), "HEAD", rules)
+    except ST.StageError as exc:
+        return _fail(X.PREFLIGHT_BLOCKED, exc.code, exc.detail[:400])
+    if plan.errors:
+        return _fail(X.PREFLIGHT_BLOCKED, "PLAN_BLOCKED", f"{len(plan.errors)} unclassified/invalid step(s): {[e['code'] for e in plan.errors][:5]}")
+    if args.mode == ST.MODE_FRESH and SlotLedger(sd).get(args.slot).get("status") != "COMMITTED":
+        return _fail(X.PREFLIGHT_BLOCKED, "SLOT_NOT_COMMITTED", "fresh_baseline stages run only over a slot the ingest committed")
+    sd.mkdir(parents=True, exist_ok=True)               # an observation may run before any state exists; nothing else is created here
+    try:
+        lease = Fence(sd).acquire(owner="stages-run")
+    except LockedError:
+        return _fail(X.LOCKED, "LOCKED", "another pipeline process owns the state directory")
+    try:
+        out = Path(args.out) if args.out else sd / "stage-runs" / f"{args.slot}-{utcnow().strftime('%Y%m%dT%H%M%SZ')}"
+        try:
+            with contextlib.redirect_stdout(sys.stderr):
+                ev = ST.run_stages(plan, ws, out, state_dir=sd, slot=args.slot, mode=args.mode, authorization_ref=args.authorization_ref,
+                                   authorization_file=Path(args.authorization_file) if args.authorization_file else None,
+                                   timeout_scale=args.timeout_scale, budget_minutes=args.budget_minutes)
+        except ST.StageError as exc:
+            hold = {"OBSERVATION_UNAUTHORIZED": X.POLICY_VIOLATION, "WORKSPACE_TAMPERED": X.INTEGRITY_FAILURE}.get(exc.code, X.PREFLIGHT_BLOCKED)
+            return _fail(hold, exc.code, exc.detail[:400])
+        ev["fence_token"] = lease.token
+        summary = {"status": ev["status"], "mode": ev["mode"], "slot": ev["slot"], "counts": ev["counts"], "problems": ev["problems"][:10],
+                   "failed_steps": [{"index": x["index"], "name": x["name"], "stage": x["stage"], "status": x["status"]}
+                                    for x in ev["steps"] if x["disposition"] == "RUN" and x["status"] not in ("PASSED", "SKIPPED", "NOT_RUN")][:10],
+                   "evidence_path": ev["evidence_path"], "evidence_sha256": ev["evidence_sha256"], "staging_path": ev["staging"]["path"],
+                   "staging_files": ev["staging"]["files"], "protected_handoff_steps": ev["counts"]["handoff"], "duration_s": ev["duration_s"]}
+        note = ("Stages 5-8 complete over the committed state generation. Nothing was published; pass the evidence to `build-candidate --stage-evidence`."
+                if ev["status"] == "COMPLETE" and ev["mode"] == ST.MODE_FRESH else
+                "Stale-baseline OBSERVATION: artifacts are for reviewers; no candidate built from them can ever be publishable."
+                if ev["mode"] == ST.MODE_OBSERVATION else "Stages did not complete: nothing may be built from this run.")
+        return _result(ev["exit_code"], ev["status"], "OK" if ev["status"] == "COMPLETE" else "BLOCKED", summary, note=note)
     finally:
         lease.release()
 
@@ -454,7 +559,7 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
             "prepare-workspace": cmd_prepare_workspace, "verify-workspace": cmd_verify_workspace, "build-candidate": cmd_build_candidate,
             "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "admission-confirm": cmd_admission_confirm,
             "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
-            "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry}
+            "stages-plan": cmd_stages_plan, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry}
 
 
 def main(argv: Optional[List[str]] = None) -> int:

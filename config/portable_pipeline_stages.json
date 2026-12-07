@@ -1,0 +1,138 @@
+{
+  "schema": "cdb_portable_stage_rules/1",
+  "_comment": "Classification of every step of the publisher job into the portable pipeline's stages. First match wins; a step that matches no rule makes the plan fail closed (UNCLASSIFIED_STEP). Automatic demotion: a RUN step that needs a non-optional secret or writes to R2/KV/git/Pages is treated as PROTECTED_HANDOFF whatever its rule says.",
+  "workflow": ".github/workflows/sentinel-apex.yml",
+  "job": "generate-and-sync",
+  "reviewed_workflow_blob_sha256": "7ec26fa87a1460fe8ea1bf62c1545371adc94b5f9dd59955a5b7cb7eeae63819",
+  "stages": {
+    "5": "artifact generation / enrichment",
+    "6": "customer reports, feeds, dashboard artifact",
+    "7": "TLP / entitlement / quality policy",
+    "8": "integrity chain"
+  },
+  "dispositions": {
+    "RUN": "executed verbatim by the independent step engine inside a sealed copy of the workspace (no secrets, scrubbed environment, process-group timeouts)",
+    "PORTED": "covered by an existing portable command (ingest = stages 1-4)",
+    "HOST_REPLACED": "GitHub-runner-specific; replaced by the sealed workspace, fence, host toolchain",
+    "PROTECTED_HANDOFF": "needs credentials or writes to a customer-visible system: performed only by the protected publication authority, never here",
+    "POST_PUBLICATION": "meaningful only against the deployed origin: stage 11 `verify-published` and the authority's post-publication verification"
+  },
+  "optional_secrets": [
+    "NVD_API_KEY"
+  ],
+  "budget_minutes": 60,
+  "rules": [
+    {
+      "id": "host.disk",
+      "name_regex": "^STAGE 0: Free Runner Disk Space|^STAGE 0\\.00b - Runner Disk Pre-flight|^STAGE 5\\.4\\.5c - Pre-dist Runner Disk Cleanup|^STAGE 5\\.4\\.6b - Post-dist reports/ cleanup",
+      "stage": null,
+      "disposition": "HOST_REPLACED",
+      "why": "GitHub-hosted-runner disk governance; the host owns its own disk budget (workspace and state limits are enforced by ops/portable_pipeline/limits.py and workspace.py)"
+    },
+    {
+      "id": "host.checkout",
+      "name_regex": "^Checkout repository$|^Setup Python|^Install pipeline dependencies$",
+      "stage": null,
+      "disposition": "HOST_REPLACED",
+      "why": "the sealed exact-commit workspace replaces checkout; the host provisions the toolchain from the dependency files recorded in the evidence"
+    },
+    {
+      "id": "host.lock",
+      "name_regex": "^STAGE 0\\.00 - Pipeline Lock Check",
+      "stage": null,
+      "disposition": "HOST_REPLACED",
+      "why": "replaced by the single-writer fence (ops/portable_pipeline/fence.py)"
+    },
+    {
+      "id": "host.secrets",
+      "name_regex": "^STAGE 0\\.2 - Validate required secrets",
+      "stage": null,
+      "disposition": "HOST_REPLACED",
+      "why": "secrets are custodied by the protected runtime; the independent pipeline never holds them"
+    },
+    {
+      "id": "host.restore",
+      "name_regex": "^STAGE 0\\.05b - Critical script restore guard",
+      "stage": null,
+      "disposition": "HOST_REPLACED",
+      "why": "restores files from git HEAD of a runner checkout; the workspace seal (listing sha256) is the stronger guarantee"
+    },
+    {
+      "id": "host.predeploy_clock",
+      "name_regex": "^STAGE 4\\.9\\.9 - Capture pre-deploy timestamp|^STAGE 4\\.9\\.10 - Dashboard files follow current main",
+      "stage": null,
+      "disposition": "HOST_REPLACED",
+      "why": "writes GITHUB_OUTPUT for the Pages deploy and overlays dashboard files from a live `git fetch`; the workspace is already the exact candidate commit"
+    },
+    {
+      "id": "state.download_upload",
+      "name_regex": "^Download Intel State from R2$|^Upload Intel State to R2|^STAGE 3\\.1\\.18d|^STAGE 3\\.1\\.19b",
+      "stage": null,
+      "disposition": "PROTECTED_HANDOFF",
+      "why": "R2 state transfer needs credentials; cross-run state is the StateStore generation (ingest). NOTE api/feed.baseline.json (premium baseline) is not part of StateStore.TRACKED: the host must seed it"
+    },
+    {
+      "id": "ingest.orchestrator",
+      "name_regex": "^STAGE 1-3 - Master Pipeline Orchestrator|^STAGE 1-3 STATUS GATE|^STAGE 1-3 CENSUS|^P0 - Stage 1-3 Ingestion Health Fence",
+      "stage": null,
+      "disposition": "PORTED",
+      "why": "stages 1-4 are `portable_pipeline ingest` (collect, normalize, dedup, enrich, evidence). run_pipeline.py's other responsibilities are NOT claimed as ported"
+    },
+    {
+      "id": "handoff.r2_kv_git_pages",
+      "name_regex": "^STAGE 3\\.5 - Upload Intel to Cloudflare R2|^STAGE 3\\.6 - R2 Upload Integrity|^STAGE 3\\.5a - Bounded 24h|^STAGE 3\\.5\\.1 - R2 Reports Index|^STAGE 3\\.6a - RX-PUB|^STAGE 3\\.7 - Bust Worker KV|^STAGE 3\\.93\\.6 - R2 Re-sync|^STAGE 4 - Git Sync|^STAGE 4\\.1 - Final R2|^STAGE 5\\.4\\.0c - Post-Barrier Report Publish|^STAGE 5\\.4\\.0d - Refresh Customer Reports Catalog|^P0 - Report Publishing Release Verdict|^STAGE 5 - Deploy to GitHub Pages|^STAGE 5\\.9\\.6 - P40\\.0 Late R2 Sync|^STAGE 3\\.1\\.1 - v149 P4: SIEM|^STAGE 3\\.4\\.10b - Commercial Source Exposure",
+      "stage": null,
+      "disposition": "PROTECTED_HANDOFF",
+      "why": "writes to R2 / KV / git / Pages / webhooks, or needs their credentials: publication authority (Codex) only"
+    },
+    {
+      "id": "post.production",
+      "name_regex": "^STAGE 5\\.4\\.9\\.1 - GitHub Pages Deployment Freshness|^STAGE 5\\.5\\.0 - Post-Deploy Smoke|^STAGE 5\\.8\\.1 - Deployment Canary|^STAGE 5\\.8\\.1b - Report URL Canary|^STAGE 5\\.8\\.1c - Deployment Convergence|^P0 - Customer-ready report fetch-back|^STAGE 5\\.9\\.10 - Public Feed Freshness Gate",
+      "stage": 11,
+      "disposition": "POST_PUBLICATION",
+      "why": "probes the deployed customer origin: runs after publication as `verify-published` (stage 11) and the protected authority's post-publication verification"
+    },
+    {
+      "id": "s5.prep",
+      "name_regex": "^Ensure required directories$|^STAGE 0\\.06 - Version governance auto-apply|^STAGE 0\\.1 - JSON Sanitizer|^STAGE 0\\.04 - Pre-pipeline Schema Validation|^STAGE 0\\.07|^STAGE 0\\.08|^STAGE 0\\.09",
+      "stage": 5,
+      "disposition": "RUN",
+      "why": "artifact generation / enrichment over the committed state generation"
+    },
+    {
+      "id": "s5.enrich",
+      "name_regex": "^STAGE 3\\.1\\.0b|^STAGE 3\\.1\\.1b|^STAGE 3\\.1\\.2 |^STAGE 3\\.1\\.3 |^STAGE 3\\.1\\.4 |^STAGE 3\\.1\\.5 |^STAGE 3\\.1\\.6 |^STAGE 3\\.1\\.7 |^STAGE 3\\.1\\.8 |^STAGE 3\\.1\\.9 |^STAGE 3\\.1\\.1[0-9]|^STAGE 3\\.1 - APEX AI|^STAGE 3\\.1\\.18[bc]|^STAGE 3\\.1\\.19 |^STAGE 3\\.1\\.23|^STAGE 3\\.4\\.9|^STAGE 3\\.4\\.10 |^STAGE 3\\.93\\.14|^STAGE 3\\.93\\.15a2|^STAGE 3\\.93\\.15b|^STAGE 3\\.93\\.15c|^STAGE 3\\.1\\.4b",
+      "stage": 5,
+      "disposition": "RUN",
+      "why": "artifact generation / enrichment over the committed state generation"
+    },
+    {
+      "id": "s6.reports",
+      "name_regex": "^STAGE 3\\.2 - Generate|^Stage 3\\.2\\.5|^STAGE 3\\.2\\.6|^STAGE 3\\.3\\.5|^STAGE 3\\.3\\.6|^STAGE 3\\.3\\.7|^Prepare locally missing|^STAGE 3\\.5a\\.1|^STAGE 5\\.4\\.0b|^STAGE 5\\.7-PRE",
+      "stage": 6,
+      "disposition": "RUN",
+      "why": "customer reports, product feeds, dashboard feeds and the deployable dist artifact"
+    },
+    {
+      "id": "s6.feeds",
+      "name_regex": "^STAGE 3\\.1\\.20|^STAGE 3\\.1\\.21|^STAGE 3\\.1\\.22|^STAGE 3\\.4\\.8|^STAGE 3\\.92c|^STAGE 3\\.93 - Generate|^STAGE 3\\.93\\.1 - AI Brain|^STAGE 3\\.93\\.19|^STAGE 3\\.93\\.2 - Daily|^STAGE 5\\.4\\.6 - Build Deterministic Dist|^STAGE 5\\.8\\.3b",
+      "stage": 6,
+      "disposition": "RUN",
+      "why": "customer reports, product feeds, dashboard feeds and the deployable dist artifact"
+    },
+    {
+      "id": "s7.policy",
+      "name_regex": "^STAGE 3\\.3 - Report Validation|^STAGE 3\\.4\\.11|^STAGE 3\\.8 - Encoding Validator|^STAGE 3\\.9 - Output Validation|^STAGE 3\\.92d|^STAGE 3\\.92e|^STAGE 3\\.93\\.15[d-m] |^STAGE 3\\.93\\.16|^STAGE 3\\.93\\.17|^STAGE 3\\.96|^STAGE 3\\.97|^STAGE 3\\.98|^STAGE 3\\.99|^STAGE 4\\.0[0-3] |^STAGE 4\\.05|^STAGE 4\\.06|^STAGE 4\\.065|^STAGE 5\\.4\\.1 - Report existence|^STAGE 5\\.7 - Monetization|^STAGE 5\\.6\\.2|^STAGE 5\\.8 - Intelligence Quality|^STAGE 5\\.8\\.05|^STAGE 5\\.8\\.2|^STAGE 5\\.8\\.4 |^STAGE 5\\.9\\.2|^STAGE 5\\.9\\.3|^STAGE 5\\.9\\.5|^STAGE 5\\.9\\.8|^STAGE 5\\.9\\.9|^STAGE 3\\.4\\.10a",
+      "stage": 7,
+      "disposition": "RUN",
+      "why": "TLP, entitlement, monetization and data-quality policy gates"
+    },
+    {
+      "id": "s8.integrity",
+      "name_regex": "^STAGE 0\\.05 - Pre-flight|^STAGE 0\\.06a|^STAGE 0\\.06b|^STAGE 0\\.0 - Encoding Guard|^STAGE 0\\.03|^P0 R29|^STAGE 1-3b|^STAGE 1-3c|^STAGE 3\\.4 - Manifest Sanity|^STAGE 3\\.4\\.5|^STAGE 0\\.04a|^STAGE 3\\.6\\.5|^STAGE 3\\.8\\.5|^STAGE 3\\.90|^STAGE 3\\.91|^STAGE 3\\.92 - |^STAGE 3\\.92b|^STAGE 3\\.93\\.5|^STAGE 3\\.93\\.7|^STAGE 3\\.93\\.8|^STAGE 3\\.93\\.15 |^STAGE 3\\.93\\.18|^STAGE 3\\.94|^STAGE 3\\.95|^STAGE 4\\.04|^STAGE 5\\.1 - Post-deploy API|^STAGE 5\\.4 - Post-pipeline|^STAGE 5\\.4\\.5 |^STAGE 5\\.4\\.5[abde]|^STAGE 5\\.4\\.7|^P0 predeploy|^STAGE 5\\.4\\.9 - STIX|^STAGE 5\\.5 - Final Repository|^STAGE 5\\.6 - Regression|^STAGE 5\\.6\\.0|^STAGE 5\\.6\\.1|^STAGE 5\\.7\\.1|^STAGE 5\\.7\\.2|^STAGE 5\\.8\\.3 |^STAGE 5\\.8\\.4b|^STAGE 5\\.8\\.5|^Stage 5\\.9\\.1|^STAGE 5\\.9\\.4|^STAGE 5\\.9\\.7|^STAGE 3\\.93\\.9|^STAGE 5\\.4\\.5b",
+      "stage": 8,
+      "disposition": "RUN",
+      "why": "integrity chain: structure, schema, manifest, stability, dist verification and regression gates"
+    }
+  ]
+}

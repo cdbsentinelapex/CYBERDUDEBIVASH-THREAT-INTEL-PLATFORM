@@ -1,0 +1,219 @@
+#Requires -Version 7.2
+<#
+.SYNOPSIS
+  PowerShell 7 adapter for the portable intelligence pipeline: one repository cycle, stages 1-10, NEVER publishes.
+
+.DESCRIPTION
+  Runs, in order, the Python commands that already implement each stage (this script adds no pipeline logic):
+
+     slot -> prepare-workspace -> ingest (1-4) -> stages-run (5-8) -> build-candidate (9) -> admit --reserve (10, read side)
+
+  and stops at a sealed, hash-verified candidate. Publication (R2 / KV / Pages / git), `admission-confirm`, `verify-published` (11) and
+  the post-publication customer verification belong to the protected publication authority (Codex); this script prints exactly what
+  that authority needs (candidate path, manifest sha256, reservation) and exits 10 = PREPARED_NOT_PUBLISHED.
+
+  Credential rules: this script reads, stores and logs NO credential. NVD_API_KEY (optional) is inherited by NAME from the process
+  environment, exactly as the Python side reads it. Do not pass secrets as parameters.
+
+  Exit codes are the portable pipeline contract (ops/portable_pipeline/exitcodes.py; mirrored in $ExitCodes below and verified by
+  tests/test_portable_windows_adapter.py). HOLD codes (6, 7, 11, 12) create <StateDir>\HOLD.json and must never be retried automatically.
+
+.PARAMETER Repo          Certified repository checkout (the exact commit to build must exist here).
+.PARAMETER Commit        Revision to export (default HEAD; recorded as a full SHA).
+.PARAMETER StateDir      Host-owned state directory (single writer; holds generations, slot ledger, fence).
+.PARAMETER WorkRoot      Root for workspaces and stage-run directories.
+.PARAMETER Mode          Fresh (default) or StaleBaselineObservation (needs -AuthorizationRef; can never yield a publishable candidate).
+.PARAMETER AuthorizationRef  Observation mode only: the owner's separate written authorization (reference text, no secrets).
+.PARAMETER StagesHost    Wsl (default; stages 5-8 run bash steps, which need POSIX) or Native (requires bash on PATH; NOT supported on Windows by the step engine).
+.PARAMETER WslDistro     WSL distribution that has python3 >= 3.11, git, node 22 and the repository dependencies installed.
+.PARAMETER PythonExe     Windows Python 3.11+ for stages 1-4 and 9-10 (default: py -3).
+.PARAMETER StopAfter     Ingest | Stages | Candidate | Admission (default Admission).
+.PARAMETER PlanOnly      Run only `slot` and `stages-plan` (offline, no state touched) and exit 0.
+.PARAMETER AllowColdStart  Pass --allow-cold-start to ingest (first adoption only).
+.PARAMETER ConfigFile    Optional portable pipeline JSON config (unknown keys are errors).
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Repo,
+    [string]$Commit = 'HEAD',
+    [Parameter(Mandatory)][string]$StateDir,
+    [Parameter(Mandatory)][string]$WorkRoot,
+    [ValidateSet('Fresh', 'StaleBaselineObservation')][string]$Mode = 'Fresh',
+    [string]$AuthorizationRef,
+    [ValidateSet('Wsl', 'Native')][string]$StagesHost = 'Wsl',
+    [string]$WslDistro,
+    [string]$PythonExe,
+    [ValidateSet('Ingest', 'Stages', 'Candidate', 'Admission')][string]$StopAfter = 'Admission',
+    [switch]$PlanOnly,
+    [switch]$AllowColdStart,
+    [string]$ConfigFile
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+# --- exit-code contract: keep identical to ops/portable_pipeline/exitcodes.py (a repository test enforces it) ---------------------
+$ExitCodes = [ordered]@{
+    OK = 0; INTERNAL = 1; USAGE = 2; LOCKED = 3; PREFLIGHT_BLOCKED = 4; COLLECTION_BLOCKED = 5; POLICY_VIOLATION = 6; INTEGRITY_FAILURE = 7
+    TIMEOUT = 8; RETRIES_EXHAUSTED = 9; PREPARED_NOT_PUBLISHED = 10; ADMISSION_DENIED = 11; PARTIAL_PUBLICATION = 12; VERIFICATION_FAILED = 13
+}
+$HoldCodes = @(6, 7, 11, 12)
+
+$Launcher = Join-Path $Repo 'ops/portable_pipeline/launch.py'
+$RunId = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
+$LogDir = Join-Path $WorkRoot "logs/$RunId"
+$Summary = [ordered]@{ schema = 'cdb_windows_adapter_result/1'; run_id = $RunId; mode = $Mode; published = $false; steps = @(); candidate = $null }
+
+$WslArgs = if ($WslDistro) { @('-d', $WslDistro) } else { @() }
+
+function Get-Prop($Object, [string]$Name) {
+    # Strict-mode safe property read: $null when the property (or the object) is absent.
+    if ($null -eq $Object) { return $null }
+    $p = $Object.PSObject.Properties[$Name]
+    if ($null -eq $p) { return $null }
+    return $p.Value
+}
+
+function Write-Result([int]$Code, [string]$Reason) {
+    $Summary.exit_code = $Code
+    $Summary.exit_name = ($ExitCodes.GetEnumerator() | Where-Object { $_.Value -eq $Code } | Select-Object -First 1).Key
+    $Summary.reason = $Reason
+    $Summary.published = $false                                   # this adapter never publishes
+    $Summary | ConvertTo-Json -Depth 8
+    exit $Code
+}
+
+function Stop-OnHold([int]$Code, [string]$Where, $Doc) {
+    if ($HoldCodes -contains $Code) {
+        New-Item -ItemType Directory -Force -Path $StateDir | Out-Null
+        [ordered]@{ schema = 'cdb_hold/1'; at = (Get-Date).ToUniversalTime().ToString('o'); run_id = $RunId; step = $Where; exit_code = $Code
+                    reason = (Get-Prop $Doc 'reason'); detail = (Get-Prop $Doc 'detail') } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $StateDir 'HOLD.json') -Encoding utf8NoBOM
+    }
+}
+
+function Resolve-Python {
+    if ($PythonExe) { return , @($PythonExe) }
+    if (Get-Command py -ErrorAction SilentlyContinue) { return , @('py', '-3') }
+    if (Get-Command python -ErrorAction SilentlyContinue) { return , @('python') }
+    throw 'no Python 3.11+ found (pass -PythonExe)'
+}
+
+function Invoke-Cdb {
+    <# Runs one pipeline command. Returns @{ Code; Doc }. stdout must be EXACTLY one JSON document; stderr is kept as a log file. #>
+    param([Parameter(Mandatory)][string]$Step, [Parameter(Mandatory)][string[]]$CliArgs, [switch]$ViaWsl)
+    New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+    $err = Join-Path $LogDir "$Step.stderr.log"
+    if ($ViaWsl) {
+        $argv = @('wsl.exe') + $WslArgs + @('--', 'python3', '-B', (ConvertTo-HostPath $Launcher)) + $CliArgs
+    } else {
+        $argv = @(Resolve-Python) + @('-B', $Launcher) + $CliArgs
+    }
+    $stdout = & $argv[0] @($argv[1..($argv.Count - 1)]) 2>$err
+    $code = $LASTEXITCODE
+    $text = ($stdout -join "`n")
+    try { $doc = $text | ConvertFrom-Json -Depth 32 } catch { $doc = [pscustomobject]@{ reason = 'NON_JSON_STDOUT'; detail = $text.Substring(0, [Math]::Min(300, $text.Length)) }; if ($code -eq 0) { $code = $ExitCodes.INTERNAL } }
+    $Summary.steps += [ordered]@{ step = $Step; exit_code = $code; reason = (Get-Prop $doc 'reason'); stderr_log = $err }
+    return @{ Code = $code; Doc = $doc }
+}
+
+function ConvertTo-HostPath([string]$WindowsPath) {
+    # Windows path -> the path the stage host sees (identity for Native).
+    if ($StagesHost -ne 'Wsl') { return $WindowsPath }
+    return (& wsl.exe @WslArgs -- wslpath -a ($WindowsPath -replace '\\', '/')).Trim()
+}
+
+function ConvertFrom-HostPath([string]$HostPath) {
+    if ($StagesHost -ne 'Wsl') { return $HostPath }
+    return (& wsl.exe @WslArgs -- wslpath -w $HostPath).Trim()
+}
+
+function Assert-Ok([hashtable]$R, [string]$Step) {
+    if ($R.Code -ne $ExitCodes.OK) {
+        Stop-OnHold $R.Code $Step $R.Doc
+        $Summary.failed_step = $Step
+        Write-Result $R.Code "$Step -> $(Get-Prop $R.Doc 'reason')"
+    }
+}
+
+# --- argument sanity (before any process is started) --------------------------------------------------------------------------
+if (-not (Test-Path -LiteralPath $Launcher)) { Write-Result $ExitCodes.USAGE "launcher not found: $Launcher" }
+if ($Mode -eq 'StaleBaselineObservation' -and [string]::IsNullOrWhiteSpace($AuthorizationRef)) { Write-Result $ExitCodes.POLICY_VIOLATION 'OBSERVATION_UNAUTHORIZED: -AuthorizationRef is required' }
+if ($Mode -eq 'Fresh' -and $AuthorizationRef) { Write-Result $ExitCodes.USAGE '-AuthorizationRef is only meaningful with -Mode StaleBaselineObservation' }
+if (Test-Path -LiteralPath (Join-Path $StateDir 'HOLD.json')) { Write-Result $ExitCodes.LOCKED "HOLD.json exists in $StateDir: an operator must resolve the previous hold first" }
+$cfg = if ($ConfigFile) { @('--config', $ConfigFile) } else { @() }
+
+# --- slot + offline plan (no state touched) -------------------------------------------------------------------------------------
+$r = Invoke-Cdb 'slot' (@('slot') + $cfg)
+Assert-Ok $r 'slot'
+$Slot = $r.Doc.slot
+$Summary.slot = $Slot
+$Summary.slot_phase = $r.Doc.phase
+$r = Invoke-Cdb 'stages-plan' @('stages-plan', '--repo', $Repo, '--commit', $Commit)
+Assert-Ok $r 'stages-plan'
+$Summary.stage_plan = $r.Doc.summary.counts
+if ($PlanOnly) { Write-Result $ExitCodes.OK 'PLAN_ONLY' }
+
+# --- workspace ----------------------------------------------------------------------------------------------------------------------
+$WsRoot = Join-Path $WorkRoot 'workspaces'
+$r = Invoke-Cdb 'prepare-workspace' @('prepare-workspace', '--repo', $Repo, '--commit', $Commit, '--root', $WsRoot, '--keep', '3')
+Assert-Ok $r 'prepare-workspace'
+$Workspace = $r.Doc.summary.workspace
+$Summary.workspace = [ordered]@{ path = $Workspace; commit = $r.Doc.summary.commit; tree = $r.Doc.summary.tree }
+
+# --- stages 1-4 (committed state generation) ---------------------------------------------------------------------------------------
+if ($Mode -eq 'Fresh') {
+    $ingestArgs = @('ingest', '--workspace', $Workspace, '--state-dir', $StateDir, '--slot', $Slot, '--idempotent-ok') + $cfg
+    if ($AllowColdStart) { $ingestArgs += '--allow-cold-start' }
+    $r = Invoke-Cdb 'ingest' $ingestArgs
+    Assert-Ok $r 'ingest'
+    $IngestEvidence = Get-Prop $r.Doc 'evidence_path'
+    if (-not $IngestEvidence) {
+        # --idempotent-ok on an already committed slot: use that slot's committed ingest evidence (the newest file; its hash is recomputed here)
+        $latest = Get-ChildItem -LiteralPath (Join-Path $StateDir "evidence/$Slot") -Filter 'ingest-*.json' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+        if (-not $latest) { Write-Result $ExitCodes.PREFLIGHT_BLOCKED "no committed ingest evidence found for slot $Slot" }
+        $IngestEvidence = $latest.FullName
+    }
+    $IngestEvidenceSha = (Get-FileHash -LiteralPath $IngestEvidence -Algorithm SHA256).Hash.ToLowerInvariant()
+    $Summary.ingest = [ordered]@{ status = $r.Doc.status; generation = (Get-Prop $r.Doc.summary 'state_generation'); evidence = $IngestEvidence; evidence_sha256 = $IngestEvidenceSha }
+    if ($StopAfter -eq 'Ingest') { Write-Result $ExitCodes.OK 'STOPPED_AFTER_INGEST' }
+}
+
+# --- stages 5-8 ------------------------------------------------------------------------------------------------------------------------
+$StageOut = Join-Path $WorkRoot "stage-runs/$Slot-$RunId"
+$stageArgs = @('stages-run', '--workspace', (ConvertTo-HostPath $Workspace), '--state-dir', (ConvertTo-HostPath $StateDir), '--slot', $Slot,
+               '--repo', (ConvertTo-HostPath $Repo), '--out', (ConvertTo-HostPath $StageOut))
+if ($Mode -eq 'StaleBaselineObservation') { $stageArgs += @('--mode', 'stale_baseline_observation', '--authorization-ref', $AuthorizationRef) }
+$r = Invoke-Cdb 'stages-run' $stageArgs -ViaWsl:($StagesHost -eq 'Wsl')
+$ss = Get-Prop $r.Doc 'summary'
+$Summary.stages = [ordered]@{ status = (Get-Prop $ss 'status'); mode = (Get-Prop $ss 'mode'); evidence = (Get-Prop $ss 'evidence_path'); evidence_sha256 = (Get-Prop $ss 'evidence_sha256')
+                              staging = (Get-Prop $ss 'staging_path'); protected_handoff_steps = (Get-Prop $ss 'protected_handoff_steps') }
+if ($Mode -eq 'StaleBaselineObservation') {
+    # An observation is reviewer evidence only: exit 10 (prepared) is expected; anything else is reported as is. No candidate is admitted.
+    if ($r.Code -ne $ExitCodes.PREPARED_NOT_PUBLISHED) { Assert-Ok $r 'stages-run' }
+    Write-Result $ExitCodes.PREPARED_NOT_PUBLISHED 'OBSERVATION_RECORDED_NOT_PUBLISHABLE'
+}
+Assert-Ok $r 'stages-run'
+if ($StopAfter -eq 'Stages') { Write-Result $ExitCodes.OK 'STOPPED_AFTER_STAGES' }
+
+# --- stage 9: seal the candidate (exit 10 = prepared, NOT published) ---------------------------------------------------------------
+$StageEvidence = ConvertFrom-HostPath $r.Doc.summary.evidence_path
+$StageEvidenceSha = $r.Doc.summary.evidence_sha256
+$Staging = ConvertFrom-HostPath $r.Doc.summary.staging_path
+$buildArgs = @('build-candidate', '--workspace', $Workspace, '--state-dir', $StateDir, '--staging', $Staging, '--slot', $Slot,
+               '--ingest-evidence', $IngestEvidence, '--ingest-evidence-sha256', $IngestEvidenceSha,
+               '--stage-evidence', $StageEvidence, '--stage-evidence-sha256', $StageEvidenceSha) + $cfg
+$r = Invoke-Cdb 'build-candidate' $buildArgs
+if ($r.Code -ne $ExitCodes.PREPARED_NOT_PUBLISHED) { Assert-Ok $r 'build-candidate' }
+$Cand = $r.Doc.summary
+$Summary.candidate = [ordered]@{ path = $Cand.candidate_path; id = $Cand.candidate_id; manifest_sha256 = $Cand.manifest_sha256; slot = $Cand.slot; expires_at = $Cand.expires_at
+                                 publishable = $Cand.publishable; mode = $Cand.mode; stage_evidence_sha256 = $Cand.stage_evidence_sha256 }
+if ($StopAfter -eq 'Candidate') { Write-Result $ExitCodes.PREPARED_NOT_PUBLISHED 'CANDIDATE_PREPARED_NOT_PUBLISHED' }
+
+# --- stage 10, read side: default-deny admission with a reservation (the authority publishes; this only reserves) ---------------------------
+$r = Invoke-Cdb 'verify-candidate' @('verify-candidate', '--candidate', $Cand.candidate_path)
+Assert-Ok $r 'verify-candidate'
+$r = Invoke-Cdb 'admit' @('admit', '--candidate', $Cand.candidate_path, '--state-dir', $StateDir, '--workspace', $Workspace, '--expect-slot', $Slot, '--reserve')
+Assert-Ok $r 'admit'
+$Summary.admission = [ordered]@{ decision = $r.Doc.summary.decision; reservation = $r.Doc.summary.reservation }
+$Summary.next = 'Hand the candidate to the protected publication authority. After it publishes: admission-confirm, then verify-published (stage 11), then post-publication customer verification.'
+Write-Result $ExitCodes.PREPARED_NOT_PUBLISHED 'ADMITTED_NOT_PUBLISHED'

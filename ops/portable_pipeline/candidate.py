@@ -51,6 +51,7 @@ class CandidateConfig:
     max_total_mb: int = 2048
     max_file_mb: int = 64
     require_payload_timestamp: bool = True    # the public feed must carry its own generated_at
+    require_stage_evidence: bool = False      # True: a candidate without cdb_stage_evidence/1 (stages 5-8) is never publishable. Default keeps the pre-stages contract.
 
     @classmethod
     def from_dict(cls, d: Optional[Dict[str, Any]]) -> "CandidateConfig":
@@ -95,7 +96,8 @@ def _payload_timestamp(payload: Path) -> Optional[Dict[str, Any]]:
 
 def build(workspace: Path, staging: Path, out_root: Path, *, slot: str, fence_token: int, commit: str, ingest_status: str,
           ingest_evidence_sha256: str, newest_source_item_at: Optional[str], synthetic: bool, cfg: CandidateConfig, max_age_minutes: int,
-          clock: Callable[[], datetime] = utcnow) -> Dict[str, Any]:
+          clock: Callable[[], datetime] = utcnow, mode: str = "fresh_baseline", observation_authorization: Optional[Dict[str, Any]] = None,
+          stages: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Build and seal a candidate from ``staging`` (the generation stage's public output tree). Returns the manifest plus its path.
     ``max_age_minutes`` is ``slots.candidate_max_age_minutes`` (single source of truth for candidate expiry)."""
     workspace, staging, out_root = Path(workspace), Path(staging), Path(out_root)
@@ -145,6 +147,10 @@ def build(workspace: Path, staging: Path, out_root: Path, *, slot: str, fence_to
                 reasons.append(f"PAYLOAD_{verdict['state'].upper()}")
         if synthetic:
             reasons.append("SYNTHETIC")
+        if mode != "fresh_baseline":                       # an observation of a stale baseline is evidence for reviewers, never customer content
+            reasons.append("STALE_BASELINE_OBSERVATION")
+        if cfg.require_stage_evidence and not stages:
+            reasons.append("NO_STAGE_EVIDENCE")
         if ingest_status != "COMMITTED":
             reasons.append("INGEST_NOT_COMMITTED")
         src_age = None
@@ -161,6 +167,7 @@ def build(workspace: Path, staging: Path, out_root: Path, *, slot: str, fence_to
             "workspace_listing_sha256": seal.get("listing_sha256"), "orchestrator": {"version": __version__, **package_digest(Path(__file__).parent)},
             "ingest": {"status": ingest_status, "evidence_sha256": ingest_evidence_sha256, "newest_source_item_at": newest_source_item_at,
                        "source_age_minutes": src_age},
+            "mode": mode, "observation_authorization": observation_authorization, "stages": stages,
             "synthetic": bool(synthetic), "publishable": not reasons, "publishable_reasons_blocked": reasons, "payload": pay,
             "tlp": {"records_removed": tlp_rep.get("records_removed", 0), "files_withheld": tlp_rep.get("files_withheld", 0),
                     "denied_ids": len(tlp_rep.get("denied_ids", []))},
