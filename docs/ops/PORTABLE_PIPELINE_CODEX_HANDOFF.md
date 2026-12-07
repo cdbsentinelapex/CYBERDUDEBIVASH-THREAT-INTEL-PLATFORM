@@ -253,3 +253,53 @@ stops at exit `10` (prepared, **not published**). It adds no pipeline logic, han
 
 `docs/ops/INDEPENDENT_CI_CERTIFICATION.md` (commands, schemas, exit codes, key custody, fail-closed rules) and `docs/ops/INDEPENDENT_CI_PR1161_RECORD.md` (the real exact-commit run).
 It uses no GitHub service, creates no status check, and ships with an EMPTY trust store: no attestation is binding until the owner adds a key.
+
+## 14. Archive reconciliation and post-publication serving verification (`reconcile-archive`, `verify-serving`)
+
+Both commands are offline, read-only, credential-free and never publish (`"published": false`). They read local files the protected runtime hands over and write nothing
+unless `--out` is given. No record content is printed; reports carry ids, counts, reason codes and SHA-256 values only.
+
+### 14.1 Diagnosis (source-supported)
+
+* The repository contains **no** validator that requires an enriched canonical id to be a direct member of the raw ingestion manifest. The check you ran is the protected
+  Windows diagnostic; this section explains why that requirement is not the repository's contract and replaces it with one that is.
+* Two manifests exist by design: the **raw accumulated ingestion manifest** (`data/stix/feed_manifest.json` locally, R2 `intel/feed_manifest.json`; a flat list written by
+  `run_pipeline`/`multi_source_collector`) and the **EII-enriched legacy manifest** (`data/feed_manifest.json`, a dict envelope). The **canonical feed** `api/feed.json` is the
+  enriched, quality-filtered view that the four served surfaces (`latest`, `latest_pro`, `apex`, `top10`) are cut from. The raw manifest is a full-history superset, the feed a
+  filtered projection, so "canonical id absent from the raw manifest" is documented drift (id-scheme differences between generators, bulletins that never enter the manifest,
+  pending manifest sync - see `scripts/api_dashboard_contract_validator.py`), not by itself proof of a defect.
+* The authority that an advisory was ingested and is still retained is the persistence registry (`scripts/intel_persistence_engine.py`): `intel_id = stix_id or id`, registry keyed by
+  `_dedupe_hash` (stix_id/id, title[:200], source_url/link, sorted cves[:5]), `_content_hash` (stix_id/id, title[:200], source_url/link, timestamp[:10]), retention days from
+  severity or permanent by keyword. **It is metadata. It never proves the archived payload bytes.**
+
+### 14.2 The contract implemented (`ops/portable_pipeline/reconcile.py`)
+
+Every canonical record must reach exactly one provenance, strongest first, or be rejected:
+
+| Provenance | Evidence | Payload integrity |
+|---|---|---|
+| `RAW_BOUND` / `ARCHIVE_BOUND` | the same advisory key in the raw manifest or a supplied archive file; complete identity (id, title, source reference, date, CVE set) unchanged; every other difference is an enrichment category or an operator-allowed field | proven |
+| `RETENTION_BOUND` | no payload anywhere, but a registry entry for the **same entry**: the intel_id AND the dedupe fingerprint (recomputed with the engine's own function from the record, never trusted from the record) AND the content fingerprint agree, and the entry passes the engine's retention policy (days match severity, permanence not downgraded, not expired) | **UNPROVEN - never certifies** |
+| rejected | `MISSING`, `AMBIGUOUS_*`, `IDENTITY_*`, `CVE_IDENTITY_CHANGED`, `MISSING_SOURCE_IDENTITY`, `UPSTREAM_MISSING_SOURCE_IDENTITY`, TLP codes, retention codes, `DUPLICATE_CANONICAL_ID` | - |
+
+Effective TLP is the platform's own `scripts/tlp_policy.py` (primary label, secondary `tlp_label`, evidence/merge component labels, free-text classification, the operator's
+legacy-WHITE migration switch, approved first-party collectors). An upstream with a missing/invalid label, conflicting duplicate upstream labels, or a canonical label weaker than
+its upstream is rejected. Unmigrated legacy `TLP:WHITE` is treated as unverifiable exactly as the publisher treats it.
+
+Verdicts (never conflated): `CERTIFIED` (only when evidence is complete: all inputs hash-bound with valid 64-hex digests, every record payload-bound, no unclassified content
+modification) · `DIAGNOSTIC_NOT_CERTIFIED` (valid but incomplete; `certification_blockers` names why: `PAYLOAD_UNPROVEN`, `UNCLASSIFIED_CONTENT_MODIFICATION`, `INPUT_HASHES_UNBOUND`)
+· `REJECTED`. Exit codes: `0` certified, `10` diagnostic (or `7` with `--require-certification`), `6` policy violation (TLP/retention), `7` integrity failure, `2` usage or malformed digest.
+
+### 14.3 Serving verification (`ops/portable_pipeline/serving.py`)
+
+Certification requires all four surfaces supplied and non-empty, every served object bound to a valid SHA-256 (use `--candidate`: all expected hashes come from ONE verified candidate
+manifest), a strict ISO `generated_at` on every surface within `--max-skew-s` (default 900 s), `latest`/`pro`/`apex` equal to the canonical feed's advisories, `top10` a non-empty
+subset of at most `--top-n`, complete advisory identity including the CVE set, and effective TLP never weaker than the canonical row. Entitlement shaping (FREE cap, field stripping)
+remains the Worker's authority and is not evaluated or relaxed.
+
+### 14.4 What was and was not established
+
+* IMPLEMENTED and TESTED offline (`tests/test_portable_reconcile.py`, `tests/test_portable_serving.py`, `tests/test_portable_package_tracked.py`): synthetic fixtures only, built with the engine's own fingerprint functions.
+* **Nothing was run against production data.** The outcome for the 14 canonical ids absent from the raw manifest is unknown until the command is run on the Windows host with the real inputs (`docs/ops/PORTABLE_PIPELINE_WINDOWS_VERIFICATION.md` section 7). The expected shape if every one of them is retained is `DIAGNOSTIC_NOT_CERTIFIED` with `retention_bound_only.count = 14` and blocker `PAYLOAD_UNPROVEN`: retention metadata is accepted as same-entry evidence that the advisory was ingested and retained, but the archived bytes remain unproven until an archive file containing them is supplied (`--archive`).
+* DEPLOYED: no. PRODUCTION VERIFIED: no.
+* Open decision for the owner: the CVE set is treated as part of identity (the persistence fingerprint includes it), so an enrichment step that legitimately adds CVEs would be rejected as `CVE_IDENTITY_CHANGED` rather than silently accepted. If production enrichment does that, the answer is an explicit, recorded `--allow-field` decision, not a relaxed default.

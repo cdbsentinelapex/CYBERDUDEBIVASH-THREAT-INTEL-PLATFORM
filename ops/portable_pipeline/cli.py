@@ -180,6 +180,32 @@ def build_parser() -> argparse.ArgumentParser:
     rg.add_argument("--matrix-out", help="write the coverage matrix (markdown) here")
     rg.add_argument("--check-matrix", help="fail if this committed matrix differs from the one generated now")
 
+    ra = sub.add_parser("reconcile-archive", help="offline: reconcile the canonical feed against the raw manifest, archives and the retention registry (fail-closed; read-only)")
+    ra.add_argument("--repo", default=default_repo, help="checkout whose scripts/intel_persistence_engine.py and scripts/tlp_policy.py define identity and TLP")
+    ra.add_argument("--canonical", required=True, help="canonical (enriched) feed snapshot, e.g. api/feed.json")
+    ra.add_argument("--raw-manifest", required=True, help="raw accumulated ingestion manifest snapshot (data/stix/feed_manifest.json == R2 intel/feed_manifest.json)")
+    ra.add_argument("--retention-registry", required=True, help="data/intelligence_repository/intel_retention_registry.json snapshot")
+    ra.add_argument("--archive", action="append", default=[], help="alternate archive snapshot carrying full payloads (repeatable)")
+    ra.add_argument("--expect-sha256", action="append", default=[], metavar="NAME=HEX", help="canonical|raw-manifest|retention-registry|archive:<file> bytes must hash to this 64-hex digest; "
+                    "certification requires every input bound (repeatable)")
+    ra.add_argument("--allow-field", action="append", default=[], metavar="NAME", help="a reviewed enrichment field that may differ from upstream (exact name, repeatable); recorded in the report")
+    ra.add_argument("--now", help="ISO-8601 UTC override for the retention clock (tests/replays)")
+    ra.add_argument("--require-certification", action="store_true", help="a DIAGNOSTIC_NOT_CERTIFIED verdict exits 7 instead of 10")
+    ra.add_argument("--out", help="write the full report JSON here")
+
+    vs = sub.add_parser("verify-serving", help="offline: verify served-surface snapshots carry the canonical membership, identity, TLP and one generation (post-publication; never fetches)")
+    vs.add_argument("--repo", default=default_repo)
+    vs.add_argument("--canonical", required=True)
+    vs.add_argument("--surface", action="append", default=[], metavar="NAME=FILE", help="latest|pro|apex|top10 snapshot (repeatable); certification needs all four")
+    vs.add_argument("--candidate", help="verified candidate directory: expected SHA-256 of every served object is read from its ONE manifest (generation binding)")
+    vs.add_argument("--surface-path", action="append", default=[], metavar="NAME=REL", help="override where a served object lives in the candidate (canonical|latest|pro|apex|top10)")
+    vs.add_argument("--expect-sha256", action="append", default=[], metavar="NAME=HEX", help="explicit 64-hex binding for a snapshot or 'canonical' (repeatable)")
+    vs.add_argument("--max-skew-s", type=float, default=900.0, help="largest allowed spread of the surfaces' generated_at")
+    vs.add_argument("--top-n", type=int, default=10)
+    vs.add_argument("--now", help="ISO-8601 UTC override")
+    vs.add_argument("--require-certification", action="store_true", help="a DIAGNOSTIC_NOT_CERTIFIED verdict exits 7 instead of 10")
+    vs.add_argument("--out", help="write the full report JSON here")
+
     sub.add_parser("exit-codes", help="print the exit-code contract")
     return p
 
@@ -549,6 +575,105 @@ def cmd_registry(args) -> int:
     return X.OK if not problems else X.PREFLIGHT_BLOCKED
 
 
+def _pairs(items: List[str], flag: str, digest: bool = False) -> Dict[str, str]:
+    from . import reconcile as RC
+    out: Dict[str, str] = {}
+    for it in items:
+        name, sep, val = it.partition("=")
+        if not sep or not name or not val or name in out:
+            raise ValueError(f"{flag}: expected a unique NAME=VALUE, got {it!r}")
+        out[name] = RC.normalize_sha256(val, name) if digest else val       # a malformed digest is a usage error, never a comparison
+    return out
+
+
+def _hint_code(hint: str, require: bool = False) -> int:
+    if hint == "NOT_CERTIFIED":
+        return X.INTEGRITY_FAILURE if require else X.PREPARED_NOT_PUBLISHED      # valid evidence, but never a certification
+    return {"OK": X.OK, "POLICY_VIOLATION": X.POLICY_VIOLATION}.get(hint, X.INTEGRITY_FAILURE)
+
+
+def _status(code: int) -> str:
+    return "OK" if code == X.OK else ("NOT_CERTIFIED" if code == X.PREPARED_NOT_PUBLISHED else "BLOCKED")
+
+
+def _load_bound(path: str):
+    """strict JSON load plus the SHA-256 of the exact bytes read (the library compares it with the expectation)."""
+    from .util import sha256_file
+    pth = Path(path)
+    return strict_load(pth), sha256_file(pth)
+
+
+def cmd_reconcile_archive(args) -> int:
+    from . import reconcile as RC
+    from .util import atomic_write_json
+    try:
+        expect = _pairs(args.expect_sha256, "--expect-sha256", digest=True)
+        now = _ts(args.now, "--now") or utcnow()
+        ct = RC.load_contract(Path(args.repo))
+        canon, h1 = _load_bound(args.canonical)
+        raw, h2 = _load_bound(args.raw_manifest)
+        reg, h3 = _load_bound(args.retention_registry)
+        archives, observed = [], {"canonical": h1, "raw-manifest": h2, "retention-registry": h3}
+        for a in args.archive:
+            doc, dg = _load_bound(a)
+            archives.append((Path(a).name, doc)); observed[f"archive:{Path(a).name}"] = dg
+        inputs = {"canonical_sha256": h1, "raw_manifest_sha256": h2, "retention_registry_sha256": h3,
+                  "archive_sha256": {k.split(":", 1)[1]: v for k, v in observed.items() if k.startswith("archive:")}}
+        rep = RC.reconcile(canon, raw, reg, contract=ct, now=now, archive_docs=archives, expected_sha256=expect, observed_sha256=observed,
+                           allow_fields=args.allow_field, inputs=inputs)
+    except (RC.ReconcileError, ValueError, OSError) as exc:
+        return _fail(X.USAGE, "RECONCILE_INPUT_INVALID", str(exc))
+    if args.out:
+        atomic_write_json(Path(args.out), rep)
+    code = _hint_code(rep["exit_hint"], args.require_certification)
+    summary = {k: rep[k] for k in ("verdict", "certified", "certification_blockers", "payload_fully_proven", "canonical_records", "raw_manifest_records",
+                                   "retention_registry_entries", "provenance_counts", "rejected_count", "reject_reason_counts", "input_rejects",
+                                   "enrichment_differences", "unclassified_differences", "unclassified_record_count")}
+    summary["retention_bound_only"] = {k: rep["retention_bound_only"][k] for k in ("count", "payload_integrity", "ids_sha256")}
+    summary["input_hashes"] = [{"name": e["name"], "status": e["status"]} for e in rep["input_hashes"]]
+    return _result(code, rep["verdict"], _status(code), summary, inputs=inputs, contract=rep["contract"],
+                   note="retention metadata is not proof of archived payload integrity" if rep["retention_bound_only"]["count"] else "")
+
+
+def cmd_verify_serving(args) -> int:
+    from . import reconcile as RC
+    from . import serving as SV
+    from . import verify as V
+    from .util import atomic_write_json, sha256_file
+    try:
+        expect = _pairs(args.expect_sha256, "--expect-sha256", digest=True)
+        files = _pairs(args.surface, "--surface")
+        now = _ts(args.now, "--now") or utcnow()
+        binding = None
+        if args.candidate:
+            cb = V.candidate_expected_hashes(Path(args.candidate), _pairs(args.surface_path, "--surface-path"))
+            if not cb["ok"]:
+                return _fail(X.INTEGRITY_FAILURE, cb["reason"], "the candidate cannot bind the served objects")
+            for n, h in cb["hashes"].items():
+                if n in expect and expect[n] != h:
+                    return _fail(X.USAGE, "EXPECTATION_CONFLICT", f"--expect-sha256 {n} differs from the candidate manifest")
+                expect[n] = h
+            binding = {"candidate_id": cb["candidate_id"], "slot": cb["slot"]}
+        ct = RC.load_contract(Path(args.repo))
+        canon = strict_load(Path(args.canonical))
+        docs = {n: strict_load(Path(f)) for n, f in files.items()}
+        observed = {n: sha256_file(Path(f)) for n, f in files.items()}
+        observed["canonical"] = sha256_file(Path(args.canonical))
+        rep = SV.verify_serving(canon, docs, contract=ct, now=now, expected_sha256=expect, observed_sha256=observed, top_n=args.top_n,
+                                max_skew_s=args.max_skew_s, binding=binding)
+    except (RC.ReconcileError, ValueError, OSError) as exc:
+        return _fail(X.USAGE, "SERVING_INPUT_INVALID", str(exc))
+    if args.out:
+        atomic_write_json(Path(args.out), rep)
+    code = _hint_code(rep["exit_hint"], args.require_certification)
+    summary = {"verdict": rep["verdict"], "certified": rep["certified"], "certification_blockers": rep["certification_blockers"],
+               "missing_surfaces": rep["missing_surfaces"], "canonical_records": rep["canonical_records"], "bytes_fully_bound": rep["bytes_fully_bound"],
+               "generation": rep["generation"], "reject_codes": rep["reject_codes"],
+               "hashes": [{"name": h["name"], "status": h["status"]} for h in rep["hashes"]],
+               "surfaces": [{"name": s["name"], "records": s["records"], "ok": s["ok"], "reason_counts": s["reason_counts"]} for s in rep["surfaces"]]}
+    return _result(code, rep["verdict"], _status(code), summary, note=rep["note"])
+
+
 def cmd_exit_codes(_args) -> int:
     _emit({"schema": "cdb_exit_codes/1", "codes": {str(v): k for v, k in sorted(X.NAMES.items())}, "hold_codes": list(X.HOLD_CODES)})
     return X.OK
@@ -559,7 +684,8 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
             "prepare-workspace": cmd_prepare_workspace, "verify-workspace": cmd_verify_workspace, "build-candidate": cmd_build_candidate,
             "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "admission-confirm": cmd_admission_confirm,
             "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
-            "stages-plan": cmd_stages_plan, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry}
+            "stages-plan": cmd_stages_plan, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
+            "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving}
 
 
 def main(argv: Optional[List[str]] = None) -> int:

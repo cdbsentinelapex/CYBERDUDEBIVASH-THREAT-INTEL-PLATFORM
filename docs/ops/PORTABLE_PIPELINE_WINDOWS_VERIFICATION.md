@@ -93,7 +93,34 @@ of an otherwise idle 16 GB host). `report_generator_regression` has no verdict: 
 five-gate certification on this Windows host (WSL2) with network access is what turns "4 of 5 passed, 1 unverified" into a certifiable result.
 Native Windows returns exit `25` by design; WSL2 or Linux only.
 
-## 7. What to send back
+## 7. Archive reconciliation and serving verification (offline, read-only, credential-free)
+
+Run on the Windows host with the real inputs. Nothing here fetches, publishes, signs or writes into the repository. Expected digests must come from the independent
+record taken when the objects were retrieved (your existing OBJECT_HASHES step), **not** recomputed from the same files just before this run - a digest recomputed from the
+file under test binds nothing.
+
+```powershell
+$Py = '<python 3.10+>'; $Repo = '<certified checkout>'; $In = '<read-only evidence directory>'
+# 7a. canonical feed vs raw manifest vs persistent archive vs retention registry (the 118 / 4,866 / 14-missing question)
+& $Py $Repo\ops\portable_pipeline\launch.py reconcile-archive --repo $Repo `
+  --canonical $In\api\feed.json --raw-manifest $In\raw\feed_manifest.json --retention-registry $In\intelligence_repository\intel_retention_registry.json `
+  --expect-sha256 canonical=<64-hex> --expect-sha256 raw-manifest=<64-hex> --expect-sha256 retention-registry=<64-hex> `
+  --out $In\reconcile_report.json
+# add every archive file that holds payloads:  --archive <file> --expect-sha256 archive:<file name>=<64-hex>
+# 7b. the four served surfaces (paid surfaces are local snapshots you already hold; no token is read or needed)
+& $Py $Repo\ops\portable_pipeline\launch.py verify-serving --repo $Repo --canonical $In\api\feed.json `
+  --surface latest=$In\latest.json --surface pro=$In\latest_pro.json --surface apex=$In\apex.json --surface top10=$In\top10.json `
+  --candidate <verified candidate dir>   # or: --expect-sha256 NAME=<64-hex> for each of canonical, latest, pro, apex, top10
+```
+
+Exit `0` = certified; `10` = valid but not certified (read `summary.certification_blockers`); `6` = TLP/retention policy violation; `7` = integrity failure (missing/changed/ambiguous
+record, hash mismatch, cross-generation snapshots); `2` = unusable input or malformed digest. Add `--require-certification` to make exit `10` fail with `7`.
+
+Report back for 7a: `verdict`, `certification_blockers`, `provenance_counts`, `retention_bound_only.count`, `reject_reason_counts`, `unclassified_differences`, `input_hashes` statuses. If the 14
+records come back `RETENTION_BOUND`, that is *retained, payload unproven*: supply the archive file that holds them and re-run before treating the payloads as verified. Do not edit a
+record, the registry or the evidence to change the verdict.
+
+## 8. What to send back
 
 `HANDOFF` findings as a list of: step, command, exit code, expected vs actual, and the evidence file paths/SHA-256. A step that fails is a finding, not a reason to edit the evidence,
 the rules file, a gate or a test to make it pass.
