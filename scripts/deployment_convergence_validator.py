@@ -576,7 +576,7 @@ def phase1_pages_push_detection() -> PhaseResult:
     )
 
 
-def phase2_cdn_readiness_probe(feed: List[dict], manifest: dict) -> PhaseResult:
+def phase2_cdn_readiness_probe(feed: List[dict], manifest: dict, selected_ready_urls: Optional[List[str]] = None) -> PhaseResult:
     """
     Phase 2: Active CDN readiness probing with exponential backoff.
     Probes core platform URLs + a sample of report URLs.
@@ -587,7 +587,9 @@ def phase2_cdn_readiness_probe(feed: List[dict], manifest: dict) -> PhaseResult:
     log.info("=" * 70)
     t0 = time.monotonic()
 
-    latest_urls, _ = _extract_report_urls(feed, manifest)
+    latest_urls = selected_ready_urls
+    if latest_urls is None:
+        latest_urls, _ = _extract_report_urls(feed, manifest)
     sample_reports = latest_urls[:5]  # Quick sample in Phase 2
 
     core_endpoints = [
@@ -644,7 +646,7 @@ def phase2_cdn_readiness_probe(feed: List[dict], manifest: dict) -> PhaseResult:
     )
 
 
-def phase3_incremental_retry(feed: List[dict], manifest: dict) -> PhaseResult:
+def phase3_incremental_retry(feed: List[dict], manifest: dict, selected_ready_urls: Optional[List[str]] = None) -> PhaseResult:
     """
     Phase 3: Full report URL validation with intelligent incremental retry.
     Probes all sampled report URLs with per-URL retry tracking.
@@ -655,7 +657,9 @@ def phase3_incremental_retry(feed: List[dict], manifest: dict) -> PhaseResult:
     log.info("=" * 70)
     t0 = time.monotonic()
 
-    latest_urls, _ = _extract_report_urls(feed, manifest)
+    latest_urls = selected_ready_urls
+    if latest_urls is None:
+        latest_urls, _ = _extract_report_urls(feed, manifest)
     if not latest_urls:
         # A healthy homepage/CDN is not proof that any CURRENT report can be
         # opened. A missing canonical latest sample must not inherit the legacy
@@ -682,7 +686,7 @@ def phase3_incremental_retry(feed: List[dict], manifest: dict) -> PhaseResult:
         all_results.extend(results)
 
         for r in results:
-            if r.success:
+            if r.success and (selected_ready_urls is None or (r.status_code == 200 and not r.gate_rejected)):
                 url_status[r.url] = True
 
         if _unprobed_budget_exhausted(results):
@@ -742,7 +746,8 @@ def phase3_incremental_retry(feed: List[dict], manifest: dict) -> PhaseResult:
 
 
 def phase4_convergence_confirmation(
-    feed: List[dict], manifest: dict, phase3_probes: List[ProbeResult]
+    feed: List[dict], manifest: dict, phase3_probes: List[ProbeResult],
+    selected_ready_urls: Optional[List[str]] = None,
 ) -> PhaseResult:
     """
     Phase 4: Convergence confirmation  -  requires CONFIRM_RUNS consecutive
@@ -754,7 +759,9 @@ def phase4_convergence_confirmation(
     log.info("=" * 70)
     t0 = time.monotonic()
 
-    latest_urls, _ = _extract_report_urls(feed, manifest)
+    latest_urls = selected_ready_urls
+    if latest_urls is None:
+        latest_urls, _ = _extract_report_urls(feed, manifest)
     if not latest_urls:
         # Do not spend Worker/R2 requests or mark 3/3 clean confirmations
         # when there is no canonical current report to validate.
@@ -1002,6 +1009,23 @@ def _fetch_live_customer_ready_catalog() -> dict:
     if not isinstance(parsed, dict):
         raise RuntimeError("Live ready-only catalog is not a JSON object")
     return parsed
+
+
+def _select_current_customer_ready_urls(manifest: dict) -> List[str]:
+    """Select once per protocol using the existing shared request budget."""
+    try:
+        from customer_ready_historical_selection import select_authorized_latest_probes
+        if not REPORTS_CATALOG_PATH.is_file() or REPORTS_CATALOG_PATH.stat().st_size > 20_000_000:
+            raise RuntimeError("Local report catalog unavailable or oversized")
+        local = json.loads(REPORTS_CATALOG_PATH.read_text(encoding="utf-8"))
+        ready = _fetch_live_customer_ready_catalog()
+        return select_authorized_latest_probes(
+            local, ready, manifest_files=manifest.get("files", {}),
+            latest_limit=MAX_REPORT_PROBES, historical_limit=HIST_PROBE_COUNT,
+        )
+    except (OSError, UnicodeError, ValueError, RuntimeError, TypeError) as exc:
+        log.error("P0 CURRENT_READY_SELECTION_BLOCKED: %s", str(exc)[:240])
+        return []
 
 
 def phase5_historical_report_audit(
@@ -1353,7 +1377,8 @@ def run_convergence_protocol() -> int:
     phases.append(p1)
 
     # ── Phase 2 ──────────────────────────────────────────────────────────
-    p2 = phase2_cdn_readiness_probe(feed, manifest)
+    selected_ready_urls = _select_current_customer_ready_urls(manifest)
+    p2 = phase2_cdn_readiness_probe(feed, manifest, selected_ready_urls)
     phases.append(p2)
 
     # If Phase 2 failed, we still continue  -  CDN may still be propagating
@@ -1362,12 +1387,12 @@ def run_convergence_protocol() -> int:
         log.warning("Phase 2 CDN readiness not confirmed  -  extending Phase 3 retry budget...")
 
     # ── Phase 3 ──────────────────────────────────────────────────────────
-    p3 = phase3_incremental_retry(feed, manifest)
+    p3 = phase3_incremental_retry(feed, manifest, selected_ready_urls)
     phases.append(p3)
 
     # ── Phase 4 (only if Phase 3 passed) ─────────────────────────────────
     if p3.success:
-        p4 = phase4_convergence_confirmation(feed, manifest, p3.probes)
+        p4 = phase4_convergence_confirmation(feed, manifest, p3.probes, selected_ready_urls)
     else:
         log.warning("Phase 3 failed  -  skipping Phase 4 convergence confirmation.")
         p4 = PhaseResult(
