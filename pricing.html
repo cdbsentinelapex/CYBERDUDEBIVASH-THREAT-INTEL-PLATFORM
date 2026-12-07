@@ -218,7 +218,7 @@ footer{text-align:center;padding:32px 20px;color:#334155;font-size:12px;border-t
     <button class="cur-btn" id="cur-eur" onclick="setCurrency('EUR')">€ EUR</button>
     <button class="cur-btn" id="cur-gbp" onclick="setCurrency('GBP')">£ GBP</button>
   </div>
-  <div class="currency-note">Prices shown for reference · billed in USD at prevailing rate · <a href="#faq-fx">see FAQ</a> · +18% GST for Indian customers</div>
+  <div class="currency-note">Reference currency prices · Razorpay charges the displayed INR total, including applicable GST · <a href="#faq-fx">see FAQ</a></div>
 </div>
 
 <!-- Customer testimonials require verified written permission and traceable evidence. -->
@@ -230,7 +230,7 @@ footer{text-align:center;padding:32px 20px;color:#334155;font-size:12px;border-t
     <div class="plan-price"><span class="plan-currency">$</span>0</div>
     <div class="plan-period">Free forever · No credit card</div>
     <div class="plan-desc">Get started with real-time threat visibility. No credit card required.</div>
-    <a href="/" class="plan-btn plan-btn-outline">Access Dashboard →</a>
+    <a href="/get-api-key.html?plan=community" class="plan-btn plan-btn-outline">Explore Community Access →</a>
     <ul class="features-list">
       <li><span class="feature-check">✓</span> 25 advisories per day</li>
       <li><span class="feature-check">✓</span> Live threat dashboard</li>
@@ -423,7 +423,7 @@ footer{text-align:center;padding:32px 20px;color:#334155;font-size:12px;border-t
   </div>
   <div class="faq-item">
     <div class="faq-q">Can my MSSP resell this intelligence? <span>+</span></div>
-    <div class="faq-a">Yes. Our MSSP white-label program lets you brand the dashboard and API under your own name and resell to your clients. Contact us via WhatsApp at +91 8179881447 or email contact@cyberdudebivash.in for partner pricing.</div>
+    <div class="faq-a">Yes. Our MSSP white-label program lets you brand the dashboard and API under your own name and resell to your clients. Contact us via <a href="https://wa.me/918179881447">WhatsApp</a>, <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> · <a href="tel:+918179881447">+91 8179881447</a> for partner pricing.</div>
   </div>
   <div class="faq-item">
     <div class="faq-q">What SLA do you offer? <span>+</span></div>
@@ -506,9 +506,9 @@ footer{text-align:center;padding:32px 20px;color:#334155;font-size:12px;border-t
     },
     INR: {
       monthly: {
-        pro:  { sym:'₹', price:'4,100',     period:'per month · billed monthly · ~$49 USD + 18% GST',     cta:'/upgrade.html?plan=pro'                 },
-        ent:  { sym:'₹', price:'41,600',    period:'per month · billed monthly · ~$499 USD + 18% GST',    cta:'/contact-enterprise.html'                },
-        mssp: { sym:'₹', price:'83,300',    period:'per month · multi-tenant · ~$999 USD + 18% GST',      cta:'/mssp.html'                             }
+        pro:  { sym:'₹', price:'4,100',     period:'per month · billed monthly · ~$49 USD reference · GST included in INR total',     cta:'/upgrade.html?plan=pro'                 },
+        ent:  { sym:'₹', price:'41,600',    period:'per month · billed monthly · ~$499 USD reference · GST included in INR total',    cta:'/contact-enterprise.html'                },
+        mssp: { sym:'₹', price:'83,300',    period:'per month · multi-tenant · ~$999 USD reference · GST included in INR total',      cta:'/mssp.html'                             }
       },
       annual: {
         pro:  { sym:'₹', price:'3,417',     period:'per month · ₹41,000 billed annually · save ~16.7% · ~$490 USD',   cta:'/upgrade.html?plan=pro-annual'  },

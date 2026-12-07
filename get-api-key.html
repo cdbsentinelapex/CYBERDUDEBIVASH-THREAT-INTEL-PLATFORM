@@ -287,6 +287,8 @@
         <button type="submit" class="submit-btn" id="submit-btn">
           REQUEST API ACCESS →
         </button>
+        <p id="request-error" role="alert" hidden></p>
+        <p id="request-recovery" hidden><a id="request-checkout" href="/upgrade.html">Continue to checkout</a> · <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> · <a href="tel:+918179881447">+91 8179881447</a></p>
         <p class="privacy-note">
           By requesting access you agree to our <a href="/terms.html">Terms of Service</a> and <a href="/privacy.html">Privacy Policy</a>.<br>
           We never sell your data. API keys are revokable at any time.
@@ -304,7 +306,7 @@
           <div style="font-size:11px;font-family:var(--font-mono);color:var(--accent);letter-spacing:1.5px;font-weight:700;margin-bottom:8px;">NEXT STEP — COMPLETE PAYMENT</div>
           <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Razorpay is the primary checkout (recurring INR subscription); Gumroad is offered there when available. Your API key is activated automatically once the payment is confirmed.</p>
           <a id="payment-cta-link" href="/upgrade.html" style="display:block;width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),#00b891);color:#000;font-family:var(--font-mono);font-size:13px;font-weight:800;letter-spacing:1px;text-align:center;border-radius:8px;text-decoration:none;transition:opacity 0.2s;">⚡ COMPLETE PAYMENT &amp; ACTIVATE NOW →</a>
-          <div style="margin-top:10px;text-align:center;font-size:11px;color:var(--muted);">Questions about checkout? Sales &amp; checkout support on WhatsApp <strong style="color:var(--text);">+91 8179881447</strong></div>
+          <div style="margin-top:10px;text-align:center;font-size:11px;color:var(--muted);">Questions about checkout? Sales &amp; checkout support on WhatsApp <a href="tel:+918179881447" style="color:var(--text);">+91 8179881447</a> · <a href="https://wa.me/918179881447">WhatsApp</a> · <a href="mailto:contact@cyberdudebivash.in">Email</a></div>
         </div>
 
         <div class="next-steps">
@@ -315,7 +317,7 @@
           </div>
           <div class="step">
             <div class="step-num">2</div>
-            <div>Review the <a href="/api-docs.html" style="color:var(--accent);">API documentation</a> — first integration takes under 5 minutes</div>
+            <div>Review the <a href="/api-docs.html" style="color:var(--accent);">API documentation</a></div>
           </div>
           <div class="step">
             <div class="step-num">3</div>
@@ -532,14 +534,14 @@ function selectPlan(plan) {
 (function() {
   var params = new URLSearchParams(window.location.search);
   var plan = params.get('plan') || 'community';
-  if (!PLAN_META[plan]) plan = 'community';
+  if (!Object.prototype.hasOwnProperty.call(PLAN_META, plan)) plan = 'community';
   selectPlan(plan);
 
   // Pre-fill email if passed (e.g. from subscribe form redirect)
   var emailParam = params.get('email');
   if (emailParam) {
     var emailField = document.getElementById('email');
-    if (emailField) emailField.value = decodeURIComponent(emailParam);
+    if (emailField) emailField.value = emailParam;
   }
 })();
 
@@ -547,8 +549,11 @@ function selectPlan(plan) {
 function handleSubmit(e) {
   e.preventDefault();
   var btn = document.getElementById('submit-btn');
+  if (btn.disabled || currentPlan === 'community') return;
   btn.disabled = true;
   btn.textContent = 'SENDING...';
+  document.getElementById('request-error').hidden = true;
+  document.getElementById('request-recovery').hidden = true;
 
   var fname = document.getElementById('fname').value.trim();
   var lname = document.getElementById('lname').value.trim();
@@ -581,9 +586,9 @@ function handleSubmit(e) {
     document.getElementById('success-panel').style.display = 'block';
     document.getElementById('plan-selector').style.display = 'none';
     // P0 FIX: surface payment path for paid plans — eliminate conversion leak
-    if (currentPlan !== 'community') {
+    if (plan !== 'community') {
       var planMap = { pro: 'pro', team: 'enterprise', enterprise: 'mssp' };
-      var upgradePlan = planMap[currentPlan] || 'pro';
+      var upgradePlan = planMap[plan];
       // No email in the URL: query strings end up in logs and analytics.
       var payUrl = '/upgrade.html?plan=' + upgradePlan;
       document.getElementById('payment-cta-link').href = payUrl;
@@ -591,56 +596,26 @@ function handleSubmit(e) {
     }
   }
 
-  function mailtoFallback() {
-    var subject = '[SENTINEL APEX] API Key Request \u2014 ' + plan.toUpperCase() + ' \u2014 ' + company;
-    var body = [
-      'API KEY REQUEST \u2014 SENTINEL APEX',
-      '================================',
-      'Plan: ' + plan.toUpperCase(),
-      'Name: ' + fname + ' ' + lname,
-      'Email: ' + email,
-      'Company: ' + company,
-      'Role: ' + role,
-      'Team Size: ' + teamSize,
-      'Use Case: ' + usecase,
-      phone ? 'Phone: ' + phone : '',
-      notes ? 'Notes: ' + notes : '',
-      '================================',
-      'Submitted: ' + new Date().toISOString()
-    ].filter(Boolean).join('\n');
-    var link = document.createElement('a');
-    link.href = 'mailto:contact@cyberdudebivash.in'
-      + '?subject=' + encodeURIComponent(subject)
-      + '&body=' + encodeURIComponent(body);
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  function showFailure() {
+    var error = document.getElementById('request-error');
+    error.textContent = 'We could not confirm receipt of your request. Continue to checkout or contact sales directly.';
+    error.hidden = false;
+    var checkoutPlan = { pro: 'pro', team: 'enterprise', enterprise: 'mssp' }[plan];
+    document.getElementById('request-checkout').href = '/upgrade.html?plan=' + checkoutPlan;
+    document.getElementById('request-recovery').hidden = false;
+    btn.textContent = PLAN_META[currentPlan].submitLabel;
+    btn.disabled = false;
   }
-
-  function submitViaFormspree() {
-    fetch('https://formspree.io/f/xpzgdkoe', {
-      method: 'POST',
-      body: formData,
-      headers: { 'Accept': 'application/json' }
-    })
-    .then(function(r) {
-      showSuccess();
-      if (!r.ok) { mailtoFallback(); } // also fire mailto on server error as backup
-    })
-    .catch(function() {
-      // Network failure \u2014 fall back to mailto so no lead is ever lost
-      mailtoFallback();
-      showSuccess();
-    });
-  }
-
-  if (plan === 'community') {
-    // Free tier is keyless (2026-09-28): nothing to request.
-    selectPlan('community');
-    return;
-  }
-  submitViaFormspree();
+  var controller = new AbortController();
+  var deadline = setTimeout(function() { controller.abort(); }, 15000);
+  return fetch('https://formspree.io/f/xpzgdkoe', {
+    method: 'POST', body: formData,
+    headers: { 'Accept': 'application/json' },
+    signal: controller.signal
+  }).then(function(r) {
+    if (!r.ok) throw new Error('Request not confirmed');
+    showSuccess();
+  }).catch(showFailure).finally(function() { clearTimeout(deadline); });
 }
 
 function resetForm() {
@@ -649,6 +624,8 @@ function resetForm() {
   document.getElementById('plan-selector').style.display = 'flex';
   document.getElementById('submit-btn').disabled = false;
   document.getElementById('api-key-form').reset();
+  document.getElementById('request-error').hidden = true;
+  document.getElementById('request-recovery').hidden = true;
   // Restore the success-panel markup and hide the flow-specific panels so a
   // second request doesn't display stale state from the first.
   var step1 = document.getElementById('step1-text');
@@ -666,7 +643,7 @@ function resetForm() {
      Shown to free/unauthenticated users. Hides automatically for paid tiers.
      ═══════════════════════════════════════════════════════════════════ -->
 <div id="cdb-upgrade-banner" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:9999;background:linear-gradient(90deg,#0a0d14 0%,#0f1420 100%);border-top:1px solid rgba(0,212,255,0.25);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 -4px 24px rgba(0,212,255,0.08);">
-  <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;"><span style="font-size:18px;flex-shrink:0;">&#128308;</span><div style="min-width:0;"><div id="cdb-banner-msg" style="font-size:13px;font-weight:700;color:#e2e8f0;">Free tier active &mdash; IOCs, STIX bundles &amp; kill-chain attribution locked.</div><div style="font-size:11px;color:#6b7280;margin-top:2px;"><span id="cdb-live-threat-count" style="color:#00d4ff;font-weight:700;font-family:monospace;">0</span> live threats tracked &mdash; upgrade to access full intelligence.</div></div></div>
+  <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;"><span style="font-size:18px;flex-shrink:0;">&#128308;</span><div style="min-width:0;"><div id="cdb-banner-msg" style="font-size:13px;font-weight:700;color:#e2e8f0;">Free tier active &mdash; IOCs, STIX bundles &amp; kill-chain attribution locked.</div><div style="font-size:11px;color:#6b7280;margin-top:2px;">Explore paid intelligence access and integration options.</div></div></div>
   <div style="display:flex;gap:8px;flex-shrink:0;align-items:center;"><a href="/upgrade.html?plan=pro&amp;ref=banner" style="display:inline-block;background:linear-gradient(135deg,#00d4ff,#7c3aed);color:#000;font-weight:800;font-size:12px;padding:8px 18px;border-radius:6px;text-decoration:none;letter-spacing:0.5px;white-space:nowrap;">&#128275; Unlock Full Intel</a><a href="/pricing.html?ref=banner" style="display:inline-block;border:1px solid rgba(0,212,255,0.3);color:#00d4ff;font-size:11px;padding:8px 14px;border-radius:6px;text-decoration:none;white-space:nowrap;">View Plans</a><button onclick="document.getElementById('cdb-upgrade-banner').style.display='none';localStorage.setItem('cdb_banner_dismissed',Date.now());" style="background:none;border:none;color:#4b5563;cursor:pointer;font-size:18px;padding:0 4px;line-height:1;" title="Dismiss">&times;</button></div>
 </div>
 <script>
@@ -682,16 +659,6 @@ function resetForm() {
       if(t==='premium'||t==='enterprise'||t==='pro')return;
     }}
   }catch(e){}
-  fetch('https://intel.cyberdudebivash.com/api/platform/stats',{signal:AbortSignal.timeout(3000)})
-    .then(function(r){return r.json()})
-    .then(function(d){
-      var c=d&&d.total_advisories?d.total_advisories:0;
-      if(c>0){
-        var el=document.getElementById('cdb-live-threat-count');if(el)el.textContent=c.toLocaleString();
-        var m=document.getElementById('cdb-banner-msg');
-        if(m)m.textContent=c.toLocaleString()+' active threats \u2014 IOCs, STIX bundles & kill-chain attribution locked.';
-      }
-    }).catch(function(){});
   b.style.display='flex';
 })();
 </script>
