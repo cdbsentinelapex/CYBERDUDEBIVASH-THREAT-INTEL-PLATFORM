@@ -497,3 +497,10 @@ id_ed25519
 id_ed25519.*
 service-account*.json
 credentials.json
+
+# Portable pipeline / independent CI package sources: the broad `_*.py` and `verify*.py` rules above silently excluded these from the
+# first portable-pipeline commit even though cli.py imports `verify` (a clean checkout could not run `verify-published`).
+!ops/portable_pipeline/__init__.py
+!ops/portable_pipeline/__main__.py
+!ops/portable_pipeline/verify.py
+!ops/independent_ci/__init__.py
