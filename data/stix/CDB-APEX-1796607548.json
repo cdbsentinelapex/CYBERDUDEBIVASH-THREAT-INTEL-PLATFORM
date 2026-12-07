@@ -1,0 +1,215 @@
+{
+  "type": "bundle",
+  "id": "bundle--e078e038-2ca9-4feb-85f1-47407cec4b8f",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "amber"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--3da0a059-9578-4ea9-96ec-860dae820a78",
+      "name": "CDB-MOB-02 Campaign",
+      "description": "Security Affairs newsletter Round 607 by Pierluigi Paganini – INTERNATIONAL EDITION",
+      "created": "2026-12-07T01:39:08Z",
+      "modified": "2026-12-07T01:39:08Z",
+      "confidence": 58,
+      "aliases": [
+        "CDB-MOB-02"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 7.5,
+          "campaign_id": "CDB-CONTI",
+          "campaign_confidence": 7.5,
+          "threat_category": "Remote Code Execution",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via rce → execution chain: lateral movement → impact",
+          "risk_factors": [
+            "EPSS_score",
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P2",
+          "threat_level": "HIGH",
+          "recommended_action": "Risk 7.5/10 — 73% EPSS exploitation probability",
+          "x_cdb_published_at": "2026-12-06T10:31:55Z",
+          "x_cdb_source_url": "https://securityaffairs.com/204767/security/security-affairs-newsletter-round-607-by-pierluigi-paganini-international-edition.html",
+          "x_cdb_source_name": "securityaffairs.com",
+          "x_cdb_retrieval_timestamp": "2026-12-07T01:38:53Z",
+          "x_cdb_publication_timestamp": "2026-12-06T10:31:55Z",
+          "x_cdb_content_hash": "d4f72b32d1f650e18ed0cdf94d9485bda919c010f4312e2bc944e14b49f0761f",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "d8c46b40198f284121a4b8f72ca619b24af86278b2b8e3a218b3c03883703c37",
+          "x_cdb_trust_score": 6.04
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--93fedf33-c07b-4d63-a3d3-bcce2955be8b",
+      "name": "CVE-2026-114938",
+      "created": "2026-12-07T01:39:08Z",
+      "modified": "2026-12-07T01:39:08Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-114938",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-114938"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 72.54
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--836fda0a-edb1-4969-91b9-5f054e6b452a",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--3da0a059-9578-4ea9-96ec-860dae820a78",
+      "target_ref": "vulnerability--93fedf33-c07b-4d63-a3d3-bcce2955be8b",
+      "created": "2026-12-07T01:39:08Z",
+      "modified": "2026-12-07T01:39:08Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--f0e551ee-e0bb-45af-9e3a-0d10d6e18920",
+      "name": "CVE-2026-132165",
+      "created": "2026-12-07T01:39:08Z",
+      "modified": "2026-12-07T01:39:08Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-132165",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-132165"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 72.54
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--1a3620a4-85af-4916-8cf8-1af5b78aff3c",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--3da0a059-9578-4ea9-96ec-860dae820a78",
+      "target_ref": "vulnerability--f0e551ee-e0bb-45af-9e3a-0d10d6e18920",
+      "created": "2026-12-07T01:39:08Z",
+      "modified": "2026-12-07T01:39:08Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--ab5934e9-6f63-4a2a-b50a-43c7589c52b3",
+      "name": "CVE-2026-136858",
+      "created": "2026-12-07T01:39:08Z",
+      "modified": "2026-12-07T01:39:08Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-136858",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-136858"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 72.54
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--bf4c282e-11fe-4eab-ac13-7083348b999d",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--3da0a059-9578-4ea9-96ec-860dae820a78",
+      "target_ref": "vulnerability--ab5934e9-6f63-4a2a-b50a-43c7589c52b3",
+      "created": "2026-12-07T01:39:08Z",
+      "modified": "2026-12-07T01:39:08Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--641294d0-9190-41bd-8349-405e4e311b01",
+      "name": "Phishing",
+      "created": "2026-12-07T01:39:08Z",
+      "modified": "2026-12-07T01:39:08Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1566",
+          "url": "https://attack.mitre.org/techniques/T1566/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--5941984b-0fbb-4e08-a32a-49530ccc08e2",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--3da0a059-9578-4ea9-96ec-860dae820a78",
+      "target_ref": "attack-pattern--641294d0-9190-41bd-8349-405e4e311b01",
+      "created": "2026-12-07T01:39:08Z",
+      "modified": "2026-12-07T01:39:08Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

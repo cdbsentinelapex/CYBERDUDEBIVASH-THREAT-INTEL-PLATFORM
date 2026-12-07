@@ -1,0 +1,147 @@
+{
+  "type": "bundle",
+  "id": "bundle--e5f01899-e3bb-404a-a687-3b9090f96033",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82",
+      "created": "2017-01-20T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "amber"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--7fbc04d6-b19a-4440-99a5-89353ffd78aa",
+      "name": "CDB-UNATTR-CVE Campaign",
+      "description": "Hackers Actively Exploit Critical JetBrains TeamCity Flaw to Hijack Build Agents",
+      "created": "2026-12-07T01:38:50Z",
+      "modified": "2026-12-07T01:38:50Z",
+      "confidence": 52,
+      "aliases": [
+        "CDB-UNATTR-CVE"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 7.5,
+          "campaign_id": "UNCLASSIFIED",
+          "campaign_confidence": 7.5,
+          "threat_category": "Remote Code Execution",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via rce → execution chain: impact",
+          "risk_factors": [
+            "EPSS_score",
+            "IOC_density",
+            "MITRE_coverage"
+          ],
+          "soc_priority": "P2",
+          "threat_level": "MEDIUM",
+          "recommended_action": "High severity threat (score 7.5/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-05T11:52:13Z",
+          "x_cdb_source_url": "https://cybersecuritynews.com/teamcity-vulnerability-exploited/",
+          "x_cdb_source_name": "cybersecuritynews.com",
+          "x_cdb_retrieval_timestamp": "2026-12-07T01:38:47Z",
+          "x_cdb_publication_timestamp": "2026-12-05T11:52:13Z",
+          "x_cdb_content_hash": "33233099884ee7ee2e669a68c79a42576b422c81c2f7f8ca8ba30e55e3836a02",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "124be91872bbaa176d13a1b52b8b79192220b8cd387a12f2f331546e98fa24ad",
+          "x_cdb_trust_score": 5.61
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--104d61db-f16e-4af9-b0d0-d3c52f1e1636",
+      "name": "CVE-2026-136858",
+      "created": "2026-12-07T01:38:50Z",
+      "modified": "2026-12-07T01:38:50Z",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-136858",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-136858"
+        }
+      ],
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "x_cdb_epss_score": 1.66
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--a4b37335-3d78-45d9-8f01-d870b5695c56",
+      "relationship_type": "exploits",
+      "source_ref": "intrusion-set--7fbc04d6-b19a-4440-99a5-89353ffd78aa",
+      "target_ref": "vulnerability--104d61db-f16e-4af9-b0d0-d3c52f1e1636",
+      "created": "2026-12-07T01:38:50Z",
+      "modified": "2026-12-07T01:38:50Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--fc84e9d3-2f26-45b1-82c0-332c5d546566",
+      "name": "Valid Accounts",
+      "created": "2026-12-07T01:38:50Z",
+      "modified": "2026-12-07T01:38:50Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1078",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--0273ae6d-05d4-4551-9465-e99c77149c26",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--7fbc04d6-b19a-4440-99a5-89353ffd78aa",
+      "target_ref": "attack-pattern--fc84e9d3-2f26-45b1-82c0-332c5d546566",
+      "created": "2026-12-07T01:38:50Z",
+      "modified": "2026-12-07T01:38:50Z",
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}

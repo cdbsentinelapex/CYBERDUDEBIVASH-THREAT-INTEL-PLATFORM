@@ -1,0 +1,112 @@
+{
+  "type": "bundle",
+  "id": "bundle--bf9f6299-2764-4793-aafe-82b1cdbe03af",
+  "spec_version": "2.1",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "name": "CyberDudeBivash SENTINEL APEX",
+      "description": "CyberDudeBivash Pvt. Ltd. - Global Cybersecurity Intelligence Infrastructure",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "contact_information": "contact@cyberdudebivash.in",
+      "created": "2024-01-01T00:00:00Z",
+      "modified": "2024-01-01T00:00:00Z"
+    },
+    {
+      "type": "marking-definition",
+      "spec_version": "2.1",
+      "id": "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4",
+      "created": "2022-10-01T00:00:00.000Z",
+      "definition_type": "tlp",
+      "definition": {
+        "tlp": "clear"
+      }
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--fb3f4f9d-78cc-4a8a-a1c8-9bc3772de44e",
+      "name": "CDB-UNATTR-RAN Campaign",
+      "description": "Transnet declares force majeure after cyber incident disrupts South African ports",
+      "created": "2026-12-07T01:38:57Z",
+      "modified": "2026-12-07T01:38:57Z",
+      "confidence": 37,
+      "aliases": [
+        "CDB-UNATTR-RAN"
+      ],
+      "extensions": {
+        "x-cdb-apex-1": {
+          "predictive_score": 0.7,
+          "campaign_id": "CDB-CONTI",
+          "campaign_confidence": 0.7,
+          "threat_category": "Phishing",
+          "behavioral_tags": [],
+          "ai_summary": "Initial access via phishing → execution chain: lateral movement → impact",
+          "risk_factors": [
+            "MITRE_coverage",
+            "exploitation_context"
+          ],
+          "soc_priority": "P4",
+          "threat_level": "LOW",
+          "recommended_action": "Low severity threat (score 3.8/10) — limited technical indicators in source data",
+          "x_cdb_published_at": "2026-12-07T00:12:57Z",
+          "x_cdb_source_url": "https://securityaffairs.com/204834/cyber-crime/transnet-declares-force-majeure-after-cyber-incident-disrupts-south-african-ports.html",
+          "x_cdb_source_name": "securityaffairs.com",
+          "x_cdb_retrieval_timestamp": "2026-12-07T01:38:53Z",
+          "x_cdb_publication_timestamp": "2026-12-07T00:12:57Z",
+          "x_cdb_content_hash": "7047790e1e9e94bb84fb049a51ac596977e82c90c2f59ddcb4e74e0562c8d993",
+          "x_cdb_content_hash_scope": "rss_entry_fields_sha256",
+          "x_cdb_evidence_count": 2,
+          "x_cdb_evidence_basis": [
+            "captured_rss_entry",
+            "separately_fetched_article"
+          ],
+          "x_cdb_article_content_hash": "74387a72597ea9c4d14df61372b0d4e9835f2e939d4da20cbb09cb6f7a78803e",
+          "x_cdb_trust_score": 6.04
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--04c0d33d-767d-4880-a113-ba6692880cdd",
+      "name": "Data Encrypted for Impact",
+      "created": "2026-12-07T01:38:57Z",
+      "modified": "2026-12-07T01:38:57Z",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "external_id": "T1486",
+          "url": "https://attack.mitre.org/techniques/T1486/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--84d5b237-ede4-40c2-ad1b-86da653c8d1e",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--fb3f4f9d-78cc-4a8a-a1c8-9bc3772de44e",
+      "target_ref": "attack-pattern--04c0d33d-767d-4880-a113-ba6692880cdd",
+      "created": "2026-12-07T01:38:57Z",
+      "modified": "2026-12-07T01:38:57Z",
+      "object_marking_refs": [
+        "marking-definition--613f2e26-407d-48c7-9eca-b8e91ba519a4"
+      ],
+      "created_by_ref": "identity--61a8943b-b27b-5e19-afff-893bb2e2fa2b"
+    }
+  ]
+}
