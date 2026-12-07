@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "description": "Public keys trusted to sign independent CI attestations (ops/independent_ci). Ships EMPTY on purpose: with no entry every attestation verifies as UNTRUSTED (exit 24). Add a key only through a reviewed change, public half only; the private key never belongs in this repository. Generate with: python3 ops/independent_ci/launch.py keygen --out <path outside the repo>. Revoke by setting revoked=true (keep the entry so old attestations report why they no longer verify).",
+  "keys": []
+}
