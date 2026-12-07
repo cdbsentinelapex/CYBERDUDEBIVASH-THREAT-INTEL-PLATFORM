@@ -135,7 +135,26 @@ Expected for the `p0/actions-exit-portable-pipeline-20261207` branch **before** 
 "do not deploy from this commit". Expected for `91d4c53bc5fe53196277e133c18d8be02a8c0867` and for this branch after R10 main is merged: exit `0`, `checked: 8`.
 Do not edit the approved table, an asset or the evidence to turn exit 6 into 0; a legitimate commercial change needs its own reviewed approval.
 
-## 9. What to send back
+## 9. Gateway serving gate (the P0 HTTP 503): would the Worker serve these bytes?
+
+`verify-serving` now also runs the gateway Worker's **own** predicates (real Node execution of `freshness-contract.js`, `stale-feed-policy.js`, `intel-static-proxy.js` and the existing
+`scripts/p0_r2_public_feed_diagnostic.mjs`). Node 18+ must be on `PATH` (or pass `--node <path>`); without it the verdict is `DIAGNOSTIC_NOT_CERTIFIED` with `GATEWAY_PREDICATE_UNEVALUATED`.
+Read-only, no network, no credential (the adapter runs with a scrubbed environment).
+
+```powershell
+# 9a. certification of a prepared candidate now includes "the Worker would serve it" (use --now = the intended publication time, not a stale one)
+& $Py $Repo\ops\portable_pipeline\launch.py verify-serving --repo $Repo --canonical <candidate>\payload\api\feed.json --candidate <candidate> `
+  --surface latest=<candidate>\payload\api\v1\intel\latest.json --surface pro=<candidate>\payload\api\v1\intel\latest_pro.json `
+  --surface apex=<candidate>\payload\api\v1\intel\apex.json --surface top10=<candidate>\payload\api\v1\intel\top10.json --require-certification
+# 9b. diagnose the CURRENT production object (download api/v1/intel/latest.json to a protected temp file with an authorised credential OUTSIDE this process; delete it afterwards)
+node $Repo\ops\portable_pipeline\gateway_gate.mjs --now-ms ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) --surface latest=<temp>\latest.json
+```
+
+Exit codes for 9a: `0` certified; `6` a surface carries a label the Worker refuses (`GATEWAY_TLP_UNVERIFIED`); `7` the Worker would refuse for freshness/structure/count/ids or the bytes
+are unreadable (`GATEWAY_NOT_SERVABLE`) or the publication standard fails; `10` (`7` with `--require-certification`) Worker evidence missing. 9b always exits `0` when it ran; read
+`surfaces.latest.status/reason/gate` and `health`. Send back the JSON (it contains reason codes, counts and ages only - no advisory content, ids, URLs or paths).
+
+## 10. What to send back
 
 `HANDOFF` findings as a list of: step, command, exit code, expected vs actual, and the evidence file paths/SHA-256. A step that fails is a finding, not a reason to edit the evidence,
 the rules file, a gate or a test to make it pass.

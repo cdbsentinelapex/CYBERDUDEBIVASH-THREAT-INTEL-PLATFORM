@@ -18,7 +18,7 @@ import pytest
 
 from tests.pp_support import REPO  # noqa: F401  (puts ops/ on sys.path)
 
-from portable_pipeline import candidate as C, exitcodes as X, reconcile as R, serving as S, verify as V, workspace as W
+from portable_pipeline import candidate as C, exitcodes as X, gateway_gate as GG, reconcile as R, serving as S, verify as V, workspace as W
 from portable_pipeline.util import iso
 
 CT = R.load_contract(REPO)
@@ -47,10 +47,23 @@ def world(n=12):
     return surf(rows), {"latest": surf(rows), "pro": surf([{**r, "iq_score": 90} for r in rows]), "apex": surf(rows), "top10": surf(rows[:10])}
 
 
+def gw_ok(roles, **per_role):
+    """A Worker-evidence stand-in for LIBRARY tests of the membership/identity/TLP/generation logic (the real Worker predicates have their own suite in
+    test_portable_gateway_gate.py and run for real in every CLI test below). ``per_role`` overrides a role's row, e.g. ``top10={"servable": False}``."""
+    rows = {r: {"servable": True, "http_status": 200, "gate": "ok", "reason": None, "records": None, "bytes": None} for r in roles}
+    codes = set()
+    for r, o in per_role.items():
+        rows[r] = {**rows[r], **o}
+        if not rows[r]["servable"]:
+            codes.add(GG.TLP_UNVERIFIED if rows[r].get("gate") == "tlp" else GG.NOT_SERVABLE)
+    return {"schema": GG.SCHEMA, "available": True, "unavailable_reason": None, "surfaces": rows, "worker_sources": {}, "reject_codes": sorted(codes), "blockers": []}
+
+
 def verify(canon, surfaces, *, bind=True, binding=None, **kw):
     obs = {"canonical": digest(canon), **{k: digest(v) for k, v in surfaces.items()}}
+    gateway = kw.pop("gateway", gw_ok(["canonical", *surfaces]))
     return S.verify_serving(canon, surfaces, contract=kw.pop("ct", CT), now=kw.pop("now", NOW), expected_sha256=dict(obs) if bind else {},
-                            observed_sha256=obs, binding=binding, **kw)
+                            observed_sha256=obs, binding=binding, gateway=gateway, **kw)
 
 
 def codes(rep, surface=None):
@@ -236,11 +249,11 @@ def test_unbound_bytes_are_diagnostic_and_changed_bytes_are_an_integrity_rejecti
     assert unbound["verdict"] == R.DIAGNOSTIC and unbound["certification_blockers"] == ["HASH_UNBOUND"] and unbound["bytes_fully_bound"] is False
     assert unbound["generation"]["binding"] == "UNBOUND" and unbound["exit_hint"] == "NOT_CERTIFIED"
     obs = {"canonical": digest(canon), **{k: digest(v) for k, v in surfaces.items()}}
-    rep = S.verify_serving(canon, surfaces, contract=CT, now=NOW, expected_sha256={**obs, "pro": "0" * 64}, observed_sha256=obs)
+    rep = S.verify_serving(canon, surfaces, contract=CT, now=NOW, expected_sha256={**obs, "pro": "0" * 64}, observed_sha256=obs, gateway=gw_ok(["canonical", *surfaces]))
     assert rep["verdict"] == R.REJECTED and rep["reject_codes"] == ["HASH_MISMATCH"] and rep["exit_hint"] == "INTEGRITY_FAILURE"
     assert next(h for h in rep["hashes"] if h["name"] == "pro")["status"] == "MISMATCH"
     partial = {k: v for k, v in obs.items() if k != "top10"}                                       # one surface left unbound is still not certifiable
-    assert S.verify_serving(canon, surfaces, contract=CT, now=NOW, expected_sha256=partial, observed_sha256=obs)["certification_blockers"] == ["HASH_UNBOUND"]
+    assert S.verify_serving(canon, surfaces, contract=CT, now=NOW, expected_sha256=partial, observed_sha256=obs, gateway=gw_ok(["canonical", *surfaces]))["certification_blockers"] == ["HASH_UNBOUND"]
 
 
 # --------------------------------------------------------------------------------------------- reviewer finding 8: generation binding
@@ -365,12 +378,13 @@ def cli(args):
 
 def write_world(tmp, canon, surfaces):
     tmp = Path(tmp)
+    clear = lambda doc: json.dumps(doc).replace("TLP:GREEN", "TLP:CLEAR")      # the Worker serves only TLP:CLEAR; CLI fixtures are judged by the real Worker predicates
     cp = tmp / "canonical.json"
-    cp.write_text(json.dumps(canon), encoding="utf-8")
+    cp.write_text(clear(canon), encoding="utf-8")
     files = {}
     for n, d in surfaces.items():
         files[n] = tmp / f"{n}.json"
-        files[n].write_text(json.dumps(d), encoding="utf-8")
+        files[n].write_text(clear(d), encoding="utf-8")
     return cp, files
 
 
@@ -403,7 +417,7 @@ def test_cli_incomplete_evidence_is_not_a_pass(tmp_path):
     del surfaces["pro"]
     code, out, _ = cli(cli_args(tmp_path, canon, surfaces))
     assert code == X.PREPARED_NOT_PUBLISHED and out["summary"]["missing_surfaces"] == ["pro"]
-    code, out, _ = cli(["verify-serving", "--repo", str(REPO), "--canonical", str(write_world(tmp_path, canon, {})[0])])
+    code, out, _ = cli(["verify-serving", "--repo", str(REPO), "--canonical", str(write_world(tmp_path, canon, {})[0]), "--now", iso(NOW)])
     assert code == X.PREPARED_NOT_PUBLISHED and out["summary"]["certified"] is False and len(out["summary"]["missing_surfaces"]) == 4
 
 

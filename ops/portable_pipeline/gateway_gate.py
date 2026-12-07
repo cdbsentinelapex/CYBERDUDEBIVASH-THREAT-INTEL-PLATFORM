@@ -1,0 +1,116 @@
+"""Gateway serving gate: would the production Worker actually serve these bytes?
+
+``serving.py`` proves the four served surfaces describe the same advisories of one generation. That is necessary, not sufficient: the gateway Worker fails
+CLOSED (HTTP 503) on any surface that is stale, structurally invalid, count-inconsistent, or whose public TLP walk is not exactly ``TLP:CLEAR``
+(P0 2026-10-14 precedent: a fresh, all-CLEAR 100-advisory ``latest.json`` that merely exceeded a node budget made every customer API return 503). A release
+that passes membership/identity checks but is refused by the Worker is a production outage with a green certificate, so the Worker's own predicates are
+evaluated here.
+
+Nothing is mirrored. ``gateway_gate.mjs`` imports ``workers/intel-gateway/src/{freshness-contract,stale-feed-policy,intel-static-proxy}.js`` and
+``scripts/p0_r2_public_feed_diagnostic.mjs`` and calls them in the route handlers' order; this module only runs it (args list, no shell, scrubbed
+environment, no credential, no network, bounded time) and reduces the sanitised result to certification inputs:
+
+* ``available`` is false when Node, the Worker modules or the adapter cannot run -> ``GATEWAY_PREDICATE_UNEVALUATED`` (a blocker, never a pass);
+* a surface the Worker would refuse for classification -> ``GATEWAY_TLP_UNVERIFIED`` (policy violation);
+* a surface the Worker would refuse for freshness/structure/unreadable bytes -> ``GATEWAY_NOT_SERVABLE`` (integrity failure);
+* ``canonical``/``latest`` that miss the repository's own publication standard (the same bar scripts/r2_upload.py applies before any R2 PUT: <= 1 MiB,
+  no unlabeled or non-CLEAR top-level record) -> ``GATEWAY_PUBLICATION_STANDARD_FAILED``.
+
+Output carries reason codes, statuses, counts and ages only: no advisory ids, titles, URLs, IOCs, paths or parser messages.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+SCHEMA = "cdb_gateway_gate/1"
+ROLES = ("canonical", "latest", "pro", "top10", "apex")
+UNEVALUATED = "GATEWAY_PREDICATE_UNEVALUATED"
+TLP_UNVERIFIED = "GATEWAY_TLP_UNVERIFIED"
+NOT_SERVABLE = "GATEWAY_NOT_SERVABLE"
+STANDARD_FAILED = "GATEWAY_PUBLICATION_STANDARD_FAILED"
+STANDARD_ROLES = ("canonical", "latest")                 # the objects scripts/r2_upload.py preflights before any R2 PUT
+ADAPTER = Path(__file__).resolve().with_name("gateway_gate.mjs")
+WORKER_SOURCES = ("workers/intel-gateway/src/freshness-contract.js", "workers/intel-gateway/src/stale-feed-policy.js",
+                  "workers/intel-gateway/src/intel-static-proxy.js", "scripts/p0_r2_public_feed_diagnostic.mjs")
+_ENV_ALLOW = ("PATH", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "LANG", "LC_ALL")
+
+
+def _scrubbed_env() -> Dict[str, str]:
+    env = {k: os.environ[k] for k in _ENV_ALLOW if k in os.environ}
+    env["NODE_NO_WARNINGS"] = "1"
+    return env
+
+
+def _unavailable(reason: str, now: datetime) -> Dict[str, Any]:
+    return {"schema": SCHEMA, "available": False, "unavailable_reason": reason, "evaluated_at": now.isoformat(), "surfaces": {}, "worker_sources": {},
+            "reject_codes": [], "blockers": [UNEVALUATED]}
+
+
+def worker_source_digests(repo: Path) -> Dict[str, Optional[str]]:
+    out: Dict[str, Optional[str]] = {}
+    for rel in WORKER_SOURCES:
+        p = repo / rel
+        out[rel] = hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
+    return out
+
+
+def evaluate(files: Dict[str, Path], *, now: datetime, repo: Path, node: str = "node", timeout: float = 90.0) -> Dict[str, Any]:
+    """Run the Worker predicates over local snapshots at the instant ``now``. Never raises for environment problems: they become blockers."""
+    unknown = sorted(set(files) - set(ROLES))
+    if unknown or not files:
+        raise ValueError("GATEWAY_GATE_UNKNOWN_OR_EMPTY_ROLES:" + ",".join(unknown))
+    digests = worker_source_digests(repo)
+    if any(v is None for v in digests.values()) or not ADAPTER.is_file():
+        return {**_unavailable("WORKER_SOURCES_MISSING", now), "worker_sources": digests}
+    argv = [node, str(ADAPTER), "--now-ms", str(int(now.timestamp() * 1000))]
+    for role in ROLES:
+        if role in files:
+            argv += ["--surface", f"{role}={files[role]}"]
+    try:
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False, cwd=str(repo), env=_scrubbed_env())
+    except FileNotFoundError:
+        return {**_unavailable("NODE_UNAVAILABLE", now), "worker_sources": digests}
+    except (OSError, subprocess.TimeoutExpired):
+        return {**_unavailable("NODE_FAILED_OR_TIMED_OUT", now), "worker_sources": digests}
+    try:
+        raw = json.loads(proc.stdout)
+        if proc.returncode != 0 or not isinstance(raw, dict) or raw.get("schema") != "cdb_gateway_gate_raw/1" or not isinstance(raw.get("surfaces"), dict):
+            raise ValueError
+    except ValueError:
+        return {**_unavailable("ADAPTER_OUTPUT_INVALID", now), "worker_sources": digests}
+    surfaces: Dict[str, Any] = {}
+    codes: set = set()
+    for role in ROLES:
+        s = raw["surfaces"].get(role)
+        if role not in files:
+            continue
+        if not isinstance(s, dict):
+            return {**_unavailable("ADAPTER_OUTPUT_INVALID", now), "worker_sources": digests}
+        budget = s.get("repo_publication_budget") if isinstance(s.get("repo_publication_budget"), dict) else {}
+        status = s.get("status")
+        servable = status == 200
+        if not servable:
+            codes.add(TLP_UNVERIFIED if s.get("gate") == "tlp" else NOT_SERVABLE)
+        standard_ok = budget.get("root_cause_family") == "NONE"
+        if role in STANDARD_ROLES and servable and not standard_ok:
+            codes.add(STANDARD_FAILED)
+        row = {"servable": servable, "http_status": status, "gate": s.get("gate"), "reason": s.get("reason"), "records": s.get("records"), "bytes": s.get("bytes"),
+               "publication_standard": {"ok": standard_ok, "root_cause_family": budget.get("root_cause_family"), "within_body_limit": budget.get("within_body_limit"),
+                                        "node_budget_exceeded": budget.get("node_budget_exceeded"), "unlabeled_advisory_candidates": budget.get("unlabeled_advisory_candidates")}}
+        if isinstance(s.get("health"), dict):
+            row["health"] = {k: s["health"].get(k) for k in ("status", "reason", "freshness", "generated_at", "age_seconds", "advisory_count")}
+        surfaces[role] = row
+    return {"schema": SCHEMA, "available": True, "unavailable_reason": None, "evaluated_at": now.isoformat(), "limits": raw.get("limits"),
+            "surfaces": surfaces, "worker_sources": digests, "reject_codes": sorted(codes), "blockers": []}
+
+
+def required_roles_missing(gateway: Optional[Dict[str, Any]], needed: List[str]) -> List[str]:
+    """Roles the caller needs a Worker verdict for but the report does not hold (a partial evaluation is not an evaluation)."""
+    have = (gateway or {}).get("surfaces") or {}
+    return [r for r in needed if r not in have]

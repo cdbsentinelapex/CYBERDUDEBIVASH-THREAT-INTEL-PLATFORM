@@ -346,3 +346,54 @@ the module table after each `test_portable_*` module (scoped by file name). On t
 
 * **Live production state**: the cloud sandbox's network policy refuses `intel.cyberdudebivash.com`, so the live homepage, the 15/15 route parity, `/api/health` and the feed endpoints were **not** observed by this work.
 * **Not established by any offline work**: real customer login/session lifecycle, subscription-based authorization of every premium resource, tenant isolation, expiry/revocation, payment-to-entitlement fulfilment, enterprise-enquiry mail delivery, direct legacy-endpoint confidentiality, multi-region browser acceptance, Community keyless-contract preservation. These stay owner/Codex acceptance gates on the Windows host with real credentials; the commercial deployment evidence under `C:\Users\Administrator\AppData\Local\CDB-APEX-COMMERCIAL-R10-b53c695df6d940c08ff134a5f4fbacb9\` was neither read nor touched.
+
+## 16. Gateway serving gate: certify only what the Worker will actually serve (P0 HTTP 503 outage)
+
+### 16.1 The gap this closes
+
+`verify-serving` (section 14) proved the four served surfaces describe the same advisories of one generation. It did **not** ask the question that decides the outage: *would the gateway
+Worker serve these bytes?* The Worker fails closed on predicates stricter than the pipeline's TLP rule ("never weaker than the canonical row"): every node of the document must be exactly
+`TLP:CLEAR`, an advisory-like node without an explicit label fails the whole document, the document must be inside the 100,000-node / 40-level budget, `generated_at` must be strict ISO and
+inside the 6 h window (3 h future skew), `count` must equal `items.length` and ids must be unique non-empty strings. A consistent, certified release of `TLP:GREEN` rows - or of a generation
+that has aged past 6 h by the time it is published - would therefore have received `CERTIFIED` and still produced HTTP 503. That is a green certificate over an outage, so it is closed here.
+
+### 16.2 What was built (additive; nothing in the Worker or the existing diagnostic was modified)
+
+| Piece | Role |
+|---|---|
+| `scripts/p0_r2_public_feed_diagnostic.mjs` (existing, unchanged) | The repository's SSOT for the Worker read boundary; already run by `r2_upload.py`/`r2_resync_manifests.py` before any R2 PUT. **Reused, not duplicated.** |
+| `ops/portable_pipeline/gateway_gate.mjs` (new, ~130 lines) | Delegating adapter. Imports the real `publicTlpJsonVerified`, `evaluatePublicIntelligence`, `denyNonFreshLiveFeed`, `denyNonFreshPremiumManifest` and the existing diagnostic's `auditPublicFeedDocument`, and calls them **in the route handlers' order** (latest/pro: TLP then freshness; top10: canonical freshness, TLP, own freshness; apex: TLP then canonical+premium freshness; health: evaluation AND TLP). Fixed clock (`--now-ms`), local files only, sanitised output (reason codes, statuses, counts, ages - never ids, titles, URLs, paths or parser text). No constant is mirrored: limits are imported from the Worker. |
+| `ops/portable_pipeline/gateway_gate.py` (new) | Runs the adapter (args list, no shell, scrubbed environment with no credential, 90 s bound), reduces its output to certification inputs, and records the SHA-256 of the four Worker/diagnostic sources that defined the verdict. |
+| `serving.verify_serving(..., gateway=None)` / `verify-serving` | New optional evidence. Absent, unavailable, wrong-schema or partial evidence is the blocker `GATEWAY_PREDICATE_UNEVALUATED` (never a pass). A refused surface is a rejection: `GATEWAY_TLP_UNVERIFIED` (policy violation, exit 6), `GATEWAY_NOT_SERVABLE` (stale / future / missing or invalid `generated_at` / count mismatch / duplicate or missing ids / empty / unreadable; integrity failure, exit 7), `GATEWAY_PUBLICATION_STANDARD_FAILED` (canonical/latest only: the same bar `r2_upload.py` enforces before any PUT - <= 1 MiB, no unlabeled or non-CLEAR top-level record). New flags: `--node`, `--no-gateway-check` (explicit opt-out; the verdict then cannot be `CERTIFIED`). |
+
+Behaviour change to know about (Level 1 correctness over Level 3 compatibility, disclosed): a `verify-serving` run that used to be `CERTIFIED` on `TLP:GREEN`/stale/unlabeled bytes is now
+`REJECTED`, and a run without Node or without `--repo` Worker sources is `DIAGNOSTIC_NOT_CERTIFIED`. The report schema is unchanged and only gains keys (`gateway`, per-surface `gateway`).
+
+### 16.3 What it does and does not establish
+
+* **IMPLEMENTED and TESTED offline** (`tests/test_portable_gateway_gate.py`, 48 tests that execute the real Worker modules under Node, plus the updated `tests/test_portable_serving.py`):
+  inclusive 6 h boundary and 3 h skew, strict ISO, calendar roll-over, string `count`, duplicate/missing ids, every non-CLEAR shape (including nested unlabeled advisories and `classification`),
+  the 2026-10-14 node-budget incident shape, the body budget, top10/apex dependence on the canonical feed, unreadable inputs without leaking content, scrubbed environment, and agreement with the
+  existing publisher preflight on `latest.json`. The real sealed-candidate test certifies a pipeline-built payload through the real Worker predicates.
+* **It proves the Worker's predicates, at a given instant, over bytes you supply.** It does not read R2, call the Worker, check authentication/entitlement shaping or tenant isolation, or prove
+  a paid-customer flow. `/api/feed.json`, the report index and `last-verified` are not yet modelled (their handlers were not part of this change).
+* **DEPLOYED: no. PRODUCTION VERIFIED: no.** Whether production's current R2 object fails on the node budget, TLP, freshness or something else is **unknown until the operator runs the diagnostic
+  below on a protected snapshot**; this sandbox cannot reach the production origin (CONNECT 403) and no credential was used.
+
+### 16.4 Reading the production 503 with one local command (operator, protected context)
+
+Download the single R2 object `api/v1/intel/latest.json` to a protected temp file with an already-authorised credential **outside** this process, then:
+
+```powershell
+node $Repo\ops\portable_pipeline\gateway_gate.mjs --now-ms ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) --surface latest=<temp>\latest.json
+```
+
+`surfaces.latest.reason` is the Worker's own reason code (`intelligence_stale`, `public_classification_unverified`, `publication_count_mismatch`, ...); `repo_publication_budget` names the root-cause
+family and whether the node/body budget is exceeded; `health` is what `/api/health` would say. Decision matrix (do not weaken any validator):
+
+| `latest.reason` | Meaning | Recovery (protected authority) |
+|---|---|---|
+| `intelligence_stale` / `generated_at_*` | the stored generation is old/invalid | publish a fresh certified generation; the freshness window is not negotiable |
+| `public_classification_unverified` | a non-CLEAR or unlabeled node, or the node budget | regenerate through the TLP public boundary; `publication_standard.node_budget_exceeded` distinguishes the 2026-10-14 shape |
+| `publication_count_mismatch`, `invalid_intelligence_items`, `no_intelligence_items`, `invalid_feed_structure` | structurally invalid publication | regenerate; fix the producer, not the Worker |
+| status 200 for `latest` but the live endpoint still 503 | the Worker is reading a different object/key, or auth/R2 binding failed | `/api/health` `checks` as an authenticated operator; not a content problem |

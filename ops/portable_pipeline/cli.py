@@ -210,6 +210,8 @@ def build_parser() -> argparse.ArgumentParser:
     vs.add_argument("--max-skew-s", type=float, default=900.0, help="largest allowed spread of the surfaces' generated_at")
     vs.add_argument("--top-n", type=int, default=10)
     vs.add_argument("--now", help="ISO-8601 UTC override")
+    vs.add_argument("--node", default="node", help="Node.js executable used to run the gateway Worker's own serving predicates")
+    vs.add_argument("--no-gateway-check", action="store_true", help="skip the Worker-predicate evaluation; the verdict then carries the GATEWAY_PREDICATE_UNEVALUATED blocker and cannot be CERTIFIED")
     vs.add_argument("--require-certification", action="store_true", help="a DIAGNOSTIC_NOT_CERTIFIED verdict exits 7 instead of 10")
     vs.add_argument("--out", help="write the full report JSON here")
 
@@ -683,8 +685,14 @@ def cmd_verify_serving(args) -> int:
         docs = {n: strict_load(Path(f)) for n, f in files.items()}
         observed = {n: sha256_file(Path(f)) for n, f in files.items()}
         observed["canonical"] = sha256_file(Path(args.canonical))
+        gateway = None
+        if not args.no_gateway_check:
+            from . import gateway_gate as GG
+            gfiles = {n: Path(f) for n, f in files.items() if n in GG.ROLES}
+            gfiles["canonical"] = Path(args.canonical)
+            gateway = GG.evaluate(gfiles, now=now, repo=Path(args.repo), node=args.node)
         rep = SV.verify_serving(canon, docs, contract=ct, now=now, expected_sha256=expect, observed_sha256=observed, top_n=args.top_n,
-                                max_skew_s=args.max_skew_s, binding=binding)
+                                max_skew_s=args.max_skew_s, binding=binding, gateway=gateway)
     except (RC.ReconcileError, ValueError, OSError) as exc:
         return _fail(X.USAGE, "SERVING_INPUT_INVALID", str(exc))
     if args.out:
@@ -694,7 +702,9 @@ def cmd_verify_serving(args) -> int:
                "missing_surfaces": rep["missing_surfaces"], "canonical_records": rep["canonical_records"], "bytes_fully_bound": rep["bytes_fully_bound"],
                "generation": rep["generation"], "reject_codes": rep["reject_codes"],
                "hashes": [{"name": h["name"], "status": h["status"]} for h in rep["hashes"]],
-               "surfaces": [{"name": s["name"], "records": s["records"], "ok": s["ok"], "reason_counts": s["reason_counts"]} for s in rep["surfaces"]]}
+               "gateway": {"evaluated": rep["gateway"]["evaluated"], "unavailable_reason": rep["gateway"]["unavailable_reason"]},
+               "surfaces": [{"name": s["name"], "records": s["records"], "ok": s["ok"], "reason_counts": s["reason_counts"],
+                             **({"worker_http_status": s["gateway"]["http_status"], "worker_reason": s["gateway"]["reason"]} if "gateway" in s else {})} for s in rep["surfaces"]]}
     return _result(code, rep["verdict"], _status(code), summary, note=rep["note"])
 
 

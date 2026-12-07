@@ -12,7 +12,10 @@ Full release certification (``CERTIFIED``) requires COMPLETE evidence:
 * membership - ``latest``/``pro``/``apex`` carry exactly the canonical feed's advisories; ``top10`` is a non-empty subset of at most N rows;
 * identity - every served row has the canonical row's complete advisory identity, including its CVE set;
 * TLP - the effective TLP of every served row (primary + secondary labels + evidence components + legacy-migration policy, through scripts/tlp_policy.py)
-  is valid and never weaker than the canonical row's.
+  is valid and never weaker than the canonical row's;
+* servability - the gateway Worker's OWN predicates (``gateway_gate.py`` -> ``gateway_gate.mjs`` -> the real ``freshness-contract.js`` /
+  ``stale-feed-policy.js`` / ``intel-static-proxy.js``) accept every served object at ``now``. Without that evidence a green certificate can describe bytes the
+  Worker answers with HTTP 503, so its absence is the ``GATEWAY_PREDICATE_UNEVALUATED`` blocker and its refusal is a rejection.
 
 Missing evidence is ``DIAGNOSTIC_NOT_CERTIFIED`` with ``certification_blockers``; contradicting evidence is ``REJECTED``. Entitlement shaping (FREE item cap,
 per-tier field stripping) is the Worker's authority and is deliberately not re-implemented or relaxed: this proves only that no surface adds, drops,
@@ -23,6 +26,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
+from . import gateway_gate as GG
 from . import reconcile as R
 from .util import iso, parse_iso
 
@@ -31,7 +35,7 @@ FULL_SURFACES = ("latest", "pro", "apex")
 SUBSET_SURFACES = ("top10",)
 ALL_SURFACES = FULL_SURFACES + SUBSET_SURFACES
 MAX_SKEW_S = 900.0
-POLICY_REASONS = R.POLICY_REASONS
+POLICY_REASONS = R.POLICY_REASONS | {GG.TLP_UNVERIFIED}
 
 
 def _surface(name: str, doc: Any, canon: Dict[str, Dict[str, Any]], ct: R.Contract, top_n: int) -> Dict[str, Any]:
@@ -81,7 +85,8 @@ def _surface(name: str, doc: Any, canon: Dict[str, Dict[str, Any]], ct: R.Contra
 
 def verify_serving(canonical_doc: Any, surfaces: Dict[str, Any], *, contract: R.Contract, now: datetime,
                    expected_sha256: Optional[Dict[str, str]] = None, observed_sha256: Optional[Dict[str, str]] = None,
-                   top_n: int = 10, max_skew_s: float = MAX_SKEW_S, binding: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                   top_n: int = 10, max_skew_s: float = MAX_SKEW_S, binding: Optional[Dict[str, Any]] = None,
+                   gateway: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     canon_rows = R.items_of(canonical_doc, "canonical")
     if not canon_rows:
         raise R.ReconcileError("EMPTY_CANONICAL")
@@ -120,9 +125,18 @@ def verify_serving(canonical_doc: Any, surfaces: Dict[str, Any], *, contract: R.
             codes.add("CROSS_GENERATION_SNAPSHOTS")
         if (max(gens) - now).total_seconds() > max_skew_s:
             codes.add("GENERATION_IN_FUTURE")
+    gw_rows = (gateway or {}).get("surfaces") or {}
+    gw_valid = bool(gateway) and gateway.get("schema") == GG.SCHEMA and gateway.get("available") is True
+    if gw_valid:
+        codes |= set(gateway.get("reject_codes") or [])     # a surface the Worker refuses is a contradiction even if other roles are unevaluated
+    if not gw_valid or GG.required_roles_missing(gateway, ["canonical", *surfaces]):
+        blockers.append(GG.UNEVALUATED)                      # absence of Worker evidence is a blocker, never a pass
     for r in results:
         codes |= set(r.pop("_codes"))
         r.pop("_gen")
+        if r["name"] in gw_rows:
+            g = gw_rows[r["name"]]
+            r["gateway"] = {k: g.get(k) for k in ("servable", "http_status", "gate", "reason")}
     verdict = R.REJECTED if codes else (R.DIAGNOSTIC if blockers else R.CERTIFIED)
     bound = not any(e["status"] != "MATCH" for e in evidence)
     return {"schema": SCHEMA, "verdict": verdict, "certified": verdict == R.CERTIFIED, "published": False, "evaluated_at": iso(now),
@@ -130,6 +144,8 @@ def verify_serving(canonical_doc: Any, surfaces: Dict[str, Any], *, contract: R.
             "canonical_records": len(canon_rows), "surfaces": results, "hashes": evidence, "bytes_fully_bound": bound,
             "generation": {"binding": ("CANDIDATE_MANIFEST" if binding and bound else "HASHES_AND_GENERATED_AT" if bound and span is not None else "UNBOUND"),
                            "generated_at_span_s": span, "max_skew_s": max_skew_s, **({k: binding[k] for k in ("candidate_id", "slot") if k in binding} if binding else {})},
+            "gateway": {"evaluated": gw_valid, "unavailable_reason": None if gw_valid else ((gateway or {}).get("unavailable_reason") or ("NOT_SUPPLIED" if not gateway else "REPORT_INVALID")),
+                        "canonical": gw_rows.get("canonical"), "worker_sources": (gateway or {}).get("worker_sources") or {}},
             "reject_codes": sorted(codes), "top_n": top_n,
             "exit_hint": "OK" if verdict == R.CERTIFIED else ("NOT_CERTIFIED" if verdict == R.DIAGNOSTIC else "POLICY_VIOLATION" if codes <= POLICY_REASONS else "INTEGRITY_FAILURE"),
-            "note": "membership/identity/CVE/TLP/generation only; FREE/PRO/ENTERPRISE field shaping remains the Worker's authority and is not evaluated"}
+            "note": "membership/identity/CVE/TLP/generation plus the Worker's own serving predicates; FREE/PRO/ENTERPRISE field shaping remains the Worker's authority and is not evaluated"}
