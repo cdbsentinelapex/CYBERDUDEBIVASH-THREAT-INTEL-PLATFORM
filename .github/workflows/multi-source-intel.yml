@@ -13,9 +13,16 @@ on:
   # tests/test_actions_lean_profile.py.
   # schedule:
   #   - cron: '45 1,5,9,13,17,21 * * *'
-  # Twelve-hour recovery candidate; activation requires budget and writer-authority admission.
-  schedule:
-    - cron: '45 2,14 * * *'
+  # SCHEDULE RETIRED (P0 Actions exit, owner decision 2026-12-07): GitHub Actions is permanently
+  # excluded from production execution. The twelve-hour recovery candidate below was re-added by
+  # owner PRs #1154/#1155/#1159 pending budget and writer-authority admission; it is retired here
+  # instead of activated. The replacement is the portable pipeline (ops/portable_pipeline: source
+  # collection, diversity shaping, bounded NVD recovery) run by the local factory; see
+  # config/workflow_execution_registry.json (multi-source-intel.yml) for the stage-by-stage status.
+  # Workflow logic, permissions, secrets handling and workflow_dispatch are preserved unchanged.
+  # Do NOT re-enable without a reviewed change to tests/test_actions_lean_profile.py.
+  # schedule:
+  #   - cron: '45 2,14 * * *'
   workflow_dispatch:
 
 permissions:

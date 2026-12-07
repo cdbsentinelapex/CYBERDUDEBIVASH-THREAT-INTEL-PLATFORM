@@ -19,9 +19,16 @@ on:
   #     - '.github/workflows/dashboard-feeds-sync.yml'
   # schedule:
   #   - cron: '30 3,9,15,21 * * *'
-  # Twelve-hour recovery candidate; activation requires budget and writer-authority admission.
-  schedule:
-    - cron: '45 3,15 * * *'
+  # SCHEDULE RETIRED (P0 Actions exit, owner decision 2026-12-07): GitHub Actions is permanently
+  # excluded from production execution. The twelve-hour recovery candidate below was re-added by
+  # owner PRs #1154/#1155/#1159 pending budget and writer-authority admission; it is retired here
+  # instead of activated. The replacement is the portable pipeline artifact stage (dashboard feed
+  # preparation, stages 5-7) plus the protected publisher; see
+  # config/workflow_execution_registry.json (dashboard-feeds-sync.yml) for the status.
+  # Workflow logic, permissions, secrets handling and workflow_dispatch are preserved unchanged.
+  # Do NOT re-enable without a reviewed change to tests/test_actions_lean_profile.py.
+  # schedule:
+  #   - cron: '45 3,15 * * *'
   workflow_dispatch:
     inputs:
       dry_run:

@@ -57,9 +57,15 @@ on:
   #     - "SLA Heartbeat v201.0"
   #   types: [completed]
   #   branches: [main]
-  # Owner-requested six-hour candidate; do not merge until Actions budget admission.
-  schedule:
-    - cron: '37 */6 * * *'
+  # SCHEDULE RETIRED (P0 Actions exit, owner decision 2026-12-07): GitHub Actions is permanently
+  # excluded from production execution. The six-hour candidate below was re-added by an owner PR
+  # pending Actions budget admission; it is retired here instead of activated. The replacement is
+  # the local-factory job `freshness-watchdog` (config/factory/jobs.json), which is enabled today;
+  # see config/workflow_execution_registry.json (intel-freshness-guard.yml).
+  # Workflow logic, permissions, secrets handling and workflow_dispatch are preserved unchanged.
+  # Do NOT re-enable without a reviewed change to tests/test_actions_lean_profile.py.
+  # schedule:
+  #   - cron: '37 */6 * * *'
   workflow_dispatch: {}
 
 concurrency:

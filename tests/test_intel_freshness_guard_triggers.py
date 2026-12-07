@@ -10,8 +10,9 @@ Now. Freshness is owned by the local automation factory (CDB-APEX-INTEL-FRESHNES
 the guard is manual-only (see tests/test_actions_lean_profile.py and
 docs/ops/ACTIONS_LEAN_PROFILE_AND_FACTORY_TAKEOVER.md). This file keeps what is still valuable:
 
-* the six-hour candidate retains manual entry and enforces read-only scheduled permissions;
-* activation is separately blocked by the unchanged repository Actions budget ratchet;
+* the six-hour candidate schedule is RETIRED (2026-12-07 Actions exit); manual entry and the
+  read-only scheduled-job permissions/monitor-only defaults are preserved and still enforced;
+* re-activation is separately blocked by the unchanged repository Actions budget ratchet;
 * F4: a `workflow_run` trigger names workflows by DISPLAY NAME, and a name that no longer matches
   silently never fires. Every remaining `workflow_run` reference, in ANY workflow, must resolve to
   exactly one existing workflow;
@@ -52,11 +53,24 @@ def _names() -> dict:
     return by_name
 
 
-def test_guard_has_exact_six_hour_schedule_and_manual_entry():
+def test_guard_schedule_is_retired_and_job_logic_is_preserved():
+    """P0 Actions exit (owner decision 2026-12-07): the six-hour candidate schedule is RETIRED, not activated.
+
+    The previous revision of this test pinned the schedule (`37 */6 * * *`); that contradicted
+    tests/test_actions_lean_profile.py (which lists this workflow as MANUAL_ONLY) and the Actions
+    budget ratchet, so one of the two could never pass. The owner resolved it in favour of the
+    ratchet: freshness is owned by the local-factory job `freshness-watchdog`. Everything else this
+    test asserted about the workflow's job logic, permissions, timeouts and monitor-only defaults is
+    unchanged and still enforced below, so re-enabling the schedule later is a one-line trigger change.
+    """
     doc = _load(GUARD)
     on = _on(doc)
-    assert set(on) == {"workflow_dispatch", "schedule"}, on
-    assert on["schedule"] == [{"cron": "37 */6 * * *"}]
+    assert set(on) == {"workflow_dispatch"}, on
+    assert "schedule" not in on and "workflow_run" not in on, on
+    text = GUARD.read_text(encoding="utf-8")
+    # the retired cron is preserved ONLY as a comment, with its retirement reason beside it
+    assert "SCHEDULE RETIRED" in text
+    assert "#   - cron: '37 */6 * * *'" in text
     scheduled = doc["jobs"]["scheduled-guard"]
     assert scheduled["permissions"] == {"actions": "read", "contents": "read"}
     assert scheduled["timeout-minutes"] == 5
