@@ -1,0 +1,23 @@
+{
+  "schema": "cdb_finops_read_plan/1",
+  "_comment": "EXAMPLE, intentionally INVALID until completed: the eight approved keys and the Worker's per-GET worst case are not known to the repository. Copy this file, replace every REPLACE- key with an approved exact key and pin every per_public_get_worst_case figure from the deployed Worker; validate_plan() refuses placeholders and nulls.",
+  "bucket": "sentinel-apex-data",
+  "keys": [
+    "REPLACE-APPROVED-KEY-1", "REPLACE-APPROVED-KEY-2", "REPLACE-APPROVED-KEY-3", "REPLACE-APPROVED-KEY-4",
+    "REPLACE-APPROVED-KEY-5", "REPLACE-APPROVED-KEY-6", "REPLACE-APPROVED-KEY-7", "REPLACE-APPROVED-KEY-8"
+  ],
+  "max_r2_gets": 16,
+  "max_response_bytes": 308281344,
+  "credential_verification_reads": 1,
+  "credential_verification_op": "HeadObject",
+  "public_gets": 6,
+  "retries": 0,
+  "production_writes": 0,
+  "additional_expenditure_usd": "0",
+  "generation_utc": "2026-12-07T02:19:14Z",
+  "expires_at_utc": "2026-12-07T08:19:14Z",
+  "per_public_get_worst_case": {
+    "r2_class_a": null, "r2_class_b": null, "workers_cpu_ms": null, "kv_reads": null, "kv_writes": null, "kv_lists": null,
+    "kv_deletes": null, "d1_rows_read": null, "d1_rows_written": null, "durable_object_requests": null, "logs_events": null
+  }
+}
