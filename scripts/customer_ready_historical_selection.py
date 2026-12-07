@@ -25,19 +25,11 @@ MAX_CATALOG_AGE = timedelta(hours=24)
 FUTURE_SKEW = timedelta(minutes=5)
 
 
-def select_authorized_historical_probes(
+def _validated_ready_catalog(
     local_catalog: Any, public_catalog: Any, *, manifest_files: Any,
-    latest_limit: int = 15, historical_limit: int = 5,
-    now: datetime | None = None,
-    admitted_prior_receipt: tuple[bytes, str] | None = None,
-) -> list[str]:
-    """Return public ready-only historical candidates, not delivery proof.
-
-    Fail CLOSED on invalid counts, stale/invalid generation, inconsistent local
-    provenance, missing historical cohort, TLP restrictions, or path anomalies.
-    The optional receipt must be authenticated by an independent protected
-    generation authority. This function is not an admission authority.
-    """
+    latest_limit: int, historical_limit: int, now: datetime | None,
+) -> tuple[dict, datetime, datetime, dict]:
+    """Shared strict validation for public-ready report probe selection."""
     clock = now if now is not None else datetime.now(timezone.utc)
     if clock.tzinfo is None or clock.utcoffset() is None:
         raise ReportSelectionBlocked("Audit clock must be timezone-aware")
@@ -109,6 +101,56 @@ def select_authorized_historical_probes(
                 or _utc(original.get("timestamp")) != _utc(row["timestamp"])):
             raise ReportSelectionBlocked("Public-ready report provenance disagrees with local R2 index")
 
+    return public_chronology, clock, generated, local_by_path
+
+
+def select_authorized_latest_probes(
+    local_catalog: Any, public_catalog: Any, *, manifest_files: Any,
+    latest_limit: int = 15, historical_limit: int = 5,
+    now: datetime | None = None,
+) -> list[str]:
+    """Return only the latest public-ready URLs with matching local provenance.
+
+    This is candidate selection, not evidence of actual report delivery.
+    Require exact generation parity and preserve the manifest and TLP boundaries.
+    """
+    chronology, _, generated, local_by_path = _validated_ready_catalog(
+        local_catalog, public_catalog, manifest_files=manifest_files,
+        latest_limit=latest_limit, historical_limit=historical_limit, now=now,
+    )
+    if _utc(local_catalog.get("generated_at")) != generated:
+        raise ReportSelectionBlocked("Latest probe requires local/live generation parity")
+    manifest_reports = {"/" + p for p in manifest_files
+                        if isinstance(p, str) and p.startswith("reports/") and p.endswith(".html")}
+    latest = chronology["latest"]
+    for url in latest:
+        path = url.removeprefix("https://intel.cyberdudebivash.com")
+        if local_by_path[path].get("tlp") != "TLP:CLEAR":
+            raise ReportSelectionBlocked("Latest report not public in local index")
+        if manifest_reports and path not in manifest_reports:
+            raise ReportSelectionBlocked("Latest ready report missing from Pages manifest")
+    if not latest or len(latest) > latest_limit:
+        raise ReportSelectionBlocked("Latest ready cohort unavailable or over budget")
+    return latest
+
+
+def select_authorized_historical_probes(
+    local_catalog: Any, public_catalog: Any, *, manifest_files: Any,
+    latest_limit: int = 15, historical_limit: int = 5,
+    now: datetime | None = None,
+    admitted_prior_receipt: tuple[bytes, str] | None = None,
+) -> list[str]:
+    """Return public ready-only historical candidates, not delivery proof.
+
+    Fail CLOSED on invalid counts, stale/invalid generation, inconsistent local
+    provenance, missing historical cohort, TLP restrictions, or path anomalies.
+    The optional receipt must be authenticated by an independent protected
+    generation authority. This function is not an admission authority.
+    """
+    public_chronology, clock, generated, local_by_path = _validated_ready_catalog(
+        local_catalog, public_catalog, manifest_files=manifest_files,
+        latest_limit=latest_limit, historical_limit=historical_limit, now=now,
+    )
     historical = public_chronology["historical"]
     if not historical:
         if admitted_prior_receipt is None:
