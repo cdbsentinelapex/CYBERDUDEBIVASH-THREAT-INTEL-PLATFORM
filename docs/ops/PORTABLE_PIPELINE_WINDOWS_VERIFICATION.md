@@ -120,7 +120,22 @@ Report back for 7a: `verdict`, `certification_blockers`, `provenance_counts`, `r
 records come back `RETENTION_BOUND`, that is *retained, payload unproven*: supply the archive file that holds them and re-run before treating the payloads as verified. Do not edit a
 record, the registry or the evidence to change the verdict.
 
-## 8. What to send back
+## 8. R10 commercial baseline guard (before ANY deployment or publication)
+
+The showcase Worker is deployed from this Windows host, outside the repository. Before the R10.2 runner (or any later Wrangler deploy) uses a commit or asset directory, and before a candidate
+is admitted, prove it does not regress the protected commercial baseline. Read-only; deploys and publishes nothing.
+
+```powershell
+& $Py $Repo\ops\portable_pipeline\launch.py commercial-baseline --repo $Repo --commit <the commit the deploy is cut from>        # exit 0 required (all eight assets present and approved)
+& $Py $Repo\ops\portable_pipeline\launch.py commercial-baseline --tree <wrangler asset directory> --require-all                  # exit 0 required
+& $Py $Repo\ops\portable_pipeline\launch.py commercial-baseline --tree <candidate dir>\payload                                  # exit 0 required (absent assets are fine for a candidate)
+```
+
+Expected for the `p0/actions-exit-portable-pipeline-20261207` branch **before** R10 main is merged into it: exit `6` (seven regressed assets, `public.html` absent) - that is correct and means
+"do not deploy from this commit". Expected for `91d4c53bc5fe53196277e133c18d8be02a8c0867` and for this branch after R10 main is merged: exit `0`, `checked: 8`.
+Do not edit the approved table, an asset or the evidence to turn exit 6 into 0; a legitimate commercial change needs its own reviewed approval.
+
+## 9. What to send back
 
 `HANDOFF` findings as a list of: step, command, exit code, expected vs actual, and the evidence file paths/SHA-256. A step that fails is a finding, not a reason to edit the evidence,
 the rules file, a gate or a test to make it pass.

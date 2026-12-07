@@ -25,6 +25,7 @@ from typing import Any, Callable, Dict, List, Optional
 from . import __version__
 from . import slots as S
 from .loader import load_script
+from . import commercial_baseline as CB
 from .security import scan_tree
 from .util import (atomic_write_bytes, canonical_json, iso, package_digest, parse_iso, read_json_or, sha256_bytes, sha256_file, strict_load,
                    utcnow)
@@ -145,6 +146,9 @@ def build(workspace: Path, staging: Path, out_root: Path, *, slot: str, fence_to
             pay["age_seconds_at_build"] = verdict["age_seconds"]
             if verdict["state"] != "fresh":
                 reasons.append(f"PAYLOAD_{verdict['state'].upper()}")
+        cb = CB.check_tree(payload)            # protected R10 commercial assets: a regressed copy must never be publishable
+        if not cb["ok"]:
+            reasons.append("COMMERCIAL_BASELINE_REGRESSION")
         if synthetic:
             reasons.append("SYNTHETIC")
         if mode != "fresh_baseline":                       # an observation of a stale baseline is evidence for reviewers, never customer content
@@ -171,6 +175,7 @@ def build(workspace: Path, staging: Path, out_root: Path, *, slot: str, fence_to
             "synthetic": bool(synthetic), "publishable": not reasons, "publishable_reasons_blocked": reasons, "payload": pay,
             "tlp": {"records_removed": tlp_rep.get("records_removed", 0), "files_withheld": tlp_rep.get("files_withheld", 0),
                     "denied_ids": len(tlp_rep.get("denied_ids", []))},
+            "commercial_baseline": {"release": CB.RELEASE, "checked": cb["checked"], "regressed": cb["regressed"]},
             "security": {"files_scanned": safety["files"]}, "file_count": len(files), "bytes": sum(f["bytes"] for f in files), "files": files,
             "critical_paths": [r for r in FRESHNESS_FILES if (payload / r).is_file()],
             "published": False,

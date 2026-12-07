@@ -16,6 +16,29 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("CDB_JWT_SECRET", "pytest-dummy-secret-not-for-production")
 
 
+# ─── Portable-pipeline test isolation ──────────────────────────────────────────
+# ops/portable_pipeline/loader.py evicts helper modules cached from ANOTHER checkout from sys.modules so a sealed workspace never reads
+# sibling scripts of a different tree. That is required inside the dedicated pipeline process, but in a shared pytest session it leaves the
+# next test importing the same helper with a second module object (different exception classes, monkeypatches that no longer apply):
+# R10's tests/test_customer_ready_latest.py::test_protocol_single_snapshot_and_fail_closed failed only after the whole test_portable_* family ran.
+# Restore the interpreter's module table after each portable test module. Scoped by file name; no other test is affected.
+@pytest.fixture(autouse=True, scope="module")
+def _portable_tests_do_not_leak_module_state(request):
+    if not request.module.__name__.rsplit(".", 1)[-1].startswith("test_portable_"):
+        yield
+        return
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    before = dict(sys.modules)
+    yield
+    for name, mod in before.items():
+        if sys.modules.get(name) is not mod:           # evicted or replaced by a workspace copy
+            sys.modules[name] = mod
+    for name in set(sys.modules) - set(before):        # helpers first imported from a throw-away workspace outside this checkout
+        origin = getattr(sys.modules[name], "__file__", None)
+        if origin and not os.path.abspath(origin).startswith(repo + os.sep):
+            del sys.modules[name]
+
+
 # ─── Shared Sample Data ────────────────────────────────────────────────────────
 
 SAMPLE_THREAT_TEXT = """

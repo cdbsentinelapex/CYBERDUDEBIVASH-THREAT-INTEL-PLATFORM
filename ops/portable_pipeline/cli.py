@@ -193,6 +193,13 @@ def build_parser() -> argparse.ArgumentParser:
     ra.add_argument("--require-certification", action="store_true", help="a DIAGNOSTIC_NOT_CERTIFIED verdict exits 7 instead of 10")
     ra.add_argument("--out", help="write the full report JSON here")
 
+    cbp = sub.add_parser("commercial-baseline", help="offline: check a directory or a git commit against the protected R10 commercial asset baseline (read-only)")
+    cbp.add_argument("--repo", default=default_repo)
+    cbp.add_argument("--tree", help="directory to check (a candidate payload, a staging tree or the Wrangler asset directory)")
+    cbp.add_argument("--commit", help="git commit-ish to check (the source a deployment or workspace would be cut from)")
+    cbp.add_argument("--require-all", action="store_true", help="every protected asset must be present and approved (default for --commit; use for a deployment source)")
+    cbp.add_argument("--out", help="write the full report JSON here")
+
     vs = sub.add_parser("verify-serving", help="offline: verify served-surface snapshots carry the canonical membership, identity, TLP and one generation (post-publication; never fetches)")
     vs.add_argument("--repo", default=default_repo)
     vs.add_argument("--canonical", required=True)
@@ -635,6 +642,23 @@ def cmd_reconcile_archive(args) -> int:
                    note="retention metadata is not proof of archived payload integrity" if rep["retention_bound_only"]["count"] else "")
 
 
+def cmd_commercial_baseline(args) -> int:
+    from . import commercial_baseline as CB
+    from .util import atomic_write_json
+    if bool(args.tree) == bool(args.commit):
+        return _fail(X.USAGE, "USAGE", "give exactly one of --tree or --commit")
+    try:
+        rep = CB.check_tree(Path(args.tree), require_all=args.require_all) if args.tree else CB.check_commit(Path(args.repo), args.commit, require_all=True)
+    except (ValueError, OSError) as exc:
+        return _fail(X.USAGE, "BASELINE_INPUT_INVALID", str(exc))
+    if args.out:
+        atomic_write_json(Path(args.out), rep)
+    code = X.OK if rep["ok"] else X.POLICY_VIOLATION
+    return _result(code, "R10_BASELINE_INTACT" if rep["ok"] else "COMMERCIAL_BASELINE_REGRESSION", "OK" if rep["ok"] else "BLOCKED",
+                   {"release": rep["release"], "ok": rep["ok"], "violations": rep["violations"], "regressed": rep["regressed"], "absent": rep["absent"],
+                    "checked": rep["checked"], "source": rep["source"], "require_all": rep["require_all"]}, note=rep["note"])
+
+
 def cmd_verify_serving(args) -> int:
     from . import reconcile as RC
     from . import serving as SV
@@ -685,7 +709,7 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
             "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "admission-confirm": cmd_admission_confirm,
             "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
             "stages-plan": cmd_stages_plan, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
-            "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving}
+            "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline}
 
 
 def main(argv: Optional[List[str]] = None) -> int:

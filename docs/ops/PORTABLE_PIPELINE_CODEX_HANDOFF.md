@@ -303,3 +303,46 @@ remains the Worker's authority and is not evaluated or relaxed.
 * **Nothing was run against production data.** The outcome for the 14 canonical ids absent from the raw manifest is unknown until the command is run on the Windows host with the real inputs (`docs/ops/PORTABLE_PIPELINE_WINDOWS_VERIFICATION.md` section 7). The expected shape if every one of them is retained is `DIAGNOSTIC_NOT_CERTIFIED` with `retention_bound_only.count = 14` and blocker `PAYLOAD_UNPROVEN`: retention metadata is accepted as same-entry evidence that the advisory was ingested and retained, but the archived bytes remain unproven until an archive file containing them is supplied (`--archive`).
 * DEPLOYED: no. PRODUCTION VERIFIED: no.
 * Open decision for the owner: the CVE set is treated as part of identity (the persistence fingerprint includes it), so an enrichment step that legitimately adds CVEs would be rejected as `CVE_IDENTITY_CHANGED` rather than silently accepted. If production enrichment does that, the answer is an explicit, recorded `--allow-field` decision, not a relaxed default.
+
+## 15. R10 commercial baseline (protected) and the HTTP 503 recovery boundary
+
+**Owner directive (8 Dec 2026): the R10 commercial release is a protected, known-good production baseline and the official homepage permanently serves the commercial dashboard.** The
+recovery work must not revert it, replace the eight approved assets, touch the `cdb-apex-public-showcase` Worker, its eight path routes or the `CDB-APEX-PUBLIC-HOMEPAGE` rewrite, or treat a
+200 on the homepage as backend health. Nothing in this repository was changed to do any of that.
+
+### 15.1 Baseline verified against the repository
+
+The fetched merged commit `91d4c53bc5fe53196277e133c18d8be02a8c0867` has tree `cd91919e4ef68c2e70fee6d839216d19a411f373` (as stated) and **all eight approved blob SHAs match it exactly**
+(`public.html`, `pricing.html`, `get-api-key.html`, `contact-enterprise.html`, `upgrade.html`, `login.html`, `api-key-manager.html`, `api-docs.html`). The table is pinned in
+`ops/portable_pipeline/commercial_baseline.py` and in `tests/test_portable_commercial_baseline.py`.
+
+### 15.2 What could have regressed it (audit result) and what now prevents it
+
+| Finding | Evidence | Action |
+|---|---|---|
+| This branch is based on pre-R10 `ff4eeb0ce`: **7 of 8 assets differ from the approved blobs and `public.html` is absent** | `commercial-baseline --commit HEAD` -> exit 6, regressed = 7 files, absent = `public.html` | The branch changes none of the eight (diff vs its base is empty), and the R10 delta applies to it with **0 conflicts**, after which all eight hashes equal the approved ones. **Do not deploy the showcase Worker or an asset directory cut from this branch; merge/rebase R10 main first** and run the guard on the resulting commit. |
+| `scripts/build_dist_artifact.py` copies every root `*.html` into `dist`, the stage plan copies `dist` into the candidate staging tree | `build_dist_artifact.py` header + `stages.py` staging copy | A candidate payload carrying a protected asset that differs from the approved blob is now **not publishable** (`COMMERCIAL_BASELINE_REGRESSION`); the existing admission default-deny refuses it. Absent assets are allowed (the intelligence publisher does not own those pages). |
+| Anything that edits the Worker, its routes or the rewrite rule | grep of workflows/scripts/ops/workers for the Worker name, the rule name, Cloudflare rulesets and routes | None found on this branch. `scripts/apply_security_headers_rule.py` writes only the `http_response_headers_transform` phase. The Worker is deployed from the owner's Windows host, outside the repository, so the repository can only make a regression detectable before deployment (below). |
+
+New read-only command, exit `0` intact / `6` regression or missing asset / `2` usage:
+`launch.py commercial-baseline --commit <sha>` (all eight required) or `--tree <dir> [--require-all]`. It never deploys, publishes or writes.
+
+### 15.3 Source-supported contract of the HTTP 503 (what recovery must produce)
+
+`workers/intel-gateway/src/index.js` fails closed. `/api/health` is HTTP 200 only when the R2 object `LATEST_JSON_KEY` exists, is structurally valid, is inside the one canonical freshness
+window (`freshness-contract.js`) **and** passes the public TLP verification (`publicTlpJsonVerified`); otherwise 503 with a machine-readable `reason` (including
+`public_classification_unverified`). `/api/v1/intel/latest.json`, `/api/feed.json`, the premium manifests and the report index return 503 (`verified_intelligence_unavailable`, "Feed not
+available", `feed_unavailable`) under the same conditions. So the 503 is the Worker correctly refusing to serve a missing, stale or classification-unverified generation. The recovery target is a
+**fresh, TLP-verified, certified generation published by the protected publication authority** (this repository's offline side: ingest -> stages 5-8 -> sealed candidate -> admission ->
+`verify-published` -> `reconcile-archive` -> `verify-serving`), not a Worker change, not a homepage change and not a fabricated 200.
+
+### 15.4 Integration finding fixed
+
+Run together, the whole `tests/test_portable_*` family followed by R10's `tests/test_customer_ready_latest.py` failed 4 tests that pass alone and on a pure R10 checkout: the portable loader evicts
+cross-checkout helper modules from `sys.modules` (correct inside its dedicated process), which in a shared pytest session left R10's tests with a second copy of a helper. `tests/conftest.py` now restores
+the module table after each `test_portable_*` module (scoped by file name). On the R10-integrated tree the combined run is 438 passed.
+
+### 15.5 Not verified here (kept separate)
+
+* **Live production state**: the cloud sandbox's network policy refuses `intel.cyberdudebivash.com`, so the live homepage, the 15/15 route parity, `/api/health` and the feed endpoints were **not** observed by this work.
+* **Not established by any offline work**: real customer login/session lifecycle, subscription-based authorization of every premium resource, tenant isolation, expiry/revocation, payment-to-entitlement fulfilment, enterprise-enquiry mail delivery, direct legacy-endpoint confidentiality, multi-region browser acceptance, Community keyless-contract preservation. These stay owner/Codex acceptance gates on the Windows host with real credentials; the commercial deployment evidence under `C:\Users\Administrator\AppData\Local\CDB-APEX-COMMERCIAL-R10-b53c695df6d940c08ff134a5f4fbacb9\` was neither read nor touched.
