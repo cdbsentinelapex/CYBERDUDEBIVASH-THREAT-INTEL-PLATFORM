@@ -250,7 +250,9 @@ def test_run_is_bound_to_the_committed_state_generation_and_the_exact_commit(env
     assert ev["state"]["generation"] == ptr["generation"] and ev["state"]["source"] == "state_store"
     assert ev["workspace"]["commit"] == W.verify(env.ws)["commit"] == env.plan.commit
     assert ev["plan"]["plan_sha256"] == env.plan.doc()["plan_sha256"] and ev["plan"]["rules_sha256"] == env.rules.sha256
-    other = make_publisher(env.tmp / "other")                                                              # a plan from a different commit cannot run on this workspace
+    # a plan from a different commit cannot run on this workspace. The other repository must differ in CONTENT: two identical mini repositories committed within the same
+    # second get the same commit id (author/committer time has one-second resolution), which made this test pass or fail with machine speed.
+    other = make_publisher(env.tmp / "other", scripts={"distinct_marker.py": "MARKER = 'a different publisher commit'\n"})
     plan2 = ST.build_plan(other, "HEAD", env.rules)
     with pytest.raises(ST.StageError) as ei:
         ST.run_stages(plan2, env.ws, env.tmp / "r2", state_dir=env.sd, slot=SLOT)
