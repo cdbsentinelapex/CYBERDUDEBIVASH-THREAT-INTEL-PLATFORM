@@ -460,7 +460,9 @@
             🚀 SEND ENTERPRISE ENQUIRY
           </button>
 
-          <p class="form-note">🔒 Your data is never sold or shared. By submitting you agree to our <a href="/privacy.html" style="color:var(--accent);">Privacy Policy</a>. No spam, ever.</p>
+          <p id="enterprise-submit-error" role="alert" hidden></p>
+          <p id="enterprise-recovery" hidden><a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> · <a href="tel:+918179881447">+91 8179881447</a></p>
+          <p class="form-note">🔒 See our privacy policy for how we process enquiry data. By submitting you agree to our <a href="/privacy.html" style="color:var(--accent);">Privacy Policy</a>. No spam, ever.</p>
         </form>
 
         <div class="success-msg" id="success-msg">
@@ -481,7 +483,7 @@
           <span class="icon">📧</span>
           <div class="content">
             <strong>Enterprise Sales</strong>
-            <span><a href="mailto:contact@cyberdudebivash.in" style="color:var(--accent);text-decoration:none;">contact@cyberdudebivash.in</a><br>Commercial enquiries and integration scoping</span>
+            <span><a href="mailto:contact@cyberdudebivash.in" style="color:var(--accent);text-decoration:none;">contact@cyberdudebivash.in</a><br><a href="tel:+918179881447">+91 8179881447</a> · <a href="https://wa.me/918179881447">WhatsApp</a><br>Commercial enquiries and integration scoping</span>
           </div>
         </div>
         <div class="info-item">
@@ -711,6 +713,9 @@
 async function handleSubmit(e) {
   e.preventDefault();
   const btn = document.getElementById('submit-btn');
+  if (btn.disabled) return;
+  document.getElementById('enterprise-submit-error').hidden = true;
+  document.getElementById('enterprise-recovery').hidden = true;
   btn.textContent = '⏳ SENDING\u2026';
   btn.disabled = true;
 
@@ -721,11 +726,14 @@ async function handleSubmit(e) {
   // Try Formspree endpoint (user must configure FORMSPREE_ID or replace with own backend)
   const ENDPOINT = 'https://formspree.io/f/xldgknyw';
 
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), 15000);
   try {
     const resp = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify(payload),
+      signal: controller.signal,
     });
 
     if (resp.ok) {
@@ -733,25 +741,20 @@ async function handleSubmit(e) {
       document.getElementById('success-msg').style.display = 'block';
       // Fire analytics event
       if (typeof gtag !== 'undefined') {
-        gtag('event', 'enterprise_form_submit', { event_category: 'conversion', value: 499 });
+        gtag('event', 'enterprise_form_submit', { event_category: 'lead' });
       }
     } else {
       throw new Error('Server error: ' + resp.status);
     }
   } catch (err) {
-    // Fallback: mailto link
-    const subject = encodeURIComponent('Enterprise Enquiry \u2014 SENTINEL APEX');
-    const body = encodeURIComponent(
-      `Name: ${payload.first_name} ${payload.last_name}\n` +
-      `Email: ${payload.email}\n` +
-      `Company: ${payload.company}\n` +
-      `Interest: ${payload.interest}\n` +
-      `Budget: ${payload.budget}\n\n` +
-      `Message:\n${payload.message}`
-    );
-    window.location.href = `mailto:contact@cyberdudebivash.in?subject=${subject}&body=${body}`;
-    btn.textContent = '🚀 SEND ENTERPRISE ENQUIRY';
+    const error = document.getElementById('enterprise-submit-error');
+    error.textContent = 'We could not confirm receipt of your enquiry. Please retry or contact sales directly.';
+    error.hidden = false;
+    document.getElementById('enterprise-recovery').hidden = false;
+    btn.textContent = 'SEND ENTERPRISE ENQUIRY';
     btn.disabled = false;
+  } finally {
+    clearTimeout(deadline);
   }
 }
 
