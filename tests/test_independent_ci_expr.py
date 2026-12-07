@@ -73,3 +73,20 @@ def test_vars_are_refused_unless_the_caller_states_them_explicitly():
     assert expr.substitute("${{ vars.A }}-${{ vars.B || 'd' }}", c) == "x-d"            # an undefined variable is empty, so `|| default` applies
     with pytest.raises(expr.UnsupportedExpression):
         expr.substitute("${{ secrets.A }}", c)                                          # secrets stay refused whatever the caller passes
+
+
+def test_named_secrets_are_readable_only_when_granted_by_name():
+    c = expr.Context(secrets={"NVD_API_KEY": "k"})
+    assert expr.substitute("${{ secrets.NVD_API_KEY }}", c) == "k"
+    assert expr.evaluate("secrets.NVD_API_KEY != ''", c) is True
+    assert expr.substitute("${{ secrets.NVD_API_KEY || 'none' }}", expr.Context(secrets={"NVD_API_KEY": ""})) == "none"   # granted-but-unset is empty
+    for text in ("${{ secrets.OTHER }}", "${{ secrets.NVD_API_KEY.x }}", "${{ secrets.GH_TOKEN }}"):
+        with pytest.raises(expr.UnsupportedExpression):                                                                   # an ungranted name is refused, not blanked
+            expr.substitute(text, c)
+
+
+def test_index_syntax_resolves_step_ids_and_rejects_other_characters():
+    c = expr.Context(steps={"my-step": {"outputs": {"ok": "yes"}}})
+    assert expr.substitute("${{ steps['my-step'].outputs.ok }}", c) == "yes"
+    with pytest.raises(expr.UnsupportedExpression):
+        expr.substitute("${{ steps['a b'].outputs.ok }}", c)

@@ -94,6 +94,12 @@ class RunContext:
     use_venv: bool = True
     # Named values granted to every step AND redacted from its log (the portable pipeline's optional API keys). Empty for CI: CI holds no secrets.
     secret_env: Dict[str, str] = field(default_factory=dict)
+    # `${{ vars.X }}` values (None: vars stay refused) and the secret NAMES expressions may read (value from secret_env, empty when unset).
+    variables: Optional[Dict[str, str]] = None
+    granted_secret_names: Tuple[str, ...] = ()
+
+    def secrets_view(self) -> Optional[Dict[str, str]]:
+        return {n: self.secret_env.get(n, "") for n in self.granted_secret_names} if self.granted_secret_names else None
 
     @property
     def deadline(self) -> float:
@@ -308,7 +314,8 @@ def run_job(rc: RunContext, gd: gatedef.GateDef, job: gatedef.JobDef, job_conclu
     unmet = any(job_conclusion.get(n) != "success" for n in job.needs)
     status = "failure" if failed_need else ("skipped" if unmet else "success")
     ghc = _github_ctx(rc)
-    ctx = expr.Context(github=ghc, env=gate_env, needs=needs_ctx, inputs=gd.inputs, status=status, runner={"os": "Linux", "temp": str(rc.work / "tmp")})
+    ctx = expr.Context(github=ghc, env=gate_env, needs=needs_ctx, inputs=gd.inputs, status=status, runner={"os": "Linux", "temp": str(rc.work / "tmp")},
+                       variables=rc.variables, secrets=rc.secrets_view())
     if job.unsupported_reason:
         res.update(conclusion="failure", reason=job.unsupported_reason)
         res["problems"].append({"code": "UNSUPPORTED_JOB", "detail": job.unsupported_reason})
@@ -347,7 +354,8 @@ def run_job(rc: RunContext, gd: gatedef.GateDef, job: gatedef.JobDef, job_conclu
     jstatus = "success"
     for step in job.steps:
         sctx = expr.Context(github=ghc, env={**gate_env, **job.env, **state["env"]}, steps=steps_ctx, needs=needs_ctx, inputs=gd.inputs,
-                            status=jstatus, runner={"os": "Linux", "temp": str(rc.work / "tmp")}, job={"status": jstatus})
+                            status=jstatus, runner={"os": "Linux", "temp": str(rc.work / "tmp")}, job={"status": jstatus},
+                            variables=rc.variables, secrets=rc.secrets_view())
         base = {"index": step.index, "name": step.name, "id": step.id, "kind": step.kind, "status": "SKIPPED", "exit_code": None, "duration_s": 0.0,
                 "reason": "", "network_granted": False, "continue_on_error": step.continue_on_error}
         try:

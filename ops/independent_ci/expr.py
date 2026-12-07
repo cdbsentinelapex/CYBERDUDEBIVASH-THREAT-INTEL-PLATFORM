@@ -6,7 +6,9 @@ never evaluates Python: input is tokenised and parsed by a recursive-descent gra
 Supported: string/number/boolean/null literals, dotted context lookups, ``== != && || !``, parentheses, and the status functions
 ``always() success() failure() cancelled()``. Contexts: github, env, steps, runner, job, needs, inputs. ``secrets``, ``vars``, ``matrix``
 and ``strategy`` are refused on purpose (the runner holds no secrets and runs no matrix). ``vars`` is refused unless the caller passes an explicit
-mapping (``Context(variables=...)``): repository variables are configuration the caller must state, never something to guess.
+mapping (``Context(variables=...)``): repository variables are configuration the caller must state, never something to guess. ``secrets`` is
+refused except for the NAMES the caller grants explicitly (``Context(secrets={...})``, the portable pipeline's optional API keys); any other
+secret name is still refused. ``steps['id']`` index syntax is accepted for ids made of letters, digits, ``_`` and ``-``.
 """
 from __future__ import annotations
 
@@ -16,13 +18,14 @@ from typing import Any, Dict, List, Optional, Tuple
 REFUSED_ROOTS = ("secrets", "vars", "matrix", "strategy")
 KNOWN_ROOTS = ("github", "env", "steps", "runner", "job", "needs", "inputs")
 STATUS_FUNCS = ("always", "success", "failure", "cancelled")
+INDEX = re.compile(r"\['([A-Za-z0-9_-]+)'\]")
 EXPR = re.compile(r"\$\{\{(.*?)\}\}", re.S)
 TOKEN = re.compile(
     r"""\s*(?:
         (?P<str>'(?:[^']|'')*')
       | (?P<num>-?\d+(?:\.\d+)?)
       | (?P<op>==|!=|&&|\|\||!|\(|\)|,)
-      | (?P<ident>[A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_*-]+)*)
+      | (?P<ident>[A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_*-]+|\['[A-Za-z0-9_-]+'\])*)
     )""",
     re.X,
 )
@@ -38,8 +41,10 @@ class Context:
     def __init__(self, *, github: Optional[Dict[str, Any]] = None, env: Optional[Dict[str, str]] = None,
                  steps: Optional[Dict[str, Any]] = None, runner: Optional[Dict[str, Any]] = None,
                  job: Optional[Dict[str, Any]] = None, needs: Optional[Dict[str, Any]] = None,
-                 inputs: Optional[Dict[str, Any]] = None, status: str = "success", variables: Optional[Dict[str, str]] = None) -> None:
+                 inputs: Optional[Dict[str, Any]] = None, status: str = "success", variables: Optional[Dict[str, str]] = None,
+                 secrets: Optional[Dict[str, str]] = None) -> None:
         self.variables = variables
+        self.secrets = secrets
         self.roots: Dict[str, Any] = {
             "github": github or {}, "env": env or {}, "steps": steps if steps is not None else {},
             "runner": runner or {}, "job": job or {}, "needs": needs or {}, "inputs": inputs or {},
@@ -171,7 +176,10 @@ class _Parser:
     def _lookup(self, dotted: str) -> Any:
         if dotted in ("true", "false", "null"):
             return {"true": True, "false": False, "null": None}[dotted]
+        dotted = INDEX.sub(lambda m: "." + m.group(1), dotted)
         root, *path = dotted.split(".")
+        if root == "secrets" and self.ctx.secrets is not None and path and path[0] in self.ctx.secrets and len(path) == 1:
+            return self.ctx.secrets[path[0]]
         if root == "vars" and self.ctx.variables is not None:
             node: Any = self.ctx.variables
         elif root in REFUSED_ROOTS:
