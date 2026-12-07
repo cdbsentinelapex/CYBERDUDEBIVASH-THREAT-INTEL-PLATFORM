@@ -377,6 +377,10 @@ Behaviour change to know about (Level 1 correctness over Level 3 compatibility, 
   existing publisher preflight on `latest.json`. The real sealed-candidate test certifies a pipeline-built payload through the real Worker predicates.
 * **It proves the Worker's predicates, at a given instant, over bytes you supply.** It does not read R2, call the Worker, check authentication/entitlement shaping or tenant isolation, or prove
   a paid-customer flow. `/api/feed.json`, the report index and `last-verified` are not yet modelled (their handlers were not part of this change).
+* **Repository-tracked snapshots are not a recovery source.** Run offline over the checked-in `api/v1/intel/{latest,apex,top10}.json` (generation `2026-08-26T09:55:27Z`, 109 records): at the
+  generation's own time every route is `503 public_classification_unverified` (the tracked copies still carry non-CLEAR labels - the public boundary is applied when a *publication* is built, not in
+  the working feed), and at the current time they are additionally `intelligence_stale`. Re-uploading them would be refused by the Worker and would also be historical replay, which is prohibited.
+  This says nothing about what production R2 currently holds.
 * **DEPLOYED: no. PRODUCTION VERIFIED: no.** Whether production's current R2 object fails on the node budget, TLP, freshness or something else is **unknown until the operator runs the diagnostic
   below on a protected snapshot**; this sandbox cannot reach the production origin (CONNECT 403) and no credential was used.
 
