@@ -1,0 +1,645 @@
+{
+  "report_type": "public_api_sanitization_audit",
+  "generated_at": "2026-12-07T02:19:14Z",
+  "pre_sanitize": {
+    "total_items": 118,
+    "leaking_items": 118,
+    "clean_items": 0,
+    "leak_rate_pct": 100.0,
+    "field_counts": {
+      "internal_report_url": 118,
+      "report_url": 118,
+      "pdf_url": 118,
+      "apex_ai": 118,
+      "kill_chain_phases": 112,
+      "stix_bundle": 45,
+      "stix_bundle_url": 45
+    },
+    "leaking_details": [
+      {
+        "id": "intel--280f40d7228746fb6909f3de",
+        "title": "CISA Warns of Microsoft Azure API Authorization Vulnerability Exploited in Attac",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--1de7ab9dddb0c959089fbebe",
+        "title": "G.SKILL\u2019s Official Website Hacked to Deliver Windows Malware Via Software Downlo",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--975341024ec768ca6020ee6a",
+        "title": "U.S. CISA adds Microsoft Azure API and Ping Identity PingIDM flaws to its Known ",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--88a3946ea3ad83c8b118c4ae",
+        "title": "U.S. CISA adds Acronis Backup\u00a0flaw to its Known Exploited Vulnerabilities catalo",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--91ae08d902e9b83cfcd5a876",
+        "title": "BreachForums leak was copied on handover day in August, not stolen in November",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--e5ce1cbbdddb47fa72fd3ccc",
+        "title": "Critical JetBrains TeamCity flaw exploited to hijack build agents",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--86d09f2139722ed908eca3f6",
+        "title": "CVE-2026-143591 - iavf: add missing PTP adjustment callbacks",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--6b7155110430aeeeb4a265fc",
+        "title": "CVE-2026-143593 - gve: refuse XDP on queue formats without XDP support",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--6fc1ccf5a80e2a605c5e4768",
+        "title": "CVE-2026-143594 - gve: fix RX page refcount overflow from INT_MAX pagecnt_bias",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--e7960e6c0dbf3dde89d2ff86",
+        "title": "CVE-2026-143595 - gpiolib: don't overwrite the entire flags field in gpiod_get_d",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--c6d81900c8068aa985264957",
+        "title": "CVE-2026-143596 - gpiolib: keep the line state workqueue alive until device rele",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--b61a91da14b272979966c0b8",
+        "title": "CVE-2026-143598 - gpio: virtio: bound the line names block by its configured siz",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--ecdf0ad23c436321bf039291",
+        "title": "CVE-2026-143599 - gpio: mlxbf2: Disable interrupts around the chip lock in direc",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--e32a12994561d3a50cd1d3b6",
+        "title": "CVE-2026-143601 - gpio: cdev: don't overwrite the whole flags field when configu",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--1133fa94c30d9838f2948ec4",
+        "title": "CVE-2026-143602 - fuse: skip dcache instantiation for readdirplus names with emb",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--99134ef6374b5331fa3556a8",
+        "title": "CVE-2026-143603 - fuse: limit name size in listxattr",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--e3959baa63b93267c5b63aea",
+        "title": "CVE-2026-143605 - fuse: clear the old EOF tail before writeback-cache writes",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--efd14ddc9f4add8e2ceaae10",
+        "title": "CVE-2026-143606 - fbdev: vfb: Validate framebuffer geometry and memory size",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--c3e383358e72fca6af35fb9a",
+        "title": "CVE-2026-143608 - fbdev: smscufx: keep the usb_device alive while ufx_data is in",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--848ec428c811a8cd45573871",
+        "title": "CVE-2026-143609 - fbdev: smscufx: don't free registered framebuffer on probe err",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--ecd1b8e6ccc8b59ada958717",
+        "title": "Transnet declares force majeure after cyber incident disrupts South African port",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--36749de2c4c8b758275097a8",
+        "title": "CVE-2026-145823 - Red Star OS 3.0 OS Command Injection via duid Shared Memory",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--84d28d4dedcaeb5545f18815",
+        "title": "CVE-2026-145821 - Sim before 0.9.65 Path Traversal via /api/files/serve Public P",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--3f8a5b1194d005e364202a5a",
+        "title": "CVE-2026-145818 - GitBucket through 4.48.0 Incorrect Authorization in Repository",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--dde54f8cd6392fd9ffff3e92",
+        "title": "CVE-2026-145815 - xxl-job through 3.5.0 Missing Authorization via /jobinfo/updat",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--c54e587acc3d649430579f49",
+        "title": "CVE-2026-145813 - Aptos Go SDK through 1.14.0 and 2.3.0 MultiKey BCS Deserializa",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--725120783a3f163f4a0dc66e",
+        "title": "CVE-2026-145810 - NebulaGraph through 3.8.0 Missing Authentication in metad User",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--3ddf0cc2beb05e01bdd9ae4f",
+        "title": "CVE-2026-145809 - Rocket.Chat through 9.0.1 Message Disclosure via livechat/mess",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--4276d0e57df05fac99111fa5",
+        "title": "CVE-2026-145806 - Synapse through 1.166.0 Open Redirect via Registration request",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--efabc6bbf1f02b3154a9b188",
+        "title": "CVE-2026-104640 - EditorsKit <= 1.40.6 - Contributor+ SSRF via Template Library ",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--307332c346153ceab88f1d38",
+        "title": "CVE-2026-111968 - Mail Subscribe List <= 2.1.10 - Widget Settings Update and Sub",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--154f614e9b15ec0d08a5ad39",
+        "title": "CVE-2026-118419 - WP Directory Kit < 1.6.5 - Unauthenticated Reflected Cross-Sit",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--bf3953251df49c902e90b1d4",
+        "title": "CVE-2026-119041 - WP Crowdfunding <= 2.2.2 - Unauthenticated User Profile Data D",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--250d005aecffb59659dcedf5",
+        "title": "CVE-2026-128903 - Social News Center <= 0.0.8 - Unauthenticated Instagram OAuth ",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--5488e7f37c77319111c482e9",
+        "title": "CVE-2026-132060 - Webcomic <= 5.0.8 - Unauthenticated Non-Public Comic Media Dis",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--46ddd0f1cfe5b4d648b10df4",
+        "title": "CVE-2026-132067 - Amazon Product in a Post <= 5.2.2 - Unauthenticated Custom But",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--4fc7be3b29e5e95effdc287b",
+        "title": "CVE-2026-13141 - Hostinger < 3.0.70 - Unauthenticated Sensitive Information Disc",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--06c6c88fff41271b2f45999f",
+        "title": "CVE-2026-136104 - WordPress All-in-One WP Migration plugin < 7.114 - PHP Object ",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--8d8c4535cc25ec3a1c6fe2f9",
+        "title": "CVE-2026-136756 - Text::Minify::XS versions from 0.3.0 before 0.7.10 for Perl ha",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--bb4070364e4e5fb1fdadd44b",
+        "title": "CVE-2026-145760 - Text::Minify::XS versions before 0.7.10 for Perl terminate the",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "stix_bundle",
+          "pdf_url",
+          "apex_ai",
+          "stix_bundle_url"
+        ]
+      },
+      {
+        "id": "intel--099429ee8edb63e3",
+        "title": "JimuReport password-less shares expose unauthenticated SQL injection in /jmrepor",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--c0a14170a2bf94f6",
+        "title": "DOMPurify SAFE_FOR_TEMPLATES bypass: nested <form> makes a template expression r",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--8644a9b90d0be2f9",
+        "title": "Algernon: Authorization bypass on case-insensitive filesystems",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--ea810dd62777d3a0",
+        "title": "cross-spawn: Command injection on Windows when the command is not a plain progra",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--68db785f08af8e46",
+        "title": "Istio: istiod crash (DoS) via istio.io/debug XDS request with a malformed resour",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--48c2f226979d1d6c",
+        "title": "Istio: istiod crash (DoS) when a ServiceEntry claims an IP-addressed waypoint's ",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--e9e6458bcd8219db",
+        "title": "websocket-driver: Server crash triggered by client sending message data in the s",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--a3a36259123d1672",
+        "title": "Rack: Multipart parser searches the load path for every unknown part charset, al",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--c5822705a57d1e9c",
+        "title": "Socket.IO: Engine.IO DoS via memory exhaustion",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "pdf_url",
+          "apex_ai"
+        ]
+      },
+      {
+        "id": "intel--c2fa3259d4d23ebd",
+        "title": "GotaTun: Oversized UDP datagram can stop default Windows Device reception",
+        "fields": [
+          "internal_report_url",
+          "report_url",
+          "kill_chain_phases",
+          "pdf_url",
+          "apex_ai"
+        ]
+      }
+    ],
+    "PASS": false
+  },
+  "post_sanitize": {
+    "total_items": 118,
+    "leaking_items": 0,
+    "clean_items": 118,
+    "leak_rate_pct": 0.0,
+    "field_counts": {},
+    "leaking_details": [],
+    "PASS": true
+  },
+  "VERDICT": "PASS",
+  "sanitizer_active": true
+}
