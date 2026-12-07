@@ -1,0 +1,225 @@
+"""Collection stage: genuine current intelligence with bounded cost, isolated failures and honest health accounting.
+
+Composition, not re-implementation: every source is the existing ``scripts/true_intel_ingestor.py`` function (same fetch,
+same normalization, same manifest merge, same dedup). What this stage adds around them:
+
+* per-source wall-clock timeouts and a stage budget (a hung source cannot hold the 4 h cycle);
+* a private ``FeedState`` snapshot per source, merged back only on success, so a timed-out source's late thread can never
+  advance a cursor for items that were not merged (that would be silent data loss);
+* NVD handled by ``nvd_recovery`` (segmented, checkpointed, budgeted) instead of the single all-or-nothing window;
+* source-diversity shaping of the recovered NVD backlog and an honest outcome (HEALTHY / BLOCKED + reasons);
+* "no new intelligence" is a BLOCK, never a re-stamped feed: freshness is not fabricated.
+"""
+from __future__ import annotations
+
+import copy
+import threading
+from dataclasses import dataclass, field, fields
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from . import diversity
+from .nvd_recovery import (NvdConfig, NvdRecovery, NvdStore, SOURCE_KEY as NVD_KEY, STATE_CONVERGED, STATE_CONVERGING,
+                           default_transport, load_ingestor)
+from .util import atomic_write_json, iso, parse_iso, read_json_or, utcnow
+
+SCHEMA = "cdb_collection_evidence/1"
+DEFAULT_SOURCES: Tuple[Tuple[str, str], ...] = (
+    ("cisa_kev", "ingest_cisa_kev"), ("github_advisory", "ingest_github_advisories"), ("ransomware_live", "ingest_ransomware_live"),
+    ("urlhaus", "ingest_urlhaus"), ("rss_feeds", "ingest_rss_feeds"), ("openphish", "ingest_openphish"))
+HEALTHY_REASONS = {"OK", "ZERO_OUTPUT"}
+ADMITTED_REL = "data/cache/nvd_admitted.json"
+
+
+@dataclass
+class CollectConfig:
+    sources: Tuple[str, ...] = tuple(n for n, _ in DEFAULT_SOURCES)
+    per_source_timeout_s: float = 120.0
+    stage_timeout_s: float = 900.0
+    enrichment_timeout_s: float = 120.0
+    epss_enrichment: bool = True
+    min_healthy_sources: int = 3
+    required_sources: Tuple[str, ...] = ()
+    nvd_enabled: bool = True
+    nvd: Dict[str, Any] = field(default_factory=dict)
+    nvd_backlog_block_hours: float = 72.0
+    target_dominance_pct: float = 45.0
+    nvd_admission_cap_per_run: int = 500
+    deferral_expiry_hours: float = 72.0
+    allow_no_new: bool = False
+
+    @classmethod
+    def from_dict(cls, d: Optional[Dict[str, Any]]) -> "CollectConfig":
+        d = dict(d or {})
+        extra = set(d) - {f.name for f in fields(cls)}
+        if extra:
+            raise ValueError(f"collect config: unknown keys {sorted(extra)}")
+        for k in ("sources", "required_sources"):
+            if k in d:
+                d[k] = tuple(d[k])
+        cfg = cls(**d)
+        NvdConfig.from_dict(cfg.nvd)
+        if cfg.min_healthy_sources < 1:
+            raise ValueError("collect config: min_healthy_sources must be >= 1 (a feed with no healthy source is not intelligence)")
+        return cfg
+
+
+def _bounded(fn: Callable[[], Any], timeout_s: float) -> Tuple[str, Any]:
+    """Run ``fn`` in a daemon thread. ('ok', value) | ('error', message) | ('timeout', None). A timed-out call is abandoned."""
+    box: Dict[str, Any] = {}
+
+    def target() -> None:
+        try:
+            box["value"] = fn()
+        except BaseException as exc:  # noqa: BLE001 - a source may raise anything; it must not take the stage down
+            box["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+
+    t = threading.Thread(target=target, daemon=True)
+    t.start()
+    t.join(timeout_s)
+    if t.is_alive():
+        return "timeout", None
+    return ("error", box["error"]) if "error" in box else ("ok", box.get("value"))
+
+
+class Admitted:
+    """Ledger of NVD CVEs already admitted to the manifest (so deferral drains and nothing is offered twice)."""
+
+    def __init__(self, path: Path):
+        self.path = Path(path)
+        d = read_json_or(self.path, {})
+        self.ids: Dict[str, str] = dict(d.get("ids", {})) if isinstance(d, dict) else {}
+
+    def add(self, ids: List[str], when: datetime) -> None:
+        for i in ids:
+            self.ids[i] = iso(when)
+
+    def save(self, keep_days: int = 45, now: Optional[datetime] = None) -> None:
+        now = now or utcnow()
+        cut = now - timedelta(days=keep_days)
+        self.ids = {k: v for k, v in self.ids.items() if (parse_iso(v) or now) >= cut}
+        atomic_write_json(self.path, {"schema": "cdb_nvd_admitted/1", "ids": self.ids})
+
+
+def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, collectors: Optional[Dict[str, Callable[[Any], List[Dict]]]] = None,
+                   transport=default_transport, clock: Callable[[], datetime] = utcnow, sleep=None, monotonic=None,
+                   api_key: str = "", adopt_since: Optional[datetime] = None, ingestor: Any = None) -> Dict[str, Any]:
+    import time
+    mono = monotonic or time.monotonic
+    t0 = mono()
+    now = clock()
+    ing = ingestor or load_ingestor(repo_root)
+    feed_state, dedup, stats = ing.FeedState().load(), ing._IngestorDedup().load(), ing.SourceStats()
+    ev: Dict[str, Any] = {"schema": SCHEMA, "started_at": iso(now), "sources": {}, "reasons": [], "warnings": []}
+    new_items: List[Dict[str, Any]] = []
+
+    table = dict(DEFAULT_SOURCES)
+    resolved = collectors if collectors is not None else {n: getattr(ing, table[n]) for n in cfg.sources if n in table}
+    for name in cfg.sources:
+        fn = resolved.get(name)
+        rec: Dict[str, Any] = {"status": "skipped", "reason_code": "NOT_CONFIGURED", "items": 0, "seconds": 0.0, "healthy": False}
+        ev["sources"][name] = rec
+        if fn is None:
+            continue
+        if mono() - t0 >= cfg.stage_timeout_s:
+            rec.update(status="skipped", reason_code="SKIPPED_STAGE_BUDGET")
+            continue
+        snap = ing.FeedState()
+        snap._path, snap._state = feed_state._path, copy.deepcopy(feed_state._state)
+        s0 = mono()
+        outcome, value = _bounded(lambda f=fn, st=snap: f(st), min(cfg.per_source_timeout_s, max(1.0, cfg.stage_timeout_s - (mono() - t0))))
+        rec["seconds"] = round(mono() - s0, 2)
+        if outcome == "ok" and isinstance(value, list):
+            for key, entry in (snap._state.get("sources") or {}).items():       # adopt this source's cursors only on success
+                feed_state._state.setdefault("sources", {})[key] = entry
+            ing._record_source_outcome(stats, feed_state, name, value)
+            reason = stats.sources[name]["reason_code"]
+            rec.update(status="ok", reason_code=reason, items=len(value), healthy=reason in HEALTHY_REASONS)
+            new_items.extend(value)
+        elif outcome == "timeout":
+            stats.record(name, 0, 0, 0, error=True, reason_code="TIMEOUT")
+            feed_state.set_reason_code(name, "TIMEOUT")
+            rec.update(status="timeout", reason_code="TIMEOUT")
+        else:
+            stats.record(name, 0, 0, 0, error=True, reason_code="UNEXPECTED_ERROR")
+            feed_state.set_reason_code(name, "UNEXPECTED_ERROR")
+            rec.update(status="error", reason_code="UNEXPECTED_ERROR", detail=str(value)[:200] if value else "bad return type")
+
+    # ---------------------------------------------------------------- NVD (segmented recovery)
+    nvd_ev: Dict[str, Any] = {"enabled": cfg.nvd_enabled}
+    if cfg.nvd_enabled:
+        nvd_root = Path(state_dir) / "nvd"
+        rec_obj = NvdRecovery(NvdConfig.from_dict(cfg.nvd), nvd_root, ingestor=ing, transport=transport, clock=clock, sleep=sleep,
+                              monotonic=monotonic, api_key=api_key)
+        report = rec_obj.run(adopt_since=adopt_since, adopt_feed_state=feed_state._path if feed_state._path.exists() else None)
+        nvd_ev.update(report.as_dict())
+        # The admitted-ledger travels WITH the manifest (same state generation): if the generation is discarded the ledger is
+        # discarded too, so a recovered CVE can never be recorded as admitted while missing from the published manifest.
+        store, ledger = NvdStore(nvd_root), Admitted(Path(repo_root) / ADMITTED_REL)
+        horizon = now - timedelta(hours=cfg.deferral_expiry_hours)
+        eligible = [i for i in store.items_between(horizon, now) if (i.get("cves") or [""])[0] not in ledger.ids
+                    and (ing._parse_ts(i.get("published_at", "")) or now) >= horizon]
+        expired = [i for i in store.items_between(now - timedelta(days=30), horizon) if (i.get("cves") or [""])[0] not in ledger.ids]
+        base = list(ing._load_manifest()) + [i for i in new_items]
+        admit, defer, shape = diversity.shape_backlog(base, eligible, diversity.extract_domain("https://nvd.nist.gov/"),
+                                                      cfg.target_dominance_pct, cfg.nvd_admission_cap_per_run)
+        nvd_ev.update(shaping=shape, expired_unadmitted=len(expired), deferred=len(defer))
+        new_items.extend(admit)
+        healthy = report.state in (STATE_CONVERGED, STATE_CONVERGING)
+        reason = ("OK" if admit or healthy else (report.failures[-1]["reason"] if report.failures else "NVD_STALLED"))
+        if report.state == "STUCK":
+            reason = "NVD_STUCK"
+        stats.record(NVD_KEY, len(admit), len(admit), len(defer), error=not healthy, reason_code=reason)
+        feed_state.set_reason_code(NVD_KEY, reason)
+        newest = max((ing._parse_ts(i.get("published_at", "")) for i in admit if ing._parse_ts(i.get("published_at", ""))), default=None)
+        if newest:
+            feed_state.update_last_seen(NVD_KEY, newest)
+        ev["sources"][NVD_KEY] = {"status": "ok" if healthy else "degraded", "reason_code": reason, "items": len(admit),
+                                  "seconds": 0.0, "healthy": healthy}
+        nvd_admitted_ids = [(i.get("cves") or [""])[0] for i in admit]
+    else:
+        nvd_admitted_ids, ledger = [], None
+    ev["nvd"] = nvd_ev
+
+    # ---------------------------------------------------------------- enrichment (soft) + merge
+    if cfg.epss_enrichment and new_items and hasattr(ing, "enrich_with_epss"):
+        outcome, value = _bounded(lambda: ing.enrich_with_epss(new_items), cfg.enrichment_timeout_s)
+        ev["epss"] = {"outcome": outcome, "enriched": value if outcome == "ok" else 0}
+        if outcome != "ok":
+            ev["warnings"].append(f"EPSS enrichment {outcome}; continuing without it")
+    added, skipped = ing._merge_into_manifest(new_items, dedup)
+    if ledger is not None:
+        ledger.add(nvd_admitted_ids, now)          # only after the manifest write; a crash in between is re-deduped next run
+        ledger.save(now=now)
+    feed_state.save()
+    dedup.save()
+
+    # ---------------------------------------------------------------- verdict
+    manifest = ing._load_manifest()
+    th = diversity.load_thresholds(repo_root)
+    div = diversity.evaluate(manifest, th)
+    healthy_names = sorted(n for n, r in ev["sources"].items() if r["healthy"])
+    ev.update(items_candidate=len(new_items), manifest_added=added, manifest_dedup_skipped=skipped, manifest_total=len(manifest),
+              healthy_sources=healthy_names, diversity=div)
+    pubs = [ing._parse_ts(i.get("published_at", "")) for i in manifest]
+    pubs = [p for p in pubs if p]
+    ev["newest_source_item_at"] = iso(max(pubs)) if pubs else None
+    if len(healthy_names) < cfg.min_healthy_sources:
+        ev["reasons"].append(f"only {len(healthy_names)} healthy source(s); minimum {cfg.min_healthy_sources}")
+    for req in cfg.required_sources:
+        if req not in healthy_names:
+            ev["reasons"].append(f"required source {req} is not healthy")
+    if cfg.nvd_enabled and nvd_ev.get("backlog_seconds_after", 0) > cfg.nvd_backlog_block_hours * 3600:
+        ev["reasons"].append(f"NVD backlog {nvd_ev['backlog_seconds_after'] / 3600:.1f} h exceeds the {cfg.nvd_backlog_block_hours} h publication block")
+    if added == 0 and not cfg.allow_no_new:
+        ev["reasons"].append("NO_NEW_INTELLIGENCE: nothing new was added; the feed would only be re-stamped (freshness is never fabricated)")
+    if div["status"] == "FAIL":
+        ev["reasons"].append("source diversity: " + "; ".join(div["violations"]))
+    ev["warnings"].extend(div["warnings"])
+    if cfg.nvd_enabled and nvd_ev.get("state") in ("STALLED", "STUCK"):
+        ev["warnings"].append(f"NVD recovery {nvd_ev['state']}: {nvd_ev.get('stop_reason')}")
+    ev["status"] = "BLOCKED" if ev["reasons"] else "HEALTHY"
+    ev["finished_at"] = iso(clock())
+    ev["stage_seconds"] = round(mono() - t0, 2)
+    return ev

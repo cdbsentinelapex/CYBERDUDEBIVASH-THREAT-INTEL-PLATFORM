@@ -1,0 +1,241 @@
+"""Offline tests: collection stage (source failure, timeout isolation, no-new / stale intelligence, NVD admission shaping + drain)."""
+import json
+import random
+import time
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from tests.pp_support import FakeNvd, FakeTime, NOW, hourly_cves, make_mini_repo
+from portable_pipeline import collect, diversity, nvd_recovery as nr
+
+
+@pytest.fixture()
+def env(tmp_path):
+    repo = make_mini_repo(tmp_path / "repo")
+    return repo, nr.load_ingestor(repo), tmp_path / "state"
+
+
+def items(ing, tag, domains, per=2, hours_ago=1):
+    """Items shaped exactly like the ingestor's own normalization, published recently from distinct domains."""
+    out = []
+    for d in domains:
+        for k in range(per):
+            out.append(ing._normalize_item(source_key=tag, title=f"{tag} {d} {k}", source_url=f"https://{d}/{tag}/{k}",
+                                           published_at=(NOW - timedelta(hours=hours_ago, minutes=k)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                           severity="HIGH", threat_type="Advisory"))
+    return out
+
+
+def good(ing, tag, domains, **kw):
+    return lambda fs: items(ing, tag, domains, **kw)
+
+
+def run(env, collectors, **cfg):
+    repo, ing, state = env
+    ft = FakeTime()
+    base = dict(nvd_enabled=False, per_source_timeout_s=5, stage_timeout_s=60, epss_enrichment=False, min_healthy_sources=3,
+                sources=tuple(collectors))
+    base.update(cfg)
+    ev = collect.run_collection(repo, state, collect.CollectConfig.from_dict(base), collectors=collectors, ingestor=ing,
+                                clock=ft.clock, sleep=ft.sleep, monotonic=ft.mono)
+    return ev
+
+
+def twelve(ing):
+    doms = [f"site{i}.example" for i in range(12)]
+    return {"a": good(ing, "a", doms[0:3]), "b": good(ing, "b", doms[3:6]), "c": good(ing, "c", doms[6:9]), "d": good(ing, "d", doms[9:12])}
+
+
+def test_healthy_run_with_diverse_sources_is_not_blocked(env):
+    ev = run(env, twelve(env[1]))
+    assert ev["status"] == "HEALTHY" and ev["reasons"] == [] and ev["manifest_added"] == 24
+    assert sorted(ev["healthy_sources"]) == ["a", "b", "c", "d"] and ev["diversity"]["status"] in ("PASS", "WARN")
+
+
+def test_source_failure_is_isolated_and_its_cursor_is_not_advanced(env):
+    repo, ing, _ = env
+    c = twelve(ing)
+
+    def boom(fs):
+        fs.update_last_seen("boom_src", datetime(2026, 12, 7, tzinfo=timezone.utc))      # mutates its PRIVATE snapshot then raises
+        raise RuntimeError("upstream exploded")
+    c["e"] = boom
+    ev = run(env, c)
+    assert ev["sources"]["e"]["status"] == "error" and ev["sources"]["e"]["healthy"] is False
+    assert ev["status"] == "HEALTHY"                                       # 4 healthy >= 3: one failure must not stop the cycle
+    fs = json.loads((repo / "data/cache/feed_state.json").read_text())
+    assert "boom_src" not in fs["sources"] and fs["sources"]["e"]["last_reason_code"] == "UNEXPECTED_ERROR"
+
+
+def test_hung_source_times_out_and_cannot_corrupt_state_later(env):
+    repo, ing, _ = env
+    c = twelve(ing)
+
+    def hang(fs):
+        time.sleep(0.8)
+        fs.update_last_seen("late_src", datetime(2026, 12, 7, tzinfo=timezone.utc))
+        return items(ing, "hang", ["late.example"])
+    c["h"] = hang
+    t0 = time.monotonic()
+    ev = run(env, c, per_source_timeout_s=0.2)
+    assert time.monotonic() - t0 < 0.7                                      # the stage did not wait for the hung source
+    assert ev["sources"]["h"]["status"] == "timeout" and ev["sources"]["h"]["reason_code"] == "TIMEOUT"
+    time.sleep(1.0)                                                         # let the abandoned thread finish
+    assert "late_src" not in json.loads((repo / "data/cache/feed_state.json").read_text())["sources"]
+    assert all("late.example" not in (i.get("source_url") or "") for i in ing._load_manifest())
+
+
+def test_all_sources_failing_blocks_with_zero_healthy_sources(env):
+    ing = env[1]
+    def fail(fs): raise RuntimeError("down")
+    ev = run(env, {"a": fail, "b": fail, "c": fail})
+    assert ev["status"] == "BLOCKED" and ev["healthy_sources"] == []
+    assert any("0 healthy source" in r for r in ev["reasons"])
+
+
+def test_no_new_intelligence_is_blocked_not_restamped(env):
+    ing = env[1]
+    c = twelve(ing)
+    first = run(env, c)
+    assert first["status"] == "HEALTHY"
+    second = run(env, c)                                                    # identical content: dedup absorbs it all
+    assert second["manifest_added"] == 0 and second["status"] == "BLOCKED"
+    assert any(r.startswith("NO_NEW_INTELLIGENCE") for r in second["reasons"])
+    third = run(env, c, allow_no_new=True)
+    assert not any(r.startswith("NO_NEW_INTELLIGENCE") for r in third["reasons"])
+
+
+def test_empty_but_healthy_sources_are_zero_output_and_still_blocked_for_staleness(env):
+    ev = run(env, {"a": lambda fs: [], "b": lambda fs: [], "c": lambda fs: []})
+    assert [ev["sources"][k]["reason_code"] for k in "abc"] == ["ZERO_OUTPUT"] * 3
+    assert ev["status"] == "BLOCKED" and any("NO_NEW_INTELLIGENCE" in r for r in ev["reasons"])
+
+
+def test_required_source_must_be_healthy(env):
+    ing = env[1]
+    c = twelve(ing)
+    c["e"] = lambda fs: (_ for _ in ()).throw(RuntimeError("x"))
+    ev = run(env, c, required_sources=("e",))
+    assert ev["status"] == "BLOCKED" and any("required source e" in r for r in ev["reasons"])
+
+
+def test_concentrated_feed_fails_diversity_gate(env):
+    ing = env[1]
+    ev = run(env, {"a": good(ing, "a", ["only.example"], per=30), "b": good(ing, "b", ["two.example"], per=1),
+                   "c": good(ing, "c", ["three.example"], per=1)})
+    assert ev["status"] == "BLOCKED" and any(r.startswith("source diversity") for r in ev["reasons"])
+
+
+def nvd_cfg(**kw):
+    base = dict(window_hours=6, request_interval_s=0, keyed_request_interval_s=0, retry_backoff_base_s=0, retry_backoff_cap_s=0)
+    base.update(kw)
+    return base
+
+
+def run_nvd(env, collectors, server, ft, **cfg):
+    repo, ing, state = env
+    c = collect.CollectConfig.from_dict(dict(nvd_enabled=True, per_source_timeout_s=5, stage_timeout_s=600, epss_enrichment=False,
+                                             min_healthy_sources=3, sources=tuple(collectors), **cfg))
+    return collect.run_collection(repo, state, c, collectors=collectors, transport=server, ingestor=ing, clock=ft.clock,
+                                  sleep=ft.sleep, monotonic=ft.mono, adopt_since=NOW - timedelta(hours=26))
+
+
+def test_nvd_backlog_is_shaped_against_dominance_then_drained_without_replay(env):
+    repo, ing, _ = env
+    ft = FakeTime()
+    srv = FakeNvd(hourly_cves(NOW - timedelta(hours=26), NOW - timedelta(minutes=10), per_hour=8))      # ~200 CVEs
+    c = twelve(ing)
+    ev = run_nvd(env, c, srv, ft, nvd=nvd_cfg(max_windows=10), nvd_admission_cap_per_run=500, target_dominance_pct=45.0)
+    assert ev["nvd"]["state"] == "CONVERGED"                                # checkpoint converged in one run...
+    nvd_in_manifest = [i for i in ing._load_manifest() if diversity.source_of(i) == "nvd.nist.gov"]
+    total = len(ing._load_manifest())
+    assert 0 < len(nvd_in_manifest) and 100.0 * len(nvd_in_manifest) / total <= 45.0 + 0.01     # ...while publication stayed diverse
+    assert ev["nvd"]["deferred"] > 0 and ev["nvd"]["shaping"]["room_by_dominance"] >= len(nvd_in_manifest)
+    first_ids = {i["cves"][0] for i in nvd_in_manifest}
+    # later cycles keep the other sources fresh; deferred CVEs drain as room appears and are never offered twice
+    for n in range(6):
+        c2 = {k: good(ing, f"{k}{n}", [f"x{n}{k}{j}.example" for j in range(3)]) for k in "abcd"}
+        run_nvd(env, c2, srv, ft, nvd=nvd_cfg(), nvd_admission_cap_per_run=500, target_dominance_pct=45.0, allow_no_new=True)
+    after = [i for i in ing._load_manifest() if diversity.source_of(i) == "nvd.nist.gov"]
+    ids = [i["cves"][0] for i in after]
+    assert len(ids) == len(set(ids)) and first_ids <= set(ids) and len(ids) > len(first_ids)
+    assert 100.0 * len(after) / len(ing._load_manifest()) <= 45.0 + 0.01
+
+
+def test_nvd_outage_marks_source_unhealthy_but_other_sources_still_publish(env):
+    ing = env[1]
+    ft = FakeTime()
+    srv = FakeNvd(hourly_cves(NOW - timedelta(hours=26), NOW))
+    srv.inject = lambda q, n: nr.Response(503, b"")
+    ev = run_nvd(env, twelve(ing), srv, ft, nvd=nvd_cfg(retries_per_request=0))
+    assert ev["sources"]["nvd_cve"]["healthy"] is False and ev["nvd"]["state"] == "STALLED"
+    assert ev["status"] == "HEALTHY" and any("NVD recovery STALLED" in w for w in ev["warnings"])
+
+
+def test_nvd_backlog_beyond_publication_block_horizon_blocks(env):
+    ing = env[1]
+    ft = FakeTime()
+    srv = FakeNvd([])
+    srv.inject = lambda q, n: nr.Response(503, b"")
+    ev = run_nvd(env, twelve(ing), srv, ft, nvd=nvd_cfg(retries_per_request=0), nvd_backlog_block_hours=12)
+    assert ev["status"] == "BLOCKED" and any("NVD backlog" in r for r in ev["reasons"])
+
+
+def test_config_rejects_unknown_keys_and_zero_min_healthy():
+    with pytest.raises(ValueError):
+        collect.CollectConfig.from_dict({"nope": 1})
+    with pytest.raises(ValueError):
+        collect.CollectConfig.from_dict({"min_healthy_sources": 0})
+
+
+# --------------------------------------------------------------------------- diversity
+def test_extract_domain_matches_the_enforcers_own_function(tmp_path):
+    import importlib.util, sys
+    spec = importlib.util.spec_from_file_location("sde_ref", make_mini_repo(tmp_path / "r") / "scripts" / "source_diversity_enforcer.py")
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    for u in ["https://www.Example.com/x", "", "plain text", "http://nvd.nist.gov/a", "ftp://x/y", None or ""]:
+        assert diversity.extract_domain(u) == mod.extract_domain(u)
+
+
+def test_thresholds_come_from_the_enforcer_not_a_copy(tmp_path):
+    repo = make_mini_repo(tmp_path / "r")
+    assert diversity.load_thresholds(repo)["_origin"] == "scripts/source_diversity_enforcer.py"
+    (repo / "scripts" / "source_diversity_enforcer.py").write_text("MAX_DOMINANCE_PCT = 33.0\n")
+    th = diversity.load_thresholds(repo)
+    assert th["_origin"] == "fallback" and th["MAX_DOMINANCE_PCT"] == 33.0       # partial file: flagged, never silently trusted
+
+
+def test_shape_backlog_never_exceeds_target_share_property():
+    rnd = random.Random(7)
+    for _ in range(200):
+        base = [{"source": f"https://s{rnd.randint(0, 6)}.x/p", "id": str(i)} for i in range(rnd.randint(0, 400))]
+        nv = [{"source": "https://nvd.nist.gov/", "id": f"n{i}", "severity": rnd.choice(["HIGH", "LOW", "CRITICAL"]),
+               "published_at": f"2026-12-0{rnd.randint(1, 7)}T00:00:00Z"} for i in range(rnd.randint(0, 600))]
+        t = rnd.choice([30.0, 45.0, 50.0])
+        admit, defer, info = diversity.shape_backlog(base, nv, "nvd.nist.gov", t, rnd.randint(1, 800))
+        assert len(admit) + len(defer) == len(nv)
+        m = diversity.metrics(base + admit)
+        assert m["share_pct"].get("nvd.nist.gov", 0.0) <= t + 0.01 or not admit
+
+
+def test_shape_backlog_prefers_severe_then_newest():
+    base = [{"source": f"https://s{i}.x/", "id": str(i)} for i in range(60)]
+    nv = [{"source": "https://nvd.nist.gov/", "id": "low-new", "severity": "LOW", "published_at": "2026-12-07T00:00:00Z"},
+          {"source": "https://nvd.nist.gov/", "id": "crit-old", "severity": "CRITICAL", "published_at": "2026-12-01T00:00:00Z"},
+          {"source": "https://nvd.nist.gov/", "id": "crit-new", "severity": "CRITICAL", "published_at": "2026-12-06T00:00:00Z"}]
+    admit, _, _ = diversity.shape_backlog(base, nv, "nvd.nist.gov", 45.0, 2)
+    assert [i["id"] for i in admit] == ["crit-new", "crit-old"]
+
+
+def test_two_workspaces_in_one_process_never_share_dedup_or_manifest_state(tmp_path):
+    """Regression: the ingestor's bare-name helper imports are cached per process; a second workspace must not see the first's state."""
+    a, b = make_mini_repo(tmp_path / "a"), make_mini_repo(tmp_path / "b")
+    ing_a = nr.load_ingestor(a)
+    ev_a = run((a, ing_a, tmp_path / "sa"), twelve(ing_a))
+    ing_b = nr.load_ingestor(b)
+    ev_b = run((b, ing_b, tmp_path / "sb"), twelve(ing_b))
+    assert ev_a["manifest_added"] == ev_b["manifest_added"] == 24
+    for ws in (a, b):                                    # each workspace wrote ITS OWN state, none leaked into the other
+        assert json.loads((ws / "data" / "processed_intel.json").read_text())["total_seen"] == 24
+        assert len(json.loads((ws / "data" / "stix" / "feed_manifest.json").read_text())) == 24

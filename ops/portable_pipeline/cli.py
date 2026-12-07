@@ -1,0 +1,476 @@
+"""Command-line entrypoint: ``python -m portable_pipeline <command>``.
+
+Contract (see docs/ops/PORTABLE_PIPELINE_CODEX_HANDOFF.md):
+* stdout: exactly ONE JSON document (``cdb_cli_result/1`` or the command's own schema). Nothing else is ever written to stdout.
+* stderr: human-readable logs.  Exit code: ``exitcodes.py``.
+* No command publishes. No command needs credentials; the optional NVD API key is read from the environment by NAME.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import json
+import sys
+import traceback
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from . import __version__
+from . import exitcodes as X
+from . import slots as S
+from . import workspace as W
+from .config import Config, load as load_config
+from .fence import Fence, LockedError, SlotLedger
+from .limits import Watchdog, apply_rlimits
+from .state import StateStore
+from .util import iso, parse_iso, read_json_or, sha256_file, strict_load, utcnow
+
+
+def _emit(doc: Dict[str, Any]) -> None:
+    sys.stdout.write(json.dumps(doc, indent=2, sort_keys=True, default=str) + "\n")
+    sys.stdout.flush()
+
+
+def _fail(code: int, reason: str, detail: str) -> int:
+    _emit({"schema": "cdb_cli_result/1", "exit_code": code, "exit_name": X.NAMES.get(code, "UNKNOWN"), "reason": reason, "status": "BLOCKED",
+           "detail": detail, "published": False})
+    return code
+
+
+def _ts(value: Optional[str], flag: str) -> Optional[datetime]:
+    if value is None:
+        return None
+    dt = parse_iso(value)
+    if dt is None:
+        raise ValueError(f"{flag}: not an ISO-8601 timestamp: {value!r}")
+    return dt
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="portable_pipeline", description="CYBERDUDEBIVASH portable intelligence pipeline (no publication authority)")
+    p.add_argument("--version", action="version", version=f"portable_pipeline {__version__}")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    def common(sp, workspace=True):
+        sp.add_argument("--state-dir", required=True, help="host-owned state directory (single writer)")
+        sp.add_argument("--config", help="JSON config (default: built-in defaults); unknown keys are errors")
+        if workspace:
+            sp.add_argument("--workspace", required=True, help="disposable exact-commit export containing scripts/true_intel_ingestor.py")
+        sp.add_argument("--seed-from", help="directory with prior state files to adopt when the state store holds none (host action)")
+        sp.add_argument("--evidence-out", help="evidence file path (default: <state-dir>/evidence/...)")
+        sp.add_argument("--adopt-since", help="ISO-8601 UTC: where NVD recovery starts when no checkpoint or feed cursor exists")
+        sp.add_argument("--no-rlimits", action="store_true", help="skip rlimits (the host applies a Job Object instead)")
+
+    s = sub.add_parser("ingest", help="stages 1-4: collect, normalize, dedup, enrich; commit one state generation for the slot")
+    common(s)
+    s.add_argument("--slot", help="explicit checkpoint id YYYYMMDDTHHMMIST (default: derived from the clock)")
+    s.add_argument("--allow-cold-start", action="store_true", help="permit a run with no prior state (first adoption only)")
+    s.add_argument("--dry-run", action="store_true", help="run against a private copy of state; nothing durable changes")
+    s.add_argument("--idempotent-ok", action="store_true", help="exit 0 (status DUPLICATE) when the slot is already committed")
+
+    n = sub.add_parser("nvd-recover", help="advance the NVD checkpoint only (bounded, resumable); safe to repeat between slots")
+    common(n)
+
+    t = sub.add_parser("status", help="read-only: state generation, fence token, slot ledger, NVD checkpoint/backlog")
+    t.add_argument("--state-dir", required=True)
+
+    r = sub.add_parser("rollback-state", help="operator action: re-point at the previous state generation")
+    r.add_argument("--state-dir", required=True)
+
+    sl = sub.add_parser("slot", help="show the target slot, phase and the freshness budget")
+    sl.add_argument("--config")
+    sl.add_argument("--now", help="ISO-8601 instant (default: now)")
+
+    st = sub.add_parser("selftest", help="offline synthetic end-to-end check; never touches host state or the network")
+    st.add_argument("--workspace", help="exact-commit export to test (default: this checkout)")
+
+    pw = sub.add_parser("prepare-workspace", help="export an exact commit (sparse) into a sealed, disposable workspace")
+    pw.add_argument("--repo", required=True, help="git repository (the certified checkout or mirror)")
+    pw.add_argument("--commit", default="HEAD", help="revision to export (resolved to a full SHA and recorded)")
+    dg = pw.add_mutually_exclusive_group(required=True)
+    dg.add_argument("--dest", help="new directory; must not exist or be empty")
+    dg.add_argument("--root", help="workspace root: creates ws-<sha12>-<stamp>, updates <root>/current.json, prunes old ones")
+    pw.add_argument("--keep", type=int, default=3, help="with --root: workspaces to retain (minimum 2)")
+    pw.add_argument("--path", action="append", help="repository path to export (repeatable; default: %s)" % ", ".join(W.DEFAULT_PATHS))
+    pw.add_argument("--max-mb", type=int, default=512)
+
+    vw = sub.add_parser("verify-workspace", help="re-hash a sealed workspace; exit 7 if it differs from its seal")
+    vw.add_argument("--workspace", required=True)
+
+    bc = sub.add_parser("build-candidate", help="stage 9: seal a publication candidate from a staged public tree (exit 10 = prepared, NOT published)")
+    bc.add_argument("--workspace", required=True)
+    bc.add_argument("--state-dir", required=True)
+    bc.add_argument("--staging", required=True, help="generation output tree: public files at their public relative paths")
+    bc.add_argument("--slot", required=True, help="checkpoint id; must equal the slot of the ingest evidence")
+    bc.add_argument("--ingest-evidence", required=True, help="evidence file written by `ingest` for that slot")
+    bc.add_argument("--ingest-evidence-sha256", help="sha256 from the ingest result; verified when given")
+    bc.add_argument("--config")
+    bc.add_argument("--out-root", help="default: <state-dir>/candidates")
+
+    vc = sub.add_parser("verify-candidate", help="re-hash a candidate directory; exit 7 if it differs from its manifest")
+    vc.add_argument("--candidate", required=True)
+
+    ad = sub.add_parser("admit", help="stage 10 (read side): default-deny admission checks for a candidate; never publishes")
+    ad.add_argument("--candidate", required=True)
+    ad.add_argument("--state-dir", required=True)
+    ad.add_argument("--workspace", help="sealed workspace providing config/public_freshness_contract.json (required for ALLOW)")
+    ad.add_argument("--expect-slot")
+    ad.add_argument("--reserve", action="store_true", help="record a reservation so no second publisher can proceed for the slot")
+    ad.add_argument("--config")
+
+    ac = sub.add_parser("admission-confirm", help="the publication authority reports what it did for a reservation")
+    ac.add_argument("--state-dir", required=True)
+    ac.add_argument("--reservation", required=True)
+    ac.add_argument("--outcome", required=True, choices=["PUBLISHED", "FAILED", "PARTIAL"])
+    ac.add_argument("--detail", default="")
+
+    ar = sub.add_parser("admission-resolve", help="operator: clear a blocked slot or an unresolved reservation")
+    ar.add_argument("--state-dir", required=True)
+    ar.add_argument("--slot", required=True)
+    ar.add_argument("--action", required=True, choices=["unblock", "release"])
+
+    vp = sub.add_parser("verify-published", help="stage 11: fetch the candidate's files from the public origin and compare bytes (needs network)")
+    vp.add_argument("--candidate", required=True)
+    vp.add_argument("--base-url", default="https://intel.cyberdudebivash.com")
+    vp.add_argument("--max-files", type=int, default=200)
+    vp.add_argument("--attempts", type=int, default=6)
+    vp.add_argument("--wait-s", type=float, default=60.0)
+    vp.add_argument("--evidence-out")
+
+    default_repo = str(Path(__file__).resolve().parents[2])
+    fr = sub.add_parser("finops-request", help="offline: per-metric increments and the evidence template for a bounded Cloudflare read plan")
+    fr.add_argument("--plan", required=True)
+    fr.add_argument("--repo", default=default_repo)
+
+    fe = sub.add_parser("finops-evaluate", help="offline: fail-closed decision on owner-supplied Cloudflare evidence; never issues a receipt")
+    fe.add_argument("--plan", required=True)
+    fe.add_argument("--evidence", required=True)
+    fe.add_argument("--repo", default=default_repo)
+    fe.add_argument("--now", help="ISO-8601 UTC override (tests)")
+    fe.add_argument("--current-generation", help="the generation the exporter would read now; a different value means the plan is superseded")
+    fe.add_argument("--artifact", action="append", default=[], help="raw evidence file (dashboard export); its SHA-256 is recorded and compared")
+
+    rg = sub.add_parser("registry", help="offline: build and validate the workflow execution registry (fail-closed on any gap)")
+    rg.add_argument("--repo", default=default_repo)
+    rg.add_argument("--out", help="write the merged registry JSON here")
+    rg.add_argument("--matrix-out", help="write the coverage matrix (markdown) here")
+    rg.add_argument("--check-matrix", help="fail if this committed matrix differs from the one generated now")
+
+    sub.add_parser("exit-codes", help="print the exit-code contract")
+    return p
+
+
+def _setup(args) -> Config:
+    cfg = load_config(Path(args.config) if getattr(args, "config", None) else None)
+    return cfg
+
+
+def _guarded(args, cfg: Config, work) -> int:
+    """Apply ceilings and run ``work`` with stdout reserved for the JSON result."""
+    limits_info = {"skipped": "--no-rlimits"} if args.no_rlimits else apply_rlimits(cfg.limits)
+
+    def on_timeout() -> None:
+        _fail(X.TIMEOUT, "WALL_CLOCK_CEILING", f"no state was committed; ceiling {cfg.limits.wall_clock_s}s")
+    dog = Watchdog(cfg.limits.wall_clock_s, on_timeout, X.TIMEOUT).start()
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            result = work()
+        doc = result.as_dict()
+        doc["limits"] = limits_info
+        _emit(doc)
+        return result.exit_code
+    finally:
+        dog.cancel()
+
+
+def cmd_ingest(args) -> int:
+    from .ingest import run_ingest
+    cfg = _setup(args)
+    since = _ts(args.adopt_since, "--adopt-since")
+    ws = W.resolve(Path(args.workspace))
+    return _guarded(args, cfg, lambda: _idempotent(args, run_ingest(
+        ws, Path(args.state_dir), cfg, slot_id=args.slot, adopt_since=since,
+        seed_from=Path(args.seed_from) if args.seed_from else None, allow_cold_start=args.allow_cold_start, dry_run=args.dry_run,
+        evidence_out=Path(args.evidence_out) if args.evidence_out else None)))
+
+
+def _idempotent(args, result):
+    """``--idempotent-ok``: an already-committed slot is a successful no-op (interval schedulers drift onto the same slot twice)."""
+    if getattr(args, "idempotent_ok", False) and result.reason == "SLOT_ALREADY_COMMITTED":
+        result.exit_code = X.OK
+    return result
+
+
+def cmd_nvd(args) -> int:
+    from .ingest import run_nvd_recover
+    cfg = _setup(args)
+    since = _ts(args.adopt_since, "--adopt-since")
+    return _guarded(args, cfg, lambda: run_nvd_recover(
+        Path(args.state_dir), cfg, workspace=W.resolve(Path(args.workspace)), adopt_since=since,
+        seed_from=Path(args.seed_from) if args.seed_from else None, evidence_out=Path(args.evidence_out) if args.evidence_out else None))
+
+
+def cmd_status(args) -> int:
+    sd = Path(args.state_dir)
+    ptr = StateStore(sd / "state").pointer
+    ledger = SlotLedger(sd)
+    cp = read_json_or(sd / "nvd" / "checkpoint.json", {})
+    now = utcnow()
+    last = cp.get("checkpoint") if isinstance(cp, dict) else None
+    backlog = None
+    if last and parse_iso(last):
+        backlog = round((now - parse_iso(last)).total_seconds() / 3600.0, 2)
+    _emit({"schema": "cdb_status/1", "generated_at": iso(now), "state_dir_exists": sd.is_dir(), "current_generation": ptr.get("generation"),
+           "generation_slot": ptr.get("slot"), "generation_committed_at": ptr.get("committed_at"), "previous_generation": ptr.get("previous"),
+           "fence_token": Fence(sd).latest_token(), "nvd_checkpoint": last, "nvd_backlog_hours": backlog,
+           "recent_slots": {k: {x: v.get(x) for x in ("status", "attempts", "reason", "last_finished_at")} for k, v in sorted(ledger.slots.items())[-8:]},
+           "target": {"slot": S.target_slot(now).slot.id, "phase": S.target_slot(now).phase}})
+    return X.OK
+
+
+def cmd_rollback(args) -> int:
+    sd = Path(args.state_dir)
+    try:
+        lease = Fence(sd).acquire(owner="rollback-state")
+    except LockedError:
+        return _fail(X.LOCKED, "LOCKED", "another pipeline process owns the state directory")
+    try:
+        store = StateStore(sd / "state")
+        before = store.pointer.get("generation")
+        prev = store.rollback()
+        if not prev:
+            return _fail(X.PREFLIGHT_BLOCKED, "NO_PREVIOUS_GENERATION", "nothing to roll back to")
+        _emit({"schema": "cdb_cli_result/1", "exit_code": 0, "exit_name": "OK", "reason": "ROLLED_BACK", "status": "OK",
+               "summary": {"from": before, "to": prev}, "published": False})
+        return X.OK
+    finally:
+        lease.release()
+
+
+def cmd_slot(args) -> int:
+    cfg = _setup(args)
+    now = _ts(args.now, "--now") or utcnow()
+    t = S.target_slot(now, cfg.slots)
+    _emit({"schema": "cdb_slot/1", "now_utc": iso(now), "slot": t.slot.id, "slot_start_utc": iso(t.slot.start_utc), "phase": t.phase,
+           "minutes_from_checkpoint": round(t.minutes_from_checkpoint, 1), "reason": t.reason, "next_slot": t.slot.next.id,
+           "next_slot_start_utc": iso(t.slot.next.start_utc), "freshness_budget": S.freshness_budget(cfg.slots)})
+    return X.OK
+
+
+def cmd_selftest(args) -> int:
+    from . import selftest
+    src = Path(args.workspace) if args.workspace else Path(__file__).resolve().parents[2]
+    with contextlib.redirect_stdout(sys.stderr):
+        out = selftest.run(src)
+    _emit(out)
+    return X.OK if out["ok"] else X.INTERNAL
+
+
+def cmd_prepare_workspace(args) -> int:
+    try:
+        kw = dict(paths=tuple(args.path or W.DEFAULT_PATHS), max_bytes=args.max_mb * 1024 * 1024)
+        info = (W.prepare_into_root(Path(args.repo), args.commit, Path(args.root), keep=args.keep, **kw) if args.root
+                else W.prepare(Path(args.repo), args.commit, Path(args.dest), **kw))
+    except W.UnsafeArchive as exc:
+        return _fail(X.INTEGRITY_FAILURE, "UNSAFE_ARCHIVE", str(exc)[:300])
+    except W.WorkspaceError as exc:
+        return _fail(X.PREFLIGHT_BLOCKED, "WORKSPACE_PREPARE_FAILED", str(exc)[:300])
+    _emit({"schema": "cdb_cli_result/1", "exit_code": 0, "exit_name": "OK", "reason": "WORKSPACE_READY", "status": "OK", "summary": info,
+           "published": False})
+    return X.OK
+
+
+def cmd_verify_workspace(args) -> int:
+    res = W.verify(W.resolve(Path(args.workspace)))
+    code = X.OK if res["ok"] else (X.INTEGRITY_FAILURE if res["reason"] == "WORKSPACE_TAMPERED" else X.PREFLIGHT_BLOCKED)
+    _emit({"schema": "cdb_cli_result/1", "exit_code": code, "exit_name": X.NAMES[code], "reason": res["reason"], "status": "OK" if res["ok"] else "BLOCKED",
+           "summary": {k: res.get(k) for k in ("commit", "tree", "file_count", "listing_sha256", "synthetic", "differences")}, "published": False})
+    return code
+
+
+def _result(code: int, reason: str, status: str, summary: Optional[Dict[str, Any]] = None, **extra: Any) -> int:
+    _emit({"schema": "cdb_cli_result/1", "exit_code": code, "exit_name": X.NAMES.get(code, "UNKNOWN"), "reason": reason, "status": status,
+           "summary": summary or {}, "published": False, **extra})
+    return code
+
+
+def cmd_build_candidate(args) -> int:
+    from . import candidate as C
+    from .util import sha256_file, strict_load
+    cfg = _setup(args)
+    ws = W.resolve(Path(args.workspace))
+    ev_path = Path(args.ingest_evidence)
+    if args.ingest_evidence_sha256 and sha256_file(ev_path) != args.ingest_evidence_sha256:
+        return _fail(X.INTEGRITY_FAILURE, "INGEST_EVIDENCE_HASH_MISMATCH", "ingest evidence differs from the hash reported by the ingest run")
+    try:
+        S.parse_slot_id(args.slot)
+        ev = strict_load(ev_path)
+    except (ValueError, OSError) as exc:
+        return _fail(X.USAGE, "USAGE", str(exc)[:200])
+    if ev.get("schema") != "cdb_ingest_evidence/1" or ev.get("slot") != args.slot or ev.get("status") != "COMMITTED" or ev.get("dry_run"):
+        return _fail(X.INTEGRITY_FAILURE, "INGEST_EVIDENCE_REJECTED",
+                     f"evidence must be a committed, non-dry-run ingest of slot {args.slot} (got slot={ev.get('slot')} status={ev.get('status')} dry_run={ev.get('dry_run')})")
+    sd = Path(args.state_dir)
+    if SlotLedger(sd).get(args.slot).get("status") != "COMMITTED":
+        return _fail(X.PREFLIGHT_BLOCKED, "SLOT_NOT_COMMITTED", "the slot ledger does not show this slot as committed")
+    seal = W.verify(ws)
+    if not seal["ok"]:
+        return _fail(X.INTEGRITY_FAILURE, seal["reason"], "workspace no longer matches its seal")
+    if seal.get("commit") != (ev.get("workspace") or {}).get("commit"):
+        return _fail(X.INTEGRITY_FAILURE, "WORKSPACE_COMMIT_MISMATCH", "candidate workspace is not the one that ingested this slot")
+    try:
+        lease = Fence(sd).acquire(owner="build-candidate")
+    except LockedError:
+        return _fail(X.LOCKED, "LOCKED", "another pipeline process owns the state directory")
+    try:
+        try:
+            with contextlib.redirect_stdout(sys.stderr):
+                out = C.build(ws, Path(args.staging), Path(args.out_root) if args.out_root else sd / "candidates", slot=args.slot,
+                              fence_token=lease.token, commit=seal["commit"], ingest_status=ev["status"],
+                              ingest_evidence_sha256=sha256_file(ev_path), newest_source_item_at=(ev.get("collection") or {}).get("newest_source_item_at"),
+                              synthetic=bool(seal.get("synthetic") or (ev.get("workspace") or {}).get("synthetic")), cfg=cfg.candidate,
+                              max_age_minutes=int(cfg.slots["candidate_max_age_minutes"]))
+        except C.CandidateRejected as exc:
+            return _fail(X.POLICY_VIOLATION if exc.hold == 6 else (X.INTEGRITY_FAILURE if exc.hold == 7 else X.PREFLIGHT_BLOCKED), exc.code, exc.detail)
+        m = out["manifest"]
+        summary = {"candidate_path": out["path"], "candidate_id": m["candidate_id"], "manifest_sha256": out["manifest_sha256"], "slot": m["slot"],
+                   "expires_at": m["expires_at"], "publishable": m["publishable"], "blocked_reasons": m["publishable_reasons_blocked"],
+                   "file_count": m["file_count"], "bytes": m["bytes"], "payload_freshness": m["payload"].get("freshness_state"), "synthetic": m["synthetic"]}
+        if not m["publishable"]:
+            return _result(X.COLLECTION_BLOCKED, "CANDIDATE_NOT_PUBLISHABLE", "BLOCKED", summary)
+        return _result(X.PREPARED_NOT_PUBLISHED, "PREPARED_NOT_PUBLISHED", "PREPARED", summary,
+                       note="Candidate prepared and sealed. It is NOT published; publication requires the protected authority's admission.")
+    finally:
+        lease.release()
+
+
+def cmd_verify_candidate(args) -> int:
+    from . import candidate as C
+    v = C.verify(Path(args.candidate))
+    m = v.get("manifest") or {}
+    code = X.OK if v["ok"] else X.INTEGRITY_FAILURE
+    return _result(code, v["reason"], "OK" if v["ok"] else "BLOCKED", {"candidate_id": m.get("candidate_id"), "slot": m.get("slot"),
+                                                                       "differences": v.get("differences", []), "publishable": m.get("publishable")})
+
+
+def cmd_admit(args) -> int:
+    from . import admission as A
+    cfg = _setup(args)
+    ws = W.resolve(Path(args.workspace)) if args.workspace else None
+    with contextlib.redirect_stdout(sys.stderr):
+        dec = A.admit(Path(args.candidate), Path(args.state_dir), cfg=cfg.admission, workspace=ws, expect_slot=args.expect_slot, reserve=args.reserve)
+    allow = dec["decision"] == "ALLOW"
+    return _result(X.OK if allow else X.ADMISSION_DENIED, "ADMITTED" if allow else "ADMISSION_DENIED", "ALLOW" if allow else "DENY", dec)
+
+
+def cmd_admission_confirm(args) -> int:
+    from . import admission as A
+    res = A.confirm(Path(args.state_dir), args.reservation, args.outcome, detail=args.detail)
+    if not res["ok"]:
+        return _result(X.ADMISSION_DENIED, res["reason"], "BLOCKED", res)
+    return _result(X.PARTIAL_PUBLICATION if args.outcome == "PARTIAL" else X.OK, res["reason"], res["reason"], res)
+
+
+def cmd_admission_resolve(args) -> int:
+    from . import admission as A
+    res = A.resolve_slot(Path(args.state_dir), args.slot, action=args.action)
+    return _result(X.OK if res["ok"] else X.LOCKED, res["reason"], "OK" if res["ok"] else "BLOCKED", res)
+
+
+def cmd_verify_published(args) -> int:
+    from . import verify as V
+    from .util import atomic_write_json
+    vcfg = V.VerifyConfig(base_url=args.base_url, max_files=args.max_files, attempts=args.attempts, wait_s=args.wait_s,
+                          allowed_hosts=(urllib_host(args.base_url),))
+    with contextlib.redirect_stdout(sys.stderr):
+        res = V.verify_published(Path(args.candidate), vcfg)
+    if args.evidence_out:
+        atomic_write_json(Path(args.evidence_out), res)
+    code = {"VERIFIED": X.OK, "PARTIAL": X.PARTIAL_PUBLICATION}.get(res["status"], X.VERIFICATION_FAILED)
+    summary = {k: res.get(k) for k in ("candidate_id", "slot", "checked", "total_files", "matched", "base_host", "reason")}
+    summary["unmatched"] = [{"path": f["path"], "status": f["status"], "http": f["http"]} for f in res["files"] if f["status"] != "MATCH"][:20]
+    return _result(code, res["status"], res["status"], summary, note=res.get("note", ""))
+
+
+def urllib_host(url: str) -> str:
+    import urllib.parse
+    host = urllib.parse.urlsplit(url).hostname
+    if not host:
+        raise ValueError(f"--base-url has no host: {url!r}")
+    return host
+
+
+def cmd_finops_request(args) -> int:
+    from . import finops_read as F
+    plan = strict_load(Path(args.plan))
+    _gate, policy = F.load_policy(Path(args.repo))
+    try:
+        doc = F.build_request(plan, policy)
+    except F.FinopsError as exc:
+        return _fail(X.USAGE, "INVALID_PLAN", str(exc)[:600])
+    _emit(doc)
+    return X.OK
+
+
+def cmd_finops_evaluate(args) -> int:
+    from . import finops_read as F
+    now = _ts(args.now, "--now") or utcnow()
+    plan = strict_load(Path(args.plan))
+    record = strict_load(Path(args.evidence))
+    digests = {Path(p).name: sha256_file(Path(p)) for p in args.artifact}
+    doc = F.evaluate(plan, record, repo_root=Path(args.repo), now=now, current_generation_utc=args.current_generation, artifact_digests=digests)
+    _emit(doc)
+    return {F.ALLOW: X.OK, F.INSUFFICIENT: X.PREFLIGHT_BLOCKED, F.DENY: X.ADMISSION_DENIED, F.INVALID_PLAN: X.USAGE}[doc["decision"]]
+
+
+def cmd_registry(args) -> int:
+    from . import registry as R
+    from .util import atomic_write_bytes, atomic_write_json
+    doc = R.build(Path(args.repo))
+    matrix = R.render_matrix(doc)
+    problems = list(doc["problems"])
+    if args.out:
+        atomic_write_json(Path(args.out), doc)
+    if args.matrix_out:
+        atomic_write_bytes(Path(args.matrix_out), matrix.encode("utf-8"))
+    if args.check_matrix:
+        committed = Path(args.check_matrix)
+        if not committed.is_file() or committed.read_bytes() != matrix.encode("utf-8"):
+            problems.append(f"{args.check_matrix}: coverage matrix is missing or differs from the generated one (regenerate with --matrix-out)")
+    _emit({"schema": "cdb_registry_check/1", "ok": not problems, "problems": problems, "workflow_files": doc["workflow_files"],
+           "coverage": doc["coverage"], "summary": doc["summary"], "customer_critical": doc["customer_critical"],
+           "workflow_set_sha256": doc["workflow_set_sha256"], "curated_sha256": doc["curated_sha256"], "published": False})
+    return X.OK if not problems else X.PREFLIGHT_BLOCKED
+
+
+def cmd_exit_codes(_args) -> int:
+    _emit({"schema": "cdb_exit_codes/1", "codes": {str(v): k for v, k in sorted(X.NAMES.items())}, "hold_codes": list(X.HOLD_CODES)})
+    return X.OK
+
+
+COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, "rollback-state": cmd_rollback, "slot": cmd_slot,
+            "selftest": cmd_selftest, "exit-codes": cmd_exit_codes,
+            "prepare-workspace": cmd_prepare_workspace, "verify-workspace": cmd_verify_workspace, "build-candidate": cmd_build_candidate,
+            "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "admission-confirm": cmd_admission_confirm,
+            "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
+            "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry}
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = build_parser()
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:                              # argparse: 0 for --help/--version, 2 for usage errors
+        return int(exc.code or 0) if isinstance(exc.code, int) else X.USAGE
+    try:
+        return COMMANDS[args.command](args)
+    except ValueError as exc:                              # bad config / timestamps / slot: nothing was changed
+        return _fail(X.USAGE, "USAGE", str(exc))
+    except Exception as exc:                               # noqa: BLE001
+        traceback.print_exc(file=sys.stderr)
+        return _fail(X.INTERNAL, "INTERNAL", f"{type(exc).__name__}: {str(exc)[:300]}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,111 @@
+{
+  "_comment": "EXAMPLE ONLY - not loaded by anything. Append these jobs to config/factory/jobs.json (Codex/owner decision) to run the repository-side ingestion every 4 h. Both are class 'generate': they prepare state, they can never publish. The existing disabled 'intel-cycle-4h' template stays the publisher.",
+  "jobs": [
+    {
+      "id": "intel-ingest-4h",
+      "description": "Repository-side stages 1-4 for the next IST checkpoint (00/04/08/12/16/20): sealed exact-commit workspace -> bounded NVD catch-up + multi-source collection + diversity shaping -> one committed state generation. Never publishes; exit 0 means 'state generation committed', not 'customer feed published'. Runs inside the lead window before the checkpoint (see docs/ops/PORTABLE_PIPELINE_CODEX_HANDOFF.md).",
+      "tier": "P0",
+      "class": "generate",
+      "lane": "cycle",
+      "enabled": false,
+      "interval_minutes": 240,
+      "lock_group": "publisher-cycle",
+      "timeout_s": 3300,
+      "max_consecutive_failures": 2,
+      "backoff_minutes": [
+        15,
+        45
+      ],
+      "steps": [
+        {
+          "id": "prepare-workspace",
+          "kind": "command",
+          "timeout_s": 300,
+          "retries": 1,
+          "argv": [
+            "${PYTHON}",
+            "ops/portable_pipeline/launch.py",
+            "prepare-workspace",
+            "--repo",
+            "${REPO}",
+            "--commit",
+            "HEAD",
+            "--root",
+            "${DATA}/portable/workspaces",
+            "--keep",
+            "3"
+          ]
+        },
+        {
+          "id": "ingest",
+          "kind": "command",
+          "timeout_s": 2700,
+          "retries": 0,
+          "hold_exit_codes": [
+            6,
+            7
+          ],
+          "env_passthrough": [
+            "NVD_API_KEY",
+            "ABUSECH_AUTH_KEY",
+            "GITHUB_TOKEN"
+          ],
+          "argv": [
+            "${PYTHON}",
+            "ops/portable_pipeline/launch.py",
+            "ingest",
+            "--workspace",
+            "${DATA}/portable/workspaces",
+            "--state-dir",
+            "${DATA}/portable/state",
+            "--config",
+            "${REPO}/config/portable_pipeline.json",
+            "--idempotent-ok"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nvd-catchup",
+      "description": "Hourly bounded NVD checkpoint advance between slots so a backlog converges without waiting for the 4 h cycle. Touches only the segment store/checkpoint; recovered CVEs are admitted (diversity-shaped) by the next ingest. Idempotent; shares the cycle lock so it can never overlap ingestion.",
+      "tier": "P1",
+      "class": "generate",
+      "lane": "cycle",
+      "enabled": false,
+      "interval_minutes": 60,
+      "lock_group": "publisher-cycle",
+      "timeout_s": 1500,
+      "max_consecutive_failures": 3,
+      "backoff_minutes": [
+        10,
+        30,
+        60
+      ],
+      "steps": [
+        {
+          "id": "nvd-recover",
+          "kind": "command",
+          "timeout_s": 1200,
+          "retries": 0,
+          "hold_exit_codes": [
+            7
+          ],
+          "env_passthrough": [
+            "NVD_API_KEY"
+          ],
+          "argv": [
+            "${PYTHON}",
+            "ops/portable_pipeline/launch.py",
+            "nvd-recover",
+            "--workspace",
+            "${DATA}/portable/workspaces",
+            "--state-dir",
+            "${DATA}/portable/state",
+            "--config",
+            "${REPO}/config/portable_pipeline.json"
+          ]
+        }
+      ]
+    }
+  ]
+}

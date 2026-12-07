@@ -1,0 +1,82 @@
+{
+  "schema": "cdb_portable_pipeline_config/1",
+  "_comment": "Defaults for ops/portable_pipeline. Unknown keys are errors. Budgets are chosen so one run fits inside the 4-hour cycle; see docs/ops/PORTABLE_PIPELINE_CODEX_HANDOFF.md.",
+  "slots": {
+    "lead_minutes": 45,
+    "build_deadline_minutes": 40,
+    "publish_deadline_minutes": 30,
+    "candidate_max_age_minutes": 60,
+    "on_time_grace_minutes": 15,
+    "max_catchup_lateness_minutes": 120,
+    "contract_hard_limit_minutes": 360,
+    "min_budget_margin_minutes": 30
+  },
+  "collect": {
+    "sources": [
+      "cisa_kev",
+      "github_advisory",
+      "ransomware_live",
+      "urlhaus",
+      "rss_feeds",
+      "openphish"
+    ],
+    "per_source_timeout_s": 120.0,
+    "stage_timeout_s": 900.0,
+    "enrichment_timeout_s": 120.0,
+    "epss_enrichment": true,
+    "min_healthy_sources": 3,
+    "required_sources": [],
+    "nvd_enabled": true,
+    "nvd": {
+      "window_hours": 6.0,
+      "min_window_minutes": 15,
+      "safety_lag_minutes": 10,
+      "initial_lookback_hours": 48,
+      "max_backlog_days": 7,
+      "max_windows": 12,
+      "max_requests": 60,
+      "max_items": 5000,
+      "max_wall_seconds": 900,
+      "page_size": 2000,
+      "max_pages_per_window": 5,
+      "request_interval_s": 6.5,
+      "keyed_request_interval_s": 0.7,
+      "request_timeout_s": 30.0,
+      "retries_per_request": 2,
+      "retry_backoff_base_s": 2.0,
+      "retry_backoff_cap_s": 30.0,
+      "retry_after_cap_s": 60.0,
+      "stuck_after_failures": 3,
+      "convergence_lag_minutes": 30,
+      "allow_deep_backlog": false
+    },
+    "nvd_backlog_block_hours": 72.0,
+    "target_dominance_pct": 45.0,
+    "nvd_admission_cap_per_run": 500,
+    "deferral_expiry_hours": 72.0,
+    "allow_no_new": false
+  },
+  "limits": {
+    "wall_clock_s": 2400,
+    "memory_mb": 2048,
+    "cpu_s": 2400,
+    "max_file_mb": 512,
+    "open_files": 512
+  },
+  "ingest": {
+    "max_attempts_per_slot": 3,
+    "require_warm_state": true,
+    "shrink_tolerance_items": 0,
+    "allow_synthetic_workspace": false,
+    "nvd_api_key_env": "NVD_API_KEY"
+  },
+  "candidate": {
+    "max_files": 60000,
+    "max_total_mb": 2048,
+    "max_file_mb": 64,
+    "require_payload_timestamp": true
+  },
+  "admission": {
+    "reservation_ttl_minutes": 30
+  }
+}
