@@ -9,7 +9,7 @@ DEPLOYED / LIVE VERIFIED / NOT EXECUTED. The factory never publishes, never hold
 | Concern | Reused (unchanged) | Added (additive, default behaviour unchanged) |
 |---|---|---|
 | Scheduler, durable state, single-flight, catch-up, backoff, HOLD, STOP, alerts, freshness watchdog | `ops/local_factory` (SQLite state, file locks, `tick --lane`) | step field `ok_exit_codes` (default `[0]`) |
-| One cycle, stages 1-10 (read side) | `ops/portable_pipeline/windows/Invoke-CdbPipeline.ps1` -> slot ledger, fence, ingest, `stages-run` (WSL), `build-candidate`, `admit --reserve`; ends exit 10 `PREPARED_NOT_PUBLISHED` | job `intel-prepare-4h` in `config/factory/jobs.json`, **`enabled: false`** |
+| One cycle, stages 1-10 (read side) | `ops/portable_pipeline/windows/Invoke-CdbPipeline.ps1` -> slot ledger, fence, ingest (sparse workspace), a second whole-tree publisher workspace of the same commit, `stages-run` (WSL), `build-candidate`, `admit --reserve`; ends exit 10 `PREPARED_NOT_PUBLISHED` | job `intel-prepare-4h` in `config/factory/jobs.json`, **`enabled: false`** |
 | Registration | `Register-CdbFactoryTasks.ps1` (plan-only unless `-Apply`; touches only `CDB-APEX-FACTORY-*`) | boot / logon, resume-from-sleep and network-connected triggers (`-NoWakeTriggers` opts out) |
 | Process containment | `procs.run_argv` (no shell, env allowlist, timeout) | Windows Job Object: kill-on-close always; optional whole-tree `memory_mb` / `max_processes` per step (refused, never ignored, if unenforceable) |
 | Publication | the protected publication authority (not this repository) | nothing: the job stops at the admitted, reserved candidate |
