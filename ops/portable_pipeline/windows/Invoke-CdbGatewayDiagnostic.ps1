@@ -81,9 +81,9 @@ function Get-Prop($Object, [string]$Name) {
 }
 
 function Resolve-Python {
-    if ($PythonExe) { return , @($PythonExe) }
-    if (Get-Command py -ErrorAction SilentlyContinue) { return , @('py', '-3') }
-    if (Get-Command python -ErrorAction SilentlyContinue) { return , @('python') }
+    if ($PythonExe) { return @($PythonExe) }
+    if (Get-Command py -ErrorAction SilentlyContinue) { return @('py', '-3') }
+    if (Get-Command python -ErrorAction SilentlyContinue) { return @('python') }
     throw 'no Python 3.11+ found (pass -PythonExe)'
 }
 

@@ -66,7 +66,7 @@ Follow `PORTABLE_PIPELINE_CODEX_HANDOFF.md` section 19. `$Deployed` is the 40-he
 
 ```powershell
 $Deployed = '<40-hex commit of the production Worker build>'
-pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbGatewayDiagnostic.ps1" -Repo $Repo -DeployedCommit $Deployed
+pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbGatewayDiagnostic.ps1" -Repo $Repo -PythonExe $Py -DeployedCommit $Deployed
 ```
 
 Keep `receipt.json` and its printed SHA-256. Report `root_cause.status`, `root_cause.missing_or_failed`, `cause.family`/`candidate_family`, `observed.routes[].match`, `object.state/generated_at/records`, `deployed_worker`, `clock`. Declare the live root cause CONFIRMED only when `root_cause.status` is `CONFIRMED`; otherwise it stays UNCONFIRMED and you
@@ -80,8 +80,8 @@ catch-up/cold-start procedure in handoff section 5 (once, owner-authorized).
 ```powershell
 & $Py "$Repo\ops\portable_pipeline\launch.py" status --state-dir "$Data\state"
 & $Py "$Repo\ops\portable_pipeline\launch.py" slot --config "$Repo\config\portable_pipeline.json"
-pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbPipeline.ps1" -Repo $Repo -StateDir "$Data\state" -WorkRoot "$Data\work" -PlanOnly
-pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbPipeline.ps1" -Repo $Repo -StateDir "$Data\state" -WorkRoot "$Data\work" -StagesHost Wsl -WslDistro '<distro with python3, git, node 22>'
+pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbPipeline.ps1" -Repo $Repo -PythonExe $Py -StateDir "$Data\state" -WorkRoot "$Data\work" -PlanOnly
+pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbPipeline.ps1" -Repo $Repo -PythonExe $Py -StateDir "$Data\state" -WorkRoot "$Data\work" -StagesHost Wsl -WslDistro '<distro with python3, git, node 22>'
 ```
 
 Expected end: exit **10** `PREPARED_NOT_PUBLISHED` with one JSON summary (candidate path and manifest SHA-256, `admission.reservation`, `admission.evidence_path`, `admission.evidence_sha256`, `admission.evidence_valid_until`). Exit 6/7/11/12 = HOLD (`HOLD.json`): preserve evidence, do not retry, report. Exit 5: bounded retry within the slot, never lower `min_healthy_sources`.

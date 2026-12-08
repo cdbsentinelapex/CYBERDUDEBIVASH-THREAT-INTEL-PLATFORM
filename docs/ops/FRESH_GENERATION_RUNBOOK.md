@@ -25,7 +25,7 @@ $Sha  = (git -C $Repo rev-parse HEAD)                  # the commit that will be
 The 503 receipt must describe the outage as it is, not as it will be after recovery. Run section 19 of `docs/ops/PORTABLE_PIPELINE_CODEX_HANDOFF.md` first:
 
 ```powershell
-pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbGatewayDiagnostic.ps1" -Repo $Repo -DeployedCommit '<40-hex commit of the production Worker build>'
+pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbGatewayDiagnostic.ps1" -Repo $Repo -PythonExe $Py -DeployedCommit '<40-hex commit of the production Worker build>'
 ```
 
 Keep `receipt.json` (its SHA-256 is printed). `root_cause.status` is `CONFIRMED` only with all seven basis conditions; otherwise `NOT_CONFIRMED` and the live cause stays UNCONFIRMED. Either way continue: the receipt's `cause.family` selects what the fresh generation must fix.
@@ -45,8 +45,8 @@ Keep `receipt.json` (its SHA-256 is printed). `root_cause.status` is `CONFIRMED`
 ## 3. Acquire, generate, build and admit (repository side, stages 1-10) - one command
 
 ```powershell
-pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbPipeline.ps1" -Repo $Repo -StateDir "$Data\state" -WorkRoot "$Data\work" -PlanOnly
-pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbPipeline.ps1" -Repo $Repo -StateDir "$Data\state" -WorkRoot "$Data\work" -StagesHost Wsl -WslDistro '<distro with python3, git, node 22>'
+pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbPipeline.ps1" -Repo $Repo -PythonExe $Py -StateDir "$Data\state" -WorkRoot "$Data\work" -PlanOnly
+pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbPipeline.ps1" -Repo $Repo -PythonExe $Py -StateDir "$Data\state" -WorkRoot "$Data\work" -StagesHost Wsl -WslDistro '<distro with python3, git, node 22>'
 ```
 
 The first line is offline and touches no state. The second runs, in order: `slot` -> `prepare-workspace` (sealed exact-commit export) -> `ingest` (stages 1-4: bounded NVD catch-up, multi-source collection, diversity shaping, one committed state generation) ->

@@ -123,6 +123,8 @@ First adoption only (state store empty): seed the host-fetched last-known state 
 & $Py ops\portable_pipeline\launch.py ingest --workspace "$Data\workspaces" --state-dir "$Data\state" --config "$Repo\config\portable_pipeline.json" --seed-from "<dir with data\stix\feed_manifest.json, data\processed_intel.json, data\cache\feed_state.json>" --allow-cold-start --dry-run
 ```
 
+**Observed on the host (2026-12-08, dry-run, no seed): an unseeded cold start re-acquires the entire CISA KEV catalogue.** The ingestor emits every KEV entry as new (1815 items, 90 % of the 2014-entry manifest) and, by its v161.3 design, stamps each item's `timestamp` with the processing time while `published_at` keeps the CISA `dateAdded`. That is historical intelligence presented as current, and it is far above the 45 % dominance threshold. Read the dry-run result JSON first (`collection` status, `diversity`, `reasons`): if the collection-health gate does not block it, do **not** run the real cold start. The safe forms are (1) seed the last-known-good `feed_state.json`, `processed_intel.json` and manifest with `--seed-from` so only items newer than each source's `last_seen` are admitted, or (2) an owner-approved bounded lookback for first-seen sources (not implemented; it changes what a first run publishes, so it is the owner's decision).
+
 Drop `--dry-run` for the real commit once the dry-run evidence looks right. After that, never pass `--allow-cold-start` (a cold run is refused because it would replace the public feed with a near-empty one; a manifest that shrinks is exit 7 `STATE_SHRANK` and is not committed).
 
 ## 6. Four-hour orchestration
@@ -586,7 +588,7 @@ Nothing a receipt says moves a status in the evidence matrix by itself: "Live HT
 
 | Suite (command) | Result at this commit | Same suite on pure R10 main `91d4c53bc` | Verdict |
 |---|---|---|---|
-| `pytest tests/test_portable*.py` (portable family incl. gateway gate, admission evidence, surfaces, diagnostic, runbook, commercial baseline, customer-security matrix) | **625 pass, 0 fail** (23 files) plus `tests/test_independent_ci_*.py` 77 pass | n/a (new) | TESTED OFFLINE |
+| `pytest tests/test_portable*.py` (portable family incl. gateway gate, admission evidence, surfaces, diagnostic, runbook, commercial baseline, customer-security matrix) | **628 pass, 0 fail** (23 files) plus `tests/test_independent_ci_*.py` 77 pass | n/a (new) | TESTED OFFLINE |
 | `cd workers/intel-gateway && node --test --test-reporter=tap src/__tests__/*.test.js src/__tests__/*.test.mjs` (must run from that directory: three contract tests read `src/index.js` relative to it; 1253 Worker tests: auth, entitlement, tenants, freshness, TLP, cache isolation) | **1252 pass, 1 fail** | the same 1 fails | **no regression; one pre-existing failure** |
 | R10 / commercial / freshness / publication Python subset (`tests/test_p0_*`, `test_commercial*`, `test_enterprise_homepage`, `test_homepage*`, `test_ecosystem_showcase_p0`, `test_customer_ready_latest`, `test_*freshness*`, `test_*gateway*`, `test_*tlp*` ...) | 104 files: **1267 pass, 4 fail, 1 error** | the same 104 files on a throwaway `91d4c53bc` worktree: 1267 pass, the same 4 fail, the same 1 error | **no regression; pre-existing** |
 | `python scripts/regression_tests.py` | **41 / 41 PASS** (the `21/21` in `CLAUDE.md` predates the suite's growth) | not re-run | pass |

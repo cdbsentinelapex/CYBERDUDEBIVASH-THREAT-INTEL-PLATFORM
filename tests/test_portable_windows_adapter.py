@@ -212,3 +212,38 @@ def test_the_lexical_check_catches_the_defect_that_the_host_parser_found():
         found = any(_VARIABLE_COLON.search(seg) for kind, seg in segments if kind in ("dq", "code"))
         assert found is expect, text
     assert ps_lex('"never closed')[1] and ps_lex("<# never closed")[1]
+
+
+# Host-observed defect (Windows, PowerShell 7.6): `Invoke-CdbPipeline.ps1 -PlanOnly` without -PythonExe failed with
+# "The term 'py -3' is not recognized". `return , @('py', '-3')` wraps the argv in a one-element array, so
+# `@(Resolve-Python)` is [[py, -3]] and `& $argv[0]` receives the nested array, which PowerShell stringifies to 'py -3'.
+# (With -PythonExe the nested array holds one string, which stringifies to the path, so the bug hid behind that flag.)
+_NESTED_RETURN = re.compile(r"\breturn\s*,\s*@?\(")
+
+
+def _resolve_python_body(text):
+    start = text.index("function Resolve-Python")
+    depth, i = 0, text.index("{", start)
+    begin = i
+    while i < len(text):
+        depth += (text[i] == "{") - (text[i] == "}")
+        i += 1
+        if depth == 0:
+            return text[begin:i]
+    raise AssertionError("unterminated Resolve-Python")
+
+
+@pytest.mark.parametrize("name", ["Invoke-CdbPipeline.ps1", "Invoke-CdbGatewayDiagnostic.ps1"])
+def test_python_launcher_resolution_returns_a_flat_argv(name):
+    text = (PS1.parent / name).read_text(encoding="utf-8")
+    body = _resolve_python_body(text)
+    assert not _NESTED_RETURN.search(body), f"{name}: Resolve-Python must return a flat argv (no unary-comma wrapper)"
+    assert "return @('py', '-3')" in body and "return @($PythonExe)" in body and "return @('python')" in body
+    assert "$argv = @(Resolve-Python)" in text           # the consumer collects the flat items into argv[0], argv[1], ...
+
+
+def test_the_nested_return_check_catches_the_defect_that_the_host_found():
+    old = "function Resolve-Python {\n    if (Get-Command py) { return , @('py', '-3') }\n}\n"
+    new = "function Resolve-Python {\n    if (Get-Command py) { return @('py', '-3') }\n}\n"
+    assert _NESTED_RETURN.search(_resolve_python_body(old))
+    assert not _NESTED_RETURN.search(_resolve_python_body(new))
