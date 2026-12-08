@@ -287,6 +287,18 @@ def build_parser() -> argparse.ArgumentParser:
     vs.add_argument("--require-certification", action="store_true", help="a DIAGNOSTIC_NOT_CERTIFIED verdict exits 7 instead of 10")
     vs.add_argument("--out", help="write the full report JSON here")
 
+    fu = sub.add_parser("funnel", help="offline, read-only: the 10-stage publication-eligibility funnel (raw -> provenance -> lifecycle -> classification -> freshness -> guard -> feed -> reports -> "
+                        "withheld by exact reason), publication-candidate diversity judged apart from archival diversity, and the exact deficit")
+    fu.add_argument("--repo", default=default_repo, help="sealed workspace whose scripts/ define the guard, the TLP policy and the thresholds (single source of truth)")
+    fu.add_argument("--manifest", help="inventory to evaluate (default: <repo>/data/stix/feed_manifest.json)")
+    fu.add_argument("--feed", help="current public feed, for stage 8 (default: <repo>/api/feed.json when present)")
+    fu.add_argument("--catalog", help="report catalogue, for stage 9 (default: <repo>/api/reports/index.json when present)")
+    fu.add_argument("--collect-evidence", help="collector evidence JSON (the ingest stage's), for the per-source raw acquisition of this run")
+    fu.add_argument("--record-freshness-hours", type=float, default=72.0, help="declared freshness window for stage 6 (default 72 = the collector's deferral expiry); recorded in the report")
+    fu.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
+    fu.add_argument("--require-sufficient", action="store_true", help="exit 5 when the eligible set cannot satisfy the diversity policy (otherwise a deficit is reported with exit 0)")
+    fu.add_argument("--out", help="write the full report JSON here")
+
     sub.add_parser("exit-codes", help="print the exit-code contract")
     return p
 
@@ -983,6 +995,44 @@ def cmd_verify_serving(args) -> int:
     return _result(code, rep["verdict"], _status(code), summary, note=rep["note"])
 
 
+def cmd_funnel(args) -> int:
+    from . import diversity as DV
+    from . import funnel as FU
+    from .util import atomic_write_json, sha256_file, strict_load
+    repo = Path(args.repo)
+    now = _ts(args.now, "--now") or utcnow()
+    inputs: Dict[str, Any] = {}
+
+    def load(path: Optional[str], default_rel: Optional[str], name: str, required: bool):
+        pth = Path(path) if path else (repo / default_rel if default_rel else None)
+        if pth is None or not pth.is_file():
+            if required or path:
+                raise FileNotFoundError(f"{name}: {pth} not found")
+            return None
+        inputs[name] = {"path": str(pth), "sha256": sha256_file(pth)}
+        return strict_load(pth)
+    try:
+        manifest = load(args.manifest, "data/stix/feed_manifest.json", "manifest", True)
+        feed = load(args.feed, "api/feed.json", "feed", False)
+        catalog = load(args.catalog, "api/reports/index.json", "catalog", False)
+        collect_doc = load(args.collect_evidence, None, "collect_evidence", False)
+        eng = FU.Engines.from_repo(repo)
+        rep = FU.build_from_documents(manifest, eng, now=now, thresholds=DV.load_thresholds(repo), feed_doc=feed, catalog_doc=catalog, collect_doc=collect_doc,
+                                      record_freshness_hours=args.record_freshness_hours, inputs=inputs)
+    except (OSError, ValueError, ImportError, AttributeError, KeyError) as exc:
+        return _fail(X.USAGE, "FUNNEL_INPUT_INVALID", f"{type(exc).__name__}: {str(exc)[:300]}")
+    if args.out:
+        atomic_write_json(Path(args.out), rep)
+    sufficient = rep["deficit"]["sufficient"]
+    summary = {"stages": [{k: st.get(k) for k in ("stage", "name", "count")} for st in rep["stages"]], "withheld": {k: rep["withheld"][k] for k in ("total", "by_production_reason_code", "by_first_failed_stage")},
+               "reconciliation": rep["reconciliation"], "freshness": {k: rep["freshness"][k] for k in ("newest_published_at", "newest_eligible_published_at", "eligible_in_last_6h", "eligible_in_last_24h")},
+               "diversity": {k: {"status": v["status"], "violations": v["violations"], "unique_sources": v["metrics"]["unique_sources"], "max_share_pct": v["metrics"]["max_share_pct"],
+                                 "entropy_bits": v["metrics"]["entropy_bits"]} for k, v in rep["diversity"].items() if isinstance(v, dict) and "metrics" in v},
+               "deficit": rep["deficit"], "report": args.out or ""}
+    code = X.COLLECTION_BLOCKED if (args.require_sufficient and not sufficient) else X.OK
+    return _result(code, "FUNNEL_SUFFICIENT" if sufficient else "FUNNEL_DEFICIT", "OK" if code == X.OK else "BLOCKED", summary, inputs=inputs)
+
+
 def cmd_exit_codes(_args) -> int:
     _emit({"schema": "cdb_exit_codes/1", "codes": {str(v): k for v, k in sorted(X.NAMES.items())}, "hold_codes": list(X.HOLD_CODES)})
     return X.OK
@@ -994,7 +1044,7 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
             "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "verify-surfaces": cmd_verify_surfaces, "gateway-probe": cmd_gateway_probe, "gateway-fetch-object": cmd_gateway_fetch_object, "gateway-diagnose": cmd_gateway_diagnose, "verify-admission": cmd_verify_admission, "admission-confirm": cmd_admission_confirm,
             "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
             "stages-plan": cmd_stages_plan, "runtime-check": cmd_runtime_check, "stage-venv": cmd_stage_venv, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
-            "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline}
+            "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline, "funnel": cmd_funnel}
 
 
 def main(argv: Optional[List[str]] = None) -> int:
