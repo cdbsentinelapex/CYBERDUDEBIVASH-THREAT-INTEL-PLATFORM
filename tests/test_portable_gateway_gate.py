@@ -535,3 +535,29 @@ def test_cli_admit_exit_codes_follow_the_workers_verdict(ws, tmp_path):
         and out["summary"]["reservation"] is None
     code, out, _ = admit_cli(good, "s3", "--node", str(tmp_path / "no-such-node"))
     assert code == X.ADMISSION_DENIED and out["summary"]["reasons"] == ["WORKER_GATE_UNEVALUATED:NODE_UNAVAILABLE"]
+
+
+# ---------------------------------------------------------------------------------- premium roles can be pinned as required (opt-in; the default contract is unchanged)
+def test_required_served_roles_is_validated_and_defaults_to_the_unchanged_contract():
+    assert A.AdmissionConfig().required_served_roles == () and A.AdmissionConfig.from_dict({}).required_served_roles == ()
+    assert A.AdmissionConfig.from_dict({"required_served_roles": ["pro", "apex"]}).required_served_roles == ("pro", "apex")
+    for bad in (["nope"], "pro", [1], ["reports"]):
+        with pytest.raises(ValueError):
+            A.AdmissionConfig.from_dict({"required_served_roles": bad})
+
+
+@needs_node
+def test_a_pinned_premium_role_the_candidate_omits_is_a_denial_not_a_silently_stale_surface(ws, tmp_path):
+    c = adm_build(ws, tmp_path, doc())                                                      # ships only the canonical object
+    cfg = A.AdmissionConfig.from_dict({"required_served_roles": ["pro", "apex"]})
+    d = adm(c, tmp_path, ws, cfg=cfg)
+    assert d["decision"] == "DENY" and d["checks"]["worker_serving_gate"] != "PASS"
+    assert "WORKER_GATE_NOT_IN_CANDIDATE:pro" in d["reasons"] and "WORKER_GATE_NOT_IN_CANDIDATE:apex" in d["reasons"]
+    assert adm(adm_build(ws, tmp_path / "x", doc()), tmp_path / "x", ws)["decision"] == "ALLOW"      # default config: exactly today's behaviour
+
+
+@needs_node
+def test_a_pinned_premium_role_that_is_shipped_and_servable_is_admitted(ws, tmp_path):
+    c = adm_build(ws, tmp_path, doc(), latest_pro=doc(), apex=doc())
+    d = adm(c, tmp_path, ws, cfg=A.AdmissionConfig.from_dict({"required_served_roles": ["pro", "apex"]}))
+    assert d["decision"] == "ALLOW" and d["worker_gate"]["absent_roles"] == ["top10"]

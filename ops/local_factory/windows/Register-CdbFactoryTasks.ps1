@@ -19,6 +19,12 @@
                    on": survives screen lock and sleep, stops at logoff/reboot). Use when the worker password is not at hand.
 .PARAMETER Apply     Actually register. You are prompted for that account's password once; it is not stored by this script.
 .PARAMETER WakeToRun Allow the tasks to wake the computer from sleep.
+.PARAMETER NoWakeTriggers  Register only the repeating trigger. By default each task ALSO starts at boot (worker account) or logon (-Interactive),
+                   on resume from sleep/hibernation (Power-Troubleshooter event 1) and when a network profile connects (NetworkProfile event 10000),
+                   so an overdue job is reconciled within about a minute of the laptop coming back instead of at the next repeat. The extra triggers
+                   are safe by construction: a tick only starts what the factory's durable state says is due (single-flight locks, IgnoreNew).
+                   A network-connected event does not prove DNS/TLS readiness; the pipeline's own bounded preflight and backoff still decide.
+                   NOT EXECUTED on the Windows host until you run -Apply there.
 #>
 [CmdletBinding()]
 param(
@@ -28,7 +34,8 @@ param(
     [string]$RunAsUser = '',
     [switch]$Apply,
     [switch]$Interactive,
-    [switch]$WakeToRun
+    [switch]$WakeToRun,
+    [switch]$NoWakeTriggers
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -44,6 +51,16 @@ if ($Interactive) { $RunAsUser = "$env:USERDOMAIN\$env:USERNAME" }
 if (-not $DataDir -and $RunAsUser) {
     $short = ($RunAsUser -split '\\')[-1]
     $DataDir = "C:\Users\$short\AppData\Local\CDB-FACTORY"
+}
+
+function New-CdbEventTrigger([string]$Path, [string]$Provider, [int]$EventId) {
+    # MSFT_TaskEventTrigger is the supported CIM class behind "On an event" triggers (New-ScheduledTaskTrigger has no event parameter set).
+    $class = Get-CimClass -ClassName MSFT_TaskEventTrigger -Namespace Root/Microsoft/Windows/TaskScheduler
+    $trigger = New-CimInstance -CimClass $class -ClientOnly
+    $trigger.Enabled = $true
+    $trigger.Delay = 'PT45S'      # let the network stack and DNS settle; the tick re-checks readiness itself
+    $trigger.Subscription = "<QueryList><Query Id=`"0`" Path=`"$Path`"><Select Path=`"$Path`">*[System[Provider[@Name='$Provider'] and EventID=$EventId]]</Select></Query></QueryList>"
+    return $trigger
 }
 
 $lanes = @(
@@ -62,6 +79,9 @@ foreach ($l in $lanes) {
     "  {0}: every {1} min, limit {2} min :: python {3}" -f $l.Name, $l.EveryMin, $l.LimitMin, $args_
 }
 
+if (-not $NoWakeTriggers) {
+    "Triggers per task: repeat every N min + $(if ($Interactive) { 'at logon' } else { 'at boot' }) + resume from sleep/hibernation (Power-Troubleshooter 1) + network connected (NetworkProfile 10000)"
+} else { "Triggers per task: repeat only (-NoWakeTriggers)" }
 if (-not $Apply) { "`nPLAN ONLY. Re-run with -Apply -RunAsUser <account> to register."; return }
 
 if ($DataDir) {
@@ -78,8 +98,13 @@ try {
         $dataArg = if ($DataDir) { " --data `"$DataDir`"" } else { '' }
         $action = New-ScheduledTaskAction -Execute $PythonExe -WorkingDirectory $RepoRoot `
             -Argument "-I -B `"$Cli`" --repo `"$RepoRoot`"$dataArg tick --lane $($l.Lane)"
-        $trigger = New-ScheduledTaskTrigger -Once -At ((Get-Date).Date.AddMinutes(1)) `
-            -RepetitionInterval (New-TimeSpan -Minutes $l.EveryMin) -RepetitionDuration (New-TimeSpan -Days 3650)
+        $trigger = @(New-ScheduledTaskTrigger -Once -At ((Get-Date).Date.AddMinutes(1)) `
+            -RepetitionInterval (New-TimeSpan -Minutes $l.EveryMin) -RepetitionDuration (New-TimeSpan -Days 3650))
+        if (-not $NoWakeTriggers) {
+            $trigger += if ($Interactive) { New-ScheduledTaskTrigger -AtLogOn -User $RunAsUser } else { New-ScheduledTaskTrigger -AtStartup }
+            $trigger += New-CdbEventTrigger 'System' 'Microsoft-Windows-Power-Troubleshooter' 1
+            $trigger += New-CdbEventTrigger 'Microsoft-Windows-NetworkProfile/Operational' 'Microsoft-Windows-NetworkProfile' 10000
+        }
         $set = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
             -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes $l.LimitMin) `
             -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)

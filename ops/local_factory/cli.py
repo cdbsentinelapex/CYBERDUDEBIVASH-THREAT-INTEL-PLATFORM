@@ -88,6 +88,8 @@ def selftest(args) -> int:
     if os.name == "nt":
         import shutil
         check("PowerShell available", lambda: shutil.which("pwsh") or shutil.which("powershell") or (_ for _ in ()).throw(RuntimeError("not found")))
+        from local_factory import procs
+        check("Job Object containment (real processes)", procs.jobobject_probe)
     if args.network:
         from local_factory import health
         from datetime import datetime, timezone

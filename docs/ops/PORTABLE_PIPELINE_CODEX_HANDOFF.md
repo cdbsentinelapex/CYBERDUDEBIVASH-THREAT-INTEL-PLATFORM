@@ -592,7 +592,7 @@ Nothing a receipt says moves a status in the evidence matrix by itself: "Live HT
 
 | Suite (command) | Result at this commit | Same suite on pure R10 main `91d4c53bc` | Verdict |
 |---|---|---|---|
-| `pytest tests/test_portable*.py` (portable family incl. gateway gate, admission evidence, surfaces, diagnostic, runbook, commercial baseline, customer-security matrix) | **658 pass, 0 fail** (23 files) plus `tests/test_independent_ci_*.py` 77 pass | n/a (new) | TESTED OFFLINE |
+| `pytest tests/test_portable*.py` (portable family incl. gateway gate, admission evidence, surfaces, diagnostic, runbook, commercial baseline, customer-security matrix) | **689 pass, 0 fail** (23 files) plus `tests/test_independent_ci_*.py` 77 pass | n/a (new) | TESTED OFFLINE |
 | `cd workers/intel-gateway && node --test --test-reporter=tap src/__tests__/*.test.js src/__tests__/*.test.mjs` (must run from that directory: three contract tests read `src/index.js` relative to it; 1253 Worker tests: auth, entitlement, tenants, freshness, TLP, cache isolation) | **1252 pass, 1 fail** | the same 1 fails | **no regression; one pre-existing failure** |
 | R10 / commercial / freshness / publication Python subset (`tests/test_p0_*`, `test_commercial*`, `test_enterprise_homepage`, `test_homepage*`, `test_ecosystem_showcase_p0`, `test_customer_ready_latest`, `test_*freshness*`, `test_*gateway*`, `test_*tlp*` ...) | 104 files: **1267 pass, 4 fail, 1 error** | the same 104 files on a throwaway `91d4c53bc` worktree: 1267 pass, the same 4 fail, the same 1 error | **no regression; pre-existing** |
 | `python scripts/regression_tests.py` | **41 / 41 PASS** (the `21/21` in `CLAUDE.md` predates the suite's growth) | not re-run | pass |

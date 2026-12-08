@@ -21,7 +21,7 @@ import secrets
 from dataclasses import dataclass, field, fields
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from local_factory.locking import FileLock
 
@@ -47,6 +47,9 @@ class AdmissionConfig:
     clock_skew_seconds: int = 120         # tolerated clock disagreement between this host's clock and the instants it recorded earlier
     surface_skew_seconds: int = 900       # served surfaces and the sealed stamp must point at one generation: at most this far apart
     index_skew_seconds: int = 21600       # the report index may be built by its own step; further than this from the canonical object it is another run's catalog
+    required_served_roles: Tuple[str, ...] = ()   # EXTRA roles (beyond the always-required canonical `latest`) a candidate must ship, e.g. ["pro", "apex", "top10"].
+                                                  # Default () keeps today's contract (premium roles are judged when present). A role pinned here that the candidate
+                                                  # omits is a denial, so a premium surface can never silently stay on the previous generation.
 
     @classmethod
     def from_dict(cls, d: Optional[Dict[str, Any]]) -> "AdmissionConfig":
@@ -54,7 +57,11 @@ class AdmissionConfig:
         extra = set(d) - {f.name for f in fields(cls)}
         if extra:
             raise ValueError(f"admission: unknown keys {sorted(extra)}")
+        if "required_served_roles" in d:
+            d["required_served_roles"] = tuple(d["required_served_roles"]) if isinstance(d["required_served_roles"], (list, tuple)) else d["required_served_roles"]
         cfg = cls(**d)
+        if not isinstance(cfg.required_served_roles, tuple) or not all(isinstance(r, str) and r in SERVED_ROLES for r in cfg.required_served_roles):
+            raise ValueError(f"admission: required_served_roles must be a list drawn from {list(SERVED_ROLES)}")
         if not isinstance(cfg.node_executable, str) or not cfg.node_executable.strip():
             raise ValueError("admission: node_executable must be a non-empty string")
         if not isinstance(cfg.evidence_ttl_minutes, int) or isinstance(cfg.evidence_ttl_minutes, bool) or not 1 <= cfg.evidence_ttl_minutes <= 60:
@@ -135,7 +142,7 @@ def _worker_gate(candidate_dir: Path, now: datetime, cfg: AdmissionConfig) -> Di
     absent = [r for r in SERVED_ROLES if r not in present]
     out: Dict[str, Any] = {"evaluated": False, "roles": {}, "absent_roles": absent, "worker_sources": {}, "unavailable_reason": None}
     reasons: List[str] = []
-    missing = [r for r in REQUIRED_SERVED_ROLES if r not in present]
+    missing = [r for r in dict.fromkeys((*REQUIRED_SERVED_ROLES, *cfg.required_served_roles)) if r not in present]
     if missing:
         return {**out, "ok": False, "reasons": [f"WORKER_GATE_NOT_IN_CANDIDATE:{r}" for r in missing]}
     rep = GG.evaluate(present, now=now, node=cfg.node_executable)

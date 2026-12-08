@@ -522,3 +522,226 @@ def test_registry_rejects_malformed_ok_results(bad):
          "jobs": [mkjob()]}
     with pytest.raises(reg.RegistryError, match="ok_results"):
         reg.parse_registry(d, {"REPO": "/r", "PYTHON": "/p", "DATA": "/d"})
+
+
+# ---------------------------------------------------------------------------------- ok_exit_codes (a non-zero exit that means "prepared")
+def test_ok_exit_codes_default_to_zero_and_are_validated():
+    base = {"schema": registry.SCHEMA, "settings": {"health_url": "https://example.test/api/health", "authority": {"path": "x", "mode_key": "mode", "allow_modes": []},
+                                                    "extra_stop_files": [], "watched_tasks": []}}
+    ctx = {"REPO": "/r", "PYTHON": "py", "DATA": "/d"}
+    assert registry.parse_registry({**base, "jobs": [mkjob()]}, ctx).jobs[0].steps[0].ok_exit_codes == (0,)
+    assert registry.parse_registry({**base, "jobs": [mkjob(steps=[cmd(ok_exit_codes=[10])])]}, ctx).jobs[0].steps[0].ok_exit_codes == (10,)
+    for bad in ([], [256], [-1], ["10"], 10, [True]):
+        with pytest.raises(registry.RegistryError):
+            registry.parse_registry({**base, "jobs": [mkjob(steps=[cmd(ok_exit_codes=bad)])]}, ctx)
+    with pytest.raises(registry.RegistryError):                       # a HOLD is never a success
+        registry.parse_registry({**base, "jobs": [mkjob(steps=[cmd(ok_exit_codes=[6, 10], hold_exit_codes=[6])])]}, ctx)
+
+
+def test_a_declared_ok_exit_code_is_success_and_zero_is_no_longer_implied(tmp_path):
+    jobs = [mkjob(steps=[cmd(ok_exit_codes=[10], hold_exit_codes=[6])])]
+    e = build(tmp_path / "a", run=Runner(fail(10, "PREPARED_NOT_PUBLISHED")), jobs=jobs)
+    res = e.run_job("demo-job")
+    assert res.status == "SUCCESS" and not e.store.state("demo-job").parked
+    e = build(tmp_path / "b", run=Runner(ok()), jobs=jobs)                    # exit 0 is not what this step promised
+    assert e.run_job("demo-job").status == "FAILED"
+    runner = Runner(fail(6, "policy violation"))
+    e = build(tmp_path / "c", run=runner, jobs=[mkjob(steps=[cmd(retries=3, ok_exit_codes=[10], hold_exit_codes=[6])])])
+    assert e.run_job("demo-job").status == "HOLD" and len(runner.calls) == 1
+
+
+def test_the_shipped_portable_prepare_job_is_disabled_unprivileged_and_hold_aware():
+    reg = registry.load_registry(ROOT / "config" / "factory" / "jobs.json", {"REPO": str(ROOT), "PYTHON": sys.executable, "DATA": "/tmp/d"})
+    job = reg.job("intel-prepare-4h")
+    step = job.steps[0]
+    assert not job.enabled and job.klass == "generate" and not job.requires_authority and job.lock_group == "publisher-cycle"
+    assert step.ok_exit_codes == (10,) and set(step.hold_exit_codes) == {6, 7, 11, 12} and not set(step.ok_exit_codes) & set(step.hold_exit_codes)
+    flat = " ".join(step.argv)
+    assert "Invoke-CdbPipeline.ps1" in flat and "-StagesHost Wsl" in flat and "AllowColdStart" not in flat and "StaleBaselineObservation" not in flat
+    assert not {"CDB_JWT_SECRET", "ADMIN_SECRET", "CLOUDFLARE_API_TOKEN"} & set(step.env_passthrough)
+    assert job.timeout_s > step.timeout_s and job.interval_minutes == 240
+
+
+# ---------------------------------------------------------------------------------- registration script: wake triggers (static checks only)
+def _balanced(text):
+    """Coarse PowerShell structure check: brackets and quotes pair up outside comments. It is NOT a parse; the host parser is the authority."""
+    stack, pairs, i, n, q = [], {")": "(", "]": "[", "}": "{"}, 0, len(text), None
+    while i < n:
+        c = text[i]
+        if q is None:
+            if c == "#":
+                while i < n and text[i] != "\n":
+                    i += 1
+                continue
+            if text.startswith("<#", i):
+                i = text.index("#>", i) + 2
+                continue
+            if c in "'\"":
+                q = c
+            elif c in "([{":
+                stack.append(c)
+            elif c in ")]}":
+                if not stack or stack.pop() != pairs[c]:
+                    return False
+            elif c == "`":
+                i += 1
+        elif q == '"' and c == "`":
+            i += 1
+        elif c == q:
+            if q == "'" and text[i + 1:i + 2] == "'":
+                i += 1
+            else:
+                q = None
+        i += 1
+    return not stack and q is None
+
+
+def test_registration_script_adds_boot_resume_and_network_triggers_without_widening_its_remit():
+    ps = (ROOT / "ops" / "local_factory" / "windows" / "Register-CdbFactoryTasks.ps1").read_text(encoding="utf-8")
+    assert _balanced(ps)
+    for needle in ("-AtStartup", "-AtLogOn", "Microsoft-Windows-Power-Troubleshooter", "Microsoft-Windows-NetworkProfile", "MSFT_TaskEventTrigger", "-NoWakeTriggers",
+                   "-StartWhenAvailable", "-MultipleInstances IgnoreNew", "PLAN-ONLY unless -Apply", "CDB-APEX-FACTORY-FAST-V1", "CDB-APEX-FACTORY-CYCLE-V1"):
+        assert needle in ps, needle
+    assert "refusing to touch a task outside CDB-APEX-FACTORY-*" in ps
+    for banned in ("Unregister-ScheduledTask", "Set-ExecutionPolicy", "powercfg", "-RunLevel Highest", "Disable-ScheduledTask", "ConvertFrom-SecureString", "Set-MpPreference"):
+        assert banned not in ps, banned
+    assert ps.count("Register-ScheduledTask") == 2                                  # worker-account and interactive forms only: never a third path
+
+
+def test_every_factory_and_adapter_powershell_script_is_structurally_balanced():
+    for rel in ("ops/local_factory/windows/Register-CdbFactoryTasks.ps1", "ops/local_factory/windows/Test-CdbFactory.ps1",
+                "ops/portable_pipeline/windows/Invoke-CdbPipeline.ps1", "ops/portable_pipeline/windows/Invoke-CdbGatewayDiagnostic.ps1"):
+        assert _balanced((ROOT / rel).read_text(encoding="utf-8")), rel
+    assert not _balanced("function f { ('x' }")                                    # the checker itself can fail
+
+
+# ---------------------------------------------------------------------------------- Windows Job Object containment (call sequence + layout; real kernel32 = host probe)
+import ctypes  # noqa: E402
+from local_factory import procs  # noqa: E402
+
+
+class FakeJobApi:
+    def __init__(self, create_ok=True, set_ok=True, open_ok=True, assign_ok=True):
+        self.ok = dict(create=create_ok, set=set_ok, open=open_ok, assign=assign_ok)
+        self.calls, self.info, self.pids = [], None, []
+
+    def create_job(self):
+        self.calls.append("create")
+        return 1000 if self.ok["create"] else None
+
+    def set_extended_limits(self, job, info):
+        self.calls.append("set")
+        self.info = info
+        return self.ok["set"]
+
+    def open_process(self, pid):
+        self.calls.append("open")
+        self.pids.append(pid)
+        return 2000 if self.ok["open"] else None
+
+    def assign(self, job, ph):
+        self.calls.append("assign")
+        return self.ok["assign"]
+
+    def terminate(self, job):
+        self.calls.append("terminate")
+        return True
+
+    def close(self, handle):
+        self.calls.append(f"close:{handle}")
+        return True
+
+    def last_error(self):
+        return 5
+
+
+@pytest.mark.skipif(sys.maxsize <= 2 ** 32, reason="documented sizes are the 64-bit layouts")
+def test_job_object_structures_match_the_documented_win64_layouts():
+    assert (ctypes.sizeof(procs._BasicLimit), ctypes.sizeof(procs._IoCounters), ctypes.sizeof(procs._ExtendedLimit)) == (64, 48, 144)
+
+
+def test_job_limits_are_encoded_exactly_and_kill_on_close_is_always_set():
+    api = FakeJobApi()
+    procs.JobObject(procs.JobLimits(), api=api)
+    assert api.info.BasicLimitInformation.LimitFlags == procs.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE and api.info.JobMemoryLimit == 0
+    api = FakeJobApi()
+    procs.JobObject(procs.JobLimits(memory_mb=256, max_processes=8), api=api)
+    flags = api.info.BasicLimitInformation.LimitFlags
+    assert flags == (procs.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | procs.JOB_OBJECT_LIMIT_JOB_MEMORY | procs.JOB_OBJECT_LIMIT_ACTIVE_PROCESS)
+    assert api.info.JobMemoryLimit == 256 * 1024 * 1024 and api.info.BasicLimitInformation.ActiveProcessLimit == 8
+    for broken in (FakeJobApi(create_ok=False), FakeJobApi(set_ok=False)):
+        with pytest.raises(OSError):
+            procs.JobObject(procs.JobLimits(), api=broken)
+
+
+def test_a_failed_limit_set_releases_the_job_handle():
+    api = FakeJobApi(set_ok=False)
+    with pytest.raises(OSError):
+        procs.JobObject(procs.JobLimits(memory_mb=64), api=api)
+    assert api.calls == ["create", "set", "close:1000"]
+
+
+def test_a_normal_run_attaches_the_process_and_closes_the_job_last():
+    api = FakeJobApi()
+    r = procs.run_argv([sys.executable, "-c", "print('hi')"], 30, limits=procs.JobLimits(memory_mb=512), job_api=api)
+    assert r.exit_code == 0 and "hi" in r.tail and r.containment == "job-object" and not r.error
+    assert api.calls == ["create", "set", "open", "assign", "close:2000", "close:1000"] and api.pids and api.info.JobMemoryLimit == 512 * 1024 * 1024
+
+
+def test_a_timeout_terminates_the_job_before_it_is_closed():
+    api = FakeJobApi()
+    r = procs.run_argv([sys.executable, "-c", "import time; time.sleep(60)"], 1, job_api=api)
+    assert r.timed_out and r.exit_code is None and r.containment == "job-object"
+    assert api.calls.index("terminate") < api.calls.index("close:1000") and api.calls[-1] == "close:1000"
+
+
+def test_requested_caps_that_cannot_be_enforced_refuse_the_step_and_never_start_it(tmp_path):
+    marker = tmp_path / "ran"
+    code = f"open(r'{marker}', 'w').write('x')"
+    r = procs.run_argv([sys.executable, "-c", code], 30, limits=procs.JobLimits(memory_mb=128), job_api=FakeJobApi(set_ok=False))
+    assert r.exit_code is None and "cannot enforce" in r.error and not marker.exists()
+    r = procs.run_argv([sys.executable, "-c", code], 30, limits=procs.JobLimits(max_processes=4))      # no Job Object on this platform and none injected
+    assert r.exit_code is None and "Job Object" in r.error and not marker.exists()
+    r = procs.run_argv([sys.executable, "-c", "import time; time.sleep(30)"], 30, limits=procs.JobLimits(memory_mb=128), job_api=FakeJobApi(assign_ok=False))
+    assert r.exit_code is None and "cannot enforce" in r.error                                         # started, then killed because the cap could not be applied
+
+
+def test_default_containment_failure_degrades_to_the_previous_behaviour_and_says_so():
+    r = procs.run_argv([sys.executable, "-c", "print('ok')"], 30, job_api=FakeJobApi(assign_ok=False))
+    assert r.exit_code == 0 and "ok" in r.tail and r.containment.startswith("unavailable")
+    r = procs.run_argv([sys.executable, "-c", "print('ok')"], 30, job_api=FakeJobApi(create_ok=False))
+    assert r.exit_code == 0 and r.containment.startswith("unavailable")
+    assert procs.run_argv([sys.executable, "-c", "print('ok')"], 30).containment == "process-group"       # unchanged off-Windows default
+
+
+def test_step_caps_are_validated_command_only_and_reach_the_runner_only_when_set(tmp_path):
+    base = {"schema": registry.SCHEMA, "settings": {"health_url": "https://example.test/api/health", "authority": {"path": "x", "mode_key": "mode", "allow_modes": []},
+                                                    "extra_stop_files": [], "watched_tasks": []}}
+    ctx = {"REPO": "/r", "PYTHON": "py", "DATA": "/d"}
+    for bad in ({"memory_mb": 10}, {"memory_mb": "512"}, {"memory_mb": 10 ** 7}, {"max_processes": 0}, {"max_processes": True}):
+        with pytest.raises(registry.RegistryError):
+            registry.parse_registry({**base, "jobs": [mkjob(steps=[cmd(**bad)])]}, ctx)
+    with pytest.raises(registry.RegistryError):
+        registry.parse_registry({**base, "jobs": [mkjob(steps=[{"id": "t", "kind": "builtin", "builtin": "task_health", "memory_mb": 512}])]}, ctx)
+    seen = []
+
+    def runner(argv, timeout_s, cwd=None, env=None, **kw):
+        seen.append(kw)
+        return ok()
+    build(tmp_path / "a", run=runner, jobs=[mkjob(steps=[cmd(memory_mb=2048, max_processes=32)])]).run_job("demo-job")
+    build(tmp_path / "b", run=runner, jobs=[mkjob()]).run_job("demo-job")
+    assert seen[0] == {"limits": procs.JobLimits(2048, 32)} and seen[1] == {}
+
+
+def test_the_shipped_prepare_job_carries_a_memory_cap_and_the_selftest_runs_the_host_probe_only_on_windows():
+    reg = registry.load_registry(ROOT / "config" / "factory" / "jobs.json", {"REPO": str(ROOT), "PYTHON": sys.executable, "DATA": "/tmp/d"})
+    assert reg.job("intel-prepare-4h").steps[0].memory_mb == 6144
+    src = (ROOT / "ops" / "local_factory" / "cli.py").read_text(encoding="utf-8")
+    assert 'check("Job Object containment (real processes)", procs.jobobject_probe)' in src and src.index('os.name == "nt"') < src.index("jobobject_probe")
+
+
+def test_the_documents_the_shipped_job_and_scripts_point_at_exist():
+    jobs = json.loads((ROOT / "config" / "factory" / "jobs.json").read_text(encoding="utf-8"))["jobs"]
+    prepare = next(j for j in jobs if j["id"] == "intel-prepare-4h")
+    assert "docs/ops/FACTORY_PORTABLE_CYCLE.md" in prepare["description"] and (ROOT / "docs" / "ops" / "FACTORY_PORTABLE_CYCLE.md").is_file()
+    assert (ROOT / "ops" / "portable_pipeline" / "windows" / "Invoke-CdbPipeline.ps1").is_file()

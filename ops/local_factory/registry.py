@@ -12,7 +12,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 SCHEMA = "cdb_factory_registry/1"
 JOB_ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
@@ -44,6 +44,9 @@ class Step:
     hold_exit_codes: Tuple[int, ...] = ()
     hold_markers: Tuple[str, ...] = ()
     env_passthrough: Tuple[str, ...] = ()
+    memory_mb: Optional[int] = None             # whole-process-tree committed-memory cap (Windows Job Object); refused, never ignored, where unenforceable
+    max_processes: Optional[int] = None
+    ok_exit_codes: Tuple[int, ...] = (0,)       # exit codes that mean "this step did its job" (e.g. 10 PREPARED_NOT_PUBLISHED); default unchanged
 
 
 @dataclass(frozen=True)
@@ -103,7 +106,7 @@ def _expand(value: str, ctx: Dict[str, str], where: str) -> str:
 
 def _step(raw: Dict[str, Any], ctx: Dict[str, str], enabled: bool, where: str) -> Step:
     _only(raw, {"id", "kind", "argv", "task_name", "builtin", "timeout_s", "retries",
-                "hold_exit_codes", "hold_markers", "env_passthrough"}, where)
+                "hold_exit_codes", "hold_markers", "env_passthrough", "ok_exit_codes", "memory_mb", "max_processes"}, where)
     sid = raw.get("id")
     if not isinstance(sid, str) or not JOB_ID.match(sid):
         raise RegistryError(f"{where}.id: invalid")
@@ -118,6 +121,17 @@ def _step(raw: Dict[str, Any], ctx: Dict[str, str], enabled: bool, where: str) -
     markers = raw.get("hold_markers", [])
     if not isinstance(markers, list) or not all(isinstance(x, str) and 3 <= len(x) <= 64 for x in markers):
         raise RegistryError(f"{where}.hold_markers: list of short strings")
+    oks = raw.get("ok_exit_codes", [0])
+    if not isinstance(oks, list) or not oks or not all(type(x) is int and 0 <= x <= 255 for x in oks):
+        raise RegistryError(f"{where}.ok_exit_codes: non-empty list of ints 0..255")
+    if set(oks) & set(holds):
+        raise RegistryError(f"{where}.ok_exit_codes: may not overlap hold_exit_codes (a HOLD is never a success)")
+    caps = {}
+    for key, lo, hi in (("memory_mb", 64, 65536), ("max_processes", 1, 4096)):
+        caps[key] = None if raw.get(key) is None else _int(raw, key, 0, lo, hi, where)
+    if caps["memory_mb"] is not None or caps["max_processes"] is not None:
+        if raw.get("kind") != "command":
+            raise RegistryError(f"{where}: memory_mb / max_processes apply to command steps only")
     env = raw.get("env_passthrough", [])
     if not isinstance(env, list) or not all(isinstance(x, str) and ENV_NAME.match(x) for x in env):
         raise RegistryError(f"{where}.env_passthrough: list of ENV_NAMES")
@@ -138,7 +152,7 @@ def _step(raw: Dict[str, Any], ctx: Dict[str, str], enabled: bool, where: str) -
         builtin = raw.get("builtin", "")
         if builtin not in BUILTINS:
             raise RegistryError(f"{where}.builtin: must be one of {sorted(BUILTINS)}")
-    return Step(sid, kind, argv, task, builtin, timeout_s, retries, tuple(holds), tuple(markers), tuple(env))
+    return Step(sid, kind, argv, task, builtin, timeout_s, retries, tuple(holds), tuple(markers), tuple(env), caps["memory_mb"], caps["max_processes"], tuple(oks))
 
 
 def _job(raw: Dict[str, Any], ctx: Dict[str, str], idx: int) -> Job:

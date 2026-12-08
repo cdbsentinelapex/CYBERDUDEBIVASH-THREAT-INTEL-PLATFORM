@@ -282,4 +282,25 @@ def test_the_delivered_evidence_matrix_has_the_sixteen_rows_with_only_permitted_
     assert status["Codex executable handoff"] == "IMPLEMENTED"
     assert "UNCONFIRMED" in matrix and "is a repository check, not an actual worldwide release" in matrix and "no recovery is claimed" in matrix
     # the numbers it quotes are the ones this suite and the handoff can be held to
-    assert "658 passed" in matrix and "1253 tests, 1252 pass" in matrix and "41/41" in matrix and "1267 pass, 4 fail, 1 error" in matrix
+    assert "689 passed" in matrix and "1253 tests, 1252 pass" in matrix and "41/41" in matrix and "1267 pass, 4 fail, 1 error" in matrix
+
+
+# --------------------------------------------------------------------------------------------------------------------------- failure-injection coverage matrix
+def test_the_failure_injection_matrix_cites_only_tests_that_exist_and_its_totals_add_up():
+    doc = (REPO / "docs" / "ops" / "FAILURE_INJECTION_MATRIX.md").read_text(encoding="utf-8")
+    rows = [ln for ln in doc.splitlines() if re.match(r"^\| \d+ \|", ln)]
+    assert [int(re.match(r"^\| (\d+) \|", ln).group(1)) for ln in rows] == list(range(1, 39))
+    counts = {"TESTED OFFLINE": 0, "PARTIAL": 0, "NOT COVERED": 0}
+    for ln in rows:
+        cells = [c.strip() for c in ln.strip().strip("|").split(" | ")]
+        status, evidence = cells[2], cells[3]
+        assert status in counts, ln
+        counts[status] += 1
+        refs = re.findall(r"`([^`]+)`", evidence)
+        assert refs or status == "NOT COVERED", f"row {cells[0]}: a covered scenario must cite its evidence"
+        for ref in refs:
+            path, _, name = ref.partition("::")
+            assert (REPO / path).is_file(), ref
+            if name:
+                assert re.search(rf"^\s*(async )?def {re.escape(name)}\(", (REPO / path).read_text(encoding="utf-8"), re.M), f"{ref} does not exist"
+    assert "Totals (38 scenarios): " + ", ".join(f"{counts[k]} {k}" for k in ("TESTED OFFLINE", "PARTIAL", "NOT COVERED")) in doc

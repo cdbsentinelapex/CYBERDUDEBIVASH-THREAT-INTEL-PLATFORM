@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from . import actions_usage as usage_mod, controls, health as health_mod
 from .alerts import Notifier
 from .locking import FileLock
-from .procs import ProcResult, build_env, run_argv
+from .procs import JobLimits, ProcResult, build_env, run_argv
 from .redact import redact
 from .registry import Job, Registry, Step
 from .store import JobState, Store, iso
@@ -176,15 +176,16 @@ class Engine:
 
     def _run_step(self, job: Job, step: Step, timeout_s: float) -> Tuple[str, str, str]:
         if step.kind == "command":
-            r = self.svc.run(list(step.argv), timeout_s, cwd=str(self.repo), env=build_env(step.env_passthrough))
+            extra = {"limits": JobLimits(step.memory_mb, step.max_processes)} if (step.memory_mb or step.max_processes) else {}
+            r = self.svc.run(list(step.argv), timeout_s, cwd=str(self.repo), env=build_env(step.env_passthrough), **extra)
             if r.error:
                 return "fail", r.error, ""
             if r.timed_out:
                 return "timeout", f"timed out after {int(timeout_s)}s", r.tail
             if r.exit_code in step.hold_exit_codes or any(m in r.tail for m in step.hold_markers):
                 return "hold", f"exit {r.exit_code} matched a HOLD rule (evidence must be preserved; no automatic retry)", r.tail
-            if r.exit_code == 0:
-                return "ok", "exit 0", r.tail
+            if r.exit_code in step.ok_exit_codes:
+                return "ok", f"exit {r.exit_code}", r.tail
             return "fail", f"exit {r.exit_code}", r.tail
         if step.kind == "scheduled_task":
             o = self.svc.taskctl.run_and_wait(step.task_name, timeout_s, self.svc.clock, self.svc.sleep)
