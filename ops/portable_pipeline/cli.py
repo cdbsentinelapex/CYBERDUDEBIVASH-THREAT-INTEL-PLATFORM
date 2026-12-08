@@ -123,6 +123,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out", help="write the plan JSON here")
     sp.add_argument("--steps", action="store_true", help="include the per-step table in stdout (default: counts only)")
 
+    rc_ = sub.add_parser("runtime-check", help="offline, read-only: are the third-party Python modules the stage-5-8 RUN steps import installed in THIS interpreter? (run it in WSL before stages-run)")
+    rc_.add_argument("--repo", default=str(Path(__file__).resolve().parents[2]), help="git repository holding the workflow and scripts")
+    rc_.add_argument("--commit", default="HEAD", help="commit whose workflow is classified")
+    rc_.add_argument("--rules", help="classification rules (default: config/portable_pipeline_stages.json)")
+
     sr = sub.add_parser("stages-run", help="stages 5-8: run the classified steps in a sealed copy of the workspace, write stage evidence and the staging tree")
     sr.add_argument("--workspace", required=True, help="sealed exact-commit workspace (the commit the plan is built from)")
     sr.add_argument("--state-dir", required=True)
@@ -500,6 +505,26 @@ def cmd_stages_plan(args) -> int:
     return _result(X.OK if doc["ok"] else X.PREFLIGHT_BLOCKED, "PLAN_OK" if doc["ok"] else "PLAN_BLOCKED", "OK" if doc["ok"] else "BLOCKED", summary)
 
 
+def _run_steps(plan):
+    """The job's step definitions of the steps that WILL run in stages 5-8 (bridges included)."""
+    run_idx = {ps.index for ps in plan.steps if ps.disposition == "RUN"}
+    return [st for st in plan.job.steps if st.index in run_idx]
+
+
+def cmd_runtime_check(args) -> int:
+    from . import runtime_deps as RD
+    from . import stages as ST
+    try:
+        rules = ST.load_rules(Path(args.rules) if args.rules else None)
+        plan = ST.build_plan(Path(args.repo), args.commit, rules)
+    except ST.StageError as exc:
+        return _fail(X.PREFLIGHT_BLOCKED, exc.code, exc.detail[:400])
+    rep = RD.check(Path(args.repo), _run_steps(plan))
+    rep["install_hint"] = RD.install_hint(rep)
+    return _result(X.OK if rep["ok"] else X.PREFLIGHT_BLOCKED, "RUNTIME_READY" if rep["ok"] else "RUNTIME_DEPENDENCY_MISSING",
+                   "OK" if rep["ok"] else "BLOCKED", rep)
+
+
 def cmd_stages_run(args) -> int:
     from . import stages as ST
     sd = Path(args.state_dir)
@@ -515,6 +540,21 @@ def cmd_stages_run(args) -> int:
         return _fail(X.PREFLIGHT_BLOCKED, exc.code, exc.detail[:400])
     if plan.errors:
         return _fail(X.PREFLIGHT_BLOCKED, "PLAN_BLOCKED", f"{len(plan.errors)} unclassified/invalid step(s): {[e['code'] for e in plan.errors][:5]}")
+    # Runtime readiness BEFORE the long copy/run: an unguarded import that this interpreter cannot satisfy fails deterministically, even in a
+    # continue-on-error step, and would otherwise be counted as a passed run that silently lacks that step's output (host evidence: step 46 / defusedxml).
+    from . import runtime_deps as RD
+    try:
+        rt = RD.check(ws, _run_steps(plan))
+    except Exception as exc:                       # noqa: BLE001 - the scanner is an extra preflight; its own defect must not masquerade as a pipeline verdict
+        rt = None
+        print(f"[runtime-check] skipped: {type(exc).__name__}: {str(exc)[:160]}", file=sys.stderr)
+    if rt is not None:
+        for d in rt["missing_degraded"]:
+            print(f"[runtime-check] degraded: {d['module']} is absent; the importing script has a fallback ({d['step_count']} step(s))", file=sys.stderr)
+        if not rt["ok"]:
+            need = "; ".join(f"{e['requirement'] or e['distribution']} (module {e['module']}, step {e['steps'][0]['index']}{', continue-on-error' if e['steps'][0]['continue_on_error'] else ''})"
+                             for e in rt["missing_required"])
+            return _fail(X.PREFLIGHT_BLOCKED, "RUNTIME_DEPENDENCY_MISSING", f"{rt['interpreter']} cannot import: {need}"[:400])
     if args.mode == ST.MODE_FRESH and SlotLedger(sd).get(args.slot).get("status") != "COMMITTED":
         return _fail(X.PREFLIGHT_BLOCKED, "SLOT_NOT_COMMITTED", "fresh_baseline stages run only over a slot the ingest committed")
     sd.mkdir(parents=True, exist_ok=True)               # an observation may run before any state exists; nothing else is created here
@@ -880,7 +920,7 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
             "prepare-workspace": cmd_prepare_workspace, "verify-workspace": cmd_verify_workspace, "build-candidate": cmd_build_candidate,
             "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "verify-surfaces": cmd_verify_surfaces, "gateway-probe": cmd_gateway_probe, "gateway-fetch-object": cmd_gateway_fetch_object, "gateway-diagnose": cmd_gateway_diagnose, "verify-admission": cmd_verify_admission, "admission-confirm": cmd_admission_confirm,
             "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
-            "stages-plan": cmd_stages_plan, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
+            "stages-plan": cmd_stages_plan, "runtime-check": cmd_runtime_check, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
             "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline}
 
 

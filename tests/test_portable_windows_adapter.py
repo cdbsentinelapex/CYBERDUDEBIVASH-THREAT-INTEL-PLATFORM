@@ -78,6 +78,19 @@ def test_script_is_ascii_and_the_documented_stage_order_is_the_executed_order():
     assert order == sorted(order)
 
 
+def test_runtime_readiness_is_checked_in_the_stage_host_interpreter_before_any_workspace_work():
+    """A module missing in WSL made step 46 die inside a continue-on-error step after a ~25 min run; the check is seconds, read-only, and blocks first (exit 4)."""
+    order = [TEXT.index(f"Invoke-Cdb '{n}'") for n in ("stages-plan", "runtime-check", "prepare-workspace", "ingest", "stages-run")]
+    assert order == sorted(order)
+    line = next(ln for ln in TEXT.splitlines() if "Invoke-Cdb 'runtime-check'" in ln)
+    assert "'runtime-check', '--repo', (ConvertTo-HostPath $Repo), '--commit', $Commit" in line and "-ViaWsl:($StagesHost -eq 'Wsl')" in line
+    assert "Assert-Ok $r 'runtime-check'" in TEXT
+    assert TEXT.index("PLAN_ONLY") < TEXT.index("Invoke-Cdb 'runtime-check'"), "-PlanOnly stays offline and never touches the stage host"
+    lines = TEXT.splitlines()
+    guard = lines[next(i for i, ln in enumerate(lines) if "Invoke-Cdb 'runtime-check'" in ln) - 1]
+    assert guard.strip() == "if ($StopAfter -notin @('Ingest') -and $Mode -eq 'Fresh') {", "ingest-only and observation runs execute no stage steps, so they need no stage-host check"
+
+
 def test_the_adapter_hands_the_authority_admission_evidence_written_outside_the_sealed_candidate():
     """Without `--evidence-out` the authority would have to re-run `admit --reserve` for the same slot to obtain evidence; `verify-admission` needs the file from THIS reservation."""
     admit = next(lit for cmd, lit in array_literals(TEXT) if cmd == "admit")

@@ -153,6 +153,13 @@ Assert-Ok $r 'stages-plan'
 $Summary.stage_plan = $r.Doc.summary.counts
 if ($PlanOnly) { Write-Result $ExitCodes.OK 'PLAN_ONLY' }
 
+# --- stage-host runtime readiness (read-only, seconds): the interpreter that will run stages 5-8 must be able to import what the steps import -------------
+# Host evidence: a missing module in a continue-on-error step (step 46, defusedxml) was counted as a pass after a ~25 min run. Exit 4 here costs nothing.
+if ($StopAfter -notin @('Ingest') -and $Mode -eq 'Fresh') {
+    $r = Invoke-Cdb 'runtime-check' @('runtime-check', '--repo', (ConvertTo-HostPath $Repo), '--commit', $Commit) -ViaWsl:($StagesHost -eq 'Wsl')
+    Assert-Ok $r 'runtime-check'
+}
+
 # --- workspace ----------------------------------------------------------------------------------------------------------------------
 $WsRoot = Join-Path $WorkRoot 'workspaces'
 $r = Invoke-Cdb 'prepare-workspace' @('prepare-workspace', '--repo', $Repo, '--commit', $Commit, '--root', $WsRoot, '--keep', '3')
