@@ -205,7 +205,7 @@ def run_ingest(workspace: Path, state_dir: Path, cfg: Config, *, clock: Callable
         return Result(code, reason, status, slot=slot.id, phase=phase, evidence_path=str(evidence_out) if evidence_out else None,
                       evidence_sha256=sha,
                       summary={"manifest_before": prior, "manifest_after": after, "manifest_added": col["manifest_added"],
-                               "healthy_sources": col["healthy_sources"], "diversity": col["diversity"]["status"],
+                               "healthy_sources": col["healthy_sources"], "diversity": col["diversity"]["status"], "diversity_gate": col["diversity"].get("gate"),
                                "nvd_state": (col.get("nvd") or {}).get("state"), "nvd_eta_runs": (col.get("nvd") or {}).get("eta_runs"),
                                "nvd_backlog_hours": round(((col.get("nvd") or {}).get("backlog_seconds_after") or 0) / 3600.0, 2),
                                "nvd_deferred": (col.get("nvd") or {}).get("deferred"), "reasons": ev["reasons"], "warnings": ev["warnings"] + col["warnings"],

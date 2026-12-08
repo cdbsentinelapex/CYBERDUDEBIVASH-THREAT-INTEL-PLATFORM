@@ -381,3 +381,107 @@ def test_default_wiring_reports_the_rss_source_failed_when_the_list_is_unreadabl
     assert not called, "an unreadable list must not fall back to the ingestor's shorter built-in list"
     assert ev["sources"]["rss_feeds"]["status"] == "error" and "feed list unavailable" in ev["sources"]["rss_feeds"]["detail"]
     assert "error" in ev["rss_feed_list"] and not ev["sources"]["rss_feeds"]["healthy"]
+
+
+# ------------------------------------------------------------------ diversity of ACCUMULATED state is a ratchet, not a snapshot
+# Host observation (Windows, 2026-12-08): the seeded production state was 89.9% one source (nvd_cve). A run that improved it (78.7%) was blocked
+# because the merged state was still over the limit, and a blocked run commits nothing, so the state could never converge.
+def _metrics(total, dominant, sources, entropy):
+    return {"total": total, "unique_sources": sources, "by_source": {}, "share_pct": {}, "dominant_source": "x",
+            "max_share_pct": dominant, "entropy_bits": entropy}
+
+
+def _rows(spec):
+    return [{"id": f"i-{d}-{k}", "source_url": f"https://{d}/{k}"} for d, n in spec.items() for k in range(n)]
+
+
+TH = dict(diversity.FALLBACK)
+
+
+def test_a_violation_inherited_from_the_prior_state_and_not_worsened_is_healing_not_blocking():
+    before = _rows({"nvd.nist.gov": 90, "a.example": 1, "b.example": 1})
+    after = before + _rows({f"s{i}.example": 3 for i in range(12)})
+    r = diversity.assess(before, after, TH)
+    assert r["status"] == "FAIL" and r["gate"] == "HEALING" and not r["blocking_violations"] and r["inherited_violations"]
+
+
+def test_a_violation_the_run_makes_worse_or_introduces_is_blocking():
+    before = _rows({"nvd.nist.gov": 60, **{f"s{i}.example": 5 for i in range(8)}})                       # 60% (over), 9 sources (under the minimum)
+    worse = before + _rows({"nvd.nist.gov": 60})
+    assert diversity.assess(before, worse, TH)["gate"] == "BLOCK"
+    diverse = _rows({f"s{i}.example": 5 for i in range(16)})
+    concentrated = diverse + _rows({"only.example": 200})
+    r = diversity.assess(diverse, concentrated, TH)
+    assert r["gate"] == "BLOCK" and any("only.example" in v for v in r["blocking_violations"])
+
+
+def test_a_cold_state_is_blocked_exactly_as_before():
+    cold = diversity.assess([], _rows({"nvd.nist.gov": 90, "a.example": 5}), TH)
+    assert cold["gate"] == "BLOCK" and cold["blocking_violations"] and not cold["inherited_violations"]
+    assert diversity.assess([], [], TH)["gate"] == "BLOCK"
+
+
+def test_within_bounds_states_are_pass_or_warn_and_evaluate_keeps_its_shape():
+    ok = _rows({f"s{i}.example": 5 for i in range(16)})
+    r = diversity.assess(ok, ok, TH)
+    assert r["gate"] == r["status"] == "PASS" and r["before"]["total"] == 80
+    e = diversity.evaluate(ok, TH)
+    assert set(e) == {"status", "violations", "warnings", "metrics", "thresholds_origin"} and e["status"] == "PASS"
+
+
+def test_improving_one_metric_cannot_hide_worsening_another():
+    before = _rows({"nvd.nist.gov": 60, **{f"s{i}.example": 5 for i in range(8)}})                       # 9 sources
+    after = _rows({"nvd.nist.gov": 20, **{f"s{i}.example": 5 for i in range(5)}})                        # dominance improves, sources fall to 6
+    r = diversity.assess(before, after, TH)
+    assert r["gate"] == "BLOCK" and any("sources (min" in v for v in r["blocking_violations"])
+
+
+def _seed_state(env, spec):
+    repo, ing, _ = env
+    rows = []
+    for d, n in spec.items():
+        rows += items(ing, "seed", [d], per=n, hours_ago=30)
+    path = repo / "data" / "stix" / "feed_manifest.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(rows), encoding="utf-8")
+
+
+def test_collection_over_a_dominated_seed_that_it_improves_is_healthy_with_a_warning(env):
+    ing = env[1]
+    _seed_state(env, {"nvd.nist.gov": 90, "a.example": 1, "b.example": 1})
+    doms = [f"site{i}.example" for i in range(12)]
+    ev = run(env, {"a": good(ing, "a", doms[0:4], per=3), "b": good(ing, "b", doms[4:8], per=3), "c": good(ing, "c", doms[8:12], per=3)})
+    assert ev["status"] == "HEALTHY" and not ev["reasons"] and ev["diversity"]["status"] == "FAIL" and ev["diversity"]["gate"] == "HEALING"
+    assert any("already out of bounds in the inherited state" in w for w in ev["warnings"])
+
+
+def test_collection_that_concentrates_a_seeded_state_further_is_blocked(env):
+    ing = env[1]
+    _seed_state(env, {"nvd.nist.gov": 60, **{f"s{i}.example": 5 for i in range(8)}})
+    ev = run(env, {"a": good(ing, "a", ["nvd.nist.gov"], per=60), "b": good(ing, "b", ["x1.example"], per=1), "c": good(ing, "c", ["x2.example"], per=1)})
+    assert ev["status"] == "BLOCKED" and ev["diversity"]["gate"] == "BLOCK" and any(r.startswith("source diversity") for r in ev["reasons"])
+
+
+def test_manifest_file_diversity_reads_the_enforcers_shape_and_refuses_what_it_cannot_read(tmp_path):
+    p = tmp_path / "m.json"
+    p.write_text(json.dumps({"advisories": _rows({f"s{i}.example": 5 for i in range(16)}), "total_advisories": 80}))
+    assert diversity.evaluate_manifest_file(p, TH)["status"] == "PASS"
+    p.write_text(json.dumps(_rows({"only.example": 50})))
+    assert diversity.evaluate_manifest_file(p, TH)["status"] == "FAIL"
+    p.write_text(json.dumps({"advisories": "nope"}))
+    assert diversity.evaluate_manifest_file(p, TH)["status"] == "NOT_EVALUATED"
+    p.write_text("{not json")
+    assert diversity.evaluate_manifest_file(p, TH)["reason"] == "MANIFEST_MISSING_OR_UNREADABLE"
+    assert diversity.evaluate_manifest_file(tmp_path / "absent.json", TH)["status"] == "NOT_EVALUATED"
+
+
+def test_an_inherited_violation_that_the_run_makes_worse_blocks_even_though_the_kind_is_the_same():
+    before = _rows({"nvd.nist.gov": 60, **{f"s{i}.example": 2 for i in range(20)}})                    # only dominance (60%) is out of bounds
+    assert [k for k, _m in diversity._violations(diversity.metrics(before), TH)[0]] == ["dominance"]
+    worse = before + _rows({"nvd.nist.gov": 20})                                                       # 66.7%
+    assert [k for k, _m in diversity._violations(diversity.metrics(worse), TH)[0]] == ["dominance"]
+    assert diversity.assess(before, worse, TH)["gate"] == "BLOCK"
+    same = diversity.assess(before, before, TH)
+    assert same["gate"] == "HEALING"                                                                    # equal is not worse
+    better = before + _rows({f"n{i}.example": 4 for i in range(10)})                                  # 60/140 = 42.9%: back inside the limit
+    assert diversity.assess(before, better, TH)["gate"] in ("PASS", "WARN")

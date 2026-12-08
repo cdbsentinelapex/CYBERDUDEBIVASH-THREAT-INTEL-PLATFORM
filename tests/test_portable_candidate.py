@@ -382,3 +382,57 @@ def test_cli_build_candidate_rejects_foreign_or_dry_run_evidence(ws, tmp_path, c
     rc = cli.main(["build-candidate", "--workspace", str(ws), "--state-dir", str(tmp_path / "s"), "--staging", str(stage(tmp_path, name="s2")), "--slot", SLOT,
                    "--ingest-evidence", str(ev), "--ingest-evidence-sha256", "0" * 64])
     assert rc == X.INTEGRITY_FAILURE and json.loads(capsys.readouterr().out)["reason"] == "INGEST_EVIDENCE_HASH_MISMATCH"
+
+
+# ------------------------------------------------------------------------------------------------ diversity of what the stages produced
+# The repository's enforcer governs data/feed_manifest.json (the enriched manifest), not the raw ingestion list. The candidate judges that file.
+@pytest.fixture()
+def enriched(ws):
+    path = ws / "data" / "feed_manifest.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    yield path
+    path.unlink(missing_ok=True)
+    try:
+        path.parent.rmdir()
+    except OSError:
+        pass
+
+
+def _advisories(spec):
+    return [{"id": f"{d}-{k}", "source_url": f"https://{d}/{k}"} for d, n in spec.items() for k in range(n)]
+
+
+def _build_with(ws, tmp_path, require):
+    return C.build(ws, stage(tmp_path), tmp_path / "out", slot=SLOT, fence_token=7, commit="a" * 40, ingest_status="COMMITTED", ingest_evidence_sha256="e" * 64,
+                   newest_source_item_at=iso(NOW - timedelta(hours=1)), synthetic=False, cfg=C.CandidateConfig(require_diversity=require), max_age_minutes=60,
+                   clock=lambda: NOW)["manifest"]
+
+
+def test_a_dominated_enriched_manifest_is_recorded_and_blocks_only_when_diversity_is_required(ws, enriched, tmp_path):
+    enriched.write_text(json.dumps({"advisories": _advisories({"nvd.nist.gov": 100, **{f"s{i}.example": 2 for i in range(12)}})}))
+    recorded = _build_with(ws, tmp_path / "a", require=False)
+    assert recorded["publishable"] and recorded["diversity"]["status"] == "FAIL" and recorded["diversity"]["required"] is False
+    assert recorded["diversity"]["object"] == "data/feed_manifest.json" and recorded["diversity"]["metrics"]["dominant_source"] == "nvd.nist.gov"
+    blocked = _build_with(ws, tmp_path / "b", require=True)
+    assert not blocked["publishable"] and "DIVERSITY_FAIL" in blocked["publishable_reasons_blocked"] and blocked["diversity"]["violations"]
+
+
+def test_a_diverse_enriched_manifest_passes_when_required(ws, enriched, tmp_path):
+    enriched.write_text(json.dumps({"advisories": _advisories({f"s{i}.example": 5 for i in range(16)}), "total_advisories": 80}))
+    m = _build_with(ws, tmp_path, require=True)
+    assert m["publishable"] and m["diversity"]["status"] == "PASS" and m["diversity"]["thresholds_origin"] == "scripts/source_diversity_enforcer.py"
+
+
+def test_a_missing_or_unrecognised_enriched_manifest_fails_closed_when_required(ws, enriched, tmp_path):
+    m = _build_with(ws, tmp_path / "a", require=True)                  # the fixture created the directory but not the file
+    assert not m["publishable"] and "DIVERSITY_NOT_EVALUATED" in m["publishable_reasons_blocked"] and m["diversity"]["reason"] == "MANIFEST_MISSING_OR_UNREADABLE"
+    enriched.write_text(json.dumps({"advisories": "not a list"}))
+    m = _build_with(ws, tmp_path / "b", require=True)
+    assert not m["publishable"] and m["diversity"]["reason"] == "MANIFEST_SHAPE_UNRECOGNISED"
+    assert _build_with(ws, tmp_path / "c", require=False)["publishable"]      # opt-in: the pre-existing contract is unchanged
+
+
+def test_the_production_config_requires_diversity_and_the_default_does_not():
+    doc = json.loads((REPO / "config" / "portable_pipeline.json").read_text(encoding="utf-8"))
+    assert C.CandidateConfig.from_dict(doc["candidate"]).require_diversity is True
+    assert C.CandidateConfig().require_diversity is False

@@ -65,27 +65,75 @@ def metrics(items: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
             "dominant_source": top, "max_share_pct": shares.get(top, 0.0), "entropy_bits": round(entropy, 3)}
 
 
-def evaluate(items: List[Dict[str, Any]], th: Dict[str, Any]) -> Dict[str, Any]:
-    m = metrics(items)
-    violations: List[str] = []
+def _violations(m: Dict[str, Any], th: Dict[str, Any]) -> Tuple[List[Tuple[str, str]], List[str]]:
+    """((kind, message) violations, warnings). ``kind`` is one of no_items / dominance / entropy / sources."""
+    violations: List[Tuple[str, str]] = []
     warnings: List[str] = []
     if m["total"] == 0:
-        violations.append("no items")
-    else:
-        if m["max_share_pct"] > th["MAX_DOMINANCE_PCT"]:
-            violations.append(f"source {m['dominant_source']} holds {m['max_share_pct']}% (max {th['MAX_DOMINANCE_PCT']}%)")
-        elif m["max_share_pct"] > th["WARN_DOMINANCE_PCT"]:
-            warnings.append(f"source {m['dominant_source']} holds {m['max_share_pct']}% (warn {th['WARN_DOMINANCE_PCT']}%)")
-        if m["entropy_bits"] < th["MIN_ENTROPY"]:
-            violations.append(f"entropy {m['entropy_bits']} bits below {th['MIN_ENTROPY']}")
-        elif m["entropy_bits"] < th["WARN_ENTROPY"]:
-            warnings.append(f"entropy {m['entropy_bits']} bits below target {th['WARN_ENTROPY']}")
-        if m["unique_sources"] < th["MIN_SOURCES"]:
-            violations.append(f"{m['unique_sources']} sources (min {th['MIN_SOURCES']})")
-        elif m["unique_sources"] < th["WARN_SOURCES"]:
-            warnings.append(f"{m['unique_sources']} sources (target {th['WARN_SOURCES']})")
-    return {"status": "FAIL" if violations else ("WARN" if warnings else "PASS"), "violations": violations, "warnings": warnings,
+        violations.append(("no_items", "no items"))
+        return violations, warnings
+    if m["max_share_pct"] > th["MAX_DOMINANCE_PCT"]:
+        violations.append(("dominance", f"source {m['dominant_source']} holds {m['max_share_pct']}% (max {th['MAX_DOMINANCE_PCT']}%)"))
+    elif m["max_share_pct"] > th["WARN_DOMINANCE_PCT"]:
+        warnings.append(f"source {m['dominant_source']} holds {m['max_share_pct']}% (warn {th['WARN_DOMINANCE_PCT']}%)")
+    if m["entropy_bits"] < th["MIN_ENTROPY"]:
+        violations.append(("entropy", f"entropy {m['entropy_bits']} bits below {th['MIN_ENTROPY']}"))
+    elif m["entropy_bits"] < th["WARN_ENTROPY"]:
+        warnings.append(f"entropy {m['entropy_bits']} bits below target {th['WARN_ENTROPY']}")
+    if m["unique_sources"] < th["MIN_SOURCES"]:
+        violations.append(("sources", f"{m['unique_sources']} sources (min {th['MIN_SOURCES']})"))
+    elif m["unique_sources"] < th["WARN_SOURCES"]:
+        warnings.append(f"{m['unique_sources']} sources (target {th['WARN_SOURCES']})")
+    return violations, warnings
+
+
+def evaluate(items: List[Dict[str, Any]], th: Dict[str, Any]) -> Dict[str, Any]:
+    m = metrics(items)
+    violations, warnings = _violations(m, th)
+    return {"status": "FAIL" if violations else ("WARN" if warnings else "PASS"), "violations": [msg for _k, msg in violations], "warnings": warnings,
             "metrics": m, "thresholds_origin": th.get("_origin", "")}
+
+
+# "Not worse" per violation kind: dominance must not rise, entropy and the source count must not fall.
+_NOT_WORSE = {"dominance": lambda b, a: a["max_share_pct"] <= b["max_share_pct"],
+              "entropy": lambda b, a: a["entropy_bits"] >= b["entropy_bits"],
+              "sources": lambda b, a: a["unique_sources"] >= b["unique_sources"]}
+
+
+def assess(before_items: List[Dict[str, Any]], after_items: List[Dict[str, Any]], th: Dict[str, Any]) -> Dict[str, Any]:
+    """Ratchet for ACCUMULATED state: a run may not make diversity worse, and a state that is already out of bounds may not be created cold.
+
+    ``gate`` is PASS / WARN (as ``evaluate``), HEALING (every violation was already present in the prior state and this run did not worsen it:
+    the state is converging, never published on this evidence alone) or BLOCK (a violation that is new, worse, or on an empty prior state).
+    Blocking an inherited violation that a run is improving would freeze the state in place, because a blocked run commits nothing."""
+    after = evaluate(after_items, th)
+    before_m = metrics(before_items)
+    kinds, _ = _violations(after["metrics"], th)
+    inherited, blocking = [], []
+    if before_m["total"] > 0:
+        before_kinds = {k for k, _m in _violations(before_m, th)[0]}
+        for kind, msg in kinds:
+            ok = kind in _NOT_WORSE and kind in before_kinds and _NOT_WORSE[kind](before_m, after["metrics"])
+            (inherited if ok else blocking).append(msg)
+    else:
+        blocking = [msg for _k, msg in kinds]
+    gate = "BLOCK" if blocking else ("HEALING" if inherited else after["status"])
+    out = dict(after)
+    out.update(gate=gate, blocking_violations=blocking, inherited_violations=inherited, before=before_m if before_m["total"] else None)
+    return out
+
+
+def evaluate_manifest_file(path: Path, th: Dict[str, Any]) -> Dict[str, Any]:
+    """Diversity of a manifest FILE as the enforcer reads it (``{"advisories": [...]}``; a bare list is accepted). NOT_EVALUATED if unreadable."""
+    import json
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"status": "NOT_EVALUATED", "reason": "MANIFEST_MISSING_OR_UNREADABLE"}
+    items = doc if isinstance(doc, list) else (doc.get("advisories") if isinstance(doc, dict) else None)
+    if not isinstance(items, list):
+        return {"status": "NOT_EVALUATED", "reason": "MANIFEST_SHAPE_UNRECOGNISED"}
+    return evaluate([i for i in items if isinstance(i, dict)], th)
 
 
 def _prio(item: Dict[str, Any]) -> Tuple[int, str, str]:

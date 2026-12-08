@@ -27,6 +27,7 @@ from . import slots as S
 from .loader import load_script
 from . import commercial_baseline as CB
 from .security import scan_tree
+from . import diversity as DIV
 from .util import (atomic_write_bytes, canonical_json, iso, package_digest, parse_iso, read_json_or, sha256_bytes, sha256_file, strict_load,
                    utcnow)
 
@@ -36,6 +37,9 @@ HASH_NAME = "candidate-manifest.sha256"
 PAYLOAD = "payload"
 FRESHNESS_FILES = ("api/feed_manifest.json", "feed_manifest.json", "api/feed.json", "feed.json", "latest.json")
 FUTURE_SKEW = timedelta(minutes=5)
+
+
+ENRICHED_MANIFEST_REL = "data/feed_manifest.json"       # the manifest scripts/source_diversity_enforcer.py trims and reports on
 
 
 class CandidateRejected(RuntimeError):
@@ -52,6 +56,7 @@ class CandidateConfig:
     max_total_mb: int = 2048
     max_file_mb: int = 64
     require_payload_timestamp: bool = True    # the public feed must carry its own generated_at
+    require_diversity: bool = False           # True: the enriched manifest the repository's enforcer governs (data/feed_manifest.json, after the stages) must not FAIL source diversity, and must be readable
     require_stage_evidence: bool = False      # True: a candidate without cdb_stage_evidence/1 (stages 5-8) is never publishable. Default keeps the pre-stages contract.
 
     @classmethod
@@ -149,6 +154,9 @@ def build(workspace: Path, staging: Path, out_root: Path, *, slot: str, fence_to
         cb = CB.check_tree(payload)            # protected R10 commercial assets: a regressed copy must never be publishable
         if not cb["ok"]:
             reasons.append("COMMERCIAL_BASELINE_REGRESSION")
+        div = DIV.evaluate_manifest_file(workspace / ENRICHED_MANIFEST_REL, DIV.load_thresholds(workspace))
+        if cfg.require_diversity and div["status"] in ("FAIL", "NOT_EVALUATED"):
+            reasons.append("DIVERSITY_FAIL" if div["status"] == "FAIL" else "DIVERSITY_NOT_EVALUATED")
         if synthetic:
             reasons.append("SYNTHETIC")
         if mode != "fresh_baseline":                       # an observation of a stale baseline is evidence for reviewers, never customer content
@@ -176,6 +184,10 @@ def build(workspace: Path, staging: Path, out_root: Path, *, slot: str, fence_to
             "tlp": {"records_removed": tlp_rep.get("records_removed", 0), "files_withheld": tlp_rep.get("files_withheld", 0),
                     "denied_ids": len(tlp_rep.get("denied_ids", []))},
             "commercial_baseline": {"release": CB.RELEASE, "checked": cb["checked"], "regressed": cb["regressed"]},
+            "diversity": {"object": ENRICHED_MANIFEST_REL, "required": bool(cfg.require_diversity), "status": div["status"], "reason": div.get("reason"),
+                          "violations": div.get("violations", []), "warnings": div.get("warnings", []),
+                          "metrics": {k: (div.get("metrics") or {}).get(k) for k in ("total", "unique_sources", "entropy_bits", "max_share_pct", "dominant_source")},
+                          "thresholds_origin": div.get("thresholds_origin")},
             "security": {"files_scanned": safety["files"]}, "file_count": len(files), "bytes": sum(f["bytes"] for f in files), "files": files,
             "critical_paths": [r for r in FRESHNESS_FILES if (payload / r).is_file()],
             "published": False,

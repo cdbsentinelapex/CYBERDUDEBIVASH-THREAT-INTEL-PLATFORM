@@ -176,6 +176,7 @@ def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, coll
     now = clock()
     ing = ingestor or load_ingestor(repo_root)
     feed_state, dedup, stats = ing.FeedState().load(), ing._IngestorDedup().load(), ing.SourceStats()
+    before_manifest = list(ing._load_manifest())      # the state this run inherited: diversity is judged against it (a ratchet), not in isolation
     ev: Dict[str, Any] = {"schema": SCHEMA, "started_at": iso(now), "sources": {}, "reasons": [], "warnings": []}
     new_items: List[Dict[str, Any]] = []
 
@@ -274,7 +275,7 @@ def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, coll
     # ---------------------------------------------------------------- verdict
     manifest = ing._load_manifest()
     th = diversity.load_thresholds(repo_root)
-    div = diversity.evaluate(manifest, th)
+    div = diversity.assess(before_manifest, manifest, th)
     healthy_names = sorted(n for n, r in ev["sources"].items() if r["healthy"])
     ev.update(items_candidate=len(new_items), manifest_added=added, manifest_dedup_skipped=skipped, manifest_total=len(manifest),
               healthy_sources=healthy_names, diversity=div)
@@ -290,8 +291,11 @@ def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, coll
         ev["reasons"].append(f"NVD backlog {nvd_ev['backlog_seconds_after'] / 3600:.1f} h exceeds the {cfg.nvd_backlog_block_hours} h publication block")
     if added == 0 and not cfg.allow_no_new:
         ev["reasons"].append("NO_NEW_INTELLIGENCE: nothing new was added; the feed would only be re-stamped (freshness is never fabricated)")
-    if div["status"] == "FAIL":
-        ev["reasons"].append("source diversity: " + "; ".join(div["violations"]))
+    if div["gate"] == "BLOCK":
+        ev["reasons"].append("source diversity: " + "; ".join(div["blocking_violations"]))
+    elif div["gate"] == "HEALING":
+        ev["warnings"].append("source diversity was already out of bounds in the inherited state and this run did not worsen it (converging; "
+                              "the candidate is still judged on its own outputs): " + "; ".join(div["inherited_violations"]))
     ev["warnings"].extend(div["warnings"])
     if cfg.nvd_enabled and nvd_ev.get("state") in ("STALLED", "STUCK"):
         ev["warnings"].append(f"NVD recovery {nvd_ev['state']}: {nvd_ev.get('stop_reason')}")

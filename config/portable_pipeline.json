@@ -74,7 +74,8 @@
     "max_files": 60000,
     "max_total_mb": 2048,
     "max_file_mb": 64,
-    "require_payload_timestamp": true
+    "require_payload_timestamp": true,
+    "require_diversity": true
   },
   "admission": {
     "reservation_ttl_minutes": 30
