@@ -586,9 +586,9 @@ Nothing a receipt says moves a status in the evidence matrix by itself: "Live HT
 
 | Suite (command) | Result at this commit | Same suite on pure R10 main `91d4c53bc` | Verdict |
 |---|---|---|---|
-| `pytest tests/test_portable*.py` (portable family incl. gateway gate, admission evidence, surfaces, diagnostic, runbook, commercial baseline, customer-security matrix) | all pass (count in the final evidence matrix) | n/a (new) | TESTED OFFLINE |
-| `node --test workers/intel-gateway/src/__tests__/*.test.js *.test.mjs` (1253 Worker tests: auth, entitlement, tenants, freshness, TLP, cache isolation) | **1252 pass, 1 fail** | the same 1 fails | **no regression; one pre-existing failure** |
-| R10 / commercial / freshness / publication Python subset (`tests/test_p0_*`, `test_commercial*`, `test_enterprise_homepage`, `test_homepage*`, `test_ecosystem_showcase_p0`, `test_customer_ready_latest`, `test_*freshness*`, `test_*gateway*`, `test_*tlp*` ...) | 1382 pass, **4 fail, 1 error** | the same 4 fail and the same 1 error | **no regression; pre-existing** |
+| `pytest tests/test_portable*.py` (portable family incl. gateway gate, admission evidence, surfaces, diagnostic, runbook, commercial baseline, customer-security matrix) | **622 pass, 0 fail** (23 files) plus `tests/test_independent_ci_*.py` 77 pass | n/a (new) | TESTED OFFLINE |
+| `cd workers/intel-gateway && node --test --test-reporter=tap src/__tests__/*.test.js src/__tests__/*.test.mjs` (must run from that directory: three contract tests read `src/index.js` relative to it; 1253 Worker tests: auth, entitlement, tenants, freshness, TLP, cache isolation) | **1252 pass, 1 fail** | the same 1 fails | **no regression; one pre-existing failure** |
+| R10 / commercial / freshness / publication Python subset (`tests/test_p0_*`, `test_commercial*`, `test_enterprise_homepage`, `test_homepage*`, `test_ecosystem_showcase_p0`, `test_customer_ready_latest`, `test_*freshness*`, `test_*gateway*`, `test_*tlp*` ...) | 104 files: **1267 pass, 4 fail, 1 error** | the same 104 files on a throwaway `91d4c53bc` worktree: 1267 pass, the same 4 fail, the same 1 error | **no regression; pre-existing** |
 | `python scripts/regression_tests.py` | **41 / 41 PASS** (the `21/21` in `CLAUDE.md` predates the suite's growth) | not re-run | pass |
 | `python scripts/p33_production_certification.py` / `ci_stats_extract.py p33` | `WORLDWIDE_RELEASE`, 0 blockers / `WORLDWIDE_RELEASE 0 5 21 26` | not re-run | **repository gate only; it does not mean the platform is released worldwide**. The script rewrites `data/quality/p33_certification_report.json`; that file was restored with `git checkout --` |
 | `commercial-baseline --commit HEAD` | `R10_BASELINE_INTACT` (all 8 blobs equal the approved ids, independently confirmed with `git rev-parse HEAD:<file>`) | intact | pass |
@@ -610,3 +610,15 @@ Seven checklist rows, 40 named Worker tests executed under real Node (anonymous 
 (temporarily, reverted at once, `git status` clean) failed the matrix row and five gateway-gate tests, proving the rows execute real code.
 
 Not covered by anything in this repository (owner/Codex acceptance on the Windows host): the `cdb-apex-public-showcase` Worker itself (its source is not here: homepage aliases, the absence of a broad rewrite, the eight path routes and login/account route distinctness can only be proven by probing it), real browser sessions, real payment-to-entitlement fulfilment, live subscription expiry/revocation against production KV, and the live homepage. This branch is proven NOT to have modified any of them.
+
+## 21. Delivery: where everything is
+
+| Document | Purpose |
+|---|---|
+| `docs/ops/CODEX_EXECUTION_PROMPT.md` | the standalone, ordered, executable instruction set for Codex (apply bundle, native proof, live receipt, fresh generation, handover, `verify-admission`, acceptance, recurrence, rollback, report template) |
+| `docs/ops/PORTABLE_PIPELINE_WINDOWS_VERIFICATION.md` | bundle application (additive, bounded recovery) and native Windows regression commands (sections 1, 2, 11) |
+| `docs/ops/FRESH_GENERATION_RUNBOOK.md` | the parser-validated recovery runbook and the recurrence/cadence analysis |
+| `docs/ops/GATEWAY_RECOVERY_EVIDENCE_MATRIX.md` | the 16-row status matrix (permitted statuses only; nothing NATIVE VERIFIED, DEPLOYED or LIVE VERIFIED) |
+| section 19 / section 17.4 of this file | the live 503 diagnostic and the exact admission integration for the protected publication authority |
+
+The bundle is `cdb-claude-p0-gateway-recovery.bundle` (incremental over `8eb7f2c9f6300a7b0393245ce48a1e6f548e8223` and `91d4c53bc5fe53196277e133c18d8be02a8c0867`), delivered with `SHA256SUMS.txt` and `HANDOFF_MANIFEST.txt`.

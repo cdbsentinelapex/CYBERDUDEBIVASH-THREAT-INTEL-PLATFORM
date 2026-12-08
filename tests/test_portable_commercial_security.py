@@ -151,7 +151,9 @@ def test_no_changed_file_defines_or_references_the_showcase_worker_rule_or_its_r
     changed = subprocess.run(["git", "diff", "--name-only", R10_MAIN, "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.split()
     if not changed:
         pytest.skip("diff unavailable")
-    allowed_mentions = {"ops/portable_pipeline/commercial_baseline.py", "tests/test_portable_commercial_baseline.py", "tests/test_portable_commercial_security.py", "docs/ops/PORTABLE_PIPELINE_CODEX_HANDOFF.md"}
+    # Files that NAME the protected Worker only to protect it (a read-only baseline guard, tests that assert it is untouched, and the prohibition lists of the operator documents). None defines its rules, routes or deployment.
+    allowed_mentions = {"ops/portable_pipeline/commercial_baseline.py", "tests/test_portable_commercial_baseline.py", "tests/test_portable_commercial_security.py", "docs/ops/PORTABLE_PIPELINE_CODEX_HANDOFF.md",
+                        "docs/ops/CODEX_EXECUTION_PROMPT.md", "docs/ops/GATEWAY_RECOVERY_EVIDENCE_MATRIX.md", "tests/test_portable_runbook.py"}
     for rel in changed:
         p = REPO / rel
         if not p.is_file() or rel in allowed_mentions:

@@ -18,14 +18,45 @@ Conventions: `$Repo` = the certified checkout (full history), `$State` = host st
 
 ## 1. Apply the integration bundle (credential-free; preserves all local commits)
 
+The current delivery is ONE incremental bundle, `cdb-claude-p0-gateway-recovery.bundle`, delivered with `SHA256SUMS.txt` and `HANDOFF_MANIFEST.txt` (commit ids, changed files, the SHA-256 of every
+delivered file recomputed from the delivered bytes, and the measured test results). It supersedes the earlier bundles (`cdb-claude-p0-portable-ci`, `...-gateway-serving-gate`, `...-gateway-admission-gate`): it contains
+everything they did, provided the two prerequisite commits are present. It carries no credential, no customer data, no private payload and no signing key.
+
+Prerequisites (the bundle is incremental over exactly these two commits; `git bundle verify` fails if either is missing):
+
+| Commit | Meaning |
+|---|---|
+| `8eb7f2c9f6300a7b0393245ce48a1e6f548e8223` | previous tip of `p0/actions-exit-portable-pipeline-20261207` (portable pipeline, NVD recovery, slots, reconciliation) |
+| `91d4c53bc5fe53196277e133c18d8be02a8c0867` | R10 `main` (the protected commercial baseline; already on the host that deployed R10) |
+
 ```powershell
-git -C $Repo bundle verify C:\cdb\handoff\cdb-claude-p0-portable-ci.bundle          # must print "... is okay"
-Get-FileHash C:\cdb\handoff\cdb-claude-p0-portable-ci.bundle -Algorithm SHA256         # compare with SHA256SUMS.txt
-git -C $Repo fetch C:\cdb\handoff\cdb-claude-p0-portable-ci.bundle 'refs/heads/p0/actions-exit-portable-pipeline-20261207:refs/heads/p0/actions-exit-portable-pipeline-20261207'
-git -C $Repo log --oneline -12 p0/actions-exit-portable-pipeline-20261207                 # the commits listed in HANDOFF_MANIFEST.txt, in order
+$Bundle = 'C:\cdb\handoff\cdb-claude-p0-gateway-recovery.bundle'
+Get-FileHash -LiteralPath $Bundle -Algorithm SHA256                                     # must equal the line in SHA256SUMS.txt (case-insensitive)
+git -C $Repo bundle verify $Bundle                                                      # must print "... is okay"; "missing prerequisite" => stop, see "Bounded recovery"
+# Fetch into a NEW ref. Never into the existing branch, never forced: nothing already on the host is replaced.
+git -C $Repo fetch $Bundle 'refs/heads/p0/actions-exit-portable-pipeline-20261207:refs/heads/p0/gateway-recovery-20261208'
+git -C $Repo merge-base --is-ancestor 8eb7f2c9f6300a7b0393245ce48a1e6f548e8223 p0/gateway-recovery-20261208; $LASTEXITCODE   # 0
+git -C $Repo merge-base --is-ancestor 91d4c53bc5fe53196277e133c18d8be02a8c0867 p0/gateway-recovery-20261208; $LASTEXITCODE   # 0
+git -C $Repo rev-parse p0/gateway-recovery-20261208                                     # must equal "tip" in HANDOFF_MANIFEST.txt
+git -C $Repo log --oneline 8eb7f2c9f6300a7b0393245ce48a1e6f548e8223..p0/gateway-recovery-20261208   # the commits in HANDOFF_MANIFEST.txt
+git -C $Repo diff --stat 91d4c53bc5fe53196277e133c18d8be02a8c0867 p0/gateway-recovery-20261208 -- workers '*.html' config/commercial-contract.json config/environments.json   # must print nothing: no Worker, page or commercial contract differs from R10
 ```
 
-Nothing is merged or pushed by this. Review the branch, then decide. The same changes exist as `*.patch` (`git am`) if a bundle is inconvenient.
+Nothing is merged, checked out over a dirty tree, reset or pushed by this. Review the new ref, then decide how to adopt it (for example `git switch -c <name> p0/gateway-recovery-20261208`).
+
+**Bounded recovery (at most one pass; each step has one meaning):**
+
+1. `Get-FileHash` differs from `SHA256SUMS.txt` -> the file was damaged or replaced in transit. Do not apply it. Re-copy once; if it still differs, report both hashes and stop.
+2. `bundle verify` reports a missing prerequisite -> run `git -C $Repo cat-file -t <sha>` for each of the two commits. A missing `91d4c53bc...` means the checkout is not the R10 host checkout: use the one that is. A missing `8eb7f2c9f...` means the previous delivery was never applied: apply the delivery whose manifest lists that commit as its tip first, then repeat this section once.
+   Never `git reset --hard`, `git clean`, `git push --force`, or replace the worktree to make a prerequisite appear.
+3. The checkout is shallow (`git rev-parse --is-shallow-repository` -> `true`) -> the bundle itself applies, but the independent CI gates and `git show <commit>:<file>` parity checks need history: `git -C $Repo fetch --unshallow` (read-only against the remote you already use; no credential is created) or use the full clone.
+4. `fetch` refuses with "refusing to fetch into current branch" -> you named the checked-out branch; use the new ref above.
+5. Anything else -> keep the output verbatim and report it; do not edit the bundle, the manifest or the repository to continue.
+
+Windows-specific hazards, all pinned by tests or handled by the code: JSON written by this package is UTF-8 without a BOM; never redirect a command's output with `>` or `Out-File` in Windows PowerShell 5 / pwsh without `-Encoding utf8NoBOM`
+(an object copy saved as UTF-16 is rejected as `ENCODING_UTF16_LOCAL_COPY`); use `--out` and `-OutDir` options instead of redirection. Keep the work, state and diagnostic directories OUTSIDE the repository and outside protected runtime
+directories (the diagnostic refuses the repository, `%windir%`, `%ProgramFiles%`, `%ProgramFiles(x86)%` and `%ProgramData%`; keep every directory away from credential vaults, installed services and the signing identity yourself - the script cannot know where they are). Use an isolated virtual environment for Python (`py -3.11 -m venv C:\cdb\venv`) and the Node on `PATH` (18+); do not install packages
+into the Python used by installed services.
 
 ## 2. Offline checks (expected: all exit 0)
 
@@ -171,3 +202,30 @@ with the commit deployed to `cdb-intel-gateway`). Reasons you may see: `WORKER_G
 
 `HANDOFF` findings as a list of: step, command, exit code, expected vs actual, and the evidence file paths/SHA-256. A step that fails is a finding, not a reason to edit the evidence,
 the rules file, a gate or a test to make it pass.
+
+## 11. Native regression commands (PowerShell 7, Windows Python in an isolated venv, Windows Node) - run after applying the bundle
+
+Nothing here needs a credential, a network connection to production, or WSL. Run from `$Repo` on the new ref. Record the real counts; the cloud-measured baseline is in `PORTABLE_PIPELINE_CODEX_HANDOFF.md` section 20.
+
+```powershell
+# Portable pipeline family (explicit file list: a whole-directory `pytest tests` aborts at collection on a pre-existing, unrelated import).
+$Files = @(Get-ChildItem -LiteralPath tests -Filter 'test_portable_*.py' | ForEach-Object { $_.FullName })
+& $Py -m pytest -q --strict-markers -p no:cacheprovider @Files
+# Gateway Worker suite (auth, entitlements, tenants, freshness, TLP; real Node). Cloud baseline: 1253 tests, 1252 pass, 1 pre-existing failure (section 20.1).
+# It MUST run from workers\intel-gateway: three contract tests read src\index.js relative to the working directory (from anywhere else they fail with ENOENT: measured 1241 tests / 4 failures - not a regression, a wrong directory).
+Push-Location (Join-Path $Repo 'workers\intel-gateway')
+try {
+    $Js = @(Get-ChildItem -LiteralPath 'src\__tests__' -File | Where-Object { $_.Name -match '\.test\.(js|mjs)$' } | ForEach-Object { Join-Path 'src\__tests__' $_.Name })
+    node --test --test-reporter=tap @Js
+} finally { Pop-Location }
+# Repository gates
+& $Py scripts\regression_tests.py                                        # cloud baseline: 41/41 PASS
+& $Py ops\portable_pipeline\launch.py commercial-baseline --repo $Repo --commit HEAD   # R10_BASELINE_INTACT, exit 0
+```
+
+Native Windows differences that are expected and not defects: tests that need `bash` are skipped (`os.name == 'nt'`); the PowerShell adapters are exercised only by their static contract tests in the cloud, so **this section is the first time they run** -
+parse both scripts (`Invoke-CdbPipeline.ps1`, `Invoke-CdbGatewayDiagnostic.ps1`) with the parser one-liner in section 3a and report any error with its line number. Running these suites rewrites two tracked data files
+(`data/health/report_continuity_barrier.json`, `data/quality/intel_quality_report.json`) and `scripts/p33_production_certification.py` rewrites `data/quality/p33_certification_report.json`; restore them with
+`git checkout -- <file>` and do not commit them.
+
+The ordered recovery procedure that follows a green run of this section is `docs/ops/CODEX_EXECUTION_PROMPT.md`.

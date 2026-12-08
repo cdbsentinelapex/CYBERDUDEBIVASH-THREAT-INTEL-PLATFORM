@@ -183,3 +183,101 @@ def test_the_runbook_makes_no_claim_that_the_tests_cannot_support():
                    "Admission evidence and a gateway PASS are **not** publication permission", "Never re-stamp `generated_at`", "never extend a candidate's or evidence's expiry"):
         assert needle in TEXT, needle
     assert not re.search(r"(?i)\b(recovered|restored)\b[^.\n]*\b(production|customers)\b[^.\n]*\b(is|are|was|were)\b", TEXT)
+
+
+# --------------------------------------------------------------------------------------------------------------------------- standalone Codex execution prompt
+PROMPT = REPO / "docs" / "ops" / "CODEX_EXECUTION_PROMPT.md"
+PROMPT_TEXT = PROMPT.read_text(encoding="utf-8")
+WINDOWS_DOC = (REPO / "docs" / "ops" / "PORTABLE_PIPELINE_WINDOWS_VERIFICATION.md").read_text(encoding="utf-8")
+ALLOWED_STATUS = ("IMPLEMENTED", "TESTED OFFLINE", "NATIVE VERIFIED", "DEPLOYED", "LIVE VERIFIED", "BLOCKED", "NOT EXECUTED")
+MATRIX_ROWS = ["Canonical feed role corrected", "Gateway serving predicate parity", "Default-deny admission", "Candidate identity binding", "Multi-surface verification", "Report index verification",
+               "Last-verified handling", "Native-compatible regression suite", "R10 commercial baseline", "Consolidated bundle verification", "Codex executable handoff", "Live HTTP 503 root cause",
+               "Fresh production generation", "Protected publication", "Actual customer delivery", "Recurring generation continuity"]
+
+
+def test_every_launch_command_in_the_codex_prompt_parses_against_the_real_cli_in_the_documented_order():
+    inv = launch_invocations(PROMPT_TEXT)
+    commands = [parse(argv).command for _, argv in inv]
+    assert len(commands) >= 16 and {"selftest", "exit-codes", "stages-plan", "commercial-baseline", "status", "slot", "verify-surfaces", "verify-serving", "reconcile-archive", "verify-admission",
+                                    "admission-confirm", "verify-published", "gateway-probe", "gateway-diagnose", "rollback-state", "admission-resolve"} <= set(commands)
+    first = {c: commands.index(c) for c in set(commands)}
+    assert first["verify-surfaces"] < first["verify-admission"] < first["admission-confirm"] < first["verify-published"] < first["gateway-probe"] < first["gateway-diagnose"]
+    assert first["selftest"] < first["status"] and first["commercial-baseline"] < first["selftest"]
+    phases = [PROMPT_TEXT.index(f"## Phase {n}") for n in range(8)]
+    assert phases == sorted(phases)
+    assert PROMPT_TEXT.index("## Phase 2") < PROMPT_TEXT.index("## Phase 3") < PROMPT_TEXT.index("## Phase 5") < PROMPT_TEXT.index("## Phase 6")      # the receipt of the outage precedes any change
+
+
+def test_the_codex_prompt_uses_only_declared_powershell_parameters_and_never_publishes_or_mutates_credentials():
+    def declared(ps1):
+        head = ps1.read_text(encoding="utf-8").split("param(", 1)[1].split("\n)", 1)[0]
+        return set(re.findall(r"\$([A-Za-z]+)(?:\s*=|,|\s*$)", head, re.M))
+    params = {"Invoke-CdbPipeline.ps1": declared(REPO / "ops/portable_pipeline/windows/Invoke-CdbPipeline.ps1"),
+              "Invoke-CdbGatewayDiagnostic.ps1": declared(REPO / "ops/portable_pipeline/windows/Invoke-CdbGatewayDiagnostic.ps1")}
+    checked = 0
+    for b in blocks(PROMPT_TEXT):
+        for line in logical_lines(b):
+            for script, declared_params in params.items():
+                if script in line:
+                    used = set(re.findall(r"\s-([A-Za-z]+)\b", line.split(script, 1)[1]))
+                    assert used and used <= declared_params, (script, used - declared_params)
+                    checked += 1
+    assert checked == 3
+    code = "\n".join("\n".join(logical_lines(b)) for b in blocks(PROMPT_TEXT))
+    for banned in ("gh workflow", "gh run", "wrangler", "aws s3", "Invoke-WebRequest", "Invoke-RestMethod", "curl ", "git push", "git reset", "git clean", "--force", "Register-ScheduledTask",
+                   "Set-ScheduledTask", "Enable-ScheduledTask", "Unregister", "setx", "r2_upload", "r2_resync", "Out-File", "Set-Content", "gateway-fetch-object"):
+        assert banned not in code, banned
+    for name in set(re.findall(r"scripts\\([A-Za-z0-9_]+\.py)", PROMPT_TEXT)):
+        assert (REPO / "scripts" / name).is_file(), name
+
+
+def test_the_codex_prompt_carries_the_standing_prohibitions_and_the_exact_identities():
+    for needle in ("Never push", "dispatch/re-run/enable a GitHub Actions workflow", "Do not merge PR #1161", "no `git reset --hard`", "Create, rotate, delete or modify NO credential",
+                   "0f4a7765-0d92-4bd2-b999-1cba26658039", "91d4c53bc5fe53196277e133c18d8be02a8c0867", "8eb7f2c9f6300a7b0393245ce48a1e6f548e8223", "cdb-apex-public-showcase",
+                   "is NOT publication permission", "no `generated_at` rewrite", "Do not retry prohibited network access", "NOT EXECUTED", "all five routes return 200", "under 6 h"):
+        assert needle in PROMPT_TEXT, needle
+    assert "cdb-claude-p0-gateway-recovery.bundle" in PROMPT_TEXT and "cdb-claude-p0-gateway-recovery.bundle" in WINDOWS_DOC
+    for sha in ("8eb7f2c9f6300a7b0393245ce48a1e6f548e8223", "91d4c53bc5fe53196277e133c18d8be02a8c0867"):
+        assert sha in WINDOWS_DOC and S.__name__                                                          # the same prerequisites are documented where the bundle is applied
+        assert subprocess_ok(["git", "cat-file", "-t", sha])
+
+
+def subprocess_ok(argv):
+    import subprocess
+    return subprocess.run(argv, cwd=REPO, capture_output=True, text=True).stdout.strip() == "commit"
+
+
+def test_the_prompts_evidence_matrix_has_the_sixteen_required_rows_and_only_repository_evidenced_statuses():
+    rows = re.findall(r"^\| ([^|]+?) \| ([^|]*?) \|([^|]*)\|$", PROMPT_TEXT.split("## Report back", 1)[1], re.M)
+    rows = [r for r in rows if r[0] not in ("Row", "---") and not r[0].startswith("---")]
+    assert [r[0] for r in rows] == MATRIX_ROWS
+    for name, side, result in rows:
+        assert result.strip() == "", name                                                                 # the host fills this; nothing is pre-filled for it
+        first = re.split(r"[;(]", side)[0].strip()
+        assert first in ALLOWED_STATUS, (name, side)
+        assert first not in ("NATIVE VERIFIED", "DEPLOYED", "LIVE VERIFIED"), name                      # the repository side cannot claim host or production verification
+    by = {r[0]: r[1] for r in rows}
+    for live in MATRIX_ROWS[11:]:
+        assert by[live] == "NOT EXECUTED", live
+    assert "NOT EXECUTED" in by["Native-compatible regression suite"]                                    # Windows execution is the host's, said in the same cell
+
+
+def test_the_windows_verification_doc_documents_the_bounded_bundle_recovery_and_native_commands():
+    for needle in ("must print \"... is okay\"", "Fetch into a NEW ref", "Bounded recovery", "Never `git reset --hard`", "--is-shallow-repository", "UTF-8 without a BOM", "isolated virtual environment",
+                   "node --test --test-reporter=tap", "Push-Location (Join-Path $Repo 'workers\\intel-gateway')", "--strict-markers", "scripts\\regression_tests.py", "CODEX_EXECUTION_PROMPT.md"):
+        assert needle in WINDOWS_DOC, needle
+
+
+def test_the_delivered_evidence_matrix_has_the_sixteen_rows_with_only_permitted_statuses_and_no_production_claim():
+    matrix = (REPO / "docs" / "ops" / "GATEWAY_RECOVERY_EVIDENCE_MATRIX.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| (\d+) \| ([^|]+?) \| ([^|]+?) \| ", matrix, re.M)
+    assert [r[1] for r in rows] == MATRIX_ROWS and [int(r[0]) for r in rows] == list(range(1, 17))
+    status = {r[1]: r[2] for r in rows}
+    assert set(status.values()) <= set(ALLOWED_STATUS)
+    assert not {v for v in status.values()} & {"NATIVE VERIFIED", "DEPLOYED", "LIVE VERIFIED"}          # nothing here ran on Windows or in production
+    for live in MATRIX_ROWS[11:]:
+        assert status[live] == "NOT EXECUTED", live
+    assert status["Codex executable handoff"] == "IMPLEMENTED"
+    assert "UNCONFIRMED" in matrix and "is a repository check, not an actual worldwide release" in matrix and "no recovery is claimed" in matrix
+    # the numbers it quotes are the ones this suite and the handoff can be held to
+    assert "622 passed" in matrix and "1253 tests, 1252 pass" in matrix and "41/41" in matrix and "1267 pass, 4 fail, 1 error" in matrix

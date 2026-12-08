@@ -82,3 +82,42 @@ def test_the_adapter_hands_the_authority_admission_evidence_written_outside_the_
     assert "'--reserve'" in admit and "'--evidence-out', $EvidenceOut" in admit
     assert "Join-Path $WorkRoot \"admission/$Slot-$RunId\"" in TEXT and "$Cand.candidate_path" not in TEXT.split("$EvidenceOut = ", 1)[1].split("\n", 1)[0]
     assert "evidence_sha256 = (Get-FileHash -LiteralPath $EvidenceOut" in TEXT and "verify-admission" in TEXT and "is not publication authority" in TEXT
+
+
+def test_package_sources_have_no_windows_hazards():
+    """Static native-Windows audit of every module the pipeline runs under CPython: text I/O must name its encoding (the Windows default code page is not UTF-8, so
+    an implicit encoding silently corrupts or rejects evidence), nothing may go through a shell, and POSIX-only modules may only be imported behind `except ImportError`.
+    This does not replace running the suites on Windows; it pins the hazards that can be found without it."""
+    import ast
+    posix_only = {"fcntl", "resource", "pwd", "grp", "termios"}
+    problems = []
+    for path in sorted((REPO / "ops" / "portable_pipeline").glob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        guarded = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Try) and any(
+                    h.type is not None and "ImportError" in ast.dump(h.type) for h in node.handlers):
+                guarded.update(id(n) for b in node.body for n in ast.walk(b))
+        for node in ast.walk(tree):
+            where = f"{path.name}:{getattr(node, 'lineno', 0)}"
+            if isinstance(node, (ast.Import, ast.ImportFrom)) and id(node) not in guarded:
+                names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
+                if {n.split(".")[0] for n in names} & posix_only:
+                    problems.append(f"{where} unguarded POSIX-only import {names}")
+            if not isinstance(node, ast.Call):
+                continue
+            fn = node.func
+            name = fn.attr if isinstance(fn, ast.Attribute) else (fn.id if isinstance(fn, ast.Name) else "")
+            keywords = {k.arg: k.value for k in node.keywords}
+            if name in ("read_text", "write_text") and "encoding" not in keywords:
+                problems.append(f"{where} {name}() without encoding")
+            if name == "open" and isinstance(fn, ast.Name):
+                mode = node.args[1].value if len(node.args) > 1 and isinstance(node.args[1], ast.Constant) else (
+                    keywords["mode"].value if isinstance(keywords.get("mode"), ast.Constant) else "r")
+                if "b" not in str(mode) and "encoding" not in keywords:
+                    problems.append(f"{where} text-mode open() without encoding")
+            if name in ("run", "Popen", "check_output", "check_call", "call") and isinstance(keywords.get("shell"), ast.Constant) and keywords["shell"].value:
+                problems.append(f"{where} shell=True")
+            if isinstance(fn, ast.Attribute) and name in ("system", "popen") and getattr(fn.value, "id", "") == "os":
+                problems.append(f"{where} os.{name}")
+    assert not problems, problems
