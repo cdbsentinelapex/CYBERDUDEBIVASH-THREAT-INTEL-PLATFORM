@@ -281,6 +281,10 @@ class _IngestorDedup:
 _last_http_reason_code: Optional[str] = None
 
 
+# Provenance capture outcome of the most recent ingest_nvd_cves() call (read by the portable collector for run evidence).
+NVD_EVIDENCE_STATS: Dict[str, int] = {"records": 0, "captured": 0, "unattested": 0}
+
+
 def get_last_http_reason_code() -> Optional[str]:
     """Reason code for the most recent _get_json/_get_text call, or None if
     that call succeeded. See module docstring on _last_http_reason_code."""
@@ -494,6 +498,7 @@ def ingest_nvd_cves(feed_state: FeedState, lookback_hours: int = NVD_LOOKBACK_HO
     page_size = 2000  # NVD v2 documented maximum; minimize provider calls.
     max_pages = 10  # Hard cost bound: fail closed rather than silently truncate.
     vulns: List[Dict] = []
+    vuln_retrieved_at: List[str] = []      # parallel to vulns: when the carrying response was received
     offset = 0
     expected_total: Optional[int] = None
     log.info("[NVD] Fetching CVEs from %s to %s", pub_start[:10], pub_end[:10])
@@ -523,6 +528,8 @@ def ingest_nvd_cves(feed_state: FeedState, lookback_hours: int = NVD_LOOKBACK_HO
         if expected_total is None:
             expected_total = total
         vulns.extend(batch)
+        # Retrieval time belongs to the response that carried these records (the fetch boundary), never to publication or to the later build step.
+        vuln_retrieved_at.extend([_utc_now()] * len(batch))
         offset += len(batch)
         if offset == expected_total:
             break
@@ -568,8 +575,14 @@ def ingest_nvd_cves(feed_state: FeedState, lookback_hours: int = NVD_LOOKBACK_HO
 
     items: List[Dict] = []
     newest_ts: Optional[datetime] = None
+    NVD_EVIDENCE_STATS.update(records=0, captured=0, unattested=0)
+    try:
+        from agent.p0_r39_evidence import capture_nvd_api_evidence
+    except ImportError:
+        capture_nvd_api_evidence = None
+        log.error("[NVD] evidence module unavailable: records are ingested WITHOUT provenance and stay withheld from publication")
 
-    for v in vulns:
+    for v, retrieved_at in zip(vulns, vuln_retrieved_at):
         cve = v.get("cve", {})
         cve_id = cve.get("id", "")
         published_str = cve.get("published", "")
@@ -618,6 +631,16 @@ def ingest_nvd_cves(feed_state: FeedState, lookback_hours: int = NVD_LOOKBACK_HO
             cves         = [cve_id],
             risk_score   = risk_score,
         )
+        # Source-native provenance from THIS response only. A zone-less NVD stamp is attested against the UTC query window we submitted;
+        # anything that cannot be attested stays absent (the record is withheld downstream), never defaulted.
+        observed = (capture_nvd_api_evidence(cve, retrieved_at, (start_dt, end_dt), _REPO / "data" / "quality" / "source_trust_scores.json")
+                    if capture_nvd_api_evidence else {})
+        NVD_EVIDENCE_STATS["records"] += 1
+        if observed:
+            item.update(observed)
+            NVD_EVIDENCE_STATS["captured"] += 1
+        else:
+            NVD_EVIDENCE_STATS["unattested"] += 1
         items.append(item)
 
         if item_ts and (newest_ts is None or item_ts > newest_ts):
@@ -626,7 +649,8 @@ def ingest_nvd_cves(feed_state: FeedState, lookback_hours: int = NVD_LOOKBACK_HO
     if newest_ts:
         feed_state.update_last_seen(SOURCE_KEY, newest_ts)
 
-    log.info("[NVD] New items: %d", len(items))
+    log.info("[NVD] New items: %d (provenance captured %d, unattested %d)", len(items),
+             NVD_EVIDENCE_STATS["captured"], NVD_EVIDENCE_STATS["unattested"])
     return items
 
 

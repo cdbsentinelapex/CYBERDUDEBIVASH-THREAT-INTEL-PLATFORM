@@ -208,11 +208,20 @@ def test_item_parity_with_production_ingest_nvd_cves(env):
         def is_new(self, k, ts): return True
         def update_last_seen(self, k, ts): pass
 
-    with patch.object(ing, "_get_json", return_value={"totalResults": 3, "vulnerabilities": recs}), patch.object(ing.time, "sleep"):
+    fixed = real_now.strftime("%Y-%m-%dT%H:%M:%SZ")                      # the retrieval instant both paths must record identically
+    with patch.object(ing, "_get_json", return_value={"totalResults": 3, "vulnerabilities": recs}), patch.object(ing.time, "sleep"), \
+            patch.object(ing, "_utc_now", return_value=fixed):
         prod = ing.ingest_nvd_cves(St())
-    mine = [nr.cve_to_item(r["cve"], ing) for r in recs]
+    window = (real_now - timedelta(hours=ing.NVD_LOOKBACK_HOURS), real_now + timedelta(minutes=1))
+    mine = [nr.cve_to_item(r["cve"], ing, retrieved_at=fixed, window=window) for r in recs]
     strip = lambda it: {k: v for k, v in it.items() if k != "processed_at"}
     assert [strip(i) for i in prod] == [strip(i) for i in mine]
+    # without a retrieval instant the item is exactly what it was before provenance capture existed: no field is ever defaulted
+    plain = [nr.cve_to_item(r["cve"], ing) for r in recs]
+    evidence_keys = set(prod[0]) - set(plain[0])
+    assert {"source_name", "retrieval_timestamp", "publication_timestamp", "content_hash", "evidence_count"} <= evidence_keys
+    assert "trust_score" not in evidence_keys, "this workspace has no reviewed trust registry: trust must stay absent, never invented"
+    assert [{k: v for k, v in strip(i).items() if k not in evidence_keys} for i in prod] == [strip(i) for i in plain]
 
 
 def test_config_rejects_unknown_and_out_of_range_values():

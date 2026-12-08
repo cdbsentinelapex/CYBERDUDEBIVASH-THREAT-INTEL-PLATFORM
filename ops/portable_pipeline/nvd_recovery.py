@@ -174,8 +174,13 @@ def load_ingestor(repo_root: Path):
     return load_script(repo_root, "true_intel_ingestor", "cdb_true_intel_ingestor_ref")
 
 
-def cve_to_item(cve: Dict[str, Any], ingestor: Any) -> Dict[str, Any]:
-    """Same field extraction as ``ingest_nvd_cves`` (parity-tested), built through the ingestor's own ``_normalize_item``."""
+def cve_to_item(cve: Dict[str, Any], ingestor: Any, *, retrieved_at: Optional[str] = None,
+                window: Optional[Tuple[datetime, datetime]] = None, trust_registry: Optional[Path] = None) -> Dict[str, Any]:
+    """Same field extraction as ``ingest_nvd_cves`` (parity-tested), built through the ingestor's own ``_normalize_item``.
+
+    With ``retrieved_at`` (the instant the carrying API response was received) and ``window`` (the UTC interval the request asked for) the item
+    also carries source-native provenance from ``agent.p0_r39_evidence.capture_nvd_api_evidence`` - the same builder ``ingest_nvd_cves`` calls.
+    Without them the item is exactly what it always was (no provenance is ever defaulted)."""
     cve_id = cve.get("id", "")
     published = cve.get("published", "")
     desc = next((d["value"] for d in cve.get("descriptions", []) if d.get("lang") == "en"), "")
@@ -195,10 +200,24 @@ def cve_to_item(cve: Dict[str, Any], ingestor: Any) -> Dict[str, Any]:
         risk = min(max(numeric, 0.0), 10.0) if math.isfinite(numeric) else 5.0
     except (TypeError, ValueError, OverflowError):
         risk = 5.0
-    return ingestor._normalize_item(
+    item = ingestor._normalize_item(
         source_key=SOURCE_KEY, title=f"{cve_id}: {desc[:120]}" if desc else cve_id,
         source_url=f"https://nvd.nist.gov/vuln/detail/{cve_id}", published_at=published, description=desc,
         tags=["nvd", "cve", severity.lower()], severity=severity, threat_type="CVE", cves=[cve_id], risk_score=risk)
+    if retrieved_at is not None:
+        item.update(nvd_evidence(cve, ingestor, retrieved_at, window, trust_registry))
+    return item
+
+
+def nvd_evidence(cve: Dict[str, Any], ingestor: Any, retrieved_at: str, window: Optional[Tuple[datetime, datetime]],
+                 trust_registry: Optional[Path] = None) -> Dict[str, Any]:
+    """Provenance for one fetched record, from the workspace's own evidence module (``{}`` when it cannot be attested)."""
+    repo = Path(getattr(ingestor, "_REPO", "."))
+    try:
+        from agent.p0_r39_evidence import capture_nvd_api_evidence       # the ingestor put its workspace root first on sys.path
+    except ImportError:
+        return {}
+    return capture_nvd_api_evidence(cve, retrieved_at, window, trust_registry or repo / "data" / "quality" / "source_trust_scores.json")
 
 
 def _fmt(dt: datetime) -> str:
@@ -392,6 +411,7 @@ class NvdRecovery:
     def fetch_window(self, s: datetime, e: datetime) -> Tuple[Optional[List[Dict[str, Any]]], int, str]:
         """All pages of one window, or (None, 0, reason). Never returns a partial window."""
         vulns: List[Any] = []
+        retrieved: List[str] = []       # parallel to vulns: when the response that carried each record was received
         offset, expected = 0, None
         for _ in range(self.cfg.max_pages_per_window):
             url = (f"{NVD_URL}?pubStartDate={_fmt(s)}&pubEndDate={_fmt(e)}"
@@ -399,12 +419,14 @@ class NvdRecovery:
             data, reason = self._request(url)
             if data is None:
                 return None, 0, reason
+            got_at = iso(self.clock())
             total, batch = data.get("totalResults"), data.get("vulnerabilities")
             if (type(total) is not int or total < 0 or not isinstance(batch, list) or len(batch) > self.cfg.page_size
                     or (expected is not None and total != expected) or offset + len(batch) > total or (total > offset and not batch)):
                 return None, 0, "NVD_INCOMPLETE_WINDOW"
             expected = total if expected is None else expected
             vulns.extend(batch)
+            retrieved.extend([got_at] * len(batch))
             offset += len(batch)
             if offset == expected:
                 break
@@ -413,7 +435,7 @@ class NvdRecovery:
         bad = self._validate_records(vulns, s, e, self.clock())
         if bad:
             return None, 0, bad
-        return [cve_to_item(v["cve"], self.ingestor) for v in vulns], expected or 0, "OK"
+        return [cve_to_item(v["cve"], self.ingestor, retrieved_at=got, window=(s, e)) for v, got in zip(vulns, retrieved)], expected or 0, "OK"
 
     # ------------------------------------------------------------------ run
     def resolve_start(self, now: datetime, target_end: datetime, adopt_since: Optional[datetime],
