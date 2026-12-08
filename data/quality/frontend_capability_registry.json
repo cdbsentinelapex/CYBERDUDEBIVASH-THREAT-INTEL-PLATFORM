@@ -10,9 +10,9 @@
     "INTERNAL",
     "DEPRECATED"
   ],
-  "total_pages": 138,
+  "total_pages": 139,
   "by_category": {
-    "CUSTOMER_UI": 117,
+    "CUSTOMER_UI": 118,
     "DEPRECATED": 19,
     "ADMIN": 2
   },
@@ -489,8 +489,8 @@
       "id": "get-api-key.html",
       "frontend_route": "/get-api-key.html",
       "category": "CUSTOMER_UI",
-      "status": "live",
-      "notes": "Wired to a live backend API. (fetch() call plus an /api/* path literal in the same <script> block)"
+      "status": "form_only",
+      "notes": "Changed in 91d4c53bc (#1163): its only platform-API call (a live GET /api/platform/stats counter) was removed. The page is now the keyless Community start (curl example) plus a plan-request form that POSTs to an external form service; no platform route is called, so it is no longer 'live' and is recorded honestly as form_only. Paid plans continue to /upgrade.html."
     },
     {
       "id": "global-deployment.html",
@@ -725,6 +725,13 @@
       "category": "CUSTOMER_UI",
       "status": "static_content",
       "notes": "Legitimately static marketing/legal/informational content."
+    },
+    {
+      "id": "public.html",
+      "frontend_route": "/public.html",
+      "category": "CUSTOMER_UI",
+      "notes": "Public product-showcase page added in ecfbdde99 (#1162): static marketing content with no form and no fetch(); it makes no platform API call and claims no live data.",
+      "status": "static_content"
     },
     {
       "id": "ransomware.html",

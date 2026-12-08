@@ -31,6 +31,16 @@ OUTPUT = REPO_ROOT / "data/quality/frontend_capability_registry.json"
 # category: CUSTOMER_UI | API_ONLY | ADMIN | INTERNAL | DEPRECATED
 # status (CUSTOMER_UI only): live | orphan | form_only | static_content | interactive_docs
 CLASSIFICATIONS = {
+    # P0 2026-12-08: two pages changed on main after the last green publisher run (13efdd7b5, 2026-12-06) and, being [skip ci] / reviewed
+    # before the gate saw them, were never classified -- so STAGE 3.92c/3.92d hard-fail on current main. Both entries are factual descriptions of
+    # the pages as committed (read in full), not a judgement about their commercial content.
+    "public.html": ("CUSTOMER_UI", "static_content",
+        "Public product-showcase page added in ecfbdde99 (#1162): static marketing content with no form and no fetch(); it makes no "
+        "platform API call and claims no live data."),
+    "get-api-key.html": ("CUSTOMER_UI", "form_only",
+        "Changed in 91d4c53bc (#1163): its only platform-API call (a live GET /api/platform/stats counter) was removed. The page is now the keyless "
+        "Community start (curl example) plus a plan-request form that POSTs to an external form service; no platform route is called, so it is "
+        "no longer 'live' and is recorded honestly as form_only. Paid plans continue to /upgrade.html."),
     # P0 R37 2026-12-04: customer-facing STALE-labelled last verified publication, backed by /api/v1/intel/last-verified.json.
     "last-verified.html": ("CUSTOMER_UI", "live",
         "Read-only page over the last verified publication, always labelled STALE with its real age while live intelligence is "

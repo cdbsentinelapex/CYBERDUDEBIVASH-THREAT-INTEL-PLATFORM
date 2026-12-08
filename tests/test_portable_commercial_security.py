@@ -145,7 +145,10 @@ def test_this_branch_touches_no_worker_commercial_asset_or_route_configuration()
                "config/finops/", ".github/workflows/", ".gitignore",
                # The recovery work completes the EXISTING local factory (jobs, process containment, scheduler registration). Neither directory is a Worker,
                # a customer-facing page or commercial configuration: the `protected` assertion above still covers those and is unchanged.
-               "ops/local_factory/", "config/factory/")
+               "ops/local_factory/", "config/factory/",
+               # Owner-approved 2026-12-08: the capability-registry classification of two R10 pages (`public.html`, `get-api-key.html`) that the publisher's
+               # STAGE 3.92c/3.92d gate rejects on main. Exactly these two data/script files; the pages themselves stay byte-identical (checked above).
+               "scripts/build_capability_registry.py", "data/quality/frontend_capability_registry.json")
     stray = [p for p in changed if not p.startswith(allowed)]
     assert stray == [], f"unexpected files in the recovery diff: {stray}"
 
