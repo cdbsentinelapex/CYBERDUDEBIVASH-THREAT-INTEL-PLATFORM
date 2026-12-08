@@ -1503,10 +1503,20 @@ def _save_manifest(entries: List[Dict]) -> None:
 # MERGE NEW ITEMS INTO MANIFEST (additive, deduped)
 # ═══════════════════════════════════════════════════════════════════════════
 
-def _merge_into_manifest(new_items: List[Dict], dedup: _IngestorDedup) -> Tuple[int, int]:
+# Outcome of the most recent _merge_into_manifest call (observability only; the return value is unchanged).
+LAST_MERGE_STATS: Dict = {}
+
+
+def _merge_into_manifest(new_items: List[Dict], dedup: _IngestorDedup,
+                         provenance_upgrades: Optional[List[Dict]] = None) -> Tuple[int, int]:
     """
     Load existing manifest, append new_items (dedup-filtered), save.
     Returns (items_added, items_skipped).
+
+    ``provenance_upgrades`` (optional, default None = behaviour unchanged): records freshly re-fetched from the SOURCE that may fill the
+    missing provenance of entries ALREADY in the manifest (agent/p0_provenance_upgrade.py: identity-bound, fill-missing-only, never
+    appends, never overwrites, never touches published_at). They are never counted as added: re-stamping old intelligence is not new
+    intelligence, and dedup history is untouched.
     """
     import html as _html_mod
     existing = _load_manifest()
@@ -1514,6 +1524,17 @@ def _merge_into_manifest(new_items: List[Dict], dedup: _IngestorDedup) -> Tuple[
     _repaired = repair_openphish_source_links(existing)
     if _repaired:
         log.info("[MERGE] OpenPhish source links repaired: %d (were the phishing URL)", _repaired)
+
+    upgrade_stats: Dict = {}
+    if provenance_upgrades:
+        try:
+            from agent.p0_provenance_upgrade import apply_provenance_upgrades
+            upgrade_stats = apply_provenance_upgrades(existing, provenance_upgrades)
+            log.info("[MERGE] Provenance upgrade: observed=%d matched=%d upgraded=%d completed=%d",
+                     upgrade_stats["observed"], upgrade_stats["matched"], upgrade_stats["upgraded"], upgrade_stats["completed"])
+        except Exception as exc:     # fail closed: entries simply stay withheld; the merge itself must never be put at risk
+            upgrade_stats = {"error": f"{type(exc).__name__}: {exc}"}
+            log.error("[MERGE] Provenance upgrade unavailable (%s); entries stay withheld", upgrade_stats["error"])
 
     # v145.0: Build in-manifest dedup sets so state-file failures never cause
     # duplicates. Checks stix_id, id, AND HTML-unescaped title.
@@ -1552,6 +1573,8 @@ def _merge_into_manifest(new_items: List[Dict], dedup: _IngestorDedup) -> Tuple[
         if ttl: existing_titles.add(ttl)
         added += 1
 
+    LAST_MERGE_STATS.clear()
+    LAST_MERGE_STATS.update(added=added, skipped=skipped, provenance_upgrade=upgrade_stats)
     _save_manifest(existing)
     return added, skipped
 

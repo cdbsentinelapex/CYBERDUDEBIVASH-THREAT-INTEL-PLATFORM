@@ -315,13 +315,37 @@ def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, coll
         nvd_admitted_ids, ledger = [], None
     ev["nvd"] = nvd_ev
 
+    # ---------------------------------------------------------------- bounded, targeted provenance recovery (state-neutral)
+    # Recent NVD entries (already in the manifest, or admitted this run from segments cached before evidence capture existed) that lack
+    # source-native evidence are re-fetched from NVD itself, in their own budget. The result can only FILL missing evidence of an entry that is
+    # provably the same record; it never adds, overwrites, rebases a timestamp or counts as new intelligence.
+    upgrades: List[Dict[str, Any]] = []
+    prov_ev: Dict[str, Any] = {"enabled": False, "stop_reason": "nvd_disabled"}
+    if cfg.nvd_enabled:
+        if not hasattr(ing, "LAST_MERGE_STATS"):
+            prov_ev = {"enabled": True, "stop_reason": "workspace_ingestor_without_provenance_upgrade"}
+            ev["warnings"].append("workspace ingestor predates provenance upgrades; recent evidence-less NVD records stay withheld")
+        else:
+            try:
+                upgrades, prov_ev = rec_obj.recover_provenance(list(ing._load_manifest()) + new_items, now)
+                if upgrades:
+                    from agent.p0_provenance_upgrade import apply_provenance_upgrades        # the workspace's module (ing put its root on sys.path)
+                    prov_ev["applied_to_new_items"] = apply_provenance_upgrades(new_items, upgrades)
+            except Exception as exc:                                    # soft: the cycle continues, the records simply stay withheld
+                upgrades, prov_ev = [], {"enabled": True, "stop_reason": "error", "error": f"{type(exc).__name__}: {exc}"}
+                ev["warnings"].append(f"provenance recovery failed ({prov_ev['error']}); recent evidence-less NVD records stay withheld")
+    nvd_ev["provenance_recovery"] = prov_ev
+
     # ---------------------------------------------------------------- enrichment (soft) + merge
     if cfg.epss_enrichment and new_items and hasattr(ing, "enrich_with_epss"):
         outcome, value = _bounded(lambda: ing.enrich_with_epss(new_items), cfg.enrichment_timeout_s)
         ev["epss"] = {"outcome": outcome, "enriched": value if outcome == "ok" else 0}
         if outcome != "ok":
             ev["warnings"].append(f"EPSS enrichment {outcome}; continuing without it")
-    added, skipped = ing._merge_into_manifest(new_items, dedup)
+    added, skipped = (ing._merge_into_manifest(new_items, dedup, provenance_upgrades=upgrades) if upgrades
+                      else ing._merge_into_manifest(new_items, dedup))
+    if upgrades:
+        prov_ev["applied_to_manifest"] = (getattr(ing, "LAST_MERGE_STATS", {}) or {}).get("provenance_upgrade", {})
     if ledger is not None:
         ledger.add(nvd_admitted_ids, now)          # only after the manifest write; a crash in between is re-deduped next run
         ledger.save(now=now)

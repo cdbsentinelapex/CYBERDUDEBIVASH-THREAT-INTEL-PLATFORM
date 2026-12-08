@@ -28,7 +28,7 @@ import math
 import re
 import urllib.error
 import urllib.request
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -118,6 +118,14 @@ class NvdConfig:
     stuck_after_failures: int = 3         # failures of one exact window before it is halved (or declared STUCK at the floor)
     convergence_lag_minutes: int = 30     # backlog at or below this is "converged"
     allow_deep_backlog: bool = False
+    # Bounded, targeted provenance recovery (state-neutral): re-fetch ONLY the publication spans of recent manifest entries that lack
+    # source-native evidence, within their own request/wall budget. Never a replay: oldest targets beyond the window cap stay withheld.
+    provenance_recovery: bool = True
+    provenance_recovery_hours: float = 72.0        # same horizon as the collector's deferral expiry: older records are not publication candidates
+    provenance_window_hours: float = 24.0
+    provenance_recovery_max_windows: int = 4
+    provenance_recovery_max_requests: int = 12
+    provenance_recovery_max_wall_seconds: int = 240
 
     @classmethod
     def from_dict(cls, d: Optional[Dict[str, Any]]) -> "NvdConfig":
@@ -155,6 +163,13 @@ class NvdConfig:
         num("retry_after_cap_s", 0, 600)
         num("stuck_after_failures", 1, 20)
         num("convergence_lag_minutes", 1, 24 * 60)
+        num("provenance_recovery_hours", 1, 24 * 30)
+        num("provenance_window_hours", 0.25, 24 * 30)
+        num("provenance_recovery_max_windows", 1, 50)
+        num("provenance_recovery_max_requests", 1, 200)
+        num("provenance_recovery_max_wall_seconds", 5, 3600)
+        if not isinstance(self.provenance_recovery, bool):
+            raise ValueError("nvd config: provenance_recovery must be a boolean")
         if self.min_window_minutes > self.window_hours * 60:
             raise ValueError("nvd config: min_window_minutes exceeds window_hours")
         if timedelta(hours=self.window_hours) > MAX_NVD_RANGE:
@@ -436,6 +451,90 @@ class NvdRecovery:
         if bad:
             return None, 0, bad
         return [cve_to_item(v["cve"], self.ingestor, retrieved_at=got, window=(s, e)) for v, got in zip(vulns, retrieved)], expected or 0, "OK"
+
+    # ------------------------------------------------------------------ targeted provenance recovery
+    def provenance_targets(self, entries: List[Dict[str, Any]], now: datetime) -> Dict[str, datetime]:
+        """CVE id -> original publication instant, for recent NVD entries that lack mandatory provenance (the exact M3 test)."""
+        try:
+            from agent.p0_provenance_upgrade import lacks_mandatory_provenance, required_provenance_fields
+            required = required_provenance_fields()
+        except (ImportError, OSError, ValueError, SyntaxError):
+            return {}
+        horizon, out = now - timedelta(hours=self.cfg.provenance_recovery_hours), {}
+        for e in entries:
+            if not isinstance(e, dict) or e.get("feed_source") != SOURCE_KEY or not lacks_mandatory_provenance(e, required):
+                continue
+            cid = (e.get("cves") or [""])[0]
+            ts = self.ingestor._parse_ts(e.get("published_at", ""))
+            if isinstance(cid, str) and CVE_ID.match(cid) and ts is not None and horizon <= ts <= now:
+                out[cid] = ts
+        return out
+
+    @staticmethod
+    def plan_provenance_windows(instants: List[datetime], span: timedelta, max_windows: int) -> Tuple[List[Tuple[datetime, datetime]], int]:
+        """Newest-first greedy cover of the target instants by non-overlapping windows of at most ``span``; at most ``max_windows``.
+
+        Windows start at actual targets, so quiet gaps between clusters are never fetched. Returns (windows oldest-first, uncovered target count)."""
+        one = timedelta(seconds=1)
+        remaining, windows = sorted(instants, reverse=True), []
+        while remaining and len(windows) < max_windows:
+            end = remaining[0].replace(microsecond=0) + one         # NVD stamps carry milliseconds: round the end UP to the next whole second
+            start = end - span
+            windows.append((start, end))
+            remaining = [t for t in remaining if t < start]
+        return sorted(windows), len(remaining)
+
+    def recover_provenance(self, entries: List[Dict[str, Any]], now: Optional[datetime] = None) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+        """Re-fetch, from NVD itself, the windows that contain recent entries lacking source-native evidence.
+
+        Returns ``(observed_items, report)``. ``observed_items`` are fresh, evidence-carrying items for exactly the targeted CVE ids; the caller
+        hands them to the manifest merge, which applies them identity-bound and fill-missing-only. This method is STATE-NEUTRAL: it never reads
+        the segment cache, never writes a segment, never moves the checkpoint and never changes the inventory. It runs inside its own request and
+        wall-clock budget (the shared pacing clock is kept, so the anonymous NVD rate limit is still respected) and a window that fails is
+        reported and skipped - its targets simply stay withheld."""
+        cfg, now = self.cfg, now or self.clock()
+        rep: Dict[str, Any] = {"enabled": cfg.provenance_recovery, "horizon_hours": cfg.provenance_recovery_hours, "targets": 0,
+                               "windows_planned": 0, "windows_ok": 0, "windows_failed": 0, "requests_used": 0, "fetched": 0, "relevant": 0,
+                               "uncovered_targets": 0, "stop_reason": "", "failures": [], "windows": []}
+        if not cfg.provenance_recovery:
+            rep["stop_reason"] = "disabled"
+            return [], rep
+        targets = self.provenance_targets(entries, now)
+        rep["targets"] = len(targets)
+        if not targets:
+            rep["stop_reason"] = "no_targets"
+            return [], rep
+        windows, uncovered = self.plan_provenance_windows(list(targets.values()), timedelta(hours=cfg.provenance_window_hours),
+                                                          cfg.provenance_recovery_max_windows)
+        rep.update(windows_planned=len(windows), uncovered_targets=uncovered)
+        main_cfg, main_t0, main_requests = self.cfg, self._t0, self.requests
+        self.cfg = replace(cfg, max_requests=cfg.provenance_recovery_max_requests, max_wall_seconds=cfg.provenance_recovery_max_wall_seconds)
+        self._t0, self.requests = self.mono(), 0
+        observed: List[Dict[str, Any]] = []
+        try:
+            for s, e in reversed(windows):                          # newest first: the freshest records matter most to current eligibility
+                try:
+                    items, total, reason = self.fetch_window(s, e)
+                except BudgetExhausted as exc:
+                    rep["stop_reason"] = f"budget:{exc.which}"
+                    break
+                win = {"start": iso(s), "end": iso(e)}
+                if items is None:
+                    rep["windows_failed"] += 1
+                    rep["failures"].append({**win, "reason": reason})
+                    continue
+                rep["windows_ok"] += 1
+                rep["fetched"] += len(items)
+                hit = [i for i in items if (i.get("cves") or [""])[0] in targets]
+                rep["windows"].append({**win, "total_results": total, "targets_returned": len(hit)})
+                observed.extend(hit)
+            rep["requests_used"] = self.requests
+        finally:
+            self.cfg, self._t0, self.requests = main_cfg, main_t0, main_requests + self.requests
+        rep["relevant"] = len(observed)
+        rep["stop_reason"] = rep["stop_reason"] or ("windows_exhausted" if not uncovered else "window_cap")
+        observed.sort(key=lambda i: (i.get("published_at", ""), (i.get("cves") or [""])[0]))
+        return observed, rep
 
     # ------------------------------------------------------------------ run
     def resolve_start(self, now: datetime, target_end: datetime, adopt_since: Optional[datetime],
