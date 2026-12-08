@@ -3,6 +3,7 @@ freshness-contract engines through a sealed sparse export of this commit."""
 import hashlib
 import json
 import os
+import shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -26,6 +27,21 @@ def ws(tmp_path_factory):
     return d
 
 
+@pytest.fixture(autouse=True)
+def _worker_gate_stub(request, monkeypatch):
+    """The slot/ledger/reservation tests below are about admission BOOKKEEPING; they must not depend on Node. The gateway Worker's own predicates are exercised for real in
+    the tests that request ``real_gate`` here and exhaustively in tests/test_portable_gateway_gate.py. (Production callers have no way to substitute the verdict.)"""
+    if "real_gate" in request.fixturenames:
+        return
+    monkeypatch.setattr(A, "_worker_gate", lambda d, n, c: {"ok": True, "reasons": [], "evaluated": True, "roles": {}, "absent_roles": [], "worker_sources": {}, "unavailable_reason": None})
+
+
+@pytest.fixture
+def real_gate():
+    if shutil.which("node") is None:
+        pytest.skip("Node.js is required to execute the real gateway Worker modules")
+
+
 def feed(generated_at, extra=()):
     items = [{"id": "intel--aaaaaaaa", "title": "clear advisory", "tlp": "TLP:CLEAR", "severity": "HIGH"},
              {"id": "intel--bbbbbbbb", "title": "RED advisory must never ship", "tlp": "TLP:RED", "severity": "HIGH"}, *extra]
@@ -38,6 +54,8 @@ def stage(tmp, generated_at=None, name="stage"):
     ts = generated_at if generated_at is not None else iso(NOW - timedelta(minutes=5))
     (root / "api" / "feed_manifest.json").write_text(json.dumps(feed(ts)))
     (root / "api" / "feed.json").write_text(json.dumps(feed(ts)))
+    (root / "api" / "v1" / "intel").mkdir(parents=True)                       # R2 latest.json: the Worker's one canonical object
+    (root / "api" / "v1" / "intel" / "latest.json").write_text(json.dumps(feed(ts)))
     (root / "index.html").write_text("<!doctype html><title>x</title>")
     return root
 
@@ -149,10 +167,11 @@ def test_candidate_tampering_is_detected(ws, tmp_path):
 
 
 # ------------------------------------------------------------------------------------------------ admission
-def test_admission_allows_a_good_candidate_and_reports_every_check(ws, tmp_path):
+def test_admission_allows_a_good_candidate_and_reports_every_check(ws, tmp_path, real_gate):
     c = build(ws, stage(tmp_path), tmp_path / "out")
     d = admit(c, tmp_path / "st", ws, expect_slot=SLOT)
     assert d["decision"] == "ALLOW" and d["reasons"] == [] and d["publishes"] is False and set(d["checks"].values()) == {"PASS"}
+    assert d["checks"]["worker_serving_gate"] == "PASS" and d["worker_gate"]["evaluated"] is True and d["worker_gate"]["roles"]["latest"]["http_status"] == 200
 
 
 @pytest.mark.parametrize("mutate,reason", [
@@ -258,7 +277,7 @@ def vcfg(**kw):
 def test_fetch_back_verified_only_when_public_bytes_equal_the_candidate(ws, tmp_path):
     c = build(ws, stage(tmp_path), tmp_path / "out")
     r = V.verify_published(Path(c["path"]), vcfg(), fetch=Site(c["path"]), sleep=lambda s: None)
-    assert r["status"] == "VERIFIED" and r["matched"] == r["checked"] == 3 and r["published"] is False
+    assert r["status"] == "VERIFIED" and r["matched"] == r["checked"] == 4 and r["published"] is False
 
 
 def test_fetch_back_detects_partial_publication_and_total_failure(ws, tmp_path):
@@ -304,7 +323,7 @@ def test_sample_selection_is_deterministic_and_always_includes_critical_files(ws
 
 
 # ------------------------------------------------------------------------------------------------ CLI end to end (in-process)
-def test_cli_prepared_is_exit_10_never_zero_and_admission_flow_maps_to_exit_codes(ws, tmp_path, capsys):
+def test_cli_prepared_is_exit_10_never_zero_and_admission_flow_maps_to_exit_codes(ws, tmp_path, capsys, real_gate):
     now = utcnow()
     slot = ingest.S.slot_floor(now).id
     sd = tmp_path / "state"

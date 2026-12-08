@@ -36,6 +36,7 @@ NOT_SERVABLE = "GATEWAY_NOT_SERVABLE"
 STANDARD_FAILED = "GATEWAY_PUBLICATION_STANDARD_FAILED"
 STANDARD_ROLES = ("canonical", "latest")                 # the objects scripts/r2_upload.py preflights before any R2 PUT
 ADAPTER = Path(__file__).resolve().with_name("gateway_gate.mjs")
+PACKAGE_ROOT = Path(__file__).resolve().parents[2]       # the checkout whose Worker modules the adapter imports (relative to its own location)
 WORKER_SOURCES = ("workers/intel-gateway/src/freshness-contract.js", "workers/intel-gateway/src/stale-feed-policy.js",
                   "workers/intel-gateway/src/intel-static-proxy.js", "scripts/p0_r2_public_feed_diagnostic.mjs")
 _ENV_ALLOW = ("PATH", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "LANG", "LC_ALL")
@@ -60,11 +61,16 @@ def worker_source_digests(repo: Path) -> Dict[str, Optional[str]]:
     return out
 
 
-def evaluate(files: Dict[str, Path], *, now: datetime, repo: Path, node: str = "node", timeout: float = 90.0) -> Dict[str, Any]:
-    """Run the Worker predicates over local snapshots at the instant ``now``. Never raises for environment problems: they become blockers."""
+def evaluate(files: Dict[str, Path], *, now: datetime, repo: Optional[Path] = None, node: str = "node", timeout: float = 90.0) -> Dict[str, Any]:
+    """Run the Worker predicates over local snapshots at the instant ``now``. Never raises for environment problems: they become blockers.
+
+    ``repo`` is DEPRECATED and ignored (kept so existing callers keep working): the verdict is defined by the Worker modules of the checkout that holds this
+    package, because that is what the adapter imports, so the recorded source digests and the working directory are always those of ``PACKAGE_ROOT``.
+    """
     unknown = sorted(set(files) - set(ROLES))
     if unknown or not files:
         raise ValueError("GATEWAY_GATE_UNKNOWN_OR_EMPTY_ROLES:" + ",".join(unknown))
+    repo = PACKAGE_ROOT
     digests = worker_source_digests(repo)
     if any(v is None for v in digests.values()) or not ADAPTER.is_file():
         return {**_unavailable("WORKER_SOURCES_MISSING", now), "worker_sources": digests}
@@ -95,7 +101,7 @@ def evaluate(files: Dict[str, Path], *, now: datetime, repo: Path, node: str = "
         budget = s.get("repo_publication_budget") if isinstance(s.get("repo_publication_budget"), dict) else {}
         status = s.get("status")
         servable = status == 200
-        if not servable:
+        if status is not None and not servable:
             codes.add(TLP_UNVERIFIED if s.get("gate") == "tlp" else NOT_SERVABLE)
         standard_ok = budget.get("root_cause_family") == "NONE"
         if role in STANDARD_ROLES and servable and not standard_ok:
@@ -111,6 +117,6 @@ def evaluate(files: Dict[str, Path], *, now: datetime, repo: Path, node: str = "
 
 
 def required_roles_missing(gateway: Optional[Dict[str, Any]], needed: List[str]) -> List[str]:
-    """Roles the caller needs a Worker verdict for but the report does not hold (a partial evaluation is not an evaluation)."""
+    """Roles the caller needs a Worker verdict for but the report does not hold, or holds as NOT EVALUATED (a partial evaluation is not an evaluation)."""
     have = (gateway or {}).get("surfaces") or {}
-    return [r for r in needed if r not in have]
+    return [r for r in needed if r not in have or have[r].get("http_status") is None]

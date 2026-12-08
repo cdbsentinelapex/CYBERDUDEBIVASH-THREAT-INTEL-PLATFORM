@@ -13,7 +13,7 @@ Full release certification (``CERTIFIED``) requires COMPLETE evidence:
 * identity - every served row has the canonical row's complete advisory identity, including its CVE set;
 * TLP - the effective TLP of every served row (primary + secondary labels + evidence components + legacy-migration policy, through scripts/tlp_policy.py)
   is valid and never weaker than the canonical row's;
-* servability - the gateway Worker's OWN predicates (``gateway_gate.py`` -> ``gateway_gate.mjs`` -> the real ``freshness-contract.js`` /
+* servability - (``latest`` plus every supplied surface; the Worker's ONE canonical object is R2 ``latest.json``, never the repository's bare-list ``api/feed.json``) the gateway Worker's OWN predicates (``gateway_gate.py`` -> ``gateway_gate.mjs`` -> the real ``freshness-contract.js`` /
   ``stale-feed-policy.js`` / ``intel-static-proxy.js``) accept every served object at ``now``. Without that evidence a green certificate can describe bytes the
   Worker answers with HTTP 503, so its absence is the ``GATEWAY_PREDICATE_UNEVALUATED`` blocker and its refusal is a rejection.
 
@@ -129,7 +129,7 @@ def verify_serving(canonical_doc: Any, surfaces: Dict[str, Any], *, contract: R.
     gw_valid = bool(gateway) and gateway.get("schema") == GG.SCHEMA and gateway.get("available") is True
     if gw_valid:
         codes |= set(gateway.get("reject_codes") or [])     # a surface the Worker refuses is a contradiction even if other roles are unevaluated
-    if not gw_valid or GG.required_roles_missing(gateway, ["canonical", *surfaces]):
+    if not gw_valid or GG.required_roles_missing(gateway, sorted(set(surfaces) | {"latest"})):
         blockers.append(GG.UNEVALUATED)                      # absence of Worker evidence is a blocker, never a pass
     for r in results:
         codes |= set(r.pop("_codes"))
@@ -145,7 +145,7 @@ def verify_serving(canonical_doc: Any, surfaces: Dict[str, Any], *, contract: R.
             "generation": {"binding": ("CANDIDATE_MANIFEST" if binding and bound else "HASHES_AND_GENERATED_AT" if bound and span is not None else "UNBOUND"),
                            "generated_at_span_s": span, "max_skew_s": max_skew_s, **({k: binding[k] for k in ("candidate_id", "slot") if k in binding} if binding else {})},
             "gateway": {"evaluated": gw_valid, "unavailable_reason": None if gw_valid else ((gateway or {}).get("unavailable_reason") or ("NOT_SUPPLIED" if not gateway else "REPORT_INVALID")),
-                        "canonical": gw_rows.get("canonical"), "worker_sources": (gateway or {}).get("worker_sources") or {}},
+                        "worker_sources": (gateway or {}).get("worker_sources") or {}},
             "reject_codes": sorted(codes), "top_n": top_n,
             "exit_hint": "OK" if verdict == R.CERTIFIED else ("NOT_CERTIFIED" if verdict == R.DIAGNOSTIC else "POLICY_VIOLATION" if codes <= POLICY_REASONS else "INTEGRITY_FAILURE"),
             "note": "membership/identity/CVE/TLP/generation plus the Worker's own serving predicates; FREE/PRO/ENTERPRISE field shaping remains the Worker's authority and is not evaluated"}

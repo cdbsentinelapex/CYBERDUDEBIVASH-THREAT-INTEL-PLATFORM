@@ -160,7 +160,7 @@ All commands print one JSON document on stdout (`cdb_cli_result/1`) with `"publi
 |---|---|---|---|
 | 9 | `build-candidate` | `--workspace --state-dir --staging <public tree> --slot <id> --ingest-evidence <file> [--ingest-evidence-sha256 <hex>]` | `10` = prepared, **not published** (never a customer success); `5` = candidate not publishable (synthetic/unhealthy evidence); `4` = slot not committed / prerequisite missing; `6` = TLP/policy violation (HOLD); `7` = integrity failure (evidence hash, workspace seal or commit mismatch, unsafe artifact; HOLD); `3` = another process owns the state directory |
 | 9 | `verify-candidate` | `--candidate <dir>` | `0` / `7` if any byte differs from the manifest |
-| 10 | `admit` | `--candidate --state-dir [--workspace] [--expect-slot] [--reserve]` | `0` = default-deny checks passed (a reservation is recorded with `--reserve`); `11` = denied (HOLD) |
+| 10 | `admit` | `--candidate --state-dir [--workspace] [--expect-slot] [--reserve] [--node]` | `0` = default-deny checks passed **including the gateway Worker's own serving predicates (section 16.5)** (a reservation is recorded with `--reserve`); `11` = denied (HOLD) |
 | 10 | `admission-confirm` | `--state-dir --reservation <id> --outcome PUBLISHED\|FAILED\|PARTIAL` | `12` on PARTIAL (HOLD: blocks the slot until `admission-resolve`) |
 | 10 | `admission-resolve` | `--state-dir --slot --action unblock\|release` | operator action |
 | 11 | `verify-published` | `--candidate [--base-url https://intel.cyberdudebivash.com] [--attempts 6] [--wait-s 60]` | `0` verified by hash, `12` partial, `13` failed; **needs network, so it only runs on the host** |
@@ -401,3 +401,35 @@ family and whether the node/body budget is exceeded; `health` is what `/api/heal
 | `public_classification_unverified` | a non-CLEAR or unlabeled node, or the node budget | regenerate through the TLP public boundary; `publication_standard.node_budget_exceeded` distinguishes the 2026-10-14 shape |
 | `publication_count_mismatch`, `invalid_intelligence_items`, `no_intelligence_items`, `invalid_feed_structure` | structurally invalid publication | regenerate; fix the producer, not the Worker |
 | status 200 for `latest` but the live endpoint still 503 | the Worker is reading a different object/key, or auth/R2 binding failed | `/api/health` `checks` as an authenticated operator; not a content problem |
+
+### 16.5 Admission now requires the gate (owner-approved change to stage 10)
+
+**Why.** A candidate is sealed `publishable` by checks that never ask the Worker anything: its freshness stamp is read from `api/feed_manifest.json`, the TLP boundary is applied per record, and
+nothing measures the node budget or the count/id integrity of the objects the Worker will actually read. Probed offline with the real boundary and the real Worker modules: a candidate whose
+`feed_manifest.json` was fresh but whose `latest.json` was 7 h old, one whose `latest.json` carried a wrong `count`, and one that was fresh, all `TLP:CLEAR` and over the node budget (the 2026-10-14
+incident shape) were **all sealed publishable and would have been ALLOWED**, then answered with HTTP 503 in production. They are now denied before a reservation exists.
+
+**Contract (new check `worker_serving_gate`, default deny).** After the candidate's integrity is verified, `admission._worker_gate` runs `gateway_gate` over the candidate's own payload at the admission
+instant, read-only, offline, no credential:
+
+| Rule | Result |
+|---|---|
+| `api/v1/intel/latest.json` not in the candidate (the Worker's one canonical object: health, `/api/feed.json`, top10 and apex all depend on it) | DENY `WORKER_GATE_NOT_IN_CANDIDATE:latest` (Node is not run) |
+| `latest`, and `pro` (`latest_pro.json`), `apex`, `top10` when present, evaluated by the Worker's own predicates | any HTTP 503 verdict: DENY `WORKER_WOULD_REFUSE:<role>:<worker reason>` (e.g. `intelligence_stale`, `publication_count_mismatch`, `public_classification_unverified`, `premium_manifest_stale`) |
+| `latest` fails the repository publication standard (the bar `r2_upload.py` applies before any PUT: <= 1 MiB, no unlabeled or non-CLEAR top-level record) | DENY `WORKER_GATE_PUBLICATION_STANDARD:<family>` |
+| Node cannot run, Worker sources absent from the checkout, adapter output invalid, or an object could not be judged | DENY `WORKER_GATE_UNEVALUATED:<reason>` - **absence of evidence is never admission**; `checks.worker_serving_gate = NOT_VERIFIED` |
+| synthetic candidate | already denied (`SYNTHETIC_CANDIDATE`); the Worker is not consulted |
+| roles a candidate does not ship (`pro`/`apex`/`top10`) | not a denial; listed in `worker_gate.absent_roles` so the authority knows what was not evaluated (the Worker would keep serving whatever R2 already holds for them) |
+
+A denied candidate is never reserved. The decision gains `worker_gate` (per-role HTTP status/gate/reason/records, absent roles, evaluation state and the SHA-256 of the four Worker/diagnostic sources that
+defined the verdict) and carries reason codes only - no ids, titles, URLs or paths. New optional config key `admission.node_executable` (default `node`) and CLI flag `admit --node <path>`; there is **no
+opt-out flag** and no parameter a production caller can use to substitute the verdict (the function is module-level only so tests can replace it).
+
+**What changed besides admission (found while doing this; disclosed).** The previous section's `verify-serving` handed the repository's bare-list `api/feed.json` to the Worker gate as a "canonical"
+object. The Worker's `/api/feed.json` route reads R2 `latest.json`, not that file, so a real release would have been refused for the list's *shape*. `verify-serving` no longer judges `--canonical` as a
+live object (it still binds its hash and membership); `latest` is the Worker's canonical object and is required whenever any surface is evaluated; `top10`/`apex` verdicts without it are *not evaluated* (a
+blocker), never a refusal and never a pass. `gateway_gate.evaluate(repo=...)` is deprecated and ignored: the Worker sources that define the verdict are those of the checkout that holds the package.
+
+**Residual limits.** The gate proves the Worker's predicates over the candidate bytes at admission time; it does not prove R2 receives those bytes (`verify-published` does), that the paid tiers shape
+entitlements correctly, or that the Worker deployed in production is the same source as this checkout (compare `worker_sources` digests with the deployed commit). The gate runs inside the admission
+lock with a 90 s bound; a hung Node therefore delays other publishers' `ADMISSION_BUSY` retries for at most that long.

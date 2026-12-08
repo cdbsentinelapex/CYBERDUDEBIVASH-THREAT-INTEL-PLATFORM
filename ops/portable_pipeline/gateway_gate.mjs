@@ -13,6 +13,8 @@
  *
  * The aggregate per-document audit is delegated to scripts/p0_r2_public_feed_diagnostic.mjs (auditPublicFeedDocument), the repository's existing SSOT.
  *
+ * A verdict with status null means "not evaluated" (top10/apex without the canonical object); consumers must treat it as missing evidence.
+ *
  * Output is a sanitised JSON document: reason codes, HTTP statuses, counts, ages and booleans. It never prints advisory ids, titles, URLs, IOCs, record
  * content, file paths or parser messages. It performs no network access and writes nothing. Exit 0 = evaluated (read the verdicts), 2 = usage/unreadable.
  *
@@ -39,17 +41,23 @@ function liveVerdict(doc, nowMs) {
 }
 
 function canonicalDenial(canonicalDoc, nowMs) {
-  const denied = denyNonFreshLiveFeed(canonicalDoc === undefined ? null : canonicalDoc, nowMs);
+  const denied = denyNonFreshLiveFeed(canonicalDoc, nowMs);
   return denied ? { status: denied.status, gate: "canonical_freshness", reason: denied.body.reason } : null;
 }
 
-function verdictFor(role, doc, canonicalDoc, nowMs) {
+// top10 and apex are judged against the Worker's ONE canonical object (R2 api/v1/intel/latest.json). Without it there is no verdict to give:
+// status null = NOT EVALUATED (never a pass, and not a refusal either).
+const NO_CANONICAL = Object.freeze({ status: null, gate: "canonical_not_supplied", reason: "CANONICAL_NOT_SUPPLIED" });
+
+function verdictFor(role, doc, canonicalDoc, haveCanonical, nowMs) {
   if (role === "top10") {
+    if (!haveCanonical) return NO_CANONICAL;
     return canonicalDenial(canonicalDoc, nowMs) || liveVerdict(doc, nowMs);
   }
   if (role === "apex") {
+    if (!haveCanonical) return NO_CANONICAL;
     if (!publicTlpJsonVerified(doc)) return { status: 503, gate: "tlp", reason: "public_classification_unverified" };
-    const denied = denyNonFreshPremiumManifest(canonicalDoc === undefined ? null : canonicalDoc, doc, nowMs);
+    const denied = denyNonFreshPremiumManifest(canonicalDoc, doc, nowMs);
     // denyNonFreshPremiumManifest checks the canonical feed first; its own reasons are prefixed premium_manifest_. Say which object is at fault.
     if (!denied) return { status: 200, gate: "ok", reason: null };
     return { status: denied.status, gate: String(denied.body.reason).startsWith("premium_manifest_") ? "premium_freshness" : "canonical_freshness", reason: denied.body.reason };
@@ -86,8 +94,11 @@ export function evaluate(files, nowMs) {
     try { loaded[role] = readSurface(files[role]); } catch { loaded[role] = { error: "FILE_MISSING_OR_OUT_OF_BOUNDS" }; }
   }
   // The Worker reads ONE canonical object (R2 latest.json) for health, top10 and apex; prefer the served `latest` snapshot, else the canonical file.
+  // The `canonical` role is an operator convenience for "treat this local file as the Worker's R2 latest object"; the repository's bare-list api/feed.json is NOT
+  // that object (the Worker's /api/feed.json route reads R2 api/v1/intel/latest.json), so the pipeline never supplies it here.
   const canonSource = loaded.latest && loaded.latest.doc !== undefined ? loaded.latest : loaded.canonical;
-  const canonicalDoc = canonSource && canonSource.doc !== undefined ? canonSource.doc : null;
+  const haveCanonical = Boolean(canonSource && canonSource.doc !== undefined);
+  const canonicalDoc = haveCanonical ? canonSource.doc : null;
   const surfaces = {};
   for (const role of ROLES) {
     if (!(role in loaded)) continue;
@@ -99,7 +110,7 @@ export function evaluate(files, nowMs) {
       readable: true,
       bytes: s.bytes,
       records,
-      ...verdictFor(role, s.doc, canonicalDoc, nowMs),
+      ...verdictFor(role, s.doc, canonicalDoc, haveCanonical, nowMs),
       // Aggregate repository standard (stricter than the Worker for byte size, which only the static proxy enforces): reported separately, never as the Worker verdict.
       repo_publication_budget: { within_body_limit: !audit.worker_body_budget_exceeded, body_bytes: audit.public_body_bytes, root_cause_family: audit.root_cause_family,
         node_budget_exceeded: audit.worker_node_budget_exceeded, unlabeled_advisory_candidates: audit.unlabeled_advisory_candidates, top_level_label_counts: audit.top_level_label_counts },

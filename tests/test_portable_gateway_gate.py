@@ -19,7 +19,7 @@ import pytest
 
 from tests.pp_support import REPO  # noqa: F401  (puts ops/ on sys.path)
 
-from portable_pipeline import exitcodes as X, gateway_gate as GG, reconcile as R, serving as S
+from portable_pipeline import admission as A, candidate as C, exitcodes as X, gateway_gate as GG, reconcile as R, serving as S, workspace as W
 from portable_pipeline.util import iso
 
 NODE = shutil.which("node")
@@ -221,8 +221,9 @@ def test_missing_node_is_unevaluated_evidence_not_a_pass(tmp_path):
     assert rep["available"] is False and rep["unavailable_reason"] == "NODE_UNAVAILABLE" and rep["blockers"] == [GG.UNEVALUATED] and rep["surfaces"] == {}
 
 
-def test_missing_worker_sources_are_unevaluated_evidence_not_a_pass(tmp_path):
-    rep = GG.evaluate({"latest": put(tmp_path, "latest", doc())}, now=NOW, repo=tmp_path)
+def test_missing_worker_sources_are_unevaluated_evidence_not_a_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(GG, "PACKAGE_ROOT", tmp_path)                       # a checkout that holds no Worker modules
+    rep = GG.evaluate({"latest": put(tmp_path, "latest", doc())}, now=NOW)
     assert rep["available"] is False and rep["unavailable_reason"] == "WORKER_SOURCES_MISSING" and rep["blockers"] == [GG.UNEVALUATED]
 
 
@@ -359,3 +360,174 @@ def test_cli_never_writes_into_the_repository(tmp_path):
     before = subprocess.run(["git", "status", "--porcelain", "--ignored"], capture_output=True, text=True, cwd=str(REPO)).stdout
     cli(cli_world(tmp_path))
     assert subprocess.run(["git", "status", "--porcelain", "--ignored"], capture_output=True, text=True, cwd=str(REPO)).stdout == before
+
+
+# ------------------------------------------------------------------------------------------------- regression: the bare-list canonical feed
+@needs_node
+def test_a_bare_list_canonical_feed_is_not_judged_as_a_live_object(tmp_path):
+    """The repository's api/feed.json is a bare list; the Worker serves /api/feed.json from R2 latest.json. A real release must not be refused for the list's shape."""
+    d = doc(12)
+    docs = {"canonical": d["items"], "latest": doc(12), "pro": doc(12), "apex": doc(12), "top10": doc(10)}
+    args = cli_world(tmp_path, lambda m: m.update(canonical=docs["canonical"]))
+    code, out, _ = cli(args)
+    assert code == X.OK and out["reason"] == R.CERTIFIED
+
+
+@needs_node
+def test_top10_and_apex_without_the_workers_canonical_object_are_not_evaluated_not_refused_and_not_passed(tmp_path):
+    rep = run(tmp_path, {"top10": doc(3), "apex": doc()})
+    assert rep["available"] and rep["reject_codes"] == []
+    assert all(rep["surfaces"][r]["http_status"] is None and rep["surfaces"][r]["servable"] is False for r in ("top10", "apex"))
+    assert GG.required_roles_missing(rep, ["top10", "apex"]) == ["top10", "apex"]
+    assert GG.required_roles_missing(rep, ["latest"]) == ["latest"]
+    cert = serve(rep, surfaces=("top10", "apex"))
+    assert cert["certified"] is False and GG.UNEVALUATED in cert["certification_blockers"]
+
+
+# ------------------------------------------------------------------------------------------------------------- admission requires the gate
+SLOT = "20261207T1200IST"
+
+
+@pytest.fixture(scope="module")
+def ws(tmp_path_factory):
+    d = tmp_path_factory.mktemp("gateadm") / "ws"
+    W.prepare(REPO, "HEAD", d, paths=("scripts", "config"))
+    return d
+
+
+def adm_build(ws, tmp, latest, *, name="c", synthetic=False, now=NOW, **served):
+    root = Path(tmp) / name
+    st = root / "stage"
+    (st / "api" / "v1" / "intel").mkdir(parents=True)
+    stamp = doc(gen=now - timedelta(minutes=5))
+    (st / "api" / "feed_manifest.json").write_text(json.dumps(stamp))               # the candidate's freshness STAMP is fresh in every case below
+    (st / "api" / "feed.json").write_text(json.dumps(stamp))
+    (st / "index.html").write_text("<!doctype html><title>x</title>")
+    if latest is not None:
+        (st / "api" / "v1" / "intel" / "latest.json").write_text(json.dumps(latest))
+    for key, d in served.items():
+        (st / "api" / "v1" / "intel" / f"{key}.json").write_text(json.dumps(d))
+    return C.build(ws, st, root / "out", slot=SLOT, fence_token=1, commit="a" * 40, ingest_status="COMMITTED", ingest_evidence_sha256="e" * 64,
+                   newest_source_item_at=iso(now - timedelta(hours=1)), synthetic=synthetic, cfg=C.CandidateConfig(), max_age_minutes=60, clock=lambda: now)
+
+
+def adm(c, tmp, ws, **kw):
+    return A.admit(Path(c["path"]), Path(tmp) / "state", now=NOW, workspace=ws, **kw)
+
+
+@needs_node
+def test_admission_allows_a_candidate_whose_every_served_object_the_worker_would_serve(ws, tmp_path):
+    c = adm_build(ws, tmp_path, doc(), latest_pro=doc(), apex=doc(), top10=doc(3))
+    d = adm(c, tmp_path, ws)
+    assert d["decision"] == "ALLOW" and d["reasons"] == [] and d["checks"]["worker_serving_gate"] == "PASS" and d["publishes"] is False
+    g = d["worker_gate"]
+    assert g["evaluated"] is True and g["absent_roles"] == [] and {r: v["http_status"] for r, v in g["roles"].items()} == {"latest": 200, "pro": 200, "apex": 200, "top10": 200}
+    assert len(g["worker_sources"]) == 4 and all(g["worker_sources"].values())        # which Worker source defined the verdict is recorded with the decision
+
+
+@needs_node
+def test_admission_allows_a_candidate_that_ships_only_latest_and_reports_what_it_did_not_evaluate(ws, tmp_path):
+    d = adm(adm_build(ws, tmp_path, doc()), tmp_path, ws)
+    assert d["decision"] == "ALLOW" and d["worker_gate"]["absent_roles"] == ["pro", "apex", "top10"] and list(d["worker_gate"]["roles"]) == ["latest"]
+
+
+def _node_budget():
+    big = doc(60)
+    for r in big["items"]:
+        r["indicators"] = list(range(1800))
+    return big
+
+
+@needs_node
+@pytest.mark.parametrize("latest,served,reason", [
+    (doc(gen=NOW - timedelta(hours=7)), {}, "WORKER_WOULD_REFUSE:latest:intelligence_stale"),          # the feed_manifest stamp is fresh; the object the Worker reads is not
+    (doc(count=9), {}, "WORKER_WOULD_REFUSE:latest:publication_count_mismatch"),
+    (_node_budget(), {}, "WORKER_WOULD_REFUSE:latest:public_classification_unverified"),               # the 2026-10-14 incident: fresh, all CLEAR, over the node budget
+    (doc(), {"top10": doc(3, gen=NOW - timedelta(hours=7))}, "WORKER_WOULD_REFUSE:top10:intelligence_stale"),
+    (doc(), {"apex": doc(gen=NOW - timedelta(hours=7))}, "WORKER_WOULD_REFUSE:apex:premium_manifest_stale"),
+    (doc(), {"latest_pro": doc(count=1)}, "WORKER_WOULD_REFUSE:pro:publication_count_mismatch"),
+])
+def test_admission_denies_what_the_worker_would_refuse_even_though_the_candidate_is_sealed_and_publishable(ws, tmp_path, latest, served, reason):
+    c = adm_build(ws, tmp_path, latest, **served)
+    assert c["manifest"]["publishable"] is True                                   # every earlier check passes: this is exactly the gap the gate closes
+    d = adm(c, tmp_path, ws)
+    assert d["decision"] == "DENY" and d["reasons"] == [reason] and d["checks"]["worker_serving_gate"] == "FAIL" and d["checks"]["payload_fresh"] == "PASS"
+
+
+@needs_node
+def test_a_denied_candidate_is_never_reserved(ws, tmp_path):
+    c = adm_build(ws, tmp_path, doc(gen=NOW - timedelta(hours=7)))
+    d = adm(c, tmp_path, ws, reserve=True)
+    assert d["decision"] == "DENY" and d["reservation"] is None
+    assert A.Ledger(Path(tmp_path) / "state").d["reservations"] == {}
+
+
+def test_a_candidate_without_the_workers_canonical_object_is_denied_without_running_node(ws, tmp_path, monkeypatch):
+    monkeypatch.setattr(GG, "evaluate", lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not run")))
+    d = adm(adm_build(ws, tmp_path, None), tmp_path, ws)
+    assert d["decision"] == "DENY" and d["reasons"] == ["WORKER_GATE_NOT_IN_CANDIDATE:latest"] and d["checks"]["worker_serving_gate"] == "NOT_VERIFIED"
+
+
+def test_admission_denies_when_node_cannot_run_absence_of_evidence_is_not_admission(ws, tmp_path):
+    c = adm_build(ws, tmp_path, doc())
+    d = adm(c, tmp_path, ws, cfg=A.AdmissionConfig(node_executable=str(tmp_path / "no-such-node")))
+    assert d["decision"] == "DENY" and d["reasons"] == ["WORKER_GATE_UNEVALUATED:NODE_UNAVAILABLE"] and d["checks"]["worker_serving_gate"] == "NOT_VERIFIED"
+    assert d["worker_gate"]["evaluated"] is False and d["worker_gate"]["unavailable_reason"] == "NODE_UNAVAILABLE"
+
+
+def test_admission_denies_when_the_worker_sources_are_not_in_the_checkout(ws, tmp_path, monkeypatch):
+    c = adm_build(ws, tmp_path, doc())
+    monkeypatch.setattr(GG, "PACKAGE_ROOT", tmp_path)
+    d = adm(c, tmp_path, ws)
+    assert d["decision"] == "DENY" and d["reasons"] == ["WORKER_GATE_UNEVALUATED:WORKER_SOURCES_MISSING"]
+
+
+def test_a_synthetic_candidate_is_denied_for_being_synthetic_and_the_worker_is_not_consulted(ws, tmp_path, monkeypatch):
+    monkeypatch.setattr(GG, "evaluate", lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not run")))
+    d = adm(adm_build(ws, tmp_path, doc(), synthetic=True), tmp_path, ws)
+    assert d["decision"] == "DENY" and "SYNTHETIC_CANDIDATE" in d["reasons"] and d["checks"]["worker_serving_gate"] == "NOT_VERIFIED"
+    assert not any(r.startswith("WORKER_") for r in d["reasons"])
+
+
+@needs_node
+def test_the_admission_decision_carries_reason_codes_never_content_ids_or_paths(ws, tmp_path):
+    c = adm_build(ws, tmp_path, doc(gen=NOW - timedelta(hours=7)))
+    blob = json.dumps(adm(c, tmp_path, ws))
+    for needle in ("CANARY-TITLE", "intel--0000", "example.invalid", str(tmp_path), "CVE-2026"):
+        assert needle not in blob
+
+
+def test_admission_config_validates_the_node_executable_and_still_rejects_unknown_keys():
+    assert A.AdmissionConfig.from_dict({}).node_executable == "node"
+    assert A.AdmissionConfig.from_dict({"node_executable": "C:\\node\\node.exe"}).node_executable == "C:\\node\\node.exe"
+    for bad in ("", "  ", None, 7):
+        with pytest.raises(ValueError):
+            A.AdmissionConfig.from_dict({"node_executable": bad})
+    with pytest.raises(ValueError):
+        A.AdmissionConfig.from_dict({"node_executabel": "node"})
+
+
+def test_reason_strings_are_restricted_to_a_safe_alphabet():
+    assert A._safe("intelligence_stale") == "intelligence_stale" and A._safe("premium_manifest_stale") == "premium_manifest_stale"
+    for bad in ("has space", "x" * 65, "../../etc/passwd", "CANARY\nTITLE", None, 7, ""):
+        assert A._safe(bad) == "unspecified"
+
+
+@needs_node
+def test_cli_admit_exit_codes_follow_the_workers_verdict(ws, tmp_path):
+    """The CLI judges at wall-clock time, so these candidates are built at the current instant."""
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    good = adm_build(ws, tmp_path, doc(gen=now - timedelta(minutes=5)), name="good", now=now)
+    stale = adm_build(ws, tmp_path, doc(gen=now - timedelta(hours=7)), name="stale", now=now)
+    assert good["manifest"]["publishable"] and stale["manifest"]["publishable"]
+
+    def admit_cli(c, state, *extra):
+        return cli(["admit", "--candidate", c["path"], "--workspace", str(ws), "--state-dir", str(tmp_path / state), *extra])
+
+    code, out, _ = admit_cli(good, "s1", "--reserve")
+    assert code == X.OK and out["summary"]["reasons"] == [] and out["summary"]["worker_gate"]["roles"]["latest"]["http_status"] == 200
+    assert out["summary"]["reservation"] and out["published"] is False
+    code, out, _ = admit_cli(stale, "s2", "--reserve")
+    assert code == X.ADMISSION_DENIED and out["summary"]["reasons"] == ["WORKER_WOULD_REFUSE:latest:intelligence_stale"] and out["summary"]["reservation"] is None
+    code, out, _ = admit_cli(good, "s3", "--node", str(tmp_path / "no-such-node"))
+    assert code == X.ADMISSION_DENIED and out["summary"]["reasons"] == ["WORKER_GATE_UNEVALUATED:NODE_UNAVAILABLE"]

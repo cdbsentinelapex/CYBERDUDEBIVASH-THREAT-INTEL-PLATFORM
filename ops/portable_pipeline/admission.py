@@ -3,7 +3,8 @@
 It is the independent verifier a protected publication authority can call (``admit``) before it writes anything customer-visible,
 and the bookkeeping that makes double/partial publication impossible to miss:
 
-* ``evaluate`` - pure checks (integrity, expiry, freshness, slot, replay, consumption, synthetic/publishable flags);
+* ``evaluate`` - pure checks (integrity, expiry, freshness, slot, replay, consumption, synthetic/publishable flags, and the gateway Worker's own serving
+  predicates over the candidate's served objects: a candidate the Worker would answer with HTTP 503 is never admitted);
 * ``reserve``  - under a file lock, re-evaluates and records a reservation for the slot, so two publishers cannot both proceed;
 * ``confirm``  - the authority reports PUBLISHED | FAILED | PARTIAL for a reservation.
 
@@ -12,6 +13,7 @@ resolves it: whether anything reached customers is unknown, and guessing either 
 """
 from __future__ import annotations
 
+import re
 import secrets
 from dataclasses import dataclass, field, fields
 from datetime import datetime, timedelta
@@ -21,9 +23,11 @@ from typing import Any, Dict, List, Optional
 from local_factory.locking import FileLock
 
 from . import candidate as C
+from . import gateway_gate as GG
 from . import slots as S
 from .loader import load_script
 from .util import atomic_write_json, iso, parse_iso, read_json_or, utcnow
+from .verify import DEFAULT_SERVING_PATHS
 
 SCHEMA_LEDGER = "cdb_admission_ledger/1"
 KEEP = 200
@@ -33,6 +37,7 @@ OUTCOMES = ("PUBLISHED", "FAILED", "PARTIAL")
 @dataclass
 class AdmissionConfig:
     reservation_ttl_minutes: int = 30
+    node_executable: str = "node"         # runs the gateway Worker's own predicates; if it cannot run, admission DENIES (default deny)
 
     @classmethod
     def from_dict(cls, d: Optional[Dict[str, Any]]) -> "AdmissionConfig":
@@ -40,7 +45,10 @@ class AdmissionConfig:
         extra = set(d) - {f.name for f in fields(cls)}
         if extra:
             raise ValueError(f"admission: unknown keys {sorted(extra)}")
-        return cls(**d)
+        cfg = cls(**d)
+        if not isinstance(cfg.node_executable, str) or not cfg.node_executable.strip():
+            raise ValueError("admission: node_executable must be a non-empty string")
+        return cfg
 
 
 @dataclass
@@ -51,10 +59,11 @@ class Decision:
     slot: Optional[str] = None
     fence_token: int = 0
     checks: Dict[str, str] = field(default_factory=dict)
+    worker_gate: Dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> Dict[str, Any]:
         return {"schema": "cdb_admission_decision/1", "decision": "ALLOW" if self.allow else "DENY", "reasons": self.reasons,
-                "candidate_id": self.candidate_id, "slot": self.slot, "checks": self.checks, "publishes": False}
+                "candidate_id": self.candidate_id, "slot": self.slot, "checks": self.checks, "worker_gate": self.worker_gate, "publishes": False}
 
 
 class Ledger:
@@ -70,6 +79,52 @@ class Ledger:
             if len(self.d[key]) > KEEP:
                 self.d[key] = dict(sorted(self.d[key].items(), key=lambda kv: kv[1].get("at", ""))[-KEEP:])
         atomic_write_json(self.path, self.d)
+
+
+SERVED_ROLES = ("latest", "pro", "apex", "top10")
+REQUIRED_SERVED_ROLES = ("latest",)       # the Worker's ONE canonical object (R2 api/v1/intel/latest.json): health, /api/feed.json, top10 and apex all depend on it
+_SAFE_REASON = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+
+
+def _safe(reason: Any) -> str:
+    return reason if isinstance(reason, str) and _SAFE_REASON.match(reason) else "unspecified"
+
+
+def _worker_gate(candidate_dir: Path, now: datetime, cfg: AdmissionConfig) -> Dict[str, Any]:
+    """Would the gateway Worker serve this candidate's objects at ``now``? Runs the Worker's own predicates (``gateway_gate``); read-only, offline, no credential.
+
+    ``latest`` must be in the candidate; ``pro``/``apex``/``top10`` are evaluated when present. Anything not evaluable (no Node, missing Worker sources, an object
+    the adapter could not judge) is a denial: absence of evidence is never admission. Returned ``reasons`` carry Worker reason codes only (no content, ids or paths).
+    Module-level so tests can substitute a verdict; production callers cannot pass an alternative.
+    """
+    payload = Path(candidate_dir) / C.PAYLOAD
+    present = {r: payload / DEFAULT_SERVING_PATHS[r] for r in SERVED_ROLES if (payload / DEFAULT_SERVING_PATHS[r]).is_file()}
+    absent = [r for r in SERVED_ROLES if r not in present]
+    out: Dict[str, Any] = {"evaluated": False, "roles": {}, "absent_roles": absent, "worker_sources": {}, "unavailable_reason": None}
+    reasons: List[str] = []
+    missing = [r for r in REQUIRED_SERVED_ROLES if r not in present]
+    if missing:
+        return {**out, "ok": False, "reasons": [f"WORKER_GATE_NOT_IN_CANDIDATE:{r}" for r in missing]}
+    rep = GG.evaluate(present, now=now, node=cfg.node_executable)
+    out["worker_sources"] = rep.get("worker_sources") or {}
+    if rep.get("available") is not True:
+        out["unavailable_reason"] = _safe(rep.get("unavailable_reason"))
+        return {**out, "ok": False, "reasons": [f"WORKER_GATE_UNEVALUATED:{out['unavailable_reason']}"]}
+    out["evaluated"] = True
+    for r in SERVED_ROLES:
+        row = rep["surfaces"].get(r)
+        if r not in present:
+            continue
+        if not isinstance(row, dict) or row.get("http_status") is None:
+            reasons.append(f"WORKER_GATE_UNEVALUATED:{r}")
+            continue
+        out["roles"][r] = {"http_status": row.get("http_status"), "gate": _safe(row.get("gate")), "reason": _safe(row.get("reason")) if row.get("reason") else None,
+                           "records": row.get("records")}
+        if not row.get("servable"):
+            reasons.append(f"WORKER_WOULD_REFUSE:{r}:{_safe(row.get('reason'))}")
+        elif r == "latest" and not (row.get("publication_standard") or {}).get("ok"):
+            reasons.append(f"WORKER_GATE_PUBLICATION_STANDARD:{_safe((row.get('publication_standard') or {}).get('root_cause_family'))}")
+    return {**out, "ok": not reasons, "reasons": reasons}
 
 
 def evaluate(candidate_dir: Path, now: datetime, ledger: Ledger, cfg: AdmissionConfig, *, expect_slot: Optional[str] = None,
@@ -122,6 +177,13 @@ def evaluate(candidate_dir: Path, now: datetime, ledger: Ledger, cfg: AdmissionC
     else:
         dec.checks["payload_fresh"] = "NOT_VERIFIED"
         dec.reasons.append("FRESHNESS_CONTRACT_UNAVAILABLE")
+    if m.get("synthetic"):
+        dec.checks["worker_serving_gate"] = "NOT_VERIFIED"           # offline test data is never publishable; its bytes are not intelligence, so the Worker is not asked
+    else:
+        gate = _worker_gate(candidate_dir, now, cfg)
+        dec.worker_gate = {k: v for k, v in gate.items() if k not in ("ok", "reasons")}
+        dec.checks["worker_serving_gate"] = "PASS" if gate["ok"] else ("NOT_VERIFIED" if not gate.get("evaluated") else "FAIL")
+        dec.reasons.extend(gate["reasons"])
     dec.allow = not dec.reasons
     return dec
 

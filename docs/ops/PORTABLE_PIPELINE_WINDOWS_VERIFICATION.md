@@ -154,6 +154,19 @@ Exit codes for 9a: `0` certified; `6` a surface carries a label the Worker refus
 are unreadable (`GATEWAY_NOT_SERVABLE`) or the publication standard fails; `10` (`7` with `--require-certification`) Worker evidence missing. 9b always exits `0` when it ran; read
 `surfaces.latest.status/reason/gate` and `health`. Send back the JSON (it contains reason codes, counts and ages only - no advisory content, ids, URLs or paths).
 
+### 9c. Admission now runs the same gate (default deny)
+
+`admit` evaluates the candidate's own `api/v1/intel/latest.json` (required) and `latest_pro.json` / `apex.json` / `top10.json` (when shipped) with the Worker's predicates at the admission instant.
+A candidate the Worker would answer with HTTP 503 is denied (exit `11`, HOLD) before a reservation exists; Node missing is also a denial.
+
+```powershell
+& $Py $Repo\ops\portable_pipeline\launch.py admit --candidate <candidate> --state-dir $State --workspace $Ws --expect-slot <slot> --reserve [--node <path to node.exe>]
+```
+
+Read `worker_gate` in the JSON: `roles.<role>.http_status/gate/reason`, `absent_roles`, `evaluated`, `unavailable_reason`, and `worker_sources` (SHA-256 of the Worker modules that defined the verdict - compare
+with the commit deployed to `cdb-intel-gateway`). Reasons you may see: `WORKER_GATE_NOT_IN_CANDIDATE:latest`, `WORKER_WOULD_REFUSE:<role>:<worker reason>`, `WORKER_GATE_PUBLICATION_STANDARD:<family>`,
+`WORKER_GATE_UNEVALUATED:<reason>`. Do not weaken a validator to turn a denial into an admission; regenerate the generation.
+
 ## 10. What to send back
 
 `HANDOFF` findings as a list of: step, command, exit code, expected vs actual, and the evidence file paths/SHA-256. A step that fails is a finding, not a reason to edit the evidence,

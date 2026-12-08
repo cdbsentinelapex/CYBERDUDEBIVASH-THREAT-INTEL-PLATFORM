@@ -61,7 +61,7 @@ def gw_ok(roles, **per_role):
 
 def verify(canon, surfaces, *, bind=True, binding=None, **kw):
     obs = {"canonical": digest(canon), **{k: digest(v) for k, v in surfaces.items()}}
-    gateway = kw.pop("gateway", gw_ok(["canonical", *surfaces]))
+    gateway = kw.pop("gateway", gw_ok(list(surfaces)))
     return S.verify_serving(canon, surfaces, contract=kw.pop("ct", CT), now=kw.pop("now", NOW), expected_sha256=dict(obs) if bind else {},
                             observed_sha256=obs, binding=binding, gateway=gateway, **kw)
 
@@ -107,7 +107,7 @@ def test_empty_surface_inventory_is_never_certified():
     canon, _ = world()
     rep = verify(canon, {})
     assert rep["verdict"] == R.DIAGNOSTIC and rep["certified"] is False and rep["missing_surfaces"] == ["latest", "pro", "apex", "top10"]
-    assert set(rep["certification_blockers"]) == {"INVENTORY_INCOMPLETE", "HASH_UNBOUND", "GENERATION_UNBOUND"} and rep["exit_hint"] == "NOT_CERTIFIED"
+    assert set(rep["certification_blockers"]) == {"INVENTORY_INCOMPLETE", "HASH_UNBOUND", "GENERATION_UNBOUND", GG.UNEVALUATED} and rep["exit_hint"] == "NOT_CERTIFIED"
 
 
 @pytest.mark.parametrize("absent", ["latest", "pro", "apex", "top10"])
@@ -249,11 +249,11 @@ def test_unbound_bytes_are_diagnostic_and_changed_bytes_are_an_integrity_rejecti
     assert unbound["verdict"] == R.DIAGNOSTIC and unbound["certification_blockers"] == ["HASH_UNBOUND"] and unbound["bytes_fully_bound"] is False
     assert unbound["generation"]["binding"] == "UNBOUND" and unbound["exit_hint"] == "NOT_CERTIFIED"
     obs = {"canonical": digest(canon), **{k: digest(v) for k, v in surfaces.items()}}
-    rep = S.verify_serving(canon, surfaces, contract=CT, now=NOW, expected_sha256={**obs, "pro": "0" * 64}, observed_sha256=obs, gateway=gw_ok(["canonical", *surfaces]))
+    rep = S.verify_serving(canon, surfaces, contract=CT, now=NOW, expected_sha256={**obs, "pro": "0" * 64}, observed_sha256=obs, gateway=gw_ok(list(surfaces)))
     assert rep["verdict"] == R.REJECTED and rep["reject_codes"] == ["HASH_MISMATCH"] and rep["exit_hint"] == "INTEGRITY_FAILURE"
     assert next(h for h in rep["hashes"] if h["name"] == "pro")["status"] == "MISMATCH"
     partial = {k: v for k, v in obs.items() if k != "top10"}                                       # one surface left unbound is still not certifiable
-    assert S.verify_serving(canon, surfaces, contract=CT, now=NOW, expected_sha256=partial, observed_sha256=obs, gateway=gw_ok(["canonical", *surfaces]))["certification_blockers"] == ["HASH_UNBOUND"]
+    assert S.verify_serving(canon, surfaces, contract=CT, now=NOW, expected_sha256=partial, observed_sha256=obs, gateway=gw_ok(list(surfaces)))["certification_blockers"] == ["HASH_UNBOUND"]
 
 
 # --------------------------------------------------------------------------------------------- reviewer finding 8: generation binding

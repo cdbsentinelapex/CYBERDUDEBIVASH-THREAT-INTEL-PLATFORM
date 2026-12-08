@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import json
 import sys
 import traceback
@@ -140,6 +141,7 @@ def build_parser() -> argparse.ArgumentParser:
     ad.add_argument("--workspace", help="sealed workspace providing config/public_freshness_contract.json (required for ALLOW)")
     ad.add_argument("--expect-slot")
     ad.add_argument("--reserve", action="store_true", help="record a reservation so no second publisher can proceed for the slot")
+    ad.add_argument("--node", help="Node.js executable that runs the gateway Worker's own serving predicates (default: admission.node_executable, then 'node'); admission DENIES if it cannot run")
     ad.add_argument("--config")
 
     ac = sub.add_parser("admission-confirm", help="the publication authority reports what it did for a reservation")
@@ -499,7 +501,8 @@ def cmd_admit(args) -> int:
     cfg = _setup(args)
     ws = W.resolve(Path(args.workspace)) if args.workspace else None
     with contextlib.redirect_stdout(sys.stderr):
-        dec = A.admit(Path(args.candidate), Path(args.state_dir), cfg=cfg.admission, workspace=ws, expect_slot=args.expect_slot, reserve=args.reserve)
+        adm_cfg = dataclasses.replace(cfg.admission, node_executable=args.node) if args.node else cfg.admission
+        dec = A.admit(Path(args.candidate), Path(args.state_dir), cfg=adm_cfg, workspace=ws, expect_slot=args.expect_slot, reserve=args.reserve)
     allow = dec["decision"] == "ALLOW"
     return _result(X.OK if allow else X.ADMISSION_DENIED, "ADMITTED" if allow else "ADMISSION_DENIED", "ALLOW" if allow else "DENY", dec)
 
@@ -688,9 +691,8 @@ def cmd_verify_serving(args) -> int:
         gateway = None
         if not args.no_gateway_check:
             from . import gateway_gate as GG
-            gfiles = {n: Path(f) for n, f in files.items() if n in GG.ROLES}
-            gfiles["canonical"] = Path(args.canonical)
-            gateway = GG.evaluate(gfiles, now=now, repo=Path(args.repo), node=args.node)
+            gfiles = {n: Path(f) for n, f in files.items() if n in GG.ROLES and n != "canonical"}
+            gateway = GG.evaluate(gfiles, now=now, node=args.node) if gfiles else None            # no served surface => no Worker evidence (blocker, not a pass)
         rep = SV.verify_serving(canon, docs, contract=ct, now=now, expected_sha256=expect, observed_sha256=observed, top_n=args.top_n,
                                 max_skew_s=args.max_skew_s, binding=binding, gateway=gateway)
     except (RC.ReconcileError, ValueError, OSError) as exc:
