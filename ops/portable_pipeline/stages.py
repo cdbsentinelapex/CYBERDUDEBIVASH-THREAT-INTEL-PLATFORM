@@ -44,6 +44,7 @@ MODES = (MODE_FRESH, MODE_OBSERVATION)
 RUN, PORTED, HOST, HANDOFF, POST = "RUN", "PORTED", "HOST_REPLACED", "PROTECTED_HANDOFF", "POST_PUBLICATION"
 DISPOSITIONS = (RUN, PORTED, HOST, HANDOFF, POST)
 REQUIRED_STAGES = (5, 6, 7, 8)
+BRIDGE_INDEX_BASE = 10000          # step index of the first bridge: above every real step, so bridges never collide with a workflow step
 STAGE_EXIT = {5: X.COLLECTION_BLOCKED, 6: X.COLLECTION_BLOCKED, 7: X.POLICY_VIOLATION, 8: X.INTEGRITY_FAILURE}
 DEFAULT_RULES = Path(__file__).resolve().parents[2] / "config" / "portable_pipeline_stages.json"
 SECRET_REF = re.compile(r"secrets\.([A-Za-z_][A-Za-z0-9_]*)")
@@ -89,6 +90,7 @@ class Rules:
     budget_minutes: float
     rules: List[Rule]
     stages: Dict[str, str]
+    bridges: Tuple[Dict[str, Any], ...] = ()      # orchestrator stages the stage run must execute itself (see config "bridges")
 
 
 def load_rules(path: Optional[Path] = None) -> Rules:
@@ -101,7 +103,7 @@ def load_rules(path: Optional[Path] = None) -> Rules:
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_RULES:
         raise StageError("RULES_SCHEMA", f"{p}: schema must be {SCHEMA_RULES}")
     known = {"schema", "_comment", "workflow", "job", "reviewed_workflow_blob_sha256", "stages", "dispositions", "optional_secrets", "repository_variables",
-             "budget_minutes", "rules"}
+             "budget_minutes", "rules", "bridges"}
     extra = set(doc) - known
     if extra:
         raise StageError("RULES_UNKNOWN_KEYS", f"{sorted(extra)}")
@@ -127,8 +129,27 @@ def load_rules(path: Optional[Path] = None) -> Rules:
     if budget <= 0:
         raise StageError("RULES_BUDGET", "budget_minutes must be > 0")
     variables = {str(k): str(v) for k, v in (doc.get("repository_variables") or {}).items()}
+    bridges = []
+    for b in doc.get("bridges") or []:
+        if not isinstance(b, dict) or set(b) != {"id", "after_regex", "name", "stage", "timeout_minutes", "run", "why"}:
+            raise StageError("BRIDGE_SHAPE", f"bridge needs exactly id, after_regex, name, stage, timeout_minutes, run, why: {b!r}")
+        if b["id"] in seen:
+            raise StageError("BRIDGE_DUPLICATE", str(b["id"]))
+        seen.add(b["id"])
+        if b["stage"] not in REQUIRED_STAGES:
+            raise StageError("BRIDGE_STAGE", f"{b['id']}: a bridge must carry stage 5, 6, 7 or 8")
+        if not isinstance(b["run"], str) or not b["run"].strip() or SECRET_REF.search(b["run"]):
+            raise StageError("BRIDGE_RUN", f"{b['id']}: run must be a non-empty command that references no secret")
+        if not isinstance(b["timeout_minutes"], (int, float)) or not 0 < b["timeout_minutes"] <= 120:
+            raise StageError("BRIDGE_TIMEOUT", f"{b['id']}: timeout_minutes must be in (0, 120]")
+        try:
+            re.compile(b["after_regex"])
+        except re.error as exc:
+            raise StageError("BRIDGE_REGEX", f"{b['id']}: {exc}") from exc
+        bridges.append(dict(b))
     return Rules(p, sha256_bytes(raw), str(doc.get("workflow") or ""), str(doc.get("job") or ""), doc.get("reviewed_workflow_blob_sha256"),
-                 tuple(doc.get("optional_secrets") or ()), variables, budget, rules, {str(k): str(v) for k, v in (doc.get("stages") or {}).items()})
+                 tuple(doc.get("optional_secrets") or ()), variables, budget, rules, {str(k): str(v) for k, v in (doc.get("stages") or {}).items()},
+                 tuple(bridges))
 
 
 # --------------------------------------------------------------------------------------------------------------------- plan
@@ -226,6 +247,25 @@ def build_plan(repo: Path, commit: str, rules: Rules) -> StagePlan:
             else:
                 run_steps.append(st)
         planned.append(ps)
+
+    # Bridges: orchestrator stages that the PORTED ``ingest`` does not cover but later steps depend on (the feed sync and the report stage of
+    # scripts/run_pipeline.py). Each is a real RUN step placed immediately after its anchor, so the original order of the job is preserved, and it calls the
+    # orchestrator's own function (ops/portable_pipeline/orchestrator_bridge.py) - nothing is re-implemented.
+    for n, b in enumerate(rules.bridges):
+        rx = re.compile(b["after_regex"])
+        anchor = next((st for st in job.steps if rx.search(st.name or "")), None)
+        if anchor is None:
+            errors.append({"code": "BRIDGE_ANCHOR_MISSING", "detail": f"bridge {b['id']}: no step matches {b['after_regex']!r}"})
+            continue
+        bstep = gatedef.StepDef(index=BRIDGE_INDEX_BASE + n, name=b["name"], kind="run", run=b["run"], timeout_minutes=float(b["timeout_minutes"]))
+        writes = detect_writes(bstep.run)
+        if writes or _secret_names(bstep):
+            errors.append({"code": "BRIDGE_UNSAFE", "detail": f"bridge {b['id']} writes {writes} / needs {_secret_names(bstep)}"})
+            continue
+        pb = PlannedStep(bstep.index, bstep.name, b["stage"], RUN, b["id"], [f"BRIDGE after step {anchor.index}: {b['why']}"],
+                         command_sha256=sha256_bytes(bstep.run.encode("utf-8")))
+        planned.insert(next((i for i, x in enumerate(planned) if x.index > anchor.index and x.index < BRIDGE_INDEX_BASE), len(planned)), pb)
+        run_steps.insert(next((i for i, x in enumerate(run_steps) if x.index > anchor.index and x.index < BRIDGE_INDEX_BASE), len(run_steps)), bstep)
 
     # A RUN step whose condition, script or env reads the outcome of a step this pipeline never executes (protected handoff / post-publication) cannot be
     # evaluated: the engine would see an unknown step and silently SKIP a gate (or fail a script that compares the empty outcome). Such a step belongs to the

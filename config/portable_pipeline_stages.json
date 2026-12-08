@@ -134,5 +134,34 @@
       "disposition": "RUN",
       "why": "integrity chain: structure, schema, manifest, stability, dist verification and regression gates"
     }
+  ],
+  "bridges": [
+    {
+      "id": "orchestrator.feed_sync",
+      "after_regex": "^STAGE 1-3 - Master Pipeline Orchestrator$",
+      "name": "BRIDGE - Orchestrator Stage 3.9 - Sync root feed.json and api/feed.json from the manifest",
+      "stage": 5,
+      "timeout_minutes": 20,
+      "run": "python3 ops/portable_pipeline/orchestrator_bridge.py stage_sync_root_feed_json",
+      "why": "`ingest` ports orchestrator stages 1-4 only. run_pipeline.py Stage 3.9 (stage_sync_root_feed_json) is what turns the fresh manifest into root feed.json / api/feed.json, which later steps and the Worker serving gate read. It is called, not re-implemented."
+    },
+    {
+      "id": "orchestrator.html_reports",
+      "after_regex": "^STAGE 1-3 - Master Pipeline Orchestrator$",
+      "name": "BRIDGE - Orchestrator Stage 3.6 - Customer HTML reports",
+      "stage": 6,
+      "timeout_minutes": 30,
+      "run": "python3 ops/portable_pipeline/orchestrator_bridge.py stage_html_reports",
+      "why": "run_pipeline.py Stage 3.6 (stage_html_reports) renders the reports/ tree that later report, index and integrity steps read. It runs in the orchestrator's own order, after the first feed sync, and is called unchanged."
+    },
+    {
+      "id": "orchestrator.feed_sync_final",
+      "after_regex": "^STAGE 1-3 - Master Pipeline Orchestrator$",
+      "name": "BRIDGE - Orchestrator Stage 3.9 (final) - Re-sync root feed.json and api/feed.json after report generation",
+      "stage": 6,
+      "timeout_minutes": 20,
+      "run": "python3 ops/portable_pipeline/orchestrator_bridge.py stage_sync_root_feed_json",
+      "why": "run_pipeline.py main() calls stage_sync_root_feed_json() a second time after report generation ('FINAL ... double-guarantee'); the bridge keeps the same sequence so the feed matches the manifest the report stage left behind."
+    }
   ]
 }

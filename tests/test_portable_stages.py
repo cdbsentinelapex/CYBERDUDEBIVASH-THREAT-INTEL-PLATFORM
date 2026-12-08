@@ -496,3 +496,103 @@ def test_cli_build_candidate_binds_payload_state_generation_and_mode(capsys, rea
     rc, doc = run_cli(capsys, *base, "--out-root", str(tmp_path / "c4"))
     assert rc == X.COLLECTION_BLOCKED and doc["reason"] == "CANDIDATE_NOT_PUBLISHABLE" and doc["summary"]["mode"] == "stale_baseline_observation"
     assert "STALE_BASELINE_OBSERVATION" in doc["summary"]["blocked_reasons"]
+
+
+# ----------------------------------------------------------------------------------------------------------------- bridges
+# A bridge is a RUN step the rules file adds after an anchor step: it runs an orchestrator stage that the PORTED ingest does not cover.
+BRIDGE = {"id": "b.probe", "after_regex": "^S5 enrich$", "name": "BRIDGE probe", "stage": 5, "timeout_minutes": 2,
+          "run": "python3 scripts/bridge_probe.py", "why": "a post-collection orchestrator stage the ingest does not port"}
+BRIDGE_PROBE = """
+    import json, pathlib, sys
+    p = pathlib.Path("data/stix/feed_manifest.json"); d = json.loads(p.read_text())
+    if not all(i.get("enriched") for i in d["items"]):      # the anchor step has not run before the bridge: order is wrong
+        sys.exit(7)
+    for it in d["items"]: it["bridged"] = True
+    p.write_text(json.dumps(d))
+"""
+
+
+def with_bridges(e: Env, *bridges) -> Env:
+    e.rules = ST.load_rules(rules_file(e.tmp, bridges=list(bridges)))
+    e.plan = ST.build_plan(e.repo, "HEAD", e.rules)
+    return e
+
+
+def test_the_bridge_rules_are_strict(tmp_path):
+    good = json.loads((REPO / "config" / "portable_pipeline_stages.json").read_text())
+
+    def load(mutate):
+        d = json.loads(json.dumps(good))
+        mutate(d)
+        p = tmp_path / "r.json"
+        p.write_text(json.dumps(d))
+        return ST.load_rules(p)
+    for mutate, code in ((lambda d: d["bridges"][0].update(typo=1), "BRIDGE_SHAPE"), (lambda d: d["bridges"][0].pop("why"), "BRIDGE_SHAPE"),
+                         (lambda d: d["bridges"][1].update(id=d["bridges"][0]["id"]), "BRIDGE_DUPLICATE"),
+                         (lambda d: d["bridges"][0].update(id=d["rules"][0]["id"]), "BRIDGE_DUPLICATE"),
+                         (lambda d: d["bridges"][0].update(stage=3), "BRIDGE_STAGE"), (lambda d: d["bridges"][0].update(stage=11), "BRIDGE_STAGE"),
+                         (lambda d: d["bridges"][0].update(run="  "), "BRIDGE_RUN"),
+                         (lambda d: d["bridges"][0].update(run="echo ${{ secrets.GH_TOKEN }}"), "BRIDGE_RUN"),
+                         (lambda d: d["bridges"][0].update(timeout_minutes=0), "BRIDGE_TIMEOUT"), (lambda d: d["bridges"][0].update(timeout_minutes=121), "BRIDGE_TIMEOUT"),
+                         (lambda d: d["bridges"][0].update(after_regex="("), "BRIDGE_REGEX")):
+        with pytest.raises(ST.StageError) as ei:
+            load(mutate)
+        assert ei.value.code == code, (code, ei.value.code)
+    assert load(lambda d: d.pop("bridges")).bridges == ()                                   # a rules file without bridges keeps its previous meaning
+
+
+def test_the_real_plan_runs_the_orchestrator_feed_and_report_stages_in_the_orchestrators_own_order(real_plan):
+    from portable_pipeline import orchestrator_bridge as OB
+    steps = real_plan.steps
+    bridged = [s for s in steps if s.index >= ST.BRIDGE_INDEX_BASE]
+    assert [s.rule for s in bridged] == ["orchestrator.feed_sync", "orchestrator.html_reports", "orchestrator.feed_sync_final"]
+    assert all(s.disposition == "RUN" and s.stage in (5, 6) and s.reasons[0].startswith("BRIDGE after step ") for s in bridged)
+    pos = {s.index: n for n, s in enumerate(steps)}
+    anchor = next(s for s in steps if s.name.startswith("STAGE 1-3 - Master Pipeline Orchestrator"))
+    assert anchor.disposition == "PORTED"
+    first = pos[bridged[0].index]
+    assert pos[anchor.index] + 1 == first and [pos[s.index] for s in bridged] == [first, first + 1, first + 2]    # directly after the step they complete
+    assert steps[first + 3].index > anchor.index and steps[first + 3].index < ST.BRIDGE_INDEX_BASE                  # the rest of the job follows unchanged
+    # every bridged command names exactly one allowlisted orchestrator stage; the sync runs before and after the report stage, as run_pipeline.py main() does
+    called = [s.name.split("Stage ")[1].split(" ")[0] for s in bridged]
+    assert called == ["3.9", "3.6", "3.9"]
+    cmds = [b["run"] for b in real_plan.rules.bridges]
+    assert cmds == ["python3 ops/portable_pipeline/orchestrator_bridge.py " + n for n in ("stage_sync_root_feed_json", "stage_html_reports", "stage_sync_root_feed_json")]
+    assert {c.rsplit(" ", 1)[1] for c in cmds} <= set(OB.ALLOWED)
+    assert [x.index for x in real_plan.job.steps if x.index >= ST.BRIDGE_INDEX_BASE] == [s.index for s in bridged]    # the executor receives them
+    assert real_plan.errors == []
+
+
+def test_a_bridge_runs_after_its_anchor_and_before_the_rest_and_its_output_reaches_later_steps(tmp_path):
+    e = with_bridges(Env(tmp_path, scripts={"bridge_probe.py": BRIDGE_PROBE}), BRIDGE)
+    names = [s.name for s in e.plan.steps]
+    assert names[names.index("S5 enrich") + 1] == "BRIDGE probe" and names[names.index("S5 enrich") + 2] == "S6 reports"
+    ev = e.run()
+    assert ev["status"] == "COMPLETE" and ev["exit_code"] == X.OK, ev["problems"]
+    ran = [s["name"] for s in ev["steps"] if s["disposition"] == "RUN"]
+    assert ran == ["S5 enrich", "BRIDGE probe", "S6 reports", "S7 policy", "S8 integrity"]
+    assert by_name(ev, "BRIDGE probe")["status"] == "PASSED" and by_name(ev, "BRIDGE probe")["stage"] == 5
+    staged = json.loads((tmp_path / "run" / "staging" / "api" / "feed_manifest.json").read_text())
+    assert all(i.get("bridged") and i.get("enriched") for i in staged["items"])
+    assert not (e.ws / "data" / "stix" / "feed_manifest.json").read_text().count("bridged")          # the sealed workspace itself is never mutated
+    assert W.verify(e.ws)["ok"]
+
+
+def test_a_failing_bridge_fails_the_stage_closed_and_stages_nothing(tmp_path):
+    e = with_bridges(Env(tmp_path, scripts={"bridge_probe.py": "import sys; sys.exit(3)"}), BRIDGE)
+    ev = e.run()
+    assert ev["status"] == "FAILED" and ev["exit_code"] == X.COLLECTION_BLOCKED      # a stage 5/6 failure is the same class as a failed collection step
+    assert [s["name"] for s in ev["steps"] if s["status"] == "FAILED"] == ["BRIDGE probe"]
+    assert ev["staging"]["path"] is None and not (tmp_path / "run" / "staging").exists() and ev["published"] is False
+
+
+def test_a_bridge_cannot_smuggle_a_write_or_a_credential_and_must_anchor_on_a_real_step(tmp_path):
+    e = Env(tmp_path)
+    for bridge, code in (({**BRIDGE, "run": "aws s3 cp dist s3://bucket"}, "BRIDGE_UNSAFE"),
+                         ({**BRIDGE, "after_regex": "^no such step$"}, "BRIDGE_ANCHOR_MISSING")):
+        plan = with_bridges(e, bridge).plan
+        assert [x["code"] for x in plan.errors] == [code]
+        with pytest.raises(ST.StageError) as ei:
+            e.run()
+        assert ei.value.code == "PLAN_NOT_OK"
+        assert not any(s.index >= ST.BRIDGE_INDEX_BASE for s in plan.steps)                         # nothing from the rejected bridge is planned
