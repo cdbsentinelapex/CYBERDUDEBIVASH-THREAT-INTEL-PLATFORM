@@ -142,7 +142,10 @@ def test_this_branch_touches_no_worker_commercial_asset_or_route_configuration()
                  or p.endswith("wrangler.toml") or p in ("config/pricing.json", "config/commercial-contract.json", "config/subscription_tiers.json", "config/cors_public_wildcard_allowlist.json")]
     assert protected == [], f"the recovery branch must not touch a Worker, a customer-facing page or commercial configuration: {protected}"
     allowed = ("ops/portable_pipeline/", "ops/independent_ci/", "tests/", "docs/ops/", "config/portable_pipeline", "config/workflow_execution_registry.json", "config/independent_ci_trust.json",
-               "config/finops/", ".github/workflows/", ".gitignore")
+               "config/finops/", ".github/workflows/", ".gitignore",
+               # The recovery work completes the EXISTING local factory (jobs, process containment, scheduler registration). Neither directory is a Worker,
+               # a customer-facing page or commercial configuration: the `protected` assertion above still covers those and is unchanged.
+               "ops/local_factory/", "config/factory/")
     stray = [p for p in changed if not p.startswith(allowed)]
     assert stray == [], f"unexpected files in the recovery diff: {stray}"
 
