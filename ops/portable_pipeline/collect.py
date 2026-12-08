@@ -16,6 +16,7 @@ import ast
 import contextlib
 import copy
 import hashlib
+import os
 import sys
 import threading
 import types
@@ -34,7 +35,47 @@ SCHEMA = "cdb_collection_evidence/1"
 DEFAULT_SOURCES: Tuple[Tuple[str, str], ...] = (
     ("cisa_kev", "ingest_cisa_kev"), ("github_advisory", "ingest_github_advisories"), ("ransomware_live", "ingest_ransomware_live"),
     ("urlhaus", "ingest_urlhaus"), ("rss_feeds", "ingest_rss_feeds"), ("openphish", "ingest_openphish"))
-HEALTHY_REASONS = {"OK", "ZERO_OUTPUT"}
+HEALTHY_REASONS = {"OK", "ZERO_OUTPUT"}      # the ingestor's own reason codes that mean "answered"; kept for compatibility
+
+# Source-health taxonomy. A collector is healthy only if it delivered a trustworthy answer: one that was skipped, refused, throttled or
+# unreachable is NOT healthy merely because it returned an empty list (URLhaus without ABUSECH_AUTH_KEY used to count as healthy).
+HEALTH_CLASSES = ("HEALTHY_WITH_NEW_RECORDS", "HEALTHY_ZERO_OUTPUT", "SKIPPED_MISSING_CREDENTIAL", "DISABLED_BY_POLICY", "AUTHORIZATION_FAILED",
+                  "NETWORK_UNAVAILABLE", "TIMEOUT", "MALFORMED_RESPONSE", "RATE_LIMITED", "SOURCE_UNAVAILABLE")
+HEALTHY_CLASSES = frozenset({"HEALTHY_WITH_NEW_RECORDS", "HEALTHY_ZERO_OUTPUT"})
+DEFAULT_SOURCE_CREDENTIALS = {"urlhaus": "ABUSECH_AUTH_KEY"}      # source -> environment variable NAME its collector needs (never a value)
+
+
+def classify_source_health(reason_code: Optional[str], items: int = 0, *, credential_missing: bool = False, disabled: bool = False) -> str:
+    """Map the ingestor's reason code (plus what the collector returned) to one HEALTH_CLASSES value. Pure; never sees a credential value."""
+    if disabled:
+        return "DISABLED_BY_POLICY"
+    if credential_missing and not items:
+        return "SKIPPED_MISSING_CREDENTIAL"
+    rc = (reason_code or "").upper()
+    if rc == "OK":
+        return "HEALTHY_WITH_NEW_RECORDS" if items else "HEALTHY_ZERO_OUTPUT"
+    if rc == "ZERO_OUTPUT":
+        return "HEALTHY_ZERO_OUTPUT" if not items else "HEALTHY_WITH_NEW_RECORDS"
+    if rc == "RSS_PARTIAL_FAILURE":                    # an aggregate of many feeds: some failed; healthy only if the rest delivered records
+        return "HEALTHY_WITH_NEW_RECORDS" if items else "SOURCE_UNAVAILABLE"
+    if rc == "NOT_CONFIGURED":
+        return "DISABLED_BY_POLICY"
+    if rc in ("AUTH_FAILURE", "HTTP_401", "HTTP_403"):
+        return "AUTHORIZATION_FAILED"
+    if rc == "HTTP_429" or "RATE" in rc:
+        return "RATE_LIMITED"
+    if "TIMEOUT" in rc or rc == "SKIPPED_STAGE_BUDGET":
+        return "TIMEOUT"
+    if rc in ("NETWORK_FAILURE", "DNS_FAILURE") or "DNS" in rc:
+        return "NETWORK_UNAVAILABLE"
+    if rc in ("PARSER_FAILURE", "MALFORMED_RESPONSE") or "MALFORMED" in rc or "SCHEMA" in rc:
+        return "MALFORMED_RESPONSE"
+    return "SOURCE_UNAVAILABLE"                        # HTTP 404/5xx, UNEXPECTED_ERROR, NVD_* stalls, anything unrecognised: not healthy
+
+
+def _credential_present(env_name: str, ingestor: Any) -> bool:
+    """True if the variable is set (non-blank) in the process or, since the ingestor reads it at import, on its module. Value never returned."""
+    return bool(str(os.environ.get(env_name, "") or getattr(ingestor, env_name, "") or "").strip())
 RSS_CONFIG_REL = "agent/config.py"
 
 
@@ -113,6 +154,7 @@ class CollectConfig:
     nvd_admission_cap_per_run: int = 500
     deferral_expiry_hours: float = 72.0
     allow_no_new: bool = False
+    source_credentials: Dict[str, str] = field(default_factory=lambda: dict(DEFAULT_SOURCE_CREDENTIALS))   # source -> env var NAME it needs
 
     @classmethod
     def from_dict(cls, d: Optional[Dict[str, Any]]) -> "CollectConfig":
@@ -124,6 +166,9 @@ class CollectConfig:
             if k in d:
                 d[k] = tuple(d[k])
         cfg = cls(**d)
+        if not isinstance(cfg.source_credentials, dict) or any(not isinstance(k, str) or not isinstance(v, str) or not v.isidentifier()
+                                                              for k, v in cfg.source_credentials.items()):
+            raise ValueError("collect config: source_credentials must map a source name to an environment variable NAME (never a value)")
         NvdConfig.from_dict(cfg.nvd)
         if cfg.min_healthy_sources < 1:
             raise ValueError("collect config: min_healthy_sources must be >= 1 (a feed with no healthy source is not intelligence)")
@@ -195,12 +240,13 @@ def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, coll
             resolved["rss_feeds"] = with_rss_feed_list(resolved["rss_feeds"], feeds)
     for name in cfg.sources:
         fn = resolved.get(name)
-        rec: Dict[str, Any] = {"status": "skipped", "reason_code": "NOT_CONFIGURED", "items": 0, "seconds": 0.0, "healthy": False}
+        rec: Dict[str, Any] = {"status": "skipped", "reason_code": "NOT_CONFIGURED", "items": 0, "seconds": 0.0, "healthy": False,
+                               "health_class": classify_source_health("NOT_CONFIGURED")}
         ev["sources"][name] = rec
         if fn is None:
             continue
         if mono() - t0 >= cfg.stage_timeout_s:
-            rec.update(status="skipped", reason_code="SKIPPED_STAGE_BUDGET")
+            rec.update(status="skipped", reason_code="SKIPPED_STAGE_BUDGET", health_class=classify_source_health("SKIPPED_STAGE_BUDGET"))
             continue
         snap = ing.FeedState()
         snap._path, snap._state = feed_state._path, copy.deepcopy(feed_state._state)
@@ -212,16 +258,24 @@ def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, coll
                 feed_state._state.setdefault("sources", {})[key] = entry
             ing._record_source_outcome(stats, feed_state, name, value)
             reason = stats.sources[name]["reason_code"]
-            rec.update(status="ok", reason_code=reason, items=len(value), healthy=reason in HEALTHY_REASONS)
+            cred_env = cfg.source_credentials.get(name)
+            # only for the real collectors: injected test collectors carry no credential contract
+            cred_missing = bool(cred_env) and collectors is None and not value and not _credential_present(cred_env, ing)
+            hc = classify_source_health(reason, len(value), credential_missing=cred_missing)
+            rec.update(status="ok", reason_code=reason, items=len(value), health_class=hc, healthy=hc in HEALTHY_CLASSES)
+            if cred_missing:
+                rec["detail"] = f"{cred_env} is not set: the collector was skipped, so this source contributed nothing (value never logged)"
+                ev["warnings"].append(f"source {name} skipped: credential {cred_env} is not set (it is not counted as healthy)")
             new_items.extend(value)
         elif outcome == "timeout":
             stats.record(name, 0, 0, 0, error=True, reason_code="TIMEOUT")
             feed_state.set_reason_code(name, "TIMEOUT")
-            rec.update(status="timeout", reason_code="TIMEOUT")
+            rec.update(status="timeout", reason_code="TIMEOUT", health_class=classify_source_health("TIMEOUT"))
         else:
             stats.record(name, 0, 0, 0, error=True, reason_code="UNEXPECTED_ERROR")
             feed_state.set_reason_code(name, "UNEXPECTED_ERROR")
-            rec.update(status="error", reason_code="UNEXPECTED_ERROR", detail=str(value)[:200] if value else "bad return type")
+            rec.update(status="error", reason_code="UNEXPECTED_ERROR", health_class=classify_source_health("UNEXPECTED_ERROR"),
+                       detail=str(value)[:200] if value else "bad return type")
 
     # ---------------------------------------------------------------- NVD (segmented recovery)
     nvd_ev: Dict[str, Any] = {"enabled": cfg.nvd_enabled}
@@ -253,7 +307,9 @@ def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, coll
         if newest:
             feed_state.update_last_seen(NVD_KEY, newest)
         ev["sources"][NVD_KEY] = {"status": "ok" if healthy else "degraded", "reason_code": reason, "items": len(admit),
-                                  "seconds": 0.0, "healthy": healthy}
+                                  "seconds": 0.0, "healthy": healthy,
+                                  "health_class": (("HEALTHY_WITH_NEW_RECORDS" if admit else "HEALTHY_ZERO_OUTPUT") if healthy
+                                                   else classify_source_health(reason, len(admit)))}
         nvd_admitted_ids = [(i.get("cves") or [""])[0] for i in admit]
     else:
         nvd_admitted_ids, ledger = [], None

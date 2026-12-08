@@ -485,3 +485,83 @@ def test_an_inherited_violation_that_the_run_makes_worse_blocks_even_though_the_
     assert same["gate"] == "HEALING"                                                                    # equal is not worse
     better = before + _rows({f"n{i}.example": 4 for i in range(10)})                                  # 60/140 = 42.9%: back inside the limit
     assert diversity.assess(before, better, TH)["gate"] in ("PASS", "WARN")
+
+
+# ------------------------------------------------------------------ source-health taxonomy: a skipped collector is not a healthy one
+@pytest.mark.parametrize("reason,items,expected", [
+    ("OK", 3, "HEALTHY_WITH_NEW_RECORDS"), ("ZERO_OUTPUT", 0, "HEALTHY_ZERO_OUTPUT"),
+    ("RSS_PARTIAL_FAILURE", 166, "HEALTHY_WITH_NEW_RECORDS"), ("RSS_PARTIAL_FAILURE", 0, "SOURCE_UNAVAILABLE"),
+    ("AUTH_FAILURE", 0, "AUTHORIZATION_FAILED"), ("HTTP_401", 0, "AUTHORIZATION_FAILED"), ("HTTP_403", 0, "AUTHORIZATION_FAILED"),
+    ("HTTP_429", 0, "RATE_LIMITED"), ("NETWORK_TIMEOUT", 0, "TIMEOUT"), ("TIMEOUT", 0, "TIMEOUT"), ("SKIPPED_STAGE_BUDGET", 0, "TIMEOUT"),
+    ("NETWORK_FAILURE", 0, "NETWORK_UNAVAILABLE"), ("PARSER_FAILURE", 0, "MALFORMED_RESPONSE"),
+    ("HTTP_404", 0, "SOURCE_UNAVAILABLE"), ("HTTP_500", 0, "SOURCE_UNAVAILABLE"), ("UNEXPECTED_ERROR", 0, "SOURCE_UNAVAILABLE"),
+    ("NVD_STALLED", 0, "SOURCE_UNAVAILABLE"), ("NOT_CONFIGURED", 0, "DISABLED_BY_POLICY"), (None, 0, "SOURCE_UNAVAILABLE"), ("SOMETHING_NEW", 0, "SOURCE_UNAVAILABLE")])
+def test_reason_codes_map_to_exactly_one_documented_health_class(reason, items, expected):
+    got = collect.classify_source_health(reason, items)
+    assert got == expected and got in collect.HEALTH_CLASSES
+
+
+def test_missing_credential_and_policy_override_the_reason_code_and_are_never_healthy():
+    assert collect.classify_source_health("ZERO_OUTPUT", 0, credential_missing=True) == "SKIPPED_MISSING_CREDENTIAL"
+    assert collect.classify_source_health("ZERO_OUTPUT", 0, disabled=True) == "DISABLED_BY_POLICY"
+    assert collect.classify_source_health("OK", 4, credential_missing=True) == "HEALTHY_WITH_NEW_RECORDS"      # it actually delivered records
+    assert not ({"SKIPPED_MISSING_CREDENTIAL", "DISABLED_BY_POLICY", "AUTHORIZATION_FAILED", "NETWORK_UNAVAILABLE", "TIMEOUT", "MALFORMED_RESPONSE",
+                 "RATE_LIMITED", "SOURCE_UNAVAILABLE"} & collect.HEALTHY_CLASSES)
+    assert set(collect.HEALTH_CLASSES) == {"HEALTHY_WITH_NEW_RECORDS", "HEALTHY_ZERO_OUTPUT", "SKIPPED_MISSING_CREDENTIAL", "DISABLED_BY_POLICY",
+                                           "AUTHORIZATION_FAILED", "NETWORK_UNAVAILABLE", "TIMEOUT", "MALFORMED_RESPONSE", "RATE_LIMITED", "SOURCE_UNAVAILABLE"}
+
+
+def test_urlhaus_without_its_key_is_skipped_not_healthy_and_the_value_is_never_recorded(env, monkeypatch):
+    repo, ing, _ = env
+    monkeypatch.delenv("ABUSECH_AUTH_KEY", raising=False)
+    monkeypatch.setattr(ing, "ABUSECH_AUTH_KEY", "", raising=False)
+    monkeypatch.setattr(ing, "ingest_urlhaus", lambda fs: [])               # what the real collector returns when it skips itself
+    ev = _run_default(env, sources=("urlhaus",), min_healthy_sources=1)
+    rec = ev["sources"]["urlhaus"]
+    assert rec["health_class"] == "SKIPPED_MISSING_CREDENTIAL" and rec["healthy"] is False and "ABUSECH_AUTH_KEY" in rec["detail"]
+    assert "urlhaus" not in ev["healthy_sources"] and any("ABUSECH_AUTH_KEY" in w for w in ev["warnings"])
+    assert ev["status"] == "BLOCKED" and any("healthy source" in r for r in ev["reasons"])
+
+
+def test_urlhaus_with_its_key_present_and_nothing_new_is_healthy_zero_output_and_the_secret_is_not_in_the_evidence(env, monkeypatch):
+    repo, ing, _ = env
+    secret = "s3cr3t-value-that-must-never-appear"
+    monkeypatch.setenv("ABUSECH_AUTH_KEY", secret)
+    monkeypatch.setattr(ing, "ingest_urlhaus", lambda fs: [])
+    ev = _run_default(env, sources=("urlhaus",), min_healthy_sources=1, allow_no_new=True)
+    assert ev["sources"]["urlhaus"]["health_class"] == "HEALTHY_ZERO_OUTPUT" and ev["sources"]["urlhaus"]["healthy"] is True
+    assert secret not in json.dumps(ev)
+
+
+def test_a_blank_credential_counts_as_missing(env, monkeypatch):
+    repo, ing, _ = env
+    monkeypatch.setenv("ABUSECH_AUTH_KEY", "   ")
+    monkeypatch.setattr(ing, "ABUSECH_AUTH_KEY", "", raising=False)
+    monkeypatch.setattr(ing, "ingest_urlhaus", lambda fs: [])
+    ev = _run_default(env, sources=("urlhaus",), min_healthy_sources=1)
+    assert ev["sources"]["urlhaus"]["health_class"] == "SKIPPED_MISSING_CREDENTIAL"
+
+
+def test_rss_with_some_failed_feeds_but_new_records_counts_as_healthy(env, monkeypatch):
+    repo, ing, _ = env
+    _write_config(repo)
+
+    def partial(fs):
+        ing._last_http_reason_code = "RSS_PARTIAL_FAILURE"                  # exactly what ingest_rss_feeds leaves behind when some feeds fail
+        return items(ing, "rss", ["a.example", "b.example"])
+    monkeypatch.setattr(ing, "ingest_rss_feeds", partial)
+    ev = _run_default(env)
+    rec = ev["sources"]["rss_feeds"]
+    assert rec["reason_code"] == "RSS_PARTIAL_FAILURE" and rec["health_class"] == "HEALTHY_WITH_NEW_RECORDS" and rec["healthy"] is True
+
+
+def test_the_source_credential_map_is_names_only_and_validated():
+    assert collect.CollectConfig.from_dict({}).source_credentials == {"urlhaus": "ABUSECH_AUTH_KEY"}
+    for bad in ({"urlhaus": "not an identifier"}, {"urlhaus": "abc=def"}, {"urlhaus": 5}, ["urlhaus"]):
+        with pytest.raises(ValueError):
+            collect.CollectConfig.from_dict({"source_credentials": bad})
+
+
+def test_every_source_record_carries_a_documented_health_class(env):
+    ev = run(env, twelve(env[1]))
+    assert all(r["health_class"] in collect.HEALTH_CLASSES for r in ev["sources"].values())
