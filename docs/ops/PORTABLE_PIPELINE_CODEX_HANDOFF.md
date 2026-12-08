@@ -363,7 +363,7 @@ that has aged past 6 h by the time it is published - would therefore have receiv
 |---|---|
 | `scripts/p0_r2_public_feed_diagnostic.mjs` (existing, unchanged) | The repository's SSOT for the Worker read boundary; already run by `r2_upload.py`/`r2_resync_manifests.py` before any R2 PUT. **Reused, not duplicated.** |
 | `ops/portable_pipeline/gateway_gate.mjs` (new, ~130 lines) | Delegating adapter. Imports the real `publicTlpJsonVerified`, `evaluatePublicIntelligence`, `denyNonFreshLiveFeed`, `denyNonFreshPremiumManifest` and the existing diagnostic's `auditPublicFeedDocument`, and calls them **in the route handlers' order** (latest/pro: TLP then freshness; top10: canonical freshness, TLP, own freshness; apex: TLP then canonical+premium freshness; health: evaluation AND TLP). Fixed clock (`--now-ms`), local files only, sanitised output (reason codes, statuses, counts, ages - never ids, titles, URLs, paths or parser text). No constant is mirrored: limits are imported from the Worker. |
-| `ops/portable_pipeline/gateway_gate.py` (new) | Runs the adapter (args list, no shell, scrubbed environment with no credential, 90 s bound), reduces its output to certification inputs, and records the SHA-256 of the four Worker/diagnostic sources that defined the verdict. |
+| `ops/portable_pipeline/gateway_gate.py` (new) | Runs the adapter (args list, no shell, scrubbed environment with no credential, 90 s bound), reduces its output to certification inputs, and records the SHA-256 of every Worker module, the route handlers (`index.js`) and the diagnostic script that defined the verdict (and of the adapter itself). |
 | `serving.verify_serving(..., gateway=None)` / `verify-serving` | New optional evidence. Absent, unavailable, wrong-schema or partial evidence is the blocker `GATEWAY_PREDICATE_UNEVALUATED` (never a pass). A refused surface is a rejection: `GATEWAY_TLP_UNVERIFIED` (policy violation, exit 6), `GATEWAY_NOT_SERVABLE` (stale / future / missing or invalid `generated_at` / count mismatch / duplicate or missing ids / empty / unreadable; integrity failure, exit 7), `GATEWAY_PUBLICATION_STANDARD_FAILED` (canonical/latest only: the same bar `r2_upload.py` enforces before any PUT - <= 1 MiB, no unlabeled or non-CLEAR top-level record). New flags: `--node`, `--no-gateway-check` (explicit opt-out; the verdict then cannot be `CERTIFIED`). |
 
 Behaviour change to know about (Level 1 correctness over Level 3 compatibility, disclosed): a `verify-serving` run that used to be `CERTIFIED` on `TLP:GREEN`/stale/unlabeled bytes is now
@@ -433,3 +433,61 @@ blocker), never a refusal and never a pass. `gateway_gate.evaluate(repo=...)` is
 **Residual limits.** The gate proves the Worker's predicates over the candidate bytes at admission time; it does not prove R2 receives those bytes (`verify-published` does), that the paid tiers shape
 entitlements correctly, or that the Worker deployed in production is the same source as this checkout (compare `worker_sources` digests with the deployed commit). The gate runs inside the admission
 lock with a 90 s bound; a hung Node therefore delays other publishers' `ADMISSION_BUSY` retries for at most that long.
+
+## 17. Admission evidence and the publication-time gate (`admit --evidence-out`, `verify-admission`)
+
+### 17.1 What a gateway PASS is, and is not
+
+A gateway PASS says: *at instant T the Worker's own predicates accepted these exact bytes.* It is **evidence**. It is not permission. Every artifact below carries `authorizes_publication: false`
+and `publishes: false`; the protected publication authorization (owner approval, signing identity, release authority) stays mandatory and is neither read nor replaced by anything here.
+
+### 17.2 The evidence record (`cdb_admission_evidence/1`, `ops/portable_pipeline/evidence.py`)
+
+Issued only when admission is ALLOW. It is bound to: `candidate_id` and the SHA-256 of the sealed manifest; slot and fence token; the SHA-256 of each served object **as the Worker adapter parsed it**
+(and it must equal the candidate's sealed hash, so the gate cannot have judged different bytes); the generation (payload stamp, the canonical object's own `generated_at`, and a deterministic
+`generation.id`); the SHA-256 of every Worker source the verdict came from (modules, `index.js`, diagnostic script, adapter); the TLP coverage impact (`records_removed`, `files_withheld`,
+`reduced_coverage` - recorded, never hidden); `evaluated_at` and `valid_until`. `valid_until` is the **earliest** of `evaluated_at + evidence_ttl_minutes` (default 15), the candidate's expiry, and the
+instant the canonical object leaves the Worker's 6 h window. The record is self-hashed; the hash is stored in the ledger reservation under the admission lock, so an edited or invented record does not
+match. No advisory ids, titles, URLs or paths appear in it.
+
+### 17.3 `verify-admission` (the publication-time gate)
+
+Run **immediately before the first customer-visible write**. It trusts nothing it is handed and re-does the work at that moment: reservation exists, is live, and anchors this evidence; evidence is intact,
+not from the future and not expired; a full re-evaluation of the candidate runs the **real Worker predicates again at the current clock** (so a candidate that aged past 6 h while waiting is refused by
+the Worker's own code); the fresh result must agree with the evidence on every identity field; the ledger clock must not be ahead of the host clock (beyond `clock_skew_seconds`, default 120);
+and `--expect-worker-commit` must name the commit the **deployed** Worker was built from, with the gate's Worker sources byte-identical to that commit's (`--parity-repo` points at the clone that
+holds it; a shallow clone that lacks the commit cannot establish parity and the result is INVALID). **No commit supplied means no VALID**: the pipeline cannot learn what is deployed on its own, so the production
+authority must take the commit from its own deployment record (release receipt), never from this machine. Exit 0 = VALID, 11 = INVALID. There is no `--now`.
+
+`admission-confirm --outcome PUBLISHED` after a customer-visible write that was **not** preceded by a successful `verify-admission` for that reservation is recorded exactly as it happened (hiding it would
+invite a duplicate publication) **and** reported as `RECORDED_WITH_VIOLATION` with exit 11 (a HOLD), and persisted in the ledger as `unverified_publications`. That is detection, not prevention:
+prevention is the authority calling the gate. `admission-resolve --action reset_clock_floor` is the recorded operator action for a ledger whose clock floor a wrong host clock ratcheted forward.
+
+### 17.4 Exact integration for the protected publication authority (Codex)
+
+```
+admit --candidate C --state-dir S --workspace W --expect-slot SLOT --reserve --evidence-out E     # exit 0 or STOP (11)
+  ... the authority's own approvals / signing / release authority (unchanged, mandatory) ...
+verify-admission --candidate C --state-dir S --workspace W --evidence E --reservation R --expect-worker-commit <deployed commit from the release receipt> [--parity-repo P]   # exit 0 or STOP (11)
+  ... FIRST customer-visible write happens only after this exit 0 and only if the authority's own authorization is still valid ...
+admission-confirm --state-dir S --reservation R --outcome PUBLISHED|FAILED|PARTIAL
+verify-published ...     # fetch-back, then verify-serving --candidate C --require-certification
+```
+
+Do not wrap, cache or reorder: a stale `verify-admission` result is worth nothing. If the write phase is long, run `verify-admission --no-mark` again before each further batch that would change a customer-visible
+object. Nothing in the active protected authority was modified; this is an integration the owner/Codex applies in their own change.
+
+### 17.5 Secondary publication paths (honest enumeration; none is gated by this change)
+
+`rg` over `scripts/` and `.github/workflows/` finds two writers of the R2 object `api/v1/intel/latest.json` that do not go through this package: `scripts/r2_upload.py` (own preflight: TLP label, 1 MiB, node
+budget via the diagnostic) and `scripts/r2_resync_manifests.py`. They are referenced by `generate-and-sync.yml`, `sentinel-apex.yml`, `sovereign-platform.yml`, `automated-backup.yml`,
+`weekly-threat-brief.yml`, `r2-finops-regression-gate.yml` and `p0-r2-stix-manifest-diagnostic.yml`. This repository cannot tell which of those workflows are enabled on GitHub. The control that keeps them from
+bypassing the gate is the owner's Actions restriction: **do not re-enable any of them for production publication until the same `verify-admission` call precedes their write**. `scripts/public_feed_freshness_gate.py`
+and `scripts/verify_customer_delivery.py` are post-publication checks, not gates.
+
+### 17.6 Limits
+
+The evidence anchor is the local ledger; someone who can write the state directory can forge a reservation, which is the same trust boundary as the ledger itself (state-dir access belongs to the protected
+authority). There is no signing key here and none was created. Library callers may pass a `now` (a test seam); the CLI cannot, and the ledger clock floor catches a clock that regressed below earlier recorded
+instants. Deployed parity covers the Worker **sources**; it does not cover Cloudflare bindings, secrets or runtime configuration, which only the deployment record and a live read-back can establish.
+

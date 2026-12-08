@@ -41,8 +41,11 @@ PACKAGE_ROOT = Path(__file__).resolve().parents[2]       # the checkout whose Wo
 WORKER_SOURCES = ("workers/intel-gateway/src/freshness-contract.js", "workers/intel-gateway/src/stale-feed-policy.js",
                   "workers/intel-gateway/src/intel-static-proxy.js", "workers/intel-gateway/src/last-verified-snapshot.js",
                   "workers/intel-gateway/src/revenue-enforcement.js", "workers/intel-gateway/src/public-latest-premium-boundary.js",
+                  "workers/intel-gateway/src/index.js",                      # the route handlers whose order the adapter follows (a handler change is a verdict change)
                   "scripts/p0_r2_public_feed_diagnostic.mjs")                # every file the adapter's verdicts are computed from (transitively)
 GATE_SOURCE = "ops/portable_pipeline/gateway_gate.mjs"                        # the adapter itself, recorded with the evidence
+DEPLOYED_PREFIX = "workers/intel-gateway/src/"
+PARITY_SOURCES = tuple(r for r in WORKER_SOURCES if r.startswith(DEPLOYED_PREFIX))   # what a deployed Worker bundle is built from (the diagnostic script and the adapter are not deployed)
 _ENV_ALLOW = ("PATH", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "LANG", "LC_ALL")
 
 
@@ -65,8 +68,9 @@ def worker_source_digests(repo: Path) -> Dict[str, Optional[str]]:
     return out
 
 
-def worker_source_digests_at_commit(repo: Path, commit: str) -> Dict[str, Optional[str]]:
-    """SHA-256 of the same sources as they exist at ``commit`` (read-only ``git show`` through the object database; args list, no shell, no checkout).
+def worker_source_digests_at_commit(repo: Path, commit: str, rels: Optional[tuple] = None) -> Dict[str, Optional[str]]:
+    """SHA-256 of the deployed-Worker sources (``PARITY_SOURCES`` unless ``rels`` is given) as they exist at ``commit`` (read-only ``git show`` through the object
+    database; args list, no shell, no checkout).
 
     This is how the production authority proves PARITY with the deployed Worker: the release receipt of a deployment names the commit it was cut from; the digests here
     are what the Worker modules were at that commit. A source not present at the commit (or a commit this clone does not hold, e.g. a shallow checkout) is ``None``:
@@ -75,7 +79,7 @@ def worker_source_digests_at_commit(repo: Path, commit: str) -> Dict[str, Option
     if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{7,64}", commit):
         raise ValueError("COMMIT_MALFORMED")
     out: Dict[str, Optional[str]] = {}
-    for rel in (*WORKER_SOURCES, GATE_SOURCE):
+    for rel in (rels or PARITY_SOURCES):
         try:
             proc = subprocess.run(["git", "-C", str(repo), "show", f"{commit}:{rel}"], capture_output=True, timeout=30, check=False, env=_scrubbed_env())
         except (OSError, subprocess.TimeoutExpired):
@@ -90,6 +94,22 @@ def parity(current: Dict[str, Optional[str]], reference: Dict[str, Optional[str]
     differing = sorted(k for k in current if current[k] is not None and reference.get(k) is not None and current[k] != reference[k])
     unverifiable = sorted(k for k in current if current[k] is None or reference.get(k) is None)
     return {"ok": not differing and not unverifiable and bool(current), "differing": differing, "unverifiable": unverifiable}
+
+
+def deployed_parity(commit: str, *, repo: Optional[Path] = None) -> Dict[str, Any]:
+    """Do the Worker sources this checkout's gate judges with equal those at ``commit`` (the commit the DEPLOYED Worker was built from)?
+
+    ``commit`` must come from the production authority's own deployment record (release receipt); this function cannot learn what is deployed, only whether the
+    gate's Worker modules are byte-identical to a named commit's. ``repo`` is the git clone that holds that commit (default: this checkout); a clone that lacks the
+    commit (shallow) makes every source unverifiable and the result not ok. Never raises for git problems.
+    """
+    try:
+        ref = worker_source_digests_at_commit(Path(repo) if repo else PACKAGE_ROOT, commit)
+    except ValueError:
+        return {"ok": False, "commit_format_ok": False, "differing": [], "unverifiable": list(PARITY_SOURCES)}
+    cur = worker_source_digests(PACKAGE_ROOT)
+    res = parity({k: cur.get(k) for k in PARITY_SOURCES}, ref)
+    return {**res, "commit_format_ok": True}
 
 
 def evaluate(files: Dict[str, Path], *, now: datetime, repo: Optional[Path] = None, node: str = "node", timeout: float = 90.0) -> Dict[str, Any]:
@@ -138,6 +158,7 @@ def evaluate(files: Dict[str, Path], *, now: datetime, repo: Optional[Path] = No
         if role in STANDARD_ROLES and servable and not standard_ok:
             codes.add(STANDARD_FAILED)
         row = {"servable": servable, "http_status": status, "gate": s.get("gate"), "reason": s.get("reason"), "records": s.get("records"), "bytes": s.get("bytes"),
+               "sha256": s.get("sha256") if isinstance(s.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", s.get("sha256")) else None,
                "publication_standard": {"ok": standard_ok, "root_cause_family": budget.get("root_cause_family"), "within_body_limit": budget.get("within_body_limit"),
                                         "node_budget_exceeded": budget.get("node_budget_exceeded"), "unlabeled_advisory_candidates": budget.get("unlabeled_advisory_candidates")}}
         if isinstance(s.get("health"), dict):

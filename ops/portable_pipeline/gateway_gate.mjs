@@ -26,6 +26,7 @@
  * Usage: node gateway_gate.mjs --now-ms <epoch-ms> --surface <role>=<local-json-path> [--surface ...]
  * Roles: canonical, latest, pro, top10, apex
  */
+import { createHash } from "node:crypto";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { publicTlpJsonVerified, MAX_PUBLIC_BODY_BYTES, MAX_PUBLIC_NODES, MAX_PUBLIC_DEPTH } from "../../workers/intel-gateway/src/intel-static-proxy.js";
@@ -106,11 +107,12 @@ function readSurface(path) {
   const stat = statSync(path);
   if (!stat.isFile() || stat.size < 2 || stat.size > MAX_FILE_BYTES) return { error: "FILE_MISSING_OR_OUT_OF_BOUNDS" };
   const bytes = readFileSync(path);
+  const sha256 = createHash("sha256").update(bytes).digest("hex");   // of the exact bytes judged below: admission binds its evidence to this, not to a later re-read
   // A Windows PowerShell `>`/Out-File copy is UTF-16 with a BOM: the Worker (UTF-8 text()) would never see those bytes, so a diagnosis of such a copy is meaningless.
-  if (bytes.length >= 2 && ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff))) return { error: "ENCODING_UTF16_LOCAL_COPY", bytes: stat.size };
+  if (bytes.length >= 2 && ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff))) return { error: "ENCODING_UTF16_LOCAL_COPY", bytes: stat.size, sha256 };
   let doc;
-  try { doc = JSON.parse(new TextDecoder("utf-8").decode(bytes)); } catch { return { error: "NOT_JSON", bytes: stat.size }; }
-  return { doc, bytes: stat.size };
+  try { doc = JSON.parse(new TextDecoder("utf-8").decode(bytes)); } catch { return { error: "NOT_JSON", bytes: stat.size, sha256 }; }
+  return { doc, bytes: stat.size, sha256 };
 }
 
 export function evaluate(files, nowMs) {
@@ -128,12 +130,13 @@ export function evaluate(files, nowMs) {
   for (const role of ROLES) {
     if (!(role in loaded)) continue;
     const s = loaded[role];
-    if (s.doc === undefined) { surfaces[role] = { readable: false, error: s.error, status: 503, gate: "unreadable", reason: s.error }; continue; }
+    if (s.doc === undefined) { surfaces[role] = { readable: false, error: s.error, status: 503, gate: "unreadable", reason: s.error, sha256: s.sha256 ?? null }; continue; }
     const records = Array.isArray(s.doc?.items) ? s.doc.items.length : null;
     const audit = auditPublicFeedDocument(s.doc, nowMs, s.bytes);
     const out = {
       readable: true,
       bytes: s.bytes,
+      sha256: s.sha256,
       records,
       ...verdictFor(role, s.doc, canonicalDoc, haveCanonical, nowMs),
       // Aggregate repository standard (stricter than the Worker for byte size, which only the static proxy enforces): reported separately, never as the Worker verdict.

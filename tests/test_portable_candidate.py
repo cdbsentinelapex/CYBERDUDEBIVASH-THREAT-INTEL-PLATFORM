@@ -33,7 +33,21 @@ def _worker_gate_stub(request, monkeypatch):
     the tests that request ``real_gate`` here and exhaustively in tests/test_portable_gateway_gate.py. (Production callers have no way to substitute the verdict.)"""
     if "real_gate" in request.fixturenames:
         return
-    monkeypatch.setattr(A, "_worker_gate", lambda d, n, c: {"ok": True, "reasons": [], "evaluated": True, "roles": {}, "absent_roles": [], "worker_sources": {}, "unavailable_reason": None})
+    monkeypatch.setattr(A, "_worker_gate", mock_worker_gate)
+
+
+def mock_worker_gate(candidate_dir, now, cfg):
+    """MOCK, not the Worker: reports a PASS for ``latest`` and binds it to the candidate's OWN sealed bytes and the stamp inside them, exactly the shape the real gate
+    returns, so that evidence issuance and publication-time verification are exercised without Node. Real Worker predicates run in tests/test_portable_gateway_gate.py."""
+    d = Path(candidate_dir)
+    m = json.loads((d / C.MANIFEST_NAME).read_text())
+    rel = "api/v1/intel/latest.json"
+    sha = {f["path"]: f["sha256"] for f in m["files"]}[rel]
+    doc = json.loads((d / C.PAYLOAD / rel).read_text())
+    return {"ok": True, "reasons": [], "evaluated": True, "roles": {"latest": {"path": rel, "sha256": sha, "http_status": 200, "gate": "ok", "reason": None, "records": doc.get("count")}},
+            "absent_roles": ["pro", "apex", "top10"], "worker_sources": {"mock/source.js": "0" * 64}, "unavailable_reason": None,
+            "limits": {"max_manifest_age_hours": 6, "max_future_skew_hours": 3}, "latest_health": {"generated_at": doc.get("generated_at"), "status": "healthy"},
+            "gate_schema": "cdb_gateway_gate/1"}
 
 
 @pytest.fixture
@@ -232,7 +246,7 @@ def test_failed_publication_frees_the_slot_but_partial_blocks_it_until_an_operat
     assert A.confirm(sd, rid2, "PARTIAL", now=NOW, detail="3 of 5 files")["ok"]
     blocked = admit(c, sd, ws)
     assert blocked["decision"] == "DENY" and any(r.startswith("SLOT_BLOCKED") for r in blocked["reasons"])
-    assert A.resolve_slot(sd, SLOT, action="unblock")["ok"]
+    assert A.resolve_slot(sd, SLOT, action="unblock", now=NOW)["ok"]
     assert admit(c, sd, ws)["decision"] == "ALLOW"
 
 
@@ -241,7 +255,7 @@ def test_an_unconfirmed_reservation_blocks_its_slot_until_an_operator_releases_i
     c = build(ws, stage(tmp_path), tmp_path / "out")
     admit(c, sd, ws, reserve=True)                                                    # publisher "crashed": never confirmed
     assert "RESERVATION_UNRESOLVED" in admit(c, sd, ws, now=NOW + timedelta(minutes=5))["reasons"]
-    assert A.resolve_slot(sd, SLOT, action="release")["ok"]
+    assert A.resolve_slot(sd, SLOT, action="release", now=NOW)["ok"]
     assert admit(c, sd, ws)["decision"] == "ALLOW"
 
 

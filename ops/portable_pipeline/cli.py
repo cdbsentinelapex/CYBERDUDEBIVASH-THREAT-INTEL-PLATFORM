@@ -142,7 +142,23 @@ def build_parser() -> argparse.ArgumentParser:
     ad.add_argument("--expect-slot")
     ad.add_argument("--reserve", action="store_true", help="record a reservation so no second publisher can proceed for the slot")
     ad.add_argument("--node", help="Node.js executable that runs the gateway Worker's own serving predicates (default: admission.node_executable, then 'node'); admission DENIES if it cannot run")
+    ad.add_argument("--evidence-out", help="write the sealed admission evidence (on ALLOW only) to this file; `verify-admission` needs it. Evidence is not publication authority")
     ad.add_argument("--config")
+
+    vad = sub.add_parser("verify-admission", help="stage 10 (publication gate): re-check a reservation and its evidence at THIS moment, including Worker predicates and deployed-Worker parity; "
+                                                   "never publishes and never authorizes publication")
+    vad.add_argument("--candidate", required=True)
+    vad.add_argument("--state-dir", required=True)
+    vad.add_argument("--evidence", required=True, help="the evidence file written by `admit --evidence-out`")
+    vad.add_argument("--reservation", required=True)
+    vad.add_argument("--expect-worker-commit", required=True,
+                     help="the commit the DEPLOYED Worker was built from, taken from the production authority's own deployment record (never from this machine); "
+                          "the gate's Worker sources must be byte-identical to that commit's")
+    vad.add_argument("--parity-repo", help="git clone that holds --expect-worker-commit (default: this checkout; a shallow clone without the commit cannot establish parity)")
+    vad.add_argument("--workspace", help="sealed workspace providing config/public_freshness_contract.json (required for VALID)")
+    vad.add_argument("--node", help="Node.js executable (default: admission.node_executable, then 'node')")
+    vad.add_argument("--no-mark", action="store_true", help="do not record the verification on the reservation (a dry run; a later PUBLISHED confirmation will be reported as unverified)")
+    vad.add_argument("--config")
 
     ac = sub.add_parser("admission-confirm", help="the publication authority reports what it did for a reservation")
     ac.add_argument("--state-dir", required=True)
@@ -152,8 +168,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     ar = sub.add_parser("admission-resolve", help="operator: clear a blocked slot or an unresolved reservation")
     ar.add_argument("--state-dir", required=True)
-    ar.add_argument("--slot", required=True)
-    ar.add_argument("--action", required=True, choices=["unblock", "release"])
+    ar.add_argument("--slot", help="the slot to clear (not used by reset_clock_floor)")
+    ar.add_argument("--action", required=True, choices=["unblock", "release", "reset_clock_floor"],
+                    help="reset_clock_floor: after the HOST CLOCK has been corrected, drop the clock floor a wrong clock ratcheted forward (recorded in the ledger)")
 
     vp = sub.add_parser("verify-published", help="stage 11: fetch the candidate's files from the public origin and compare bytes (needs network)")
     vp.add_argument("--candidate", required=True)
@@ -504,7 +521,36 @@ def cmd_admit(args) -> int:
         adm_cfg = dataclasses.replace(cfg.admission, node_executable=args.node) if args.node else cfg.admission
         dec = A.admit(Path(args.candidate), Path(args.state_dir), cfg=adm_cfg, workspace=ws, expect_slot=args.expect_slot, reserve=args.reserve)
     allow = dec["decision"] == "ALLOW"
+    if allow and args.evidence_out:
+        from .util import atomic_write_json
+        atomic_write_json(Path(args.evidence_out), dec["evidence"])
+    if args.evidence_out and not allow:
+        Path(args.evidence_out).unlink(missing_ok=True)            # a stale evidence file from an earlier run must never look like this run's
+    dec = {**dec, "evidence": ({"evidence_sha256": dec["evidence"]["evidence_sha256"], "valid_until": dec["evidence"]["valid_until"], "written_to": bool(args.evidence_out)}
+                               if dec.get("evidence") else None)}
     return _result(X.OK if allow else X.ADMISSION_DENIED, "ADMITTED" if allow else "ADMISSION_DENIED", "ALLOW" if allow else "DENY", dec)
+
+
+def cmd_verify_admission(args) -> int:
+    from . import admission as A
+    from . import evidence as E
+    from .util import strict_load
+    cfg = _setup(args)
+    ws = W.resolve(Path(args.workspace)) if args.workspace else None
+    ev_path = Path(args.evidence)
+    try:
+        if ev_path.stat().st_size > E.MAX_EVIDENCE_BYTES:
+            raise ValueError("evidence file too large")
+        evidence = strict_load(ev_path)
+    except (OSError, ValueError):
+        evidence = None                                              # an unreadable file is simply not evidence: verification fails closed on it
+    with contextlib.redirect_stdout(sys.stderr):
+        adm_cfg = dataclasses.replace(cfg.admission, node_executable=args.node) if args.node else cfg.admission
+        rep = A.verify_admission(Path(args.candidate), Path(args.state_dir), evidence, args.reservation, expect_worker_commit=args.expect_worker_commit,
+                                 parity_repo=Path(args.parity_repo) if args.parity_repo else None, cfg=adm_cfg, workspace=ws, mark=not args.no_mark)
+    ok = rep["decision"] == "VALID"
+    return _result(X.OK if ok else X.ADMISSION_DENIED, "ADMISSION_VERIFIED" if ok else "ADMISSION_VERIFICATION_FAILED", rep["decision"], rep,
+                   note="VALID means the gateway evidence holds right now. It does NOT authorize publication; the protected publication authorization is still required.")
 
 
 def cmd_admission_confirm(args) -> int:
@@ -512,12 +558,16 @@ def cmd_admission_confirm(args) -> int:
     res = A.confirm(Path(args.state_dir), args.reservation, args.outcome, detail=args.detail)
     if not res["ok"]:
         return _result(X.ADMISSION_DENIED, res["reason"], "BLOCKED", res)
+    if args.outcome == "PUBLISHED" and res.get("warnings"):          # recorded truthfully, but a customer-visible write skipped the publication-time gate: HOLD
+        return _result(X.ADMISSION_DENIED, res["warnings"][0], "RECORDED_WITH_VIOLATION", res)
     return _result(X.PARTIAL_PUBLICATION if args.outcome == "PARTIAL" else X.OK, res["reason"], res["reason"], res)
 
 
 def cmd_admission_resolve(args) -> int:
     from . import admission as A
-    res = A.resolve_slot(Path(args.state_dir), args.slot, action=args.action)
+    if args.action != "reset_clock_floor" and not args.slot:
+        return _fail(X.USAGE, "USAGE", "--slot is required for unblock and release")
+    res = A.resolve_slot(Path(args.state_dir), args.slot or "-", action=args.action)
     return _result(X.OK if res["ok"] else X.LOCKED, res["reason"], "OK" if res["ok"] else "BLOCKED", res)
 
 
@@ -718,7 +768,7 @@ def cmd_exit_codes(_args) -> int:
 COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, "rollback-state": cmd_rollback, "slot": cmd_slot,
             "selftest": cmd_selftest, "exit-codes": cmd_exit_codes,
             "prepare-workspace": cmd_prepare_workspace, "verify-workspace": cmd_verify_workspace, "build-candidate": cmd_build_candidate,
-            "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "admission-confirm": cmd_admission_confirm,
+            "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "verify-admission": cmd_verify_admission, "admission-confirm": cmd_admission_confirm,
             "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
             "stages-plan": cmd_stages_plan, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
             "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline}
