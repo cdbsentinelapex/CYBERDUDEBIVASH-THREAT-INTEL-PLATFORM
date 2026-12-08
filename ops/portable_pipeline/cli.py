@@ -152,6 +152,32 @@ def build_parser() -> argparse.ArgumentParser:
     vsf.add_argument("--surface-skew-seconds", type=int, default=900)
     vsf.add_argument("--index-skew-seconds", type=int, default=21600)
 
+    gp = sub.add_parser("gateway-probe", help="READ-ONLY, authorized host: anonymous GET of the five canonical-dependent public routes; writes a sanitised observation file (status, the Worker's own reason code, "
+                                              "generation stamp; never a response body). A 503 is an observation, not a failure of this command")
+    gp.add_argument("--out", required=True, help="observation JSON to write (UTF-8, no BOM)")
+    gp.add_argument("--base-url", default=None, help="production origin; only the allow-listed https host is accepted")
+    gp.add_argument("--timeout-seconds", type=float, default=20.0)
+
+    gf = sub.add_parser("gateway-fetch-object", help="READ-ONLY, authorized host: head-object + get-object of the ONE R2 object the Worker reads (bucket/key derived from the Worker's own source). "
+                                                     "Credentials come from the environment BY NAME (CF_ACCOUNT_ID, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY); values are never read into output")
+    gf.add_argument("--object-out", required=True, help="local copy of the object (private working file; delete after diagnosis)")
+    gf.add_argument("--meta-out", required=True, help="object metadata JSON (size, last-modified, state; no ETag value)")
+    gf.add_argument("--repo", default=None, help="checkout holding workers/intel-gateway (default: this package's checkout)")
+    gf.add_argument("--timeout-seconds", type=float, default=90.0)
+
+    gd = sub.add_parser("gateway-diagnose", help="OFFLINE: build the compact sanitised receipt for a live HTTP 503 from an observation file, the object copy and its metadata. Root cause is CONFIRMED "
+                                                 "only when every basis condition passes; NOT_CONFIRMED is the default. Never publishes, never authorizes publication")
+    gd.add_argument("--observation", help="file written by `gateway-probe`")
+    gd.add_argument("--object-file", help="local copy written by `gateway-fetch-object`")
+    gd.add_argument("--object-meta", help="metadata written by `gateway-fetch-object`")
+    gd.add_argument("--deployed-commit", help="commit the production Worker was built from (from the deployment record); without it parity is UNKNOWN and the cause cannot be confirmed")
+    gd.add_argument("--parity-repo", help="checkout that contains --deployed-commit (default: this package's checkout)")
+    gd.add_argument("--state-dir", help="portable pipeline state directory (adds upstream publication facts)")
+    gd.add_argument("--node", default="node")
+    gd.add_argument("--out", help="receipt JSON to write (UTF-8, no BOM); stdout also carries it")
+    gd.add_argument("--now", help="ISO-8601 UTC override (tests/replays). A receipt built with --now or --synthetic-inputs can NEVER confirm a live cause")
+    gd.add_argument("--synthetic-inputs", action="store_true", help="mark the inputs as repository/test files")
+
     vad = sub.add_parser("verify-admission", help="stage 10 (publication gate): re-check a reservation and its evidence at THIS moment, including Worker predicates and deployed-Worker parity; "
                                                    "never publishes and never authorizes publication")
     vad.add_argument("--candidate", required=True)
@@ -553,6 +579,58 @@ def cmd_verify_surfaces(args) -> int:
                    note="consistency of one generation's objects; the Worker's per-object serving verdict is `verify-serving`/`admit`")
 
 
+def cmd_gateway_probe(args) -> int:
+    from . import live_read as LR
+    from .util import atomic_write_json
+    kw = {"timeout": float(args.timeout_seconds)}
+    obs = LR.probe(args.base_url or LR.DEFAULT_BASE_URL, **kw)
+    atomic_write_json(Path(args.out), obs)
+    counts: Dict[str, int] = {}
+    for o in obs["observations"]:
+        counts[str(o["http_status"])] = counts.get(str(o["http_status"]), 0) + 1
+    return _result(X.OK, "GATEWAY_PROBED", "OK", {"routes": len(obs["observations"]), "status_counts": counts, "clock_skew_seconds": obs["clock_skew_seconds"], "observation_file": Path(args.out).name},
+                   note="an observation was recorded; run `gateway-diagnose` to classify it. A 503 here is the thing being diagnosed, not an error of this command.")
+
+
+def cmd_gateway_fetch_object(args) -> int:
+    from . import live_read as LR
+    from .util import atomic_write_json
+    repo = Path(args.repo) if args.repo else Path(__file__).resolve().parents[2]
+    meta = LR.fetch_object(Path(args.object_out), repo=repo, timeout=float(args.timeout_seconds))
+    atomic_write_json(Path(args.meta_out), meta)
+    ok = meta["state"] in ("present", "missing", "empty")          # missing/empty IS a finding; a failed read is not
+    code = X.OK if ok else X.PREFLIGHT_BLOCKED
+    return _result(code, "OBJECT_" + meta["state"].upper() if ok else "OBJECT_FETCH_FAILED", _status(code),
+                   {k: meta.get(k) for k in ("state", "reason", "missing_names", "content_length", "last_modified", "bucket_binding")},
+                   note="the object copy is a private working file: delete it after `gateway-diagnose`. No credential value was read into this output.")
+
+
+def cmd_gateway_diagnose(args) -> int:
+    from . import diagnose as DG
+    from .util import atomic_write_json, strict_load
+    now = _ts(args.now, "--now") or utcnow()
+
+    def load(path: Optional[str]):
+        if not path:
+            return None
+        try:
+            return strict_load(Path(path))
+        except (OSError, ValueError):
+            return {}                                              # an unreadable input is reported as invalid by the sanitiser, never trusted
+    meta = load(args.object_meta)
+    state = meta.get("state") if isinstance(meta, dict) else None
+    with contextlib.redirect_stdout(sys.stderr):
+        rec = DG.diagnose(now=now, observations=load(args.observation), object_file=Path(args.object_file) if args.object_file else None,
+                          object_state=state if state in DG.OBJECT_STATES else None, object_meta=meta, deployed_commit=args.deployed_commit,
+                          parity_repo=Path(args.parity_repo) if args.parity_repo else None, state_dir=Path(args.state_dir) if args.state_dir else None, node=args.node,
+                          synthetic_inputs=bool(args.synthetic_inputs or args.now))
+    if args.out:
+        atomic_write_json(Path(args.out), rec)
+    return _result(X.OK, "DIAGNOSTIC_RECEIPT", "OK", {"root_cause": rec["root_cause"]["status"], "candidate_family": rec["root_cause"]["candidate_family"], "missing_or_failed": rec["root_cause"]["missing_or_failed"],
+                                                      "receipt_written": bool(args.out)}, receipt=rec,
+                   note="a receipt describes evidence. It recovers nothing and authorizes nothing; NOT_CONFIRMED means the live root cause is not established.")
+
+
 def cmd_verify_admission(args) -> int:
     from . import admission as A
     from . import evidence as E
@@ -790,7 +868,7 @@ def cmd_exit_codes(_args) -> int:
 COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, "rollback-state": cmd_rollback, "slot": cmd_slot,
             "selftest": cmd_selftest, "exit-codes": cmd_exit_codes,
             "prepare-workspace": cmd_prepare_workspace, "verify-workspace": cmd_verify_workspace, "build-candidate": cmd_build_candidate,
-            "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "verify-surfaces": cmd_verify_surfaces, "verify-admission": cmd_verify_admission, "admission-confirm": cmd_admission_confirm,
+            "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "verify-surfaces": cmd_verify_surfaces, "gateway-probe": cmd_gateway_probe, "gateway-fetch-object": cmd_gateway_fetch_object, "gateway-diagnose": cmd_gateway_diagnose, "verify-admission": cmd_verify_admission, "admission-confirm": cmd_admission_confirm,
             "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
             "stages-plan": cmd_stages_plan, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
             "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline}

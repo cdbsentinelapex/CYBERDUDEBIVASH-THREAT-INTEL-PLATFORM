@@ -512,3 +512,69 @@ Behaviour change (Level 1 correctness over Level 3, disclosed): candidates whose
 their own payload were admissible before and are denied now; existing admission fixtures were made realistic accordingly. Interrupted publication and retry are ledger properties covered by tests: an unconfirmed
 reservation blocks its slot until an operator releases it (its evidence dies with it), `FAILED` frees the slot for an idempotent retry with fresh evidence, `PUBLISHED` can never repeat.
 
+
+## 19. Live HTTP 503 diagnostic (read-only, authorized Windows host): `gateway-probe`, `gateway-fetch-object`, `gateway-diagnose`
+
+**Status: IMPLEMENTED, TESTED OFFLINE. NOT EXECUTED against production** (the cloud sandbox cannot reach `intel.cyberdudebivash.com` and holds no R2 credential; PowerShell cannot be run in the cloud container). **The live root
+cause of the outage is therefore UNCONFIRMED until this procedure has produced a receipt on the authorized host.** No document in this repository may be cited as confirming it.
+
+What it does, and only this: observe what customers get on the five canonical-dependent routes, read the ONE R2 object the Worker reads, run the Worker's own predicates (through Node, `gateway_gate`) on that object at the
+observation instant and at the receipt instant, and write one compact machine-readable receipt (`cdb_gateway_diagnostic_receipt/1`). It writes nothing remote, publishes nothing, deploys nothing, changes no Cloudflare
+resource and no credential, and the receipt never authorizes anything.
+
+### 19.1 Preconditions (all on the authorized host; nothing here is created by the procedure)
+
+| Need | Detail |
+|---|---|
+| Bundle applied | the consolidated bundle (this section's commit) in a checkout `$Repo`; `git rev-parse HEAD` printed and compared with the handoff manifest |
+| PowerShell 7.2+, Python 3.11+, Node 22 | `pwsh --version`; `py -3 --version`; `node --version` |
+| AWS CLI v2 | the CLI the repository's own R2 helpers already use (`scripts/r2_reports_verifier.py`); used only for `head-object` and `get-object` |
+| R2 read credential in the process environment | `CF_ACCOUNT_ID`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, supplied by the host's EXISTING credential injection (the same one the existing R2 verifiers run under). The script checks the NAMES only; values are never read into output, logs, argv or the receipt. No credential is created, rotated or stored by this procedure. Absent names -> the object read is skipped and the receipt says `CREDENTIALS_NOT_IN_ENVIRONMENT` |
+| Deployed Worker commit | the 40-hex commit the PRODUCTION Worker was built from, from the deployment record (not discoverable from the cloud sandbox). Without it Worker parity is UNKNOWN and the cause can never be CONFIRMED |
+
+### 19.2 Run (PowerShell 7; one command; no redirection of JSON)
+
+```powershell
+$Repo = 'C:\path\to\certified\checkout'          # the checkout the bundle was applied to
+$Deployed = '<40-hex commit of the production Worker build>'
+pwsh -NoProfile -File "$Repo\ops\portable_pipeline\windows\Invoke-CdbGatewayDiagnostic.ps1" -Repo $Repo -DeployedCommit $Deployed
+# optional: -StateDir <portable pipeline state dir> adds upstream publication facts (read only); -ProbeOnly skips the object read; -NodeExe / -PythonExe override discovery
+```
+
+Output directory: `%LOCALAPPDATA%\CDB-APEX-GATEWAY-DIAGNOSTIC\<UTC run id>\` (refused if inside the repository or a system directory): `observation.json`, `object-meta.json`, `receipt.json`, per-step `*.stderr.log`.
+The private copy of the stored object (`latest.object.private`) is **deleted on every exit path** unless `-KeepObjectCopy` is given; it is never opened by the script. All JSON is written by Python as UTF-8 **without BOM**:
+never `>` / `Out-File` / `Set-Content` those files (Windows PowerShell 5.1 would write UTF-16, which the Worker predicates reject as `ENCODING_UTF16_LOCAL_COPY`).
+The script's own stdout is one JSON document (`cdb_windows_gateway_diagnostic_result/1`) with the receipt path, its SHA-256, `root_cause` and the failed/unknown conditions; exit 0 means "a receipt was written" (read it), 4 =
+preflight, 2 = usage, 1 = internal.
+
+The three steps can be run separately with the same flags (`python ops\portable_pipeline\launch.py gateway-probe --out ...`, `gateway-fetch-object --object-out ... --meta-out ...`, `gateway-diagnose --observation ... --object-file ... --object-meta ... --deployed-commit ... --parity-repo ... --out ...`).
+To evaluate any local JSON copy with the Worker's own predicates directly (current instant computed on the host, not typed):
+
+```powershell
+$NowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+node "$Repo\ops\portable_pipeline\gateway_gate.mjs" --now-ms $NowMs --surface "latest=$env:LOCALAPPDATA\CDB-APEX-GATEWAY-DIAGNOSTIC\<run id>\latest.object.private"
+```
+
+### 19.3 What the receipt distinguishes (every field is a token, count, age, timestamp or hash; never an advisory id, title, URL, IOC, path, body or credential)
+
+| Receipt field | Meaning |
+|---|---|
+| `observed.routes[]` | per route: observed HTTP status, the Worker's own reason code, the generation stamp the Worker reported, the status/reason the Worker's predicates predict for the stored object AT THE OBSERVATION INSTANT, and `match`: `REPRODUCED`, `STATUS_DIFFERS`, `REASON_DIFFERS`, `REASON_NOT_OBSERVED`, `TRANSPORT_ERROR`, `NOT_EVALUATED` |
+| `object` | `state` (`present`/`missing`/`empty`/`fetch_failed`/`not_supplied`/`unparseable`), `sha256`, `bytes`, `generated_at`, `records`, R2 `last_modified`, `encoding_assessment` (stored object UTF-16 vs a mangled local copy, decided from the head-object size) |
+| `verdict_at_observation` / `verdict_now` | the Worker's verdict for each modelled route at the two instants (a fresh object can be stale ten minutes later) |
+| `cause.family` | `OBJECT_STALE`, `OBJECT_FUTURE_DATED`, `OBJECT_GENERATED_AT_INVALID`, `OBJECT_STRUCTURE_INVALID`, `CLASSIFICATION_REJECTED`, `NODE_BUDGET_EXCEEDED`, `OBJECT_UNAVAILABLE_TO_WORKER`, `OBJECT_MISSING`, `OBJECT_EMPTY`, `OBJECT_UNPARSEABLE`, `LAST_VERIFIED_SNAPSHOT_EXPIRED`, `OBJECT_SERVABLE_NOW` (production refuses what the code would serve: look at deployment/binding/caches), `UNKNOWN_REASON`, `UNEVALUATED`; `cause.next` is the safe next action |
+| `deployed_worker` | `OK` / `DIFFERS` / `UNVERIFIABLE` / `NOT_SUPPLIED`: whether the Worker source digests of THIS checkout equal the digests at the deployed commit (`git show <commit>:<file>`) |
+| `clock` | host-vs-origin skew from the response `Date` header; trusted only within 120 s |
+| `upstream` | read-only ledger facts (unresolved reservations, blocked slots, last published generation age) and, at most, a `hypothesis` (`PUBLICATION_HELD_OR_INTERRUPTED`, `NO_RECENT_PUBLICATION_RECORDED`); never a finding |
+| `root_cause` | **`CONFIRMED` only if all seven `basis` conditions are `PASS`**: a live refusal was observed; the object evidence is complete; the object was not modified after the observation; the Worker predicates reproduce EVERY observed route's status and reason; the deployed Worker has the same source; the clock is trusted; the inputs are live, not synthetic. Anything else is `NOT_CONFIRMED` with `missing_or_failed` listed, and `family` is null (the hypothesis stays visible as `candidate_family`) |
+
+Nothing a receipt says moves a status in the evidence matrix by itself: "Live HTTP 503 root cause" becomes LIVE VERIFIED only from a receipt with `root_cause.status == "CONFIRMED"` produced on the authorized host. A
+`missing`-object receipt cannot reach CONFIRMED by design (nothing proves the key was absent at the observation instant): treat it as strong evidence, then re-probe after the fix.
+
+### 19.4 Safety properties (each is a test in `tests/test_portable_diagnose.py`)
+
+* anonymous `GET` only, one allow-listed `https` origin (`intel.cyberdudebivash.com`), no cookie, no `Authorization`, no customer identity; any other origin, scheme, port, embedded credential, path or query is refused;
+* the stored object is read with `head-object` and `get-object` only (the module contains no other S3 verb); bucket and key are derived from the Worker's own `wrangler.toml` (`INTEL_R2`, `[env.production]` and top level must agree) and `LATEST_JSON_KEY`;
+* credentials travel in the child process environment only (scrubbed allowlist plus the three names), never in argv; the AWS CLI's error text is never kept (closed reason set);
+* response bodies are reduced to a whitelist of closed-alphabet tokens, bounded numbers and strict ISO stamps; unknown routes and fields are dropped and reported, never trusted;
+* a failed object read is `UNEVALUATED`, never a finding; a transport error on a route is `TRANSPORT_ERROR`, never "reproduced"; a receipt built with `--now` or `--synthetic-inputs` can never confirm.
