@@ -13,6 +13,11 @@
  *
  * The aggregate per-document audit is delegated to scripts/p0_r2_public_feed_diagnostic.mjs (auditPublicFeedDocument), the repository's existing SSOT.
  *
+ * The Worker reads ONE canonical object (R2 api/v1/intel/latest.json) for /api/health, /api/v1/intel/latest.json, /api/feed.json (+ /feed.json, /latest.json),
+ * /api/platform/stats and /api/v1/intel/last-verified.json. For the `latest`/`canonical` role this adapter therefore also reports `routes`: the verdict of EACH of those
+ * routes for the same bytes (real functions, real order: note /api/platform/stats checks freshness BEFORE classification, every other route the reverse). The repository's
+ * bare-list api/feed.json is a different artifact and is never judged as that object. See docs/ops/GATEWAY_SERVING_CONTRACT.md.
+ *
  * A verdict with status null means "not evaluated" (top10/apex without the canonical object); consumers must treat it as missing evidence.
  *
  * Output is a sanitised JSON document: reason codes, HTTP statuses, counts, ages and booleans. It never prints advisory ids, titles, URLs, IOCs, record
@@ -21,11 +26,12 @@
  * Usage: node gateway_gate.mjs --now-ms <epoch-ms> --surface <role>=<local-json-path> [--surface ...]
  * Roles: canonical, latest, pro, top10, apex
  */
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { publicTlpJsonVerified, MAX_PUBLIC_BODY_BYTES, MAX_PUBLIC_NODES, MAX_PUBLIC_DEPTH } from "../../workers/intel-gateway/src/intel-static-proxy.js";
 import { evaluatePublicIntelligence, MAX_PUBLIC_MANIFEST_AGE_HOURS, MAX_FUTURE_SKEW_HOURS } from "../../workers/intel-gateway/src/freshness-contract.js";
 import { denyNonFreshLiveFeed, denyNonFreshPremiumManifest } from "../../workers/intel-gateway/src/stale-feed-policy.js";
+import { buildLastVerifiedSnapshot } from "../../workers/intel-gateway/src/last-verified-snapshot.js";
 import { auditPublicFeedDocument } from "../../scripts/p0_r2_public_feed_diagnostic.mjs";
 
 export const SCHEMA = "cdb_gateway_gate_raw/1";
@@ -79,10 +85,29 @@ function healthVerdict(doc, nowMs) {
   };
 }
 
+/** Verdict of every route that reads the Worker's canonical object, for the same bytes at the same instant (real functions, each route's own order). */
+function routeVerdicts(doc, nowMs) {
+  const live = liveVerdict(doc, nowMs);                 // latest.json and feed.json: classification first, then freshness
+  const health = healthVerdict(doc, nowMs);
+  const tlpOk = publicTlpJsonVerified(doc);
+  const fresh = denyNonFreshLiveFeed(doc, nowMs);       // /api/platform/stats: freshness first, then classification
+  const stats = fresh ? { status: fresh.status, reason: fresh.body.reason } : tlpOk ? { status: 200, reason: null } : { status: 503, reason: "public_classification_unverified" };
+  const lv = buildLastVerifiedSnapshot(doc, { nowMs, tlpVerified: tlpOk });
+  return {
+    "/api/health": { status: health.status, reason: health.reason },
+    "/api/v1/intel/latest.json": { status: live.status, reason: live.reason },
+    "/api/feed.json": { status: live.status, reason: live.reason },
+    "/api/platform/stats": stats,
+    "/api/v1/intel/last-verified.json": { status: lv.status, reason: lv.body.reason ?? null, state: lv.body.snapshot_state ?? null },
+  };
+}
+
 function readSurface(path) {
   const stat = statSync(path);
   if (!stat.isFile() || stat.size < 2 || stat.size > MAX_FILE_BYTES) return { error: "FILE_MISSING_OR_OUT_OF_BOUNDS" };
   const bytes = readFileSync(path);
+  // A Windows PowerShell `>`/Out-File copy is UTF-16 with a BOM: the Worker (UTF-8 text()) would never see those bytes, so a diagnosis of such a copy is meaningless.
+  if (bytes.length >= 2 && ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff))) return { error: "ENCODING_UTF16_LOCAL_COPY", bytes: stat.size };
   let doc;
   try { doc = JSON.parse(new TextDecoder("utf-8").decode(bytes)); } catch { return { error: "NOT_JSON", bytes: stat.size }; }
   return { doc, bytes: stat.size };
@@ -115,7 +140,7 @@ export function evaluate(files, nowMs) {
       repo_publication_budget: { within_body_limit: !audit.worker_body_budget_exceeded, body_bytes: audit.public_body_bytes, root_cause_family: audit.root_cause_family,
         node_budget_exceeded: audit.worker_node_budget_exceeded, unlabeled_advisory_candidates: audit.unlabeled_advisory_candidates, top_level_label_counts: audit.top_level_label_counts },
     };
-    if (role === "canonical" || role === "latest") out.health = healthVerdict(s.doc, nowMs);
+    if (role === "canonical" || role === "latest") { out.health = healthVerdict(s.doc, nowMs); out.routes = routeVerdicts(s.doc, nowMs); }
     surfaces[role] = out;
   }
   return {
@@ -147,7 +172,16 @@ function parseArgs(argv) {
   return { nowMs, files };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+function isEntrypoint() {
+  try {
+    if (!process.argv[1]) return false;
+    const a = realpathSync(fileURLToPath(import.meta.url));
+    const b = realpathSync(process.argv[1]);
+    return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
+  } catch { return false; }
+}
+
+if (isEntrypoint()) {
   const parsed = parseArgs(process.argv.slice(2));
   if (!parsed) {
     console.error("Usage: node gateway_gate.mjs --now-ms <epoch-ms> --surface <canonical|latest|pro|top10|apex>=<local-json> [--surface ...]");

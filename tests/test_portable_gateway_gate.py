@@ -65,7 +65,7 @@ def test_a_fresh_all_clear_world_is_servable_on_every_route_and_on_health(tmp_pa
     assert all(s["servable"] and s["http_status"] == 200 and s["gate"] == "ok" for s in rep["surfaces"].values())
     h = rep["surfaces"]["latest"]["health"]
     assert (h["status"], h["reason"], h["freshness"], h["age_seconds"], h["advisory_count"]) == (200, None, "fresh", 300, 5)
-    assert all(v for v in rep["worker_sources"].values()) and len(rep["worker_sources"]) == 4          # which Worker source defined the verdict is bound
+    assert all(v for v in rep["worker_sources"].values()) and len(rep["worker_sources"]) == len(GG.WORKER_SOURCES) + 1          # which Worker source defined the verdict is bound
 
 
 @needs_node
@@ -422,7 +422,7 @@ def test_admission_allows_a_candidate_whose_every_served_object_the_worker_would
     assert d["decision"] == "ALLOW" and d["reasons"] == [] and d["checks"]["worker_serving_gate"] == "PASS" and d["publishes"] is False
     g = d["worker_gate"]
     assert g["evaluated"] is True and g["absent_roles"] == [] and {r: v["http_status"] for r, v in g["roles"].items()} == {"latest": 200, "pro": 200, "apex": 200, "top10": 200}
-    assert len(g["worker_sources"]) == 4 and all(g["worker_sources"].values())        # which Worker source defined the verdict is recorded with the decision
+    assert len(g["worker_sources"]) == len(GG.WORKER_SOURCES) + 1 and all(g["worker_sources"].values())        # which Worker source defined the verdict is recorded with the decision
 
 
 @needs_node

@@ -23,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -38,7 +39,10 @@ STANDARD_ROLES = ("canonical", "latest")                 # the objects scripts/r
 ADAPTER = Path(__file__).resolve().with_name("gateway_gate.mjs")
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]       # the checkout whose Worker modules the adapter imports (relative to its own location)
 WORKER_SOURCES = ("workers/intel-gateway/src/freshness-contract.js", "workers/intel-gateway/src/stale-feed-policy.js",
-                  "workers/intel-gateway/src/intel-static-proxy.js", "scripts/p0_r2_public_feed_diagnostic.mjs")
+                  "workers/intel-gateway/src/intel-static-proxy.js", "workers/intel-gateway/src/last-verified-snapshot.js",
+                  "workers/intel-gateway/src/revenue-enforcement.js", "workers/intel-gateway/src/public-latest-premium-boundary.js",
+                  "scripts/p0_r2_public_feed_diagnostic.mjs")                # every file the adapter's verdicts are computed from (transitively)
+GATE_SOURCE = "ops/portable_pipeline/gateway_gate.mjs"                        # the adapter itself, recorded with the evidence
 _ENV_ALLOW = ("PATH", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "LANG", "LC_ALL")
 
 
@@ -55,10 +59,37 @@ def _unavailable(reason: str, now: datetime) -> Dict[str, Any]:
 
 def worker_source_digests(repo: Path) -> Dict[str, Optional[str]]:
     out: Dict[str, Optional[str]] = {}
-    for rel in WORKER_SOURCES:
+    for rel in (*WORKER_SOURCES, GATE_SOURCE):
         p = repo / rel
         out[rel] = hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
     return out
+
+
+def worker_source_digests_at_commit(repo: Path, commit: str) -> Dict[str, Optional[str]]:
+    """SHA-256 of the same sources as they exist at ``commit`` (read-only ``git show`` through the object database; args list, no shell, no checkout).
+
+    This is how the production authority proves PARITY with the deployed Worker: the release receipt of a deployment names the commit it was cut from; the digests here
+    are what the Worker modules were at that commit. A source not present at the commit (or a commit this clone does not hold, e.g. a shallow checkout) is ``None``:
+    unverifiable, never a match.
+    """
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{7,64}", commit):
+        raise ValueError("COMMIT_MALFORMED")
+    out: Dict[str, Optional[str]] = {}
+    for rel in (*WORKER_SOURCES, GATE_SOURCE):
+        try:
+            proc = subprocess.run(["git", "-C", str(repo), "show", f"{commit}:{rel}"], capture_output=True, timeout=30, check=False, env=_scrubbed_env())
+        except (OSError, subprocess.TimeoutExpired):
+            out[rel] = None
+            continue
+        out[rel] = hashlib.sha256(proc.stdout).hexdigest() if proc.returncode == 0 else None
+    return out
+
+
+def parity(current: Dict[str, Optional[str]], reference: Dict[str, Optional[str]]) -> Dict[str, Any]:
+    """Compare two digest maps. ``ok`` only when every source is present on both sides and equal; differing or unverifiable sources are listed by name."""
+    differing = sorted(k for k in current if current[k] is not None and reference.get(k) is not None and current[k] != reference[k])
+    unverifiable = sorted(k for k in current if current[k] is None or reference.get(k) is None)
+    return {"ok": not differing and not unverifiable and bool(current), "differing": differing, "unverifiable": unverifiable}
 
 
 def evaluate(files: Dict[str, Path], *, now: datetime, repo: Optional[Path] = None, node: str = "node", timeout: float = 90.0) -> Dict[str, Any]:
@@ -111,6 +142,8 @@ def evaluate(files: Dict[str, Path], *, now: datetime, repo: Optional[Path] = No
                                         "node_budget_exceeded": budget.get("node_budget_exceeded"), "unlabeled_advisory_candidates": budget.get("unlabeled_advisory_candidates")}}
         if isinstance(s.get("health"), dict):
             row["health"] = {k: s["health"].get(k) for k in ("status", "reason", "freshness", "generated_at", "age_seconds", "advisory_count")}
+        if isinstance(s.get("routes"), dict):
+            row["routes"] = {r: {k: v.get(k) for k in ("status", "reason", "state")} for r, v in s["routes"].items() if isinstance(v, dict)}
         surfaces[role] = row
     return {"schema": SCHEMA, "available": True, "unavailable_reason": None, "evaluated_at": now.isoformat(), "limits": raw.get("limits"),
             "surfaces": surfaces, "worker_sources": digests, "reject_codes": sorted(codes), "blockers": []}
