@@ -239,3 +239,145 @@ def test_two_workspaces_in_one_process_never_share_dedup_or_manifest_state(tmp_p
     for ws in (a, b):                                    # each workspace wrote ITS OWN state, none leaked into the other
         assert json.loads((ws / "data" / "processed_intel.json").read_text())["total_seen"] == 24
         assert len(json.loads((ws / "data" / "stix" / "feed_manifest.json").read_text())) == 24
+
+
+# ------------------------------------------------------------------ RSS feed list without the signing secret
+# Host observation (Windows, 2026-12-08): agent/config.py calls sys.exit(1) at import unless CDB_JWT_SECRET is set. The ingestor imports it only for
+# RSS_FEEDS and catches Exception, not SystemExit, so every RSS source was lost and the diversity gate (min 10 sources) blocked the run. The
+# ingestion process must not receive the token-signing secret, so the list is read as data.
+import sys
+import types
+
+from tests.pp_support import REPO
+
+_GUARDED_CONFIG = '''import os, sys, pathlib
+pathlib.Path(__file__).with_name("executed.marker").write_text("ran")
+if not os.environ.get("CDB_JWT_SECRET", "").strip():
+    sys.exit(1)
+RSS_FEEDS = [
+    "https://a.example/feed.xml",
+    # a comment inside the literal
+    "https://b.example/rss",
+    "https://a.example/feed.xml",
+]
+'''
+
+
+def _write_config(root, text=_GUARDED_CONFIG):
+    (root / "agent").mkdir(parents=True, exist_ok=True)
+    (root / "agent" / "config.py").write_text(text, encoding="utf-8")
+
+
+def _importing_like_the_ingestor(root):
+    """The two statements ingest_rss_feeds executes (pinned against the real source by the contract test below)."""
+    def fn(feed_state):
+        sys.path.insert(0, str(root / "agent"))
+        try:
+            from config import RSS_FEEDS
+        finally:
+            sys.path.remove(str(root / "agent"))
+        return [{"feeds": list(RSS_FEEDS)}]
+    return fn
+
+
+def test_rss_feed_list_is_read_as_data_and_the_guarded_config_never_executes(tmp_path, monkeypatch):
+    monkeypatch.delenv("CDB_JWT_SECRET", raising=False)
+    _write_config(tmp_path)
+    assert collect.read_rss_feeds(tmp_path) == ["https://a.example/feed.xml", "https://b.example/rss"]      # order kept, duplicate dropped
+    assert not (tmp_path / "agent" / "executed.marker").exists()
+
+
+@pytest.mark.parametrize("text", [
+    "OTHER = 1\n",
+    "RSS_FEEDS = [u for u in range(3)]\n",
+    "RSS_FEEDS = []\n",
+    "RSS_FEEDS = 'https://a.example/feed'\n",
+    "RSS_FEEDS = ['https://a.example/feed', 7]\n",
+    "RSS_FEEDS = ['file:///etc/passwd']\n",
+    "RSS_FEEDS = ['https://user:pw@a.example/feed']\n",
+    "RSS_FEEDS = ['https:///nohost']\n",
+    "RSS_FEEDS = [\n",
+])
+def test_rss_feed_list_fails_closed_on_anything_that_is_not_plain_http_urls(tmp_path, text):
+    _write_config(tmp_path, text)
+    with pytest.raises(ValueError):
+        collect.read_rss_feeds(tmp_path)
+
+
+def test_rss_feed_list_fails_closed_when_the_file_is_missing(tmp_path):
+    with pytest.raises(ValueError):
+        collect.read_rss_feeds(tmp_path)
+
+
+def test_the_real_repository_feed_list_is_readable_without_the_secret(monkeypatch):
+    monkeypatch.delenv("CDB_JWT_SECRET", raising=False)
+    feeds = collect.read_rss_feeds(REPO)
+    assert len(feeds) >= 10 and len(set(feeds)) == len(feeds) and all(u.startswith(("https://", "http://")) for u in feeds)
+
+
+def test_the_ingestor_still_imports_the_feed_list_the_way_the_wrapper_provides_it():
+    src = (REPO / "scripts" / "true_intel_ingestor.py").read_text(encoding="utf-8")
+    assert "from config import RSS_FEEDS as _RSS_FEEDS" in src, "ingest_rss_feeds changed how it reads the list: revisit collect.with_rss_feed_list"
+
+
+def test_the_scoped_config_module_serves_the_list_and_is_removed_afterwards(tmp_path, monkeypatch):
+    monkeypatch.delenv("CDB_JWT_SECRET", raising=False)
+    monkeypatch.delitem(sys.modules, "config", raising=False)
+    _write_config(tmp_path)
+    wrapped = collect.with_rss_feed_list(_importing_like_the_ingestor(tmp_path), ["https://x.example/f"])
+    assert wrapped(None) == [{"feeds": ["https://x.example/f"]}]
+    assert "config" not in sys.modules and not (tmp_path / "agent" / "executed.marker").exists()
+
+
+def test_a_preexisting_config_module_is_restored_even_when_the_source_raises(tmp_path, monkeypatch):
+    sentinel = types.ModuleType("config")
+    monkeypatch.setitem(sys.modules, "config", sentinel)
+
+    def boom(_fs):
+        assert sys.modules["config"] is not sentinel
+        raise RuntimeError("source failed")
+    with pytest.raises(RuntimeError):
+        collect.with_rss_feed_list(boom, ["https://x.example/f"])(None)
+    assert sys.modules["config"] is sentinel
+
+
+def _run_default(env, **cfg):
+    repo, ing, state = env
+    ft = FakeTime()
+    base = dict(nvd_enabled=False, per_source_timeout_s=5, stage_timeout_s=60, epss_enrichment=False, min_healthy_sources=1, sources=("rss_feeds",))
+    base.update(cfg)
+    return collect.run_collection(repo, state, collect.CollectConfig.from_dict(base), ingestor=ing, clock=ft.clock, sleep=ft.sleep, monotonic=ft.mono)
+
+
+def test_default_wiring_gives_the_rss_source_its_feed_list_and_records_what_it_used(env, monkeypatch):
+    repo, ing, _ = env
+    monkeypatch.delenv("CDB_JWT_SECRET", raising=False)
+    _write_config(repo)
+    seen = {}
+
+    def fake_rss(feed_state):
+        sys.path.insert(0, str(repo / "agent"))
+        try:
+            from config import RSS_FEEDS
+        finally:
+            sys.path.remove(str(repo / "agent"))
+        seen["feeds"] = list(RSS_FEEDS)
+        return items(ing, "rss", [u.split("/")[2] for u in RSS_FEEDS])
+    monkeypatch.setattr(ing, "ingest_rss_feeds", fake_rss)
+    ev = _run_default(env)
+    assert seen["feeds"] == ["https://a.example/feed.xml", "https://b.example/rss"]
+    assert ev["sources"]["rss_feeds"]["status"] == "ok" and ev["sources"]["rss_feeds"]["items"] == 4
+    assert ev["rss_feed_list"]["origin"] == "agent/config.py" and ev["rss_feed_list"]["count"] == 2 and len(ev["rss_feed_list"]["sha256"]) == 64
+    assert not (repo / "agent" / "executed.marker").exists()
+
+
+def test_default_wiring_reports_the_rss_source_failed_when_the_list_is_unreadable(env, monkeypatch):
+    repo, ing, _ = env
+    called = []
+    monkeypatch.setattr(ing, "ingest_rss_feeds", lambda fs: called.append(1) or [])
+    (repo / "agent").mkdir(exist_ok=True)
+    (repo / "agent" / "config.py").write_text("RSS_FEEDS = ['file:///etc/passwd']\n", encoding="utf-8")
+    ev = _run_default(env)
+    assert not called, "an unreadable list must not fall back to the ingestor's shorter built-in list"
+    assert ev["sources"]["rss_feeds"]["status"] == "error" and "feed list unavailable" in ev["sources"]["rss_feeds"]["detail"]
+    assert "error" in ev["rss_feed_list"] and not ev["sources"]["rss_feeds"]["healthy"]

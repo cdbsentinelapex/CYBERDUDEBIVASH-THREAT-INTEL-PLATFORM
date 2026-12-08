@@ -282,4 +282,4 @@ def test_the_delivered_evidence_matrix_has_the_sixteen_rows_with_only_permitted_
     assert status["Codex executable handoff"] == "IMPLEMENTED"
     assert "UNCONFIRMED" in matrix and "is a repository check, not an actual worldwide release" in matrix and "no recovery is claimed" in matrix
     # the numbers it quotes are the ones this suite and the handoff can be held to
-    assert "628 passed" in matrix and "1253 tests, 1252 pass" in matrix and "41/41" in matrix and "1267 pass, 4 fail, 1 error" in matrix
+    assert "645 passed" in matrix and "1253 tests, 1252 pass" in matrix and "41/41" in matrix and "1267 pass, 4 fail, 1 error" in matrix

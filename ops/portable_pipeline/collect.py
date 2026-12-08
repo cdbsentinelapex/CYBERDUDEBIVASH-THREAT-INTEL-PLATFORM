@@ -12,12 +12,18 @@ same normalization, same manifest merge, same dedup). What this stage adds aroun
 """
 from __future__ import annotations
 
+import ast
+import contextlib
 import copy
+import hashlib
+import sys
 import threading
+import types
 from dataclasses import dataclass, field, fields
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
+from urllib.parse import urlsplit
 
 from . import diversity
 from .nvd_recovery import (NvdConfig, NvdRecovery, NvdStore, SOURCE_KEY as NVD_KEY, STATE_CONVERGED, STATE_CONVERGING,
@@ -29,6 +35,65 @@ DEFAULT_SOURCES: Tuple[Tuple[str, str], ...] = (
     ("cisa_kev", "ingest_cisa_kev"), ("github_advisory", "ingest_github_advisories"), ("ransomware_live", "ingest_ransomware_live"),
     ("urlhaus", "ingest_urlhaus"), ("rss_feeds", "ingest_rss_feeds"), ("openphish", "ingest_openphish"))
 HEALTHY_REASONS = {"OK", "ZERO_OUTPUT"}
+RSS_CONFIG_REL = "agent/config.py"
+
+
+def read_rss_feeds(repo_root: Path) -> List[str]:
+    """The RSS feed list, read from the workspace's own ``agent/config.py`` WITHOUT executing it.
+
+    ``agent/config.py`` refuses to import unless ``CDB_JWT_SECRET`` is set (``sys.exit(1)`` at import time). The ingestor imports it only to
+    read ``RSS_FEEDS``, and ``SystemExit`` is not an ``Exception``, so on a host without that secret every RSS source was lost. Ingestion
+    never issues or validates a token, so the signing secret must not be handed to this process; the list is a literal and is read as data.
+    Fails closed: anything that is not a non-empty list of http(s) URL strings raises (no silent fallback to a shorter list)."""
+    path = Path(repo_root) / RSS_CONFIG_REL
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except (OSError, SyntaxError, UnicodeDecodeError) as exc:
+        raise ValueError(f"{RSS_CONFIG_REL} unreadable: {type(exc).__name__}") from None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(x, ast.Name) and x.id == "RSS_FEEDS" for x in node.targets):
+            try:
+                value = ast.literal_eval(node.value)
+            except (ValueError, SyntaxError):
+                raise ValueError("RSS_FEEDS is not a literal") from None
+            break
+    else:
+        raise ValueError("RSS_FEEDS is not defined")
+    if not isinstance(value, list) or not value:
+        raise ValueError("RSS_FEEDS must be a non-empty list")
+    feeds: List[str] = []
+    for url in value:
+        parts = urlsplit(url) if isinstance(url, str) else None
+        if parts is None or parts.scheme not in ("http", "https") or not parts.netloc or parts.username or parts.password:
+            raise ValueError("RSS_FEEDS holds an entry that is not a plain http(s) URL")
+        if url not in feeds:
+            feeds.append(url)
+    return feeds
+
+
+@contextlib.contextmanager
+def _config_module_with(feeds: List[str]) -> Iterator[None]:
+    """For the duration of one call, ``import config`` resolves to a module that carries only ``RSS_FEEDS``."""
+    prior = sys.modules.get("config")
+    stub = types.ModuleType("config")
+    stub.RSS_FEEDS = list(feeds)
+    sys.modules["config"] = stub
+    try:
+        yield
+    finally:
+        if sys.modules.get("config") is stub:
+            if prior is None:
+                del sys.modules["config"]
+            else:
+                sys.modules["config"] = prior
+
+
+def with_rss_feed_list(fn: Callable[[Any], List[Dict]], feeds: List[str]) -> Callable[[Any], List[Dict]]:
+    def call(feed_state: Any) -> List[Dict]:
+        with _config_module_with(feeds):
+            return fn(feed_state)
+    call.__wrapped__ = fn   # type: ignore[attr-defined]
+    return call
 ADMITTED_REL = "data/cache/nvd_admitted.json"
 
 
@@ -116,6 +181,17 @@ def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, coll
 
     table = dict(DEFAULT_SOURCES)
     resolved = collectors if collectors is not None else {n: getattr(ing, table[n]) for n in cfg.sources if n in table}
+    if collectors is None and "rss_feeds" in resolved:
+        try:
+            feeds = read_rss_feeds(repo_root)
+        except ValueError as exc:                                     # fail closed: the source is reported failed, never silently shortened
+            ev["rss_feed_list"] = {"origin": RSS_CONFIG_REL, "error": str(exc)}
+            def failed(_fs: Any, _why: str = str(exc)) -> List[Dict]:
+                raise RuntimeError(f"RSS feed list unavailable: {_why}")
+            resolved["rss_feeds"] = failed
+        else:
+            ev["rss_feed_list"] = {"origin": RSS_CONFIG_REL, "count": len(feeds), "sha256": hashlib.sha256("\n".join(feeds).encode("utf-8")).hexdigest()}
+            resolved["rss_feeds"] = with_rss_feed_list(resolved["rss_feeds"], feeds)
     for name in cfg.sources:
         fn = resolved.get(name)
         rec: Dict[str, Any] = {"status": "skipped", "reason_code": "NOT_CONFIGURED", "items": 0, "seconds": 0.0, "healthy": False}
