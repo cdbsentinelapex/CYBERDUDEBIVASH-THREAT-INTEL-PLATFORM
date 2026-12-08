@@ -48,6 +48,7 @@ BRIDGE_INDEX_BASE = 10000          # step index of the first bridge: above every
 STAGE_EXIT = {5: X.COLLECTION_BLOCKED, 6: X.COLLECTION_BLOCKED, 7: X.POLICY_VIOLATION, 8: X.INTEGRITY_FAILURE}
 DEFAULT_RULES = Path(__file__).resolve().parents[2] / "config" / "portable_pipeline_stages.json"
 SECRET_REF = re.compile(r"secrets\.([A-Za-z_][A-Za-z0-9_]*)")
+SECRET_NAME = re.compile(r"[A-Z][A-Z0-9_]*")
 VAR_REF = re.compile(r"vars\.([A-Za-z_][A-Za-z0-9_]*)")
 STEP_REF = re.compile(r"steps(?:\.([A-Za-z0-9_-]+)|\[\s*['\"]([A-Za-z0-9_-]+)['\"]\s*\])")   # steps.<id> / steps['<id>'] in conditions, scripts, env
 STAGE_BRACKETS = re.compile(r"steps\[")                      # bracket indexing is outside the engine's expression subset
@@ -91,6 +92,7 @@ class Rules:
     rules: List[Rule]
     stages: Dict[str, str]
     bridges: Tuple[Dict[str, Any], ...] = ()      # orchestrator stages the stage run must execute itself (see config "bridges")
+    secrets_absent: Tuple[str, ...] = ()          # secret NAMES a continue-on-error step may reference and always reads as empty (see config "secrets_absent_by_design")
 
 
 def load_rules(path: Optional[Path] = None) -> Rules:
@@ -103,7 +105,7 @@ def load_rules(path: Optional[Path] = None) -> Rules:
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_RULES:
         raise StageError("RULES_SCHEMA", f"{p}: schema must be {SCHEMA_RULES}")
     known = {"schema", "_comment", "workflow", "job", "reviewed_workflow_blob_sha256", "stages", "dispositions", "optional_secrets", "repository_variables",
-             "budget_minutes", "rules", "bridges"}
+             "budget_minutes", "rules", "bridges", "secrets_absent_by_design"}
     extra = set(doc) - known
     if extra:
         raise StageError("RULES_UNKNOWN_KEYS", f"{sorted(extra)}")
@@ -129,6 +131,12 @@ def load_rules(path: Optional[Path] = None) -> Rules:
     if budget <= 0:
         raise StageError("RULES_BUDGET", "budget_minutes must be > 0")
     variables = {str(k): str(v) for k, v in (doc.get("repository_variables") or {}).items()}
+    absent = doc.get("secrets_absent_by_design") or []
+    if not isinstance(absent, list) or any(not isinstance(n, str) or not SECRET_NAME.fullmatch(n) for n in absent) or len(set(absent)) != len(absent):
+        raise StageError("RULES_SECRETS_ABSENT", "secrets_absent_by_design must be a list of distinct secret names (A-Z, 0-9, _)")
+    both = sorted(set(absent) & set(doc.get("optional_secrets") or ()))
+    if both:
+        raise StageError("RULES_SECRETS_ABSENT", f"{both} are both optional (value supplied) and absent by design")
     bridges = []
     for b in doc.get("bridges") or []:
         if not isinstance(b, dict) or set(b) != {"id", "after_regex", "name", "stage", "timeout_minutes", "run", "why"}:
@@ -149,7 +157,7 @@ def load_rules(path: Optional[Path] = None) -> Rules:
         bridges.append(dict(b))
     return Rules(p, sha256_bytes(raw), str(doc.get("workflow") or ""), str(doc.get("job") or ""), doc.get("reviewed_workflow_blob_sha256"),
                  tuple(doc.get("optional_secrets") or ()), variables, budget, rules, {str(k): str(v) for k, v in (doc.get("stages") or {}).items()},
-                 tuple(bridges))
+                 tuple(bridges), tuple(absent))
 
 
 # --------------------------------------------------------------------------------------------------------------------- plan
@@ -200,7 +208,7 @@ class StagePlan:
             "reviewed_workflow_blob_sha256": self.rules.reviewed_blob, "review_current": self.rules.reviewed_blob == self.workflow_sha256,
             "ok": not self.errors, "errors": self.errors, "warnings": self.warnings, "counts": counts, "stages": by_stage,
             "withheld_job_env": self.withheld_env, "steps": [s.as_dict() for s in self.steps],
-            "assumed_outcomes": sorted(self.seed_steps),
+            "assumed_outcomes": sorted(self.seed_steps), "secrets_absent_by_design": list(self.rules.secrets_absent),
         }
         body["plan_sha256"] = sha256_bytes(canonical_json(body))
         return body
@@ -237,7 +245,11 @@ def build_plan(repo: Path, commit: str, rules: Rules) -> StagePlan:
                          secrets=_secret_names(st), writes=detect_writes(st.run or ""), command_sha256=sha256_bytes((st.run or "").encode("utf-8")),
                          continue_on_error=bool(st.continue_on_error))
         if rule.disposition == RUN:
-            need = [n for n in ps.secrets if n not in rules.optional_secrets]
+            # A name absent by design is satisfied with the empty string ONLY for a continue-on-error step (an enricher/collector documented to run
+            # unauthenticated). A hard gate that expects a credential must never silently run without it: it stays with the protected authority.
+            satisfied = set(rules.optional_secrets) | (set(rules.secrets_absent) if st.continue_on_error else set())
+            need = [n for n in ps.secrets if n not in satisfied]
+            absent_used = [n for n in ps.secrets if n in rules.secrets_absent and st.continue_on_error]
             if st.kind != "run":
                 ps.disposition, ps.reasons = HANDOFF, [f"step kind {st.kind!r} ({st.uses or st.reason}) has no verbatim-execution equivalent"]
             elif need:
@@ -245,6 +257,8 @@ def build_plan(repo: Path, commit: str, rules: Rules) -> StagePlan:
             elif ps.writes:
                 ps.disposition, ps.reasons = HANDOFF, [f"WRITES_EXTERNAL:{','.join(ps.writes)}"]
             else:
+                if absent_used:
+                    ps.reasons = [f"SECRETS_ABSENT_BY_DESIGN:{','.join(absent_used)} (reads as empty; the step runs unauthenticated)"]
                 run_steps.append(st)
         planned.append(ps)
 
@@ -295,7 +309,7 @@ def build_plan(repo: Path, commit: str, rules: Rules) -> StagePlan:
     seed_steps = {st.id: {"outputs": {}, "outcome": "success", "conclusion": "success"} for st in job.steps if st.id and pmap[st.index].disposition in (HOST, PORTED)}
 
     # Job-level env: secrets and anything the engine cannot evaluate are withheld (least privilege), and recorded by NAME.
-    granted = {n: "" for n in rules.optional_secrets}              # optional keys are readable by NAME (value supplied at run time)
+    granted = {n: "" for n in (*rules.optional_secrets, *rules.secrets_absent)}   # readable by NAME; optional ones get a value at run time, absent ones never do
     ctx0 = expr.Context(github={"workspace": "/workspace", "run_id": "0", "event": {"inputs": {}}}, variables=dict(rules.variables), secrets=granted)
     withheld: List[Dict[str, str]] = []
     env: Dict[str, str] = {}
@@ -412,7 +426,7 @@ def run_stages(plan: StagePlan, workspace: Path, out: Path, *, state_dir: Option
                          routing={}, router_fail_open=False, router_config_source="n/a", router_config_sha256="", gate_workflows={})
     rc = runner.RunContext(repo=run_ws, plan=gplan, policy=pol, out=out, work=work / "scratch", checkout=run_ws,
                            drift=runner.DriftWatch(run_ws, {}), started_mono=time.monotonic(), base_env=dict(os.environ), use_venv=False,
-                           secret_env=secret_env, variables=dict(plan.rules.variables), granted_secret_names=tuple(plan.rules.optional_secrets))
+                           secret_env=secret_env, variables=dict(plan.rules.variables), granted_secret_names=(*plan.rules.optional_secrets, *plan.rules.secrets_absent))
     gate_env = {k: expr.substitute(v, expr.Context(github={"workspace": str(run_ws), "run_id": str(int(commit[:8], 16))}, variables=dict(plan.rules.variables)))
                 for k, v in plan.gate.env.items() if not SECRET_REF.search(str(v))}
     started = iso(clock())
@@ -466,7 +480,7 @@ def run_stages(plan: StagePlan, workspace: Path, out: Path, *, state_dir: Option
         "state": state, "plan": {"plan_sha256": plan.doc()["plan_sha256"], "workflow_sha256": plan.workflow_sha256, "rules_sha256": plan.rules.sha256,
                                   "workflow_commit": plan.commit},
         "observation_authorization": auth, "secrets_granted_by_name": sorted(secret_env), "job_env_withheld": plan.withheld_env,
-        "assumed_outcomes": sorted(plan.seed_steps),
+        "assumed_outcomes": sorted(plan.seed_steps), "secrets_absent_by_design": list(plan.rules.secrets_absent),
         "toolchain": {"python": jr.get("python"), "node": jr.get("node"), "platform": sys.platform},
         "dependencies": jr.get("dependencies"), "problems": problems, "warnings": plan.warnings,
         "counts": {"run": len(ran), "passed": sum(1 for s in ran if s["status"] == "PASSED"), "failed": len(failed), "uncertain": len(uncertain),

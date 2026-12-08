@@ -44,7 +44,9 @@ def test_nothing_that_writes_or_needs_credentials_is_ever_executed(real_plan):
     for s in real_plan.doc()["steps"]:
         if s["disposition"] == "RUN":
             assert not s["writes"], s
-            assert not [n for n in s["secrets"] if n not in rules.optional_secrets], s
+            # a RUN step may read only an optional key (value supplied by name) or a name absent by design (always empty) - the latter ONLY when the
+            # step is continue-on-error (an unauthenticated enricher/collector), never a hard gate
+            assert not [n for n in s["secrets"] if n not in rules.optional_secrets and not (n in rules.secrets_absent and s["continue_on_error"])], s
     names = {s["name"] for s in real_plan.doc()["steps"] if s["disposition"] == "PROTECTED_HANDOFF"}
     for must in ("STAGE 3.5 - Upload Intel to Cloudflare R2 (MANDATORY)", "STAGE 5 - Deploy to GitHub Pages", "STAGE 4 - Git Sync (persist metadata review PR)",
                  "STAGE 3.7 - Bust Worker KV Cache"):
@@ -596,3 +598,83 @@ def test_a_bridge_cannot_smuggle_a_write_or_a_credential_and_must_anchor_on_a_re
             e.run()
         assert ei.value.code == "PLAN_NOT_OK"
         assert not any(s.index >= ST.BRIDGE_INDEX_BASE for s in plan.steps)                         # nothing from the rejected bridge is planned
+
+
+# ----------------------------------------------------------------------------------------------------------------- secrets absent by design
+# The production collectors/enrichers that capture provenance (STAGE 3.1.13/14/15) reference GH_TOKEN / OTX_API_KEY only as OPTIONAL rate-limit or
+# opt-in keys, yet any secret reference demoted them to the protected phase, so the portable flow never ran the evidence-capturing collector. A name listed
+# under ``secrets_absent_by_design`` reads as the empty string for a continue-on-error step; its value is never supplied from the host, and a hard gate that
+# references it stays with the protected authority.
+ABSENT_PROBE = """
+    import json, os, pathlib
+    pathlib.Path("dist/api").mkdir(parents=True, exist_ok=True)
+    pathlib.Path("dist/api/absent_probe.json").write_text(json.dumps({"TOKEN": os.environ.get("TOKEN"), "ABSENT_ONE": os.environ.get("ABSENT_ONE")}))
+"""
+ABSENT_STEPS = (
+    "      - name: S5 unauthenticated collector\n        continue-on-error: true\n        env:\n          TOKEN: ${{ secrets.ABSENT_ONE }}\n        run: python3 scripts/absent_probe.py\n"
+    "      - name: S5 hard gate that expects the credential\n        env:\n          TOKEN: ${{ secrets.ABSENT_ONE }}\n        run: touch data/HARD_GATE_RAN\n"
+)
+
+
+def with_absent(e: Env, *names) -> Env:
+    e.rules = ST.load_rules(rules_file(e.tmp, secrets_absent_by_design=list(names)))
+    e.plan = ST.build_plan(e.repo, "HEAD", e.rules)
+    return e
+
+
+def test_the_absent_secret_rules_are_strict(tmp_path):
+    good = json.loads((REPO / "config" / "portable_pipeline_stages.json").read_text())
+
+    def load(mutate):
+        d = json.loads(json.dumps(good))
+        mutate(d)
+        p = tmp_path / "r.json"
+        p.write_text(json.dumps(d))
+        return ST.load_rules(p)
+    for mutate in (lambda d: d.update(secrets_absent_by_design="GH_TOKEN"), lambda d: d.update(secrets_absent_by_design=["gh_token"]),
+                   lambda d: d.update(secrets_absent_by_design=["GH_TOKEN", "GH_TOKEN"]), lambda d: d.update(secrets_absent_by_design=[1]),
+                   lambda d: d.update(secrets_absent_by_design=["NVD_API_KEY"]),                                    # optional (value supplied) AND absent: contradictory
+                   lambda d: d.update(secrets_absent_by_design=["BAD NAME"])):
+        with pytest.raises(ST.StageError) as ei:
+            load(mutate)
+        assert ei.value.code == "RULES_SECRETS_ABSENT"
+    assert load(lambda d: d.pop("secrets_absent_by_design")).secrets_absent == ()                                    # a rules file without the key keeps its meaning
+
+
+def test_the_real_plan_runs_the_unauthenticated_collectors_and_keeps_every_hard_gate_protected(real_plan):
+    steps = {s.index: s for s in real_plan.steps}
+    for idx in (46, 47, 48):                                                                                         # multi-source collector, OSV fallback, exploit maturity
+        s = steps[idx]
+        assert s.disposition == "RUN" and s.stage == 5 and s.continue_on_error and s.reasons[0].startswith("SECRETS_ABSENT_BY_DESIGN:GH_TOKEN"), (idx, s.reasons)
+    assert "OTX_API_KEY" in steps[46].reasons[0]
+    assert steps[41].disposition == "PROTECTED_HANDOFF" and "NEEDS_SECRETS" in steps[41].reasons[0]                  # not continue-on-error: never runs without its keys
+    absent = set(real_plan.rules.secrets_absent)
+    assert absent == {"GH_TOKEN", "OTX_API_KEY", "THREATFOX_API_KEY"}
+    # the only RUN steps that may read an absent name are enrichers/collectors whose failure the job tolerates
+    for s in real_plan.steps:
+        if s.disposition == "RUN" and absent & set(s.secrets):
+            assert s.continue_on_error, s.name
+    assert real_plan.doc()["secrets_absent_by_design"] == list(real_plan.rules.secrets_absent)
+    assert real_plan.errors == []
+
+
+def test_an_absent_secret_reads_as_empty_even_when_the_host_has_it_and_a_hard_gate_stays_protected(tmp_path, monkeypatch):
+    monkeypatch.setenv("ABSENT_ONE", "host-value-that-must-never-reach-a-step")
+    monkeypatch.setenv("TOKEN", "host-token-that-must-never-reach-a-step")
+    e = with_absent(Env(tmp_path, extra_steps=ABSENT_STEPS, scripts={"absent_probe.py": ABSENT_PROBE}), "ABSENT_ONE")
+    d = {s["name"]: s for s in e.plan.doc()["steps"]}
+    assert d["S5 unauthenticated collector"]["disposition"] == "RUN" and d["S5 unauthenticated collector"]["reasons"][0].startswith("SECRETS_ABSENT_BY_DESIGN:ABSENT_ONE")
+    assert d["S5 hard gate that expects the credential"]["disposition"] == "PROTECTED_HANDOFF"
+    assert d["S5 hard gate that expects the credential"]["reasons"][0].startswith("NEEDS_SECRETS:ABSENT_ONE")
+    ev = e.run()
+    assert ev["status"] == "COMPLETE", ev["problems"]
+    seen = json.loads((tmp_path / "run" / "staging" / "api" / "absent_probe.json").read_text())
+    assert seen == {"TOKEN": "", "ABSENT_ONE": None}                                                                 # the expression is empty; the host variable never reaches the step
+    assert "ABSENT_ONE" not in ev["secrets_granted_by_name"] and ev["secrets_absent_by_design"] == ["ABSENT_ONE"]
+    assert not (e.ws / "data" / "HARD_GATE_RAN").exists() and "host-value-that-must-never-reach-a-step" not in json.dumps(ev)
+
+
+def test_without_the_rules_key_the_same_steps_are_protected(tmp_path):
+    e = Env(tmp_path, extra_steps=ABSENT_STEPS, scripts={"absent_probe.py": ABSENT_PROBE})
+    d = {s["name"]: s for s in e.plan.doc()["steps"]}
+    assert d["S5 unauthenticated collector"]["disposition"] == "PROTECTED_HANDOFF" and "NEEDS_SECRETS:ABSENT_ONE" in d["S5 unauthenticated collector"]["reasons"][0]

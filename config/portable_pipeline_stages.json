@@ -20,6 +20,11 @@
   "optional_secrets": [
     "NVD_API_KEY"
   ],
+  "secrets_absent_by_design": [
+    "GH_TOKEN",
+    "OTX_API_KEY",
+    "THREATFOX_API_KEY"
+  ],
   "budget_minutes": 60,
   "rules": [
     {
