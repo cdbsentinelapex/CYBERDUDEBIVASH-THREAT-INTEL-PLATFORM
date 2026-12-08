@@ -4,6 +4,8 @@ the script passes exists in the Python CLI, that the script cannot publish, and 
 import re
 from pathlib import Path
 
+import pytest
+
 from tests.pp_support import REPO
 from portable_pipeline import cli, exitcodes as X
 
@@ -121,3 +123,92 @@ def test_package_sources_have_no_windows_hazards():
             if isinstance(fn, ast.Attribute) and name in ("system", "popen") and getattr(fn.value, "id", "") == "os":
                 problems.append(f"{where} os.{name}")
     assert not problems, problems
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- PowerShell lexical hazards
+# There is no PowerShell in the cloud environment, so the real parser cannot run here: the first parse of Invoke-CdbPipeline.ps1 happened on the Windows host and found
+# `"... in $StateDir: an operator ..."` (a variable followed by a colon is read as a drive-qualified variable, a parse error). This is a deliberately small lexer that pins
+# that whole class of mistake and basic well-formedness. It does NOT replace the host parse check (PORTABLE_PIPELINE_WINDOWS_VERIFICATION.md section 3a).
+_VARIABLE_COLON = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*:(?![A-Za-z0-9_${(\\])")
+
+
+def ps_lex(text):
+    """Return (segments, problems). Segments are (kind, text) with kind in code | sq | dq | comment; `$( ... )` inside a double-quoted string is lexed as code."""
+    segments, problems = [], []
+
+    def scan_string(i, quote):
+        """text[i] is just after the opening quote; returns the index after the closing quote."""
+        buf = []
+        while i < len(text):
+            c = text[i]
+            if quote == '"' and c == "`":
+                buf.append(text[i:i + 2]); i += 2; continue
+            if c == quote:
+                if i + 1 < len(text) and text[i + 1] == quote:             # doubled quote is a literal quote
+                    buf.append(quote * 2); i += 2; continue
+                segments.append(("sq" if quote == "'" else "dq", "".join(buf)))
+                return i + 1
+            if quote == '"' and c == "$" and text[i + 1:i + 2] == "(":
+                segments.append(("dq", "".join(buf))); buf = []
+                depth, j = 1, i + 2
+                start = j
+                while j < len(text) and depth:
+                    if text[j] in "\"'":
+                        j = scan_string(j + 1, text[j]); continue
+                    depth += (text[j] == "(") - (text[j] == ")")
+                    j += 1
+                segments.append(("code", text[start:j - 1]))
+                i = j; continue
+            buf.append(c); i += 1
+        problems.append(f"unterminated {quote} string")
+        segments.append(("sq" if quote == "'" else "dq", "".join(buf)))
+        return i
+
+    i, code = 0, []
+
+    def flush():
+        if code:
+            segments.append(("code", "".join(code))); code.clear()
+    while i < len(text):
+        c, two = text[i], text[i:i + 2]
+        if two == "<#":
+            flush(); end = text.find("#>", i + 2)
+            if end < 0:
+                problems.append("unterminated block comment"); break
+            segments.append(("comment", text[i:end + 2])); i = end + 2; continue
+        if c == "#" and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] in "$_")):
+            flush(); end = text.find("\n", i); end = len(text) if end < 0 else end
+            segments.append(("comment", text[i:end])); i = end; continue
+        if c in "\"'":
+            flush(); i = scan_string(i + 1, c); continue
+        if c == "`":
+            code.append(text[i:i + 2]); i += 2; continue
+        code.append(c); i += 1
+    flush()
+    return segments, problems
+
+
+@pytest.mark.parametrize("name", ["Invoke-CdbPipeline.ps1", "Invoke-CdbGatewayDiagnostic.ps1"])
+def test_powershell_scripts_have_no_lexical_parse_hazards(name):
+    segments, problems = ps_lex((PS1.parent / name).read_text(encoding="utf-8"))
+    assert not problems, problems
+    hazards = [m.group(0) + " ..." for kind, seg in segments if kind in ("dq", "code") for m in _VARIABLE_COLON.finditer(seg)]
+    assert not hazards, f"{name}: a variable followed by ':' is a drive-qualified variable (parse error); write ${{Name}}: or $($Name): -> {hazards}"
+    code = "".join(seg for kind, seg in segments if kind == "code")
+    for open_, close in ("{}", "()", "[]"):
+        assert code.count(open_) == code.count(close), f"{name}: unbalanced {open_}{close} outside strings and comments"
+    depth = 0
+    for ch in code:
+        depth += (ch == "{") - (ch == "}")
+        assert depth >= 0, f"{name}: '}}' before its '{{'"
+
+
+def test_the_lexical_check_catches_the_defect_that_the_host_parser_found():
+    bad = 'Write-Result $ExitCodes.LOCKED "HOLD.json exists in $StateDir: an operator must resolve it"'
+    good = 'Write-Result $ExitCodes.LOCKED "HOLD.json exists in ${StateDir}: an operator must resolve it"'
+    for text, expect in ((bad, True), (good, False), ('"drive $env:TEMP and $($a.b): x" + \'$notvar: kept\'', False)):
+        segments, problems = ps_lex(text)
+        assert not problems
+        found = any(_VARIABLE_COLON.search(seg) for kind, seg in segments if kind in ("dq", "code"))
+        assert found is expect, text
+    assert ps_lex('"never closed')[1] and ps_lex("<# never closed")[1]

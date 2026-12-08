@@ -139,7 +139,7 @@ function Assert-Ok([hashtable]$R, [string]$Step) {
 if (-not (Test-Path -LiteralPath $Launcher)) { Write-Result $ExitCodes.USAGE "launcher not found: $Launcher" }
 if ($Mode -eq 'StaleBaselineObservation' -and [string]::IsNullOrWhiteSpace($AuthorizationRef)) { Write-Result $ExitCodes.POLICY_VIOLATION 'OBSERVATION_UNAUTHORIZED: -AuthorizationRef is required' }
 if ($Mode -eq 'Fresh' -and $AuthorizationRef) { Write-Result $ExitCodes.USAGE '-AuthorizationRef is only meaningful with -Mode StaleBaselineObservation' }
-if (Test-Path -LiteralPath (Join-Path $StateDir 'HOLD.json')) { Write-Result $ExitCodes.LOCKED "HOLD.json exists in $StateDir: an operator must resolve the previous hold first" }
+if (Test-Path -LiteralPath (Join-Path $StateDir 'HOLD.json')) { Write-Result $ExitCodes.LOCKED "HOLD.json exists in ${StateDir}: an operator must resolve the previous hold first" }
 $cfg = if ($ConfigFile) { @('--config', $ConfigFile) } else { @() }
 
 # --- slot + offline plan (no state touched) -------------------------------------------------------------------------------------
