@@ -138,6 +138,27 @@ def with_rss_feed_list(fn: Callable[[Any], List[Dict]], feeds: List[str]) -> Cal
 ADMITTED_REL = "data/cache/nvd_admitted.json"
 
 
+def provenance_summary(items: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """How many of ``items`` carry every mandatory provenance field (the exact M3 test, with the mandate enforcer's own field list), which fields are
+    missing from the rest, and the newest ATTESTED publication instant among the complete ones. Observation only: nothing is changed or defaulted."""
+    try:
+        from agent.p0_provenance_upgrade import lacks_mandatory_provenance, required_provenance_fields     # the workspace's own modules
+        required = required_provenance_fields()
+    except (ImportError, OSError, ValueError, SyntaxError):
+        return {"evaluated": False}
+    missing: Dict[str, int] = {}
+    complete, newest = 0, ""
+    for it in items:
+        lacking = lacks_mandatory_provenance(it, required) if isinstance(it, dict) else list(required)
+        for f in lacking:
+            missing[f] = missing.get(f, 0) + 1
+        if not lacking:
+            complete += 1
+            newest = max(newest, str(it.get("publication_timestamp") or ""))
+    return {"evaluated": True, "total": len(items), "complete": complete, "missing_by_field": dict(sorted(missing.items())),
+            "newest_attested_publication": newest or None}
+
+
 @dataclass
 class CollectConfig:
     sources: Tuple[str, ...] = tuple(n for n, _ in DEFAULT_SOURCES)
@@ -262,7 +283,8 @@ def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, coll
             # only for the real collectors: injected test collectors carry no credential contract
             cred_missing = bool(cred_env) and collectors is None and not value and not _credential_present(cred_env, ing)
             hc = classify_source_health(reason, len(value), credential_missing=cred_missing)
-            rec.update(status="ok", reason_code=reason, items=len(value), health_class=hc, healthy=hc in HEALTHY_CLASSES)
+            rec.update(status="ok", reason_code=reason, items=len(value), health_class=hc, healthy=hc in HEALTHY_CLASSES,
+                       provenance=provenance_summary(value))
             if cred_missing:
                 rec["detail"] = f"{cred_env} is not set: the collector was skipped, so this source contributed nothing (value never logged)"
                 ev["warnings"].append(f"source {name} skipped: credential {cred_env} is not set (it is not counted as healthy)")
@@ -307,7 +329,7 @@ def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, coll
         if newest:
             feed_state.update_last_seen(NVD_KEY, newest)
         ev["sources"][NVD_KEY] = {"status": "ok" if healthy else "degraded", "reason_code": reason, "items": len(admit),
-                                  "seconds": 0.0, "healthy": healthy,
+                                  "seconds": 0.0, "healthy": healthy, "provenance": provenance_summary(admit),
                                   "health_class": (("HEALTHY_WITH_NEW_RECORDS" if admit else "HEALTHY_ZERO_OUTPUT") if healthy
                                                    else classify_source_health(reason, len(admit)))}
         nvd_admitted_ids = [(i.get("cves") or [""])[0] for i in admit]
@@ -358,7 +380,7 @@ def run_collection(repo_root: Path, state_dir: Path, cfg: CollectConfig, *, coll
     div = diversity.assess(before_manifest, manifest, th)
     healthy_names = sorted(n for n, r in ev["sources"].items() if r["healthy"])
     ev.update(items_candidate=len(new_items), manifest_added=added, manifest_dedup_skipped=skipped, manifest_total=len(manifest),
-              healthy_sources=healthy_names, diversity=div)
+              healthy_sources=healthy_names, diversity=div, provenance=provenance_summary(new_items))
     pubs = [ing._parse_ts(i.get("published_at", "")) for i in manifest]
     pubs = [p for p in pubs if p]
     ev["newest_source_item_at"] = iso(max(pubs)) if pubs else None

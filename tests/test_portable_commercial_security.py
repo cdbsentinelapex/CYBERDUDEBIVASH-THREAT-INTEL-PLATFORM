@@ -150,9 +150,9 @@ def test_this_branch_touches_no_worker_commercial_asset_or_route_configuration()
                # STAGE 3.92c/3.92d gate rejects on main. Exactly these two data/script files; the pages themselves stay byte-identical (checked above).
                "scripts/build_capability_registry.py", "data/quality/frontend_capability_registry.json",
                # Owner-directed 2026-12-08 ("go ahead with the provenance work"; mandate P0-B: source-native provenance in primary ingestion, with a bounded
-               # re-fetch for records that pre-date it). Exactly these three ingestion/evidence files - none is a Worker, a customer-facing page or commercial
+               # re-fetch for records that pre-date it). Exactly these four ingestion/evidence files - none is a Worker, a customer-facing page or commercial
                # configuration, and the `protected` assertion above is unchanged.
-               "agent/p0_r39_evidence.py", "agent/p0_provenance_upgrade.py", "scripts/true_intel_ingestor.py")
+               "agent/p0_r39_evidence.py", "agent/p0_provenance_upgrade.py", "scripts/true_intel_ingestor.py", "scripts/bounded_rss_fetch.py")
     stray = [p for p in changed if not p.startswith(allowed)]
     assert stray == [], f"unexpected files in the recovery diff: {stray}"
 

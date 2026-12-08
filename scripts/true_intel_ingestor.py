@@ -945,6 +945,40 @@ def _parse_feedparser_entry(entry: object) -> Tuple[str, str, str, str]:
         return "", "", "", ""
 
 
+# Provenance outcome of the most recent ingest_rss_feeds call (observability only).
+RSS_EVIDENCE_STATS: Dict[str, int] = {"records": 0, "captured": 0, "unattested": 0}
+
+
+def _rss_observed_evidence(entry: object, link: str, feed_url: str, retrieved_at: str, item_ts: Optional[datetime]) -> Dict:
+    """Source-native provenance for ONE entry of a feed body this run actually downloaded.
+
+    Delegates to agent.p0_r39_evidence.capture_rss_evidence (digest of the observed entry fields, trust from the reviewed registry for the feed
+    host). ``retrieved_at`` must be the instant the response was received (FetchResult.retrieved_at); with none, nothing is attested - the record
+    is ingested as before and stays withheld downstream. If the evidence's publication instant disagrees with the item's own, nothing is attested
+    either: two different claims about when this was published are never merged."""
+    if not retrieved_at:
+        return {}
+    try:
+        from agent.p0_r39_evidence import capture_rss_evidence
+    except ImportError:
+        return {}
+    content = getattr(entry, "content", None)
+    content_text = "\n".join(str(c.get("value", "")) for c in content if isinstance(c, dict)) if isinstance(content, list) else ""
+    observed = capture_rss_evidence({
+        "title": str(getattr(entry, "title", "") or ""),
+        "summary": str(getattr(entry, "summary", "") or getattr(entry, "description", "") or ""),
+        "content": content_text,
+        "link": link,
+        "published": str(getattr(entry, "published", "") or getattr(entry, "updated", "") or ""),
+    }, feed_url, retrieved_at, _REPO / "data" / "quality" / "source_trust_scores.json")
+    stamp = observed.get("publication_timestamp")
+    if stamp:
+        claimed = _parse_ts(stamp)
+        if item_ts is None or claimed is None or claimed.replace(microsecond=0) != item_ts.replace(microsecond=0):
+            return {}
+    return observed
+
+
 def ingest_rss_feeds(feed_state: FeedState, max_per_feed: int = 10) -> List[Dict]:
     """
     Ingest all RSS feeds from agent/config.py RSS_FEEDS list.
@@ -977,6 +1011,7 @@ def ingest_rss_feeds(feed_state: FeedState, max_per_feed: int = 10) -> List[Dict
 
     global _last_http_reason_code
     _last_http_reason_code = None
+    RSS_EVIDENCE_STATS.update(records=0, captured=0, unattested=0)
     all_items: List[Dict] = []
     feed_stats: Dict[str, Dict] = {}
     eligible_feeds = []
@@ -1072,6 +1107,13 @@ def ingest_rss_feeds(feed_state: FeedState, max_per_feed: int = 10) -> List[Dict
                     cves         = cves,
                     risk_score   = risk,
                 )
+                observed = _rss_observed_evidence(entry, link, feed_url, getattr(result, "retrieved_at", ""), item_ts)
+                RSS_EVIDENCE_STATS["records"] += 1
+                if observed:
+                    item.update(observed)
+                    RSS_EVIDENCE_STATS["captured"] += 1
+                else:
+                    RSS_EVIDENCE_STATS["unattested"] += 1
                 all_items.append(item)
                 stats["new"] += 1
                 new_items_this_feed += 1
@@ -1098,8 +1140,8 @@ def ingest_rss_feeds(feed_state: FeedState, max_per_feed: int = 10) -> List[Dict
     total_new = sum(s["new"] for s in feed_stats.values())
     total_skip = sum(s["skipped"] for s in feed_stats.values())
     log.info(
-        "[RSS] Ingestion complete: %d feeds, %d new items, %d skipped",
-        len(rss_feeds), total_new, total_skip,
+        "[RSS] Ingestion complete: %d feeds, %d new items, %d skipped (provenance captured %d, unattested %d)",
+        len(rss_feeds), total_new, total_skip, RSS_EVIDENCE_STATS["captured"], RSS_EVIDENCE_STATS["unattested"],
     )
     return all_items
 

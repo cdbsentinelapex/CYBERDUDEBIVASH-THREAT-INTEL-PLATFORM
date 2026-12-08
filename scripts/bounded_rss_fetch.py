@@ -1,6 +1,7 @@
 """Bounded, ordered RSS downloads; workers never mutate ingestion state."""
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import datetime, timezone
 import http.client
 from io import BytesIO
 import urllib.error
@@ -22,6 +23,9 @@ class FetchResult:
     body: bytes = b""
     headers: dict | None = None
     reason: str = "OK"
+    # UTC instant (``YYYY-MM-DDTHH:MM:SSZ``) at which the complete response body was received. Empty for failures and for
+    # callers that construct a result without observing a fetch: consumers must treat empty as "no retrieval evidence".
+    retrieved_at: str = ""
 
 
 def fetch_one(url):
@@ -49,7 +53,8 @@ def fetch_one(url):
             headers = {"content-location": resp.geturl()}
             if resp.headers.get("Content-Type"):
                 headers["content-type"] = resp.headers["Content-Type"]
-        return FetchResult(url, body, headers)
+            retrieved_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return FetchResult(url, body, headers, retrieved_at=retrieved_at)
     except urllib.error.HTTPError as exc:
         return FetchResult(url, reason=f"HTTP_{exc.code}")
     except urllib.error.URLError as exc:

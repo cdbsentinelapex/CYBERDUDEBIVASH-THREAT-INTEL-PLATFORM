@@ -366,3 +366,30 @@ def test_collector_tolerates_a_recovery_failure_and_an_old_workspace_ingestor(en
     monkeypatch.setattr(ing, "_merge_into_manifest", lambda new_items, dedup: (0, 0))
     ev = run_nvd(env, collectors, FakeNvd([p1[0]]), FakeTime(), nvd=nvd, allow_no_new=True)
     assert ev["nvd"]["provenance_recovery"]["stop_reason"] == "workspace_ingestor_without_provenance_upgrade"
+
+
+def test_collector_evidence_counts_records_with_complete_provenance_per_source(env):
+    repo, ing, state = env
+    _, _, complete = pair(ing, 1, 2)
+
+    def evidenced(fs):
+        out = []
+        for i in range(3):
+            it = copy.deepcopy(complete)
+            it.update(id=f"intel--{i:016x}", stix_id=f"indicator--{i:032x}", title=f"evidenced {i}", source_url=f"https://good{i}.example/a")
+            out.append(it)
+        return out
+
+    def plain(fs):
+        return [ing._normalize_item(source_key="plain", title=f"plain {i}", source_url=f"https://plain{i}.example/a",
+                                    published_at="2026-12-07T05:00:00Z", severity="HIGH", threat_type="Advisory") for i in range(4)]
+    collectors = {"a": evidenced, "b": plain, "c": plain, "d": evidenced}
+    ft = FakeTime()
+    cfg = collect.CollectConfig.from_dict(dict(nvd_enabled=False, per_source_timeout_s=5, stage_timeout_s=60, epss_enrichment=False, min_healthy_sources=3,
+                                               sources=tuple(collectors), allow_no_new=True))
+    ev = collect.run_collection(repo, state, cfg, collectors=collectors, ingestor=ing, clock=ft.clock, sleep=ft.sleep, monotonic=ft.mono)
+    a, b = ev["sources"]["a"]["provenance"], ev["sources"]["b"]["provenance"]
+    assert (a["total"], a["complete"], a["missing_by_field"]) == (3, 3, {}) and a["newest_attested_publication"] == complete["publication_timestamp"]
+    assert (b["total"], b["complete"]) == (4, 0) and b["missing_by_field"]["content_hash"] == 4 and b["newest_attested_publication"] is None
+    assert ev["provenance"]["total"] == 14 and ev["provenance"]["complete"] == 6, "6 complete records among 14 candidates"
+    assert set(pu.required_provenance_fields()) - {"source_url"} <= set(b["missing_by_field"])
