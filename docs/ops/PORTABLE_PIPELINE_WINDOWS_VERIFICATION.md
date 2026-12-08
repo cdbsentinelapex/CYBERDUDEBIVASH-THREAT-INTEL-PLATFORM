@@ -12,6 +12,7 @@ Conventions: `$Repo` = the certified checkout (full history), `$State` = host st
 |---|---|
 | PowerShell 7.2+ | `pwsh -NoProfile -Command '$PSVersionTable.PSVersion'` |
 | Windows Python 3.11+ (stages 1–4, 9–10) | `& $Py --version` |
+| Ingestion dependencies in that Windows venv (stages 1–4 run natively) | `& $Py -m pip install PyYAML requests feedparser==6.0.11`, then `& $Py -c "import feedparser; print(feedparser.__version__)"` must print `6.0.11`. **Python 3.13 or newer needs 6.0.11:** `feedparser==6.0.10` (the CI pin) imports the `cgi` module that Python 3.13 removed, `pip` still succeeds, and the ingestor then reports `feedparser not installed` and silently skips every RSS source |
 | WSL2 distro with python3 ≥ 3.11, git ≥ 2.30, node 22, bash | `wsl.exe -- bash -lc 'python3 --version; git --version; node --version'` |
 | Dependencies inside WSL as in workflow step 3 | `wsl.exe -- bash -lc 'cd <repo-in-wsl> && python3 -m pip install -r requirements.txt PyYAML==6.0.1 requests==2.34.2 feedparser==6.0.10'` |
 | Full repository history for the independent CI gates | `git rev-parse --is-shallow-repository` → `false` |
