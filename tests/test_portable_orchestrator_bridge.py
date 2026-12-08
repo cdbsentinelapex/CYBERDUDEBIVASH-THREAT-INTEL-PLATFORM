@@ -11,11 +11,24 @@ from tests.pp_support import REPO
 from portable_pipeline import orchestrator_bridge as OB
 
 BRIDGE = REPO / "ops" / "portable_pipeline" / "orchestrator_bridge.py"
+# Mirrors the real agent/config.py: it refuses to import without the token-signing secret and defines the constant as a literal.
+AGENT_CONFIG = """
+    import os, sys, pathlib
+    pathlib.Path(__file__).with_name("executed.marker").write_text("ran")
+    if not os.environ.get("CDB_JWT_SECRET", "").strip():
+        sys.exit(1)
+    MANIFEST_MAX_ENTRIES = 1234  # a trailing comment
+"""
 ORCHESTRATOR = """
     import os, sys
     from pathlib import Path
-    def _mark(name): Path("marks").mkdir(exist_ok=True); Path("marks", name).write_text(os.getcwd())
-    def stage_sync_root_feed_json(): _mark("sync")
+    def _mark(name, text=None): Path("marks").mkdir(exist_ok=True); Path("marks", name).write_text(text or os.getcwd())
+    def stage_sync_root_feed_json():
+        try:
+            from agent.config import MANIFEST_MAX_ENTRIES as cap
+        except Exception:
+            cap = 5000                  # the real stage's own fallback
+        _mark("sync", str(cap))
     def stage_html_reports(): _mark("reports"); sys.exit(1)
     def stage_quiet_exit(): sys.exit(0)
     def stage_crash(): raise RuntimeError("boom")
@@ -25,22 +38,61 @@ ORCHESTRATOR = """
 """
 
 
-def fake_repo(tmp: Path, body: str = ORCHESTRATOR) -> Path:
+def fake_repo(tmp: Path, body: str = ORCHESTRATOR, config: str = AGENT_CONFIG) -> Path:
     (tmp / "scripts").mkdir()
     (tmp / "scripts" / "run_pipeline.py").write_text(textwrap.dedent(body).lstrip("\n"))
+    if config is not None:
+        (tmp / "agent").mkdir()
+        (tmp / "agent" / "__init__.py").write_text("")
+        (tmp / "agent" / "config.py").write_text(textwrap.dedent(config).lstrip("\n"))
     return tmp
 
 
 def call(cwd: Path, *args: str):
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "SYSTEMROOT")}
+    env["PYTHONPATH"] = str(cwd)                        # the publisher job sets PYTHONPATH to the workspace
     return subprocess.run([sys.executable, str(BRIDGE), *args], cwd=cwd, env=env, capture_output=True, text=True, timeout=60)
 
 
 def test_an_allowed_stage_is_called_in_the_workspace_root(tmp_path):
     r = call(fake_repo(tmp_path), "stage_sync_root_feed_json")
     assert r.returncode == 0, r.stderr
-    assert (tmp_path / "marks" / "sync").read_text() == str(tmp_path.resolve())
+    assert (tmp_path / "marks" / "sync").read_text() == "1234"              # the stage saw the workspace's own constant ...
     assert "finished" in r.stdout
+
+
+def test_the_signing_secret_is_never_needed_and_the_real_config_module_is_never_executed(tmp_path):
+    fake_repo(tmp_path)
+    r = call(tmp_path, "stage_sync_root_feed_json")
+    assert r.returncode == 0, r.stderr
+    assert not (tmp_path / "agent" / "executed.marker").exists()            # ... without agent/config.py ever running (it would have exited 1)
+    # the stage's cwd and the unmodified real module are unaffected outside the bridge: importing it directly still refuses without the secret
+    direct = subprocess.run([sys.executable, "-c", "import agent.config"], cwd=tmp_path, env={"PATH": os.environ["PATH"], "PYTHONPATH": str(tmp_path)},
+                            capture_output=True, text=True)
+    assert direct.returncode == 1 and (tmp_path / "agent" / "executed.marker").exists()
+
+
+@pytest.mark.parametrize("config", [
+    "MANIFEST_MAX_ENTRIES = int(__import__('os').environ.get('X', '5000'))",     # not a literal
+    "MANIFEST_MAX_ENTRIES = 'many'", "MANIFEST_MAX_ENTRIES = 0", "MANIFEST_MAX_ENTRIES = True", "OTHER = 5000", "def (",
+    None,                                                                       # no agent/config.py at all
+])
+def test_a_config_that_is_not_a_plain_positive_integer_literal_is_unavailable_and_the_stage_never_runs(tmp_path, config):
+    fake_repo(tmp_path, config=config)
+    r = call(tmp_path, "stage_sync_root_feed_json")
+    assert r.returncode == OB.EXIT_UNAVAILABLE and "cannot serve agent.config as data" in r.stderr
+    assert not (tmp_path / "marks").exists()
+
+
+def test_a_stage_that_raises_its_own_value_error_is_a_stage_failure_not_a_config_problem(tmp_path):
+    fake_repo(tmp_path, "def stage_sync_root_feed_json():\n    raise ValueError('P0_FEED_PREWRITE_BLOCKED: empty or invalid feed')\n")
+    r = call(tmp_path, "stage_sync_root_feed_json")
+    assert r.returncode == OB.EXIT_STAGE_ERROR and "P0_FEED_PREWRITE_BLOCKED" in r.stderr
+
+
+def test_the_real_agent_config_serves_the_constant_the_feed_sync_reads_as_data():
+    lit = OB.read_config_literals(REPO)
+    assert lit == {"MANIFEST_MAX_ENTRIES": lit["MANIFEST_MAX_ENTRIES"]} and lit["MANIFEST_MAX_ENTRIES"] >= 1000
 
 
 def test_a_stage_that_exits_nonzero_fails_the_bridge_with_that_code(tmp_path):
