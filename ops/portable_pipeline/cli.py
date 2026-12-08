@@ -11,7 +11,9 @@ import argparse
 import contextlib
 import dataclasses
 import json
+import shutil
 import sys
+import tempfile
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
@@ -525,6 +527,29 @@ def _stage_venv_arg(args) -> Optional[Path]:
     return RD.expand_venv(getattr(args, "stage_venv", None))
 
 
+# The layout every stage really runs in; the Windows adapter prepares the publisher workspace with exactly these values
+# (``prepare-workspace --whole-tree --exclude reports --max-mb 1024``; tests/test_portable_windows_adapter.py pins the equality).
+PUBLISHER_EXCLUDE = ("reports",)
+PUBLISHER_MAX_MB = 1024
+
+
+@contextlib.contextmanager
+def _commit_tree(repo: Path, commit: str):
+    """Yield ``(root, info)``: ``commit`` exported in the publisher layout, for dependency analysis.
+
+    The analysed tree is the COMMIT - what the stages run - and never the operator's working tree, which may be a sparse checkout. Host evidence
+    (run 20261208T173156Z): ``core.sparseCheckout=true`` leaves ``agent/`` and ``core/`` unwritten, so a scan of that directory classified both repository
+    packages as missing third-party distributions and ``runtime-check`` blocked every run. Same exporter as the publisher workspace (reuse, not a copy)."""
+    td = tempfile.mkdtemp(prefix="cdb-analysis-")
+    try:
+        root = Path(td) / "tree"
+        meta = W.prepare(Path(repo), commit, root, whole_tree=True, exclude=PUBLISHER_EXCLUDE, max_bytes=PUBLISHER_MAX_MB * 1024 * 1024)
+        yield root, {"source": "commit_export", "commit": meta["commit"], "tree": meta["tree"], "files": meta["files"], "bytes": meta["bytes"],
+                     "whole_tree": True, "exclude": list(PUBLISHER_EXCLUDE), "listing_sha256": meta["listing_sha256"]}
+    finally:
+        shutil.rmtree(td, ignore_errors=True)
+
+
 def cmd_runtime_check(args) -> int:
     from . import runtime_deps as RD
     from . import stages as ST
@@ -533,7 +558,14 @@ def cmd_runtime_check(args) -> int:
         plan = ST.build_plan(Path(args.repo), args.commit, rules)
     except ST.StageError as exc:
         return _fail(X.PREFLIGHT_BLOCKED, exc.code, exc.detail[:400])
-    rep = RD.check_in_step_env(Path(args.repo), _run_steps(plan), stage_venv=_stage_venv_arg(args), declared_python=plan.job.declared_python)
+    try:
+        with _commit_tree(Path(args.repo), plan.commit) as (tree, tree_info):
+            rep = RD.check_in_step_env(tree, _run_steps(plan), stage_venv=_stage_venv_arg(args), declared_python=plan.job.declared_python)
+    except W.UnsafeArchive as exc:
+        return _fail(X.INTEGRITY_FAILURE, "UNSAFE_ARCHIVE", str(exc)[:300])
+    except W.WorkspaceError as exc:
+        return _fail(X.PREFLIGHT_BLOCKED, "WORKSPACE_PREPARE_FAILED", str(exc)[:300])
+    rep["analysis_tree"] = tree_info
     rep["install_hint"] = RD.install_hint(rep, repo=str(args.repo))
     reason = RD.failure_reason(rep)
     return _result(X.OK if rep["ok"] else X.PREFLIGHT_BLOCKED, reason or "RUNTIME_READY", "OK" if rep["ok"] else "BLOCKED", rep,
@@ -550,10 +582,16 @@ def cmd_stage_venv(args) -> int:
     except ST.StageError as exc:
         return _fail(X.PREFLIGHT_BLOCKED, exc.code, exc.detail[:400])
     try:
-        summary = SV.ensure(Path(args.repo), _run_steps(plan), RD.expand_venv(args.venv), declared_python=plan.job.declared_python, commit=plan.commit,
-                            check_only=args.check_only)
+        with _commit_tree(Path(args.repo), plan.commit) as (tree, tree_info):
+            summary = SV.ensure(tree, _run_steps(plan), RD.expand_venv(args.venv), declared_python=plan.job.declared_python, commit=plan.commit,
+                                check_only=args.check_only)
+        summary["analysis_tree"] = tree_info
     except SV.StageVenvBlocked as exc:
         return _fail(X.PREFLIGHT_BLOCKED, exc.reason, exc.detail[:600])
+    except W.UnsafeArchive as exc:
+        return _fail(X.INTEGRITY_FAILURE, "UNSAFE_ARCHIVE", str(exc)[:300])
+    except W.WorkspaceError as exc:
+        return _fail(X.PREFLIGHT_BLOCKED, "WORKSPACE_PREPARE_FAILED", str(exc)[:300])
     return _result(X.OK, "STAGE_VENV_" + summary["status"], "OK", summary,
                    note="Pass --stage-venv to runtime-check and stages-run (the Windows adapter: -StageVenv). Nothing was published.")
 

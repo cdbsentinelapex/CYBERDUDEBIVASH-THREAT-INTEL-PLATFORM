@@ -492,3 +492,89 @@ def test_stages_run_executes_every_step_under_the_stage_venv_and_records_the_run
     plain = env.run("host-run")
     assert plain["runtime"] is None and plain["status"] == "COMPLETE"
     assert (Path(plain["staging"]["path"]) / "prefix.txt").read_text() != str(sys_site_venv)
+
+
+# ----------------------------------------------------------------------------------------------------------------- a sparse working tree is not the subject of analysis
+# Host evidence (Block 1, 2026-12-08): ``core.sparseCheckout=true`` and no ``agent/`` or ``core/`` on disk, so the scanner reported the repository's OWN
+# packages as missing third-party distributions ("agent": 9 steps required, "core": 6 steps degraded) and runtime-check blocked every run - and
+# ``stage-venv`` would have been told to pip-install PyPI packages called ``agent`` and ``core``.
+def _git(repo: Path, *args: str) -> str:
+    import subprocess
+    env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+           "PATH": os.environ["PATH"], "HOME": str(repo.parent)}
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, env=env, capture_output=True, text=True).stdout.strip()
+
+
+@pytest.fixture
+def sparse_repo(tmp_path):
+    """A committed publisher whose step imports two repository-local packages, checked out SPARSE so those packages are not on disk."""
+    repo = make_publisher(tmp_path, scripts={"enrich.py": "import agent.engine\nfrom core import util\nimport json\n"})
+    write(repo, "agent/__init__.py", "")
+    write(repo, "agent/engine.py", "from core import util\n")
+    write(repo, "core/__init__.py", "")
+    write(repo, "core/util.py", "VALUE = 1\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "add repo-local packages")
+    _git(repo, "sparse-checkout", "set", "--no-cone", "/scripts/", "/data/", "/.github/")
+    assert not (repo / "agent").exists() and not (repo / "core").exists(), "fixture must reproduce the host's sparse working tree"
+    assert _git(repo, "config", "--get", "core.sparseCheckout") == "true"
+    return repo
+
+
+def test_a_sparse_working_tree_makes_repo_packages_look_third_party_which_is_why_it_is_never_analysed(sparse_repo):
+    plan = ST.build_plan(sparse_repo, "HEAD", ST.load_rules(rules_file(sparse_repo.parent)))
+    steps = cli._run_steps(plan)
+    assert {"agent", "core"} <= set(RD.analyze(sparse_repo, steps)), "the defect the host showed: a scan of the sparse directory misclassifies local packages"
+    with cli._commit_tree(sparse_repo, plan.commit) as (tree, info):
+        assert (tree / "agent" / "engine.py").is_file() and (tree / "core" / "util.py").is_file()
+        assert set(RD.analyze(tree, steps)) == set(), "analysing the commit sees the local packages and finds no third-party import"
+        assert info["source"] == "commit_export" and info["commit"] == plan.commit and info["files"] >= 5 and info["whole_tree"] is True
+    assert not tree.exists(), "the analysis export is removed when the check is done"
+
+
+def test_runtime_check_on_a_sparse_checkout_does_not_demand_the_repos_own_packages(capsys, sparse_repo):
+    rc, doc = run_cli(capsys, "runtime-check", "--repo", str(sparse_repo), "--commit", "HEAD", "--rules", str(rules_file(sparse_repo.parent)))
+    s = doc["summary"]
+    names = {e["module"] for e in (*s["missing_required"], *s["missing_conditional"], *s["missing_degraded"])}
+    assert not names & {"agent", "core"}, names
+    assert "agent" not in " ".join([doc.get("detail", ""), s["install_hint"]]), "the operator must never be told to install a package called agent"
+    assert s["analysis_tree"]["source"] == "commit_export" and s["analysis_tree"]["commit"] == _git(sparse_repo, "rev-parse", "HEAD")
+    assert doc["published"] is False
+
+
+def test_the_analysed_tree_is_the_commit_not_uncommitted_working_tree_edits(capsys, sparse_repo):
+    """What runs is what was certified: an uncommitted edit on the host never changes the verdict, nor the pin set the venv is built from."""
+    (sparse_repo / "scripts" / "enrich.py").write_text("import agent.engine\nimport uncommitted_only_module_for_cdb_tests\n")
+    rc, doc = run_cli(capsys, "runtime-check", "--repo", str(sparse_repo), "--commit", "HEAD", "--rules", str(rules_file(sparse_repo.parent)))
+    assert "uncommitted_only_module_for_cdb_tests" not in json.dumps(doc)
+
+
+def test_stage_venv_pins_are_derived_from_the_commit_so_repo_packages_are_never_installed_from_an_index(sparse_repo):
+    from portable_pipeline import stage_venv as SV
+    plan = ST.build_plan(sparse_repo, "HEAD", ST.load_rules(rules_file(sparse_repo.parent)))
+    steps = cli._run_steps(plan)
+    assert {"agent", "core"} <= set(SV.wanted(sparse_repo, steps)["unpinned_blocking"]), "documented hazard of the working-tree scan"
+    with cli._commit_tree(sparse_repo, plan.commit) as (tree, _):
+        w = SV.wanted(tree, steps)
+    assert w["pins"] == [] and w["unpinned_blocking"] == [] and w["unpinned_degraded"] == []
+
+
+def test_a_failed_export_blocks_cleanly_and_leaves_nothing_behind(capsys, sparse_repo, monkeypatch, tmp_path):
+    import tempfile
+    scratch = tmp_path / "tmp"
+    scratch.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    monkeypatch.setattr(W, "prepare", lambda *a, **k: (_ for _ in ()).throw(W.WorkspaceError("simulated export failure")))
+    rc, doc = run_cli(capsys, "runtime-check", "--repo", str(sparse_repo), "--commit", "HEAD", "--rules", str(rules_file(sparse_repo.parent)))
+    assert rc == X.PREFLIGHT_BLOCKED and doc["reason"] == "WORKSPACE_PREPARE_FAILED" and doc["published"] is False
+    rc, doc = run_cli(capsys, "stage-venv", "--repo", str(sparse_repo), "--commit", "HEAD", "--rules", str(rules_file(sparse_repo.parent)),
+                      "--venv", str(tmp_path / "v"), "--check-only")
+    assert rc == X.PREFLIGHT_BLOCKED and doc["reason"] == "WORKSPACE_PREPARE_FAILED"
+    assert list(scratch.iterdir()) == [], "the analysis directory is removed on failure too"
+
+
+def test_the_analysis_layout_is_the_layout_the_adapter_gives_the_publisher_workspace():
+    text = (REPO / "ops" / "portable_pipeline" / "windows" / "Invoke-CdbPipeline.ps1").read_text(encoding="utf-8")
+    line = next(ln for ln in text.splitlines() if "'prepare-workspace-publisher'" in ln)
+    expect = "'--whole-tree', " + ", ".join(f"'--exclude', '{e}'" for e in cli.PUBLISHER_EXCLUDE) + f", '--max-mb', '{cli.PUBLISHER_MAX_MB}'"
+    assert expect in line, "runtime-check/stage-venv must analyse exactly what the publisher workspace contains"
