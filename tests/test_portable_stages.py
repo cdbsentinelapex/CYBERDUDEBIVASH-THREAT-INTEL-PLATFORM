@@ -219,6 +219,40 @@ def test_classification_demotes_steps_that_need_credentials_or_write(env):
     assert d["Checkout repository"]["disposition"] == "HOST_REPLACED"
 
 
+DEPENDENT_STEPS = (
+    "      - name: UPLOAD second\n        id: up2\n        run: touch data/UP2_RAN\n"
+    "      - name: S7 reads the outcome of the upload\n        id: dep1\n        if: steps.up2.outcome == 'success'\n        run: touch data/DEP1_RAN\n"
+    "      - name: S7 reads the outcome of the dependent\n        if: steps['dep1'].conclusion == 'success'\n        run: touch data/DEP2_RAN\n"
+    "      - name: Checkout second\n        id: co2\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n"
+    "      - name: S6 reads a host-satisfied step\n        if: steps.co2.outcome == 'success'\n        run: touch data/HOSTDEP_RAN\n"
+    "      - name: S6 reads an unknown step id\n        if: steps.no_such_step.outcome == 'success'\n        run: touch data/UNKNOWN_RAN\n"
+)
+
+
+def test_a_run_step_that_reads_the_outcome_of_a_step_this_pipeline_never_executes_is_not_evaluated_here(tmp_path):
+    repo = make_publisher(tmp_path, extra_steps=DEPENDENT_STEPS)
+    plan = ST.build_plan(repo, "HEAD", ST.load_rules(rules_file(tmp_path)))
+    d = {s["name"]: s for s in plan.doc()["steps"]}
+    first, second = d["S7 reads the outcome of the upload"], d["S7 reads the outcome of the dependent"]
+    assert first["disposition"] == "PROTECTED_HANDOFF" and first["reasons"][0].startswith("DEPENDS_ON_OUTCOME_OF:up2 ")
+    assert second["disposition"] == "PROTECTED_HANDOFF" and second["reasons"][0].startswith("DEPENDS_ON_OUTCOME_OF:dep1 ")   # transitive, bracket form
+    assert d["S6 reads a host-satisfied step"]["disposition"] == "RUN"                                                     # host steps are assumed to have succeeded
+    assert d["S6 reads an unknown step id"]["disposition"] == "RUN"                                                        # not a step of this job: unchanged behaviour
+    assert plan.doc()["assumed_outcomes"] == ["co2"] and plan.seed_steps["co2"]["outcome"] == "success"
+
+
+def test_demoted_dependents_never_run_and_host_satisfied_conditions_are_evaluated_not_silently_skipped(tmp_path):
+    e = Env(tmp_path, extra_steps=DEPENDENT_STEPS)
+    ev = e.run()
+    assert ev["assumed_outcomes"] == ["co2"]
+    ran = {s["name"]: s["status"] for s in ev["steps"]}
+    assert ran["S6 reads a host-satisfied step"] == "PASSED"                       # evaluated true against the assumed host outcome, and executed
+    assert by_name(ev, "S7 reads the outcome of the upload")["disposition"] == "PROTECTED_HANDOFF"
+    assert not (e.ws / "data" / "DEP1_RAN").exists() and not (e.ws / "data" / "DEP2_RAN").exists() and not (e.ws / "data" / "UP2_RAN").exists()
+    handoff = {s["name"] for s in ev["steps"] if s["disposition"] == "PROTECTED_HANDOFF"}
+    assert {"UPLOAD second", "S7 reads the outcome of the upload", "S7 reads the outcome of the dependent"} <= handoff
+
+
 def test_a_step_no_rule_covers_fails_the_plan_closed(tmp_path):
     repo = make_publisher(tmp_path, extra_steps="      - name: Brand new unreviewed step\n        run: echo hi\n")
     plan = ST.build_plan(repo, "HEAD", ST.load_rules(rules_file(tmp_path)))

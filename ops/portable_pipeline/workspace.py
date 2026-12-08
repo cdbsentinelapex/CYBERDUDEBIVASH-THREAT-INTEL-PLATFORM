@@ -107,12 +107,17 @@ def _listing(root: Path) -> Dict[str, str]:
     return out
 
 
+def _under(rel: str, roots: Sequence[str]) -> bool:
+    """``rel`` lies under one of ``roots``. An empty root or ``.`` stands for the whole tree (publisher layout)."""
+    return any(r in ("", ".") or rel == r or rel.startswith(r.rstrip("/") + "/") for r in roots)
+
+
 def seal(dest: Path, *, commit: str, tree: str, paths: Sequence[str], synthetic: bool = False, tracked_roots: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     """Hash every code/config file under the exported roots. State/data written later by stages is outside the sealed roots."""
     roots = tuple(tracked_roots if tracked_roots is not None else paths)
     listing: Dict[str, str] = {}
     for rel, digest in _listing(dest).items():
-        if any(rel == r or rel.startswith(r.rstrip("/") + "/") for r in roots):
+        if _under(rel, roots):
             listing[rel] = digest
     seal_doc = {"schema": SCHEMA, "commit": commit, "tree": tree, "paths": list(paths), "roots": list(roots), "synthetic": synthetic,
                 "sealed_at": iso(utcnow()), "file_count": len(listing), "listing_sha256": sha256_bytes(canonical_json(listing))}
@@ -131,29 +136,39 @@ def verify(dest: Path) -> Dict[str, Any]:
     if sha256_bytes(canonical_json(recorded)) != seal_doc.get("listing_sha256"):
         return {"ok": False, "reason": "WORKSPACE_TAMPERED", "differences": ["file listing does not match its seal"], **seal_doc}
     roots = tuple(seal_doc.get("roots", []))
-    actual = {rel: d for rel, d in _listing(dest).items() if any(rel == r or rel.startswith(r.rstrip("/") + "/") for r in roots)}
+    actual = {rel: d for rel, d in _listing(dest).items() if _under(rel, roots)}
     diff: List[str] = [f"modified: {k}" for k in recorded if k in actual and actual[k] != recorded[k]]
     diff += [f"missing: {k}" for k in recorded if k not in actual] + [f"unexpected: {k}" for k in actual if k not in recorded]
     return {"ok": not diff, "reason": "OK" if not diff else "WORKSPACE_TAMPERED", "differences": sorted(diff)[:20], **seal_doc}
 
 
 def prepare(repo: Path, rev: str, dest: Path, *, paths: Sequence[str] = DEFAULT_PATHS, max_files: int = 60000, max_bytes: int = 512 * 1024 * 1024,
-            timeout_s: float = 300.0) -> Dict[str, Any]:
+            timeout_s: float = 300.0, whole_tree: bool = False, exclude: Sequence[str] = ()) -> Dict[str, Any]:
+    """Export ``paths`` of one commit (default: scripts, agent, config, ops) into a sealed ``dest``.
+
+    ``whole_tree=True`` (the *publisher layout*) exports the commit's entire tree except the ``exclude`` prefixes, because the publisher job was written
+    for a full checkout (``VERSION``, ``.github/workflows``, ``data/``, ``api/``, ``workers/``, ``tests/`` ...). ``paths`` is then ignored. ``exclude`` entries
+    obey the same strict path rules as ``paths`` and are refused without ``whole_tree``. Everything exported is sealed. Defaults reproduce the previous behaviour."""
     repo, dest = Path(repo), Path(dest)
+    exclude = tuple(exclude)
+    if exclude and not whole_tree:
+        raise WorkspaceError("exclude requires whole_tree")
+    if whole_tree:
+        paths = (".",)
     if dest.exists() and any(dest.iterdir()):
         raise WorkspaceError(f"destination {dest.name!r} exists and is not empty")
-    for p in paths:
+    for p in (*(() if whole_tree else paths), *exclude):
         if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_./-]*", p) or ".." in p.split("/"):
             raise WorkspaceError(f"invalid path {p!r}")
     sha, tree = resolve_commit(repo, rev)
-    present = [p for p in paths if _git(repo, "ls-tree", "--name-only", sha, "--", p)]
+    present = [p for p in paths if p == "." or _git(repo, "ls-tree", "--name-only", sha, "--", p)]
     missing = [p for p in paths if p not in present]
     if not present:
         raise WorkspaceError("none of the requested paths exist in that commit")
     tmp = dest.parent / f".{dest.name}.tmp-{os.getpid()}"
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
-    proc = subprocess.Popen(["git", "-C", str(repo), "archive", "--format=tar", sha, "--", *present], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    proc = subprocess.Popen(["git", "-C", str(repo), "archive", "--format=tar", sha, "--", *present, *(f":(exclude){e}" for e in exclude)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     killer = threading.Timer(timeout_s, proc.kill)
     killer.start()
     try:
@@ -162,9 +177,11 @@ def prepare(repo: Path, rev: str, dest: Path, *, paths: Sequence[str] = DEFAULT_
         err = proc.stderr.read().decode("utf-8", "replace")[:200]
         if proc.wait() != 0:
             raise WorkspaceError(f"git archive failed or timed out: {err}")
-        subtrees = {p: _git(repo, "rev-parse", f"{sha}:{p}") for p in present}
-        doc = seal(tmp, commit=sha, tree=tree, paths=present)
+        subtrees = {} if whole_tree else {p: _git(repo, "rev-parse", f"{sha}:{p}") for p in present}
+        doc = seal(tmp, commit=sha, tree=tree, paths=present, tracked_roots=("",) if whole_tree else None)
         doc["subtrees"] = subtrees
+        if whole_tree:
+            doc["whole_tree"], doc["exclude"] = True, list(exclude)
         atomic_write_json(tmp / SEAL_NAME, doc)
         if dest.exists():
             dest.rmdir()

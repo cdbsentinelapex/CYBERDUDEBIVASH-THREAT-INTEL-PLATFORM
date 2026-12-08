@@ -306,7 +306,8 @@ def _job_node(job: gatedef.JobDef) -> Tuple[str, List[Dict[str, str]]]:
     return actual, problems
 
 
-def run_job(rc: RunContext, gd: gatedef.GateDef, job: gatedef.JobDef, job_conclusion: Dict[str, str], gate_env: Dict[str, str]) -> Dict[str, Any]:
+def run_job(rc: RunContext, gd: gatedef.GateDef, job: gatedef.JobDef, job_conclusion: Dict[str, str], gate_env: Dict[str, str],
+            seed_steps: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any]:
     res: Dict[str, Any] = {"key": job.key, "name": job.name, "conclusion": "skipped", "reason": "", "steps": [], "problems": [], "artifacts": [],
                            "declared_python": job.declared_python, "declared_node": job.declared_node, "timeout_minutes": job.timeout_minutes}
     needs_ctx = {n: {"result": job_conclusion.get(n, "skipped")} for n in job.needs}
@@ -347,7 +348,7 @@ def run_job(rc: RunContext, gd: gatedef.GateDef, job: gatedef.JobDef, job_conclu
     res["python"] = {"declared": job.declared_python, "actual": sandbox.interpreter_version(str(venv_py))}
     res["node"] = {"declared": job.declared_node, "actual": node_actual}
     state: Dict[str, Any] = {"env": {}, "path": [], "outputs": {}}
-    steps_ctx: Dict[str, Any] = {}
+    steps_ctx: Dict[str, Any] = {k: dict(v) for k, v in (seed_steps or {}).items()}      # steps satisfied outside this job (portable pipeline); default: none
     job_start = time.monotonic()
     deadline = min(job_start + job.timeout_minutes * 60 * rc.policy.scale, rc.deadline)
     layers = [gd.env, job.env]

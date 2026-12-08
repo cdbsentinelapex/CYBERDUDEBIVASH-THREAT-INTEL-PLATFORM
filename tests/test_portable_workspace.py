@@ -163,3 +163,58 @@ def test_nvd_recover_also_requires_a_valid_workspace(tmp_path):
     from portable_pipeline.fence import Fence
     lease = Fence(tmp_path / "s").acquire()          # the lock must have been released on the early return
     lease.release()
+
+
+# --- whole-tree (publisher full-checkout layout) ----------------------------------------------------------------------------------------
+
+
+def test_whole_tree_export_has_the_full_checkout_layout_and_seals_every_file(tiny, tmp_path):
+    (tiny / "VERSION").write_text("v1\n")
+    git(tiny, "add", "-A")
+    git(tiny, "commit", "-q", "-m", "version")
+    info = W.prepare(tiny, "HEAD", tmp_path / "ws", whole_tree=True)
+    ws = tmp_path / "ws"
+    assert (ws / "VERSION").read_text() == "v1\n" and (ws / "reports" / "huge.txt").exists() and (ws / "scripts" / "a.py").exists()
+    assert info["commit"] == git(tiny, "rev-parse", "HEAD") and info["subtrees"] == {} and info["paths"] == ["."]
+    assert W.verify(ws)["ok"]
+    seal = json.loads((ws / W.SEAL_NAME).read_text())
+    assert seal["whole_tree"] is True and seal["exclude"] == []
+
+
+def test_whole_tree_exclude_leaves_the_path_out_of_both_the_export_and_the_seal(tiny, tmp_path):
+    W.prepare(tiny, "HEAD", tmp_path / "ws", whole_tree=True, exclude=("reports",))
+    ws = tmp_path / "ws"
+    assert (ws / "scripts" / "a.py").exists() and not (ws / "reports").exists()
+    assert W.verify(ws)["ok"]
+    assert json.loads((ws / W.SEAL_NAME).read_text())["exclude"] == ["reports"]
+
+
+def test_whole_tree_seal_detects_tampering_anywhere_including_new_top_level_files(tiny, tmp_path):
+    W.prepare(tiny, "HEAD", tmp_path / "ws", whole_tree=True, exclude=("reports",))
+    ws = tmp_path / "ws"
+    (ws / "scripts" / "a.py").write_text("print('evil')\n")
+    (ws / "VERSION").write_text("injected\n")
+    (ws / "data").mkdir()
+    (ws / "data" / "state.json").write_text("{}")
+    res = W.verify(ws)
+    assert res["reason"] == "WORKSPACE_TAMPERED"
+    assert {"modified: scripts/a.py", "unexpected: VERSION", "unexpected: data/state.json"} <= set(res["differences"])
+
+
+def test_exclude_requires_whole_tree_and_bad_excludes_are_refused(tiny, tmp_path):
+    with pytest.raises(W.WorkspaceError):
+        W.prepare(tiny, "HEAD", tmp_path / "ws1", paths=("scripts",), exclude=("reports",))
+    for bad in ("../etc", "/abs", "a b", "-flag", "scripts;rm"):
+        with pytest.raises(W.WorkspaceError):
+            W.prepare(tiny, "HEAD", tmp_path / "ws2", whole_tree=True, exclude=(bad,))
+    assert not (tmp_path / "ws1").exists() and not (tmp_path / "ws2").exists()
+
+
+def test_cli_whole_tree_flags_and_their_conflicts(tiny, tmp_path, capsys):
+    from portable_pipeline import cli
+    base = ["prepare-workspace", "--repo", str(tiny), "--commit", "HEAD"]
+    assert cli.main(base + ["--dest", str(tmp_path / "a"), "--whole-tree", "--exclude", "reports"]) == X.OK
+    assert W.verify(tmp_path / "a")["ok"] and not (tmp_path / "a" / "reports").exists()
+    assert cli.main(base + ["--dest", str(tmp_path / "b"), "--whole-tree", "--path", "scripts"]) == X.USAGE
+    assert cli.main(base + ["--dest", str(tmp_path / "c"), "--exclude", "reports"]) == X.USAGE
+    assert not (tmp_path / "b").exists() and not (tmp_path / "c").exists()

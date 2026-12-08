@@ -178,9 +178,21 @@ if ($Mode -eq 'Fresh') {
     if ($StopAfter -eq 'Ingest') { Write-Result $ExitCodes.OK 'STOPPED_AFTER_INGEST' }
 }
 
+# --- publisher workspace (stages 5-9) -------------------------------------------------------------------------------------------------
+# The publisher job expects a full-checkout layout (VERSION, api/, config/, scripts/, agent/ ...). The ingest workspace above is deliberately sparse, so
+# stages 5-9 get their OWN sealed whole-tree export of the SAME commit (ingest writes data/ into its workspace; a whole-tree seal would flag that).
+# `reports/` (tens of thousands of generated files) is left out: it is a generated artefact, rebuilt from the committed manifest by the stages themselves.
+# Evidence binding is by commit equality, so both workspaces are interchangeable for build-candidate and admission.
+$PubRoot = Join-Path $WsRoot 'publisher'
+$r = Invoke-Cdb 'prepare-workspace-publisher' @('prepare-workspace', '--repo', $Repo, '--commit', $Commit, '--root', $PubRoot, '--keep', '2', '--whole-tree', '--exclude', 'reports', '--max-mb', '1024')
+Assert-Ok $r 'prepare-workspace-publisher'
+if ($r.Doc.summary.commit -ne $Summary.workspace.commit) { Write-Result $ExitCodes.INTEGRITY_FAILURE "publisher workspace commit $($r.Doc.summary.commit) differs from ingest workspace commit $($Summary.workspace.commit)" }
+$PubWorkspace = $r.Doc.summary.workspace
+$Summary.publisher_workspace = [ordered]@{ path = $PubWorkspace; commit = $r.Doc.summary.commit; tree = $r.Doc.summary.tree; files = $r.Doc.summary.files }
+
 # --- stages 5-8 ------------------------------------------------------------------------------------------------------------------------
 $StageOut = Join-Path $WorkRoot "stage-runs/$Slot-$RunId"
-$stageArgs = @('stages-run', '--workspace', (ConvertTo-HostPath $Workspace), '--state-dir', (ConvertTo-HostPath $StateDir), '--slot', $Slot,
+$stageArgs = @('stages-run', '--workspace', (ConvertTo-HostPath $PubWorkspace), '--state-dir', (ConvertTo-HostPath $StateDir), '--slot', $Slot,
                '--repo', (ConvertTo-HostPath $Repo), '--out', (ConvertTo-HostPath $StageOut))
 if ($Mode -eq 'StaleBaselineObservation') { $stageArgs += @('--mode', 'stale_baseline_observation', '--authorization-ref', $AuthorizationRef) }
 $r = Invoke-Cdb 'stages-run' $stageArgs -ViaWsl:($StagesHost -eq 'Wsl')
@@ -199,7 +211,7 @@ if ($StopAfter -eq 'Stages') { Write-Result $ExitCodes.OK 'STOPPED_AFTER_STAGES'
 $StageEvidence = ConvertFrom-HostPath $r.Doc.summary.evidence_path
 $StageEvidenceSha = $r.Doc.summary.evidence_sha256
 $Staging = ConvertFrom-HostPath $r.Doc.summary.staging_path
-$buildArgs = @('build-candidate', '--workspace', $Workspace, '--state-dir', $StateDir, '--staging', $Staging, '--slot', $Slot,
+$buildArgs = @('build-candidate', '--workspace', $PubWorkspace, '--state-dir', $StateDir, '--staging', $Staging, '--slot', $Slot,
                '--ingest-evidence', $IngestEvidence, '--ingest-evidence-sha256', $IngestEvidenceSha,
                '--stage-evidence', $StageEvidence, '--stage-evidence-sha256', $StageEvidenceSha) + $cfg
 $r = Invoke-Cdb 'build-candidate' $buildArgs
@@ -216,7 +228,7 @@ Assert-Ok $r 'verify-candidate'
 $AdmissionDir = Join-Path $WorkRoot "admission/$Slot-$RunId"
 New-Item -ItemType Directory -Force -Path $AdmissionDir | Out-Null
 $EvidenceOut = Join-Path $AdmissionDir 'admission-evidence.json'
-$r = Invoke-Cdb 'admit' @('admit', '--candidate', $Cand.candidate_path, '--state-dir', $StateDir, '--workspace', $Workspace, '--expect-slot', $Slot, '--reserve', '--evidence-out', $EvidenceOut)
+$r = Invoke-Cdb 'admit' @('admit', '--candidate', $Cand.candidate_path, '--state-dir', $StateDir, '--workspace', $PubWorkspace, '--expect-slot', $Slot, '--reserve', '--evidence-out', $EvidenceOut)
 Assert-Ok $r 'admit'
 if (-not (Test-Path -LiteralPath $EvidenceOut)) { Write-Result $ExitCodes.ADMISSION_DENIED 'admit -> ALLOW without an evidence file: treated as denied' }
 $Summary.admission = [ordered]@{ decision = $r.Doc.summary.decision; reservation = $r.Doc.summary.reservation; evidence_path = $EvidenceOut

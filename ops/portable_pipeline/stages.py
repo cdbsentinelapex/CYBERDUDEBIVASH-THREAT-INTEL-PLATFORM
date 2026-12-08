@@ -48,6 +48,7 @@ STAGE_EXIT = {5: X.COLLECTION_BLOCKED, 6: X.COLLECTION_BLOCKED, 7: X.POLICY_VIOL
 DEFAULT_RULES = Path(__file__).resolve().parents[2] / "config" / "portable_pipeline_stages.json"
 SECRET_REF = re.compile(r"secrets\.([A-Za-z_][A-Za-z0-9_]*)")
 VAR_REF = re.compile(r"vars\.([A-Za-z_][A-Za-z0-9_]*)")
+STEP_REF = re.compile(r"steps(?:\.([A-Za-z0-9_-]+)|\[\s*['\"]([A-Za-z0-9_-]+)['\"]\s*\])")   # steps.<id> / steps['<id>'] in conditions, scripts, env
 STAGE_BRACKETS = re.compile(r"steps\[")                      # bracket indexing is outside the engine's expression subset
 
 
@@ -162,6 +163,7 @@ class StagePlan:
     withheld_env: List[Dict[str, str]]
     errors: List[Dict[str, str]]
     warnings: List[Dict[str, str]]
+    seed_steps: Dict[str, Dict[str, Any]] = field(default_factory=dict)   # step id -> context for steps the host/ported commands already satisfied
 
     def doc(self) -> Dict[str, Any]:
         counts: Dict[str, int] = {}
@@ -177,6 +179,7 @@ class StagePlan:
             "reviewed_workflow_blob_sha256": self.rules.reviewed_blob, "review_current": self.rules.reviewed_blob == self.workflow_sha256,
             "ok": not self.errors, "errors": self.errors, "warnings": self.warnings, "counts": counts, "stages": by_stage,
             "withheld_job_env": self.withheld_env, "steps": [s.as_dict() for s in self.steps],
+            "assumed_outcomes": sorted(self.seed_steps),
         }
         body["plan_sha256"] = sha256_bytes(canonical_json(body))
         return body
@@ -224,6 +227,33 @@ def build_plan(repo: Path, commit: str, rules: Rules) -> StagePlan:
                 run_steps.append(st)
         planned.append(ps)
 
+    # A RUN step whose condition, script or env reads the outcome of a step this pipeline never executes (protected handoff / post-publication) cannot be
+    # evaluated: the engine would see an unknown step and silently SKIP a gate (or fail a script that compares the empty outcome). Such a step belongs to the
+    # protected phase together with the step it depends on. Steps the host or a ported command already satisfied (sealed workspace, disk budget, committed
+    # ingest) are given the outcome ``success`` explicitly and recorded as ``assumed_outcomes`` in the plan and the evidence.
+    by_id = {st.id: st for st in job.steps if st.id}
+    pmap = {ps.index: ps for ps in planned}
+    changed = True
+    while changed:
+        changed = False
+        for st in job.steps:
+            ps = pmap[st.index]
+            if ps.disposition != RUN:
+                continue
+            text = "\n".join([str(st.if_expr or ""), st.run or "", *[str(v) for v in st.env.values()], *[str(v) for v in st.with_.values()]])
+            for a, b in STEP_REF.findall(text):
+                dep = by_id.get(a or b)
+                if dep is None or dep.index == st.index:
+                    continue
+                dd = pmap[dep.index].disposition
+                if dd in (HANDOFF, POST):
+                    ps.disposition = HANDOFF
+                    ps.reasons = [f"DEPENDS_ON_OUTCOME_OF:{dep.id} (step {dep.index}, {dd}): the independent pipeline never executes it, so this step cannot be evaluated here"]
+                    changed = True
+                    break
+    run_steps = [st for st in run_steps if pmap[st.index].disposition == RUN]
+    seed_steps = {st.id: {"outputs": {}, "outcome": "success", "conclusion": "success"} for st in job.steps if st.id and pmap[st.index].disposition in (HOST, PORTED)}
+
     # Job-level env: secrets and anything the engine cannot evaluate are withheld (least privilege), and recorded by NAME.
     granted = {n: "" for n in rules.optional_secrets}              # optional keys are readable by NAME (value supplied at run time)
     ctx0 = expr.Context(github={"workspace": "/workspace", "run_id": "0", "event": {"inputs": {}}}, variables=dict(rules.variables), secrets=granted)
@@ -264,7 +294,7 @@ def build_plan(repo: Path, commit: str, rules: Rules) -> StagePlan:
     jobx = gatedef.JobDef(key=job.key, name=job.name, needs=[], if_expr=None, timeout_minutes=float(job.timeout_minutes), env=env,
                           working_directory=job.working_directory, shell=job.shell, steps=run_steps, declared_python=job.declared_python,
                           declared_node=job.declared_node, uses_secrets=False, unsupported_reason=job.unsupported_reason)
-    return StagePlan(rules.workflow, sha, gatedef.sha256(raw), rules, planned, jobx, gd, withheld, errors, warnings)
+    return StagePlan(rules.workflow, sha, gatedef.sha256(raw), rules, planned, jobx, gd, withheld, errors, warnings, seed_steps)
 
 
 # --------------------------------------------------------------------------------------------------------------------- execution
@@ -347,7 +377,7 @@ def run_stages(plan: StagePlan, workspace: Path, out: Path, *, state_dir: Option
                 for k, v in plan.gate.env.items() if not SECRET_REF.search(str(v))}
     started = iso(clock())
     t0 = time.monotonic()
-    jr = runner.run_job(rc, plan.gate, plan.job, {}, gate_env)
+    jr = runner.run_job(rc, plan.gate, plan.job, {}, gate_env, seed_steps=plan.seed_steps)
     by_index = {s["index"]: s for s in jr["steps"]}
 
     steps: List[Dict[str, Any]] = []
@@ -396,6 +426,7 @@ def run_stages(plan: StagePlan, workspace: Path, out: Path, *, state_dir: Option
         "state": state, "plan": {"plan_sha256": plan.doc()["plan_sha256"], "workflow_sha256": plan.workflow_sha256, "rules_sha256": plan.rules.sha256,
                                   "workflow_commit": plan.commit},
         "observation_authorization": auth, "secrets_granted_by_name": sorted(secret_env), "job_env_withheld": plan.withheld_env,
+        "assumed_outcomes": sorted(plan.seed_steps),
         "toolchain": {"python": jr.get("python"), "node": jr.get("node"), "platform": sys.platform},
         "dependencies": jr.get("dependencies"), "problems": problems, "warnings": plan.warnings,
         "counts": {"run": len(ran), "passed": sum(1 for s in ran if s["status"] == "PASSED"), "failed": len(failed), "uncertain": len(uncertain),

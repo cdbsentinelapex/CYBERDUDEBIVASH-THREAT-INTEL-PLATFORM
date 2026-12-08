@@ -95,6 +95,10 @@ def build_parser() -> argparse.ArgumentParser:
     pw.add_argument("--keep", type=int, default=3, help="with --root: workspaces to retain (minimum 2)")
     pw.add_argument("--path", action="append", help="repository path to export (repeatable; default: %s)" % ", ".join(W.DEFAULT_PATHS))
     pw.add_argument("--max-mb", type=int, default=512)
+    pw.add_argument("--whole-tree", action="store_true",
+                    help="export the whole commit (publisher full-checkout layout) instead of the sparse default paths; seals the entire tree")
+    pw.add_argument("--exclude", action="append", default=[],
+                    help="with --whole-tree: repository path to leave out of the export and the seal (repeatable; e.g. reports)")
 
     vw = sub.add_parser("verify-workspace", help="re-hash a sealed workspace; exit 7 if it differs from its seal")
     vw.add_argument("--workspace", required=True)
@@ -379,7 +383,13 @@ def cmd_selftest(args) -> int:
 
 def cmd_prepare_workspace(args) -> int:
     try:
+        if args.whole_tree and args.path:
+            return _fail(X.USAGE, "WORKSPACE_ARGS_CONFLICT", "--whole-tree exports the entire commit; it cannot be combined with --path")
+        if args.exclude and not args.whole_tree:
+            return _fail(X.USAGE, "WORKSPACE_ARGS_CONFLICT", "--exclude is only meaningful with --whole-tree")
         kw = dict(paths=tuple(args.path or W.DEFAULT_PATHS), max_bytes=args.max_mb * 1024 * 1024)
+        if args.whole_tree:
+            kw.update(whole_tree=True, exclude=tuple(args.exclude))
         info = (W.prepare_into_root(Path(args.repo), args.commit, Path(args.root), keep=args.keep, **kw) if args.root
                 else W.prepare(Path(args.repo), args.commit, Path(args.dest), **kw))
     except W.UnsafeArchive as exc:
