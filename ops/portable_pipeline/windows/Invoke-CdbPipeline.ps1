@@ -212,8 +212,14 @@ if ($StopAfter -eq 'Candidate') { Write-Result $ExitCodes.PREPARED_NOT_PUBLISHED
 # --- stage 10, read side: default-deny admission with a reservation (the authority publishes; this only reserves) ---------------------------
 $r = Invoke-Cdb 'verify-candidate' @('verify-candidate', '--candidate', $Cand.candidate_path)
 Assert-Ok $r 'verify-candidate'
-$r = Invoke-Cdb 'admit' @('admit', '--candidate', $Cand.candidate_path, '--state-dir', $StateDir, '--workspace', $Workspace, '--expect-slot', $Slot, '--reserve')
+# The evidence file is written OUTSIDE the sealed candidate (an extra file inside would break its manifest) by Python as UTF-8 without BOM. It is evidence, never publication authority.
+$AdmissionDir = Join-Path $WorkRoot "admission/$Slot-$RunId"
+New-Item -ItemType Directory -Force -Path $AdmissionDir | Out-Null
+$EvidenceOut = Join-Path $AdmissionDir 'admission-evidence.json'
+$r = Invoke-Cdb 'admit' @('admit', '--candidate', $Cand.candidate_path, '--state-dir', $StateDir, '--workspace', $Workspace, '--expect-slot', $Slot, '--reserve', '--evidence-out', $EvidenceOut)
 Assert-Ok $r 'admit'
-$Summary.admission = [ordered]@{ decision = $r.Doc.summary.decision; reservation = $r.Doc.summary.reservation }
-$Summary.next = 'Hand the candidate to the protected publication authority. After it publishes: admission-confirm, then verify-published (stage 11), then post-publication customer verification.'
+if (-not (Test-Path -LiteralPath $EvidenceOut)) { Write-Result $ExitCodes.ADMISSION_DENIED 'admit -> ALLOW without an evidence file: treated as denied' }
+$Summary.admission = [ordered]@{ decision = $r.Doc.summary.decision; reservation = $r.Doc.summary.reservation; evidence_path = $EvidenceOut
+                                 evidence_sha256 = (Get-FileHash -LiteralPath $EvidenceOut -Algorithm SHA256).Hash.ToLowerInvariant(); evidence_valid_until = (Get-Prop (Get-Prop $r.Doc.summary 'evidence') 'valid_until') }
+$Summary.next = 'Hand the candidate, the reservation and the evidence file to the protected publication authority. Immediately before its FIRST customer-visible write it runs verify-admission (--expect-worker-commit from its own deployment record); after it publishes: admission-confirm, then verify-published (stage 11), then post-publication customer verification. Admission evidence is not publication authority.'
 Write-Result $ExitCodes.PREPARED_NOT_PUBLISHED 'ADMITTED_NOT_PUBLISHED'

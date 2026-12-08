@@ -74,3 +74,11 @@ def test_script_is_ascii_and_the_documented_stage_order_is_the_executed_order():
     TEXT.encode("ascii")
     order = [TEXT.index(f"Invoke-Cdb '{n}'") for n in ("slot", "stages-plan", "prepare-workspace", "ingest", "stages-run", "build-candidate", "verify-candidate", "admit")]
     assert order == sorted(order)
+
+
+def test_the_adapter_hands_the_authority_admission_evidence_written_outside_the_sealed_candidate():
+    """Without `--evidence-out` the authority would have to re-run `admit --reserve` for the same slot to obtain evidence; `verify-admission` needs the file from THIS reservation."""
+    admit = next(lit for cmd, lit in array_literals(TEXT) if cmd == "admit")
+    assert "'--reserve'" in admit and "'--evidence-out', $EvidenceOut" in admit
+    assert "Join-Path $WorkRoot \"admission/$Slot-$RunId\"" in TEXT and "$Cand.candidate_path" not in TEXT.split("$EvidenceOut = ", 1)[1].split("\n", 1)[0]
+    assert "evidence_sha256 = (Get-FileHash -LiteralPath $EvidenceOut" in TEXT and "verify-admission" in TEXT and "is not publication authority" in TEXT

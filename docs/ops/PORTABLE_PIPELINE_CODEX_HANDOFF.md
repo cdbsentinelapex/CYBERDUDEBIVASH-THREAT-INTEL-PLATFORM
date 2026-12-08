@@ -474,6 +474,9 @@ admission-confirm --state-dir S --reservation R --outcome PUBLISHED|FAILED|PARTI
 verify-published ...     # fetch-back, then verify-serving --candidate C --require-certification
 ```
 
+`windows/Invoke-CdbPipeline.ps1` now performs the first line itself (`admit --reserve --evidence-out <WorkRoot>\admission\<slot>-<run id>\admission-evidence.json`, written outside the sealed candidate) and prints `admission.reservation`,
+`admission.evidence_path`, `admission.evidence_sha256` and `admission.evidence_valid_until`; the authority starts at `verify-admission` and must NOT re-run `admit --reserve` for the same slot.
+
 Do not wrap, cache or reorder: a stale `verify-admission` result is worth nothing. If the write phase is long, run `verify-admission --no-mark` again before each further batch that would change a customer-visible
 object. Nothing in the active protected authority was modified; this is an integration the owner/Codex applies in their own change.
 
