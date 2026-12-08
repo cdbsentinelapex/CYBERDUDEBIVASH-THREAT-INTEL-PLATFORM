@@ -238,13 +238,14 @@ def test_the_codex_prompt_carries_the_standing_prohibitions_and_the_exact_identi
         assert needle in PROMPT_TEXT, needle
     assert "cdb-claude-p0-gateway-recovery.bundle" in PROMPT_TEXT and "cdb-claude-p0-gateway-recovery.bundle" in WINDOWS_DOC
     for sha in ("8eb7f2c9f6300a7b0393245ce48a1e6f548e8223", "91d4c53bc5fe53196277e133c18d8be02a8c0867"):
-        assert sha in WINDOWS_DOC and S.__name__                                                          # the same prerequisites are documented where the bundle is applied
-        assert subprocess_ok(["git", "cat-file", "-t", sha])
+        assert sha in WINDOWS_DOC and re.fullmatch(r"[0-9a-f]{40}", sha)                                 # the same prerequisites are documented where the bundle is applied
+        # The previous branch tip exists only in checkouts that carried the earlier delivery; a clean clone of main does not have it. When the object IS present it must be a commit.
+        assert git_object_type(sha) in ("commit", "")
 
 
-def subprocess_ok(argv):
+def git_object_type(sha):
     import subprocess
-    return subprocess.run(argv, cwd=REPO, capture_output=True, text=True).stdout.strip() == "commit"
+    return subprocess.run(["git", "cat-file", "-t", sha], cwd=REPO, capture_output=True, text=True).stdout.strip()
 
 
 def test_the_prompts_evidence_matrix_has_the_sixteen_required_rows_and_only_repository_evidenced_statuses():
