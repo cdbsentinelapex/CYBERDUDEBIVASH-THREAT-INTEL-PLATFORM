@@ -581,3 +581,32 @@ Nothing a receipt says moves a status in the evidence matrix by itself: "Live HT
 * credentials travel in the child process environment only (scrubbed allowlist plus the three names), never in argv; the AWS CLI's error text is never kept (closed reason set);
 * response bodies are reduced to a whitelist of closed-alphabet tokens, bounded numbers and strict ISO stamps; unknown routes and fields are dropped and reported, never trusted;
 * a failed object read is `UNEVALUATED`, never a finding; a transport error on a route is `TRANSPORT_ERROR`, never "reproduced"; a receipt built with `--now` or `--synthetic-inputs` can never confirm.
+
+## 20. Regression baseline, customer-security matrix and pre-existing failures (measured in the cloud sandbox; none of it is a production result)
+
+| Suite (command) | Result at this commit | Same suite on pure R10 main `91d4c53bc` | Verdict |
+|---|---|---|---|
+| `pytest tests/test_portable*.py` (portable family incl. gateway gate, admission evidence, surfaces, diagnostic, runbook, commercial baseline, customer-security matrix) | all pass (count in the final evidence matrix) | n/a (new) | TESTED OFFLINE |
+| `node --test workers/intel-gateway/src/__tests__/*.test.js *.test.mjs` (1253 Worker tests: auth, entitlement, tenants, freshness, TLP, cache isolation) | **1252 pass, 1 fail** | the same 1 fails | **no regression; one pre-existing failure** |
+| R10 / commercial / freshness / publication Python subset (`tests/test_p0_*`, `test_commercial*`, `test_enterprise_homepage`, `test_homepage*`, `test_ecosystem_showcase_p0`, `test_customer_ready_latest`, `test_*freshness*`, `test_*gateway*`, `test_*tlp*` ...) | 1382 pass, **4 fail, 1 error** | the same 4 fail and the same 1 error | **no regression; pre-existing** |
+| `python scripts/regression_tests.py` | **41 / 41 PASS** (the `21/21` in `CLAUDE.md` predates the suite's growth) | not re-run | pass |
+| `python scripts/p33_production_certification.py` / `ci_stats_extract.py p33` | `WORLDWIDE_RELEASE`, 0 blockers / `WORLDWIDE_RELEASE 0 5 21 26` | not re-run | **repository gate only; it does not mean the platform is released worldwide**. The script rewrites `data/quality/p33_certification_report.json`; that file was restored with `git checkout --` |
+| `commercial-baseline --commit HEAD` | `R10_BASELINE_INTACT` (all 8 blobs equal the approved ids, independently confirmed with `git rev-parse HEAD:<file>`) | intact | pass |
+| `git diff 91d4c53bc HEAD --name-only` | only `ops/portable_pipeline/`, `ops/independent_ci/`, `tests/`, `docs/ops/`, 4 portable config files, 4 retired-schedule workflow edits, `.gitignore`; **no `workers/`, no HTML page, no commercial config** | n/a | R10 untouched (enforced by `tests/test_portable_commercial_security.py`) |
+
+### 20.1 Pre-existing failures (identical on R10 main; NOT caused by, and NOT fixed by, this work)
+
+Left untouched deliberately: fixing them means editing a protected R10 asset or changing a test's expectation, both of which are owner decisions.
+
+1. **Worker test `metric-truth-boundary.test.js` "landing and enterprise dashboards keep raw credentials out of persistent storage ..."**. It asserts that `api-key-manager.html` contains no `sessionStorage.getItem('sentinel_token'...)`. The owner-approved R10 `api-key-manager.html` (blob `883395e0...`) reads the session token from `sessionStorage` (line 856). **Customer-security finding for the owner**: either the approved page stores the token in tab-scoped session storage on purpose (then the older test is out of date and should be amended in a reviewed change) or the page should hold it in memory only. Decision: owner. Nothing here changed either file.
+2. **Python**: `test_p0_ai_insight_evidence_boundaries.py::test_sector_risk_claims_are_questions_not_fake_ranked_exposure`, `test_p0_publish_window_race_and_stale_manifest_guard.py::TestStaleManifestGuard::test_stage_3_5_plan_excludes_stale_intel_manifests`, `test_p0_publisher_otel_and_ui_parity.py::P0PublisherRecoveryContract::test_new_public_surfaces_registered`, `test_dashboard_freshness_contract.py::TestAvgRiskScoreNaNGuard::test_fill_metrics_guards_against_nan_contribution`, and a collection error in `test_p0_gumroad_entitlement_zero_trust.py` (`httpx` is not installed in the sandbox; install it where the suite is run).
+3. A whole-directory `pytest tests` aborts at collection (`tests/test_backup_kv_to_r2_parallel_fetch.py` imports a script that calls `sys.exit(1)` without its CI environment). Run suites by file list, as above.
+
+Running those suites also rewrites two tracked data files (`data/health/report_continuity_barrier.json`, `data/quality/intel_quality_report.json`); they were restored with `git checkout --` and are not part of any commit here.
+
+### 20.2 The customer-security matrix (`tests/test_portable_commercial_security.py`)
+
+Seven checklist rows, 40 named Worker tests executed under real Node (anonymous premium denial; invalid and revoked credentials; expired and cancelled subscriptions; tenant and customer isolation; diagnostics and credential privacy; the Community keyless contract; unweakened freshness/TLP fail-closed), each of which must exist and pass. A probe that raised the Worker's freshness window from 6 h to 7 h
+(temporarily, reverted at once, `git status` clean) failed the matrix row and five gateway-gate tests, proving the rows execute real code.
+
+Not covered by anything in this repository (owner/Codex acceptance on the Windows host): the `cdb-apex-public-showcase` Worker itself (its source is not here: homepage aliases, the absence of a broad rewrite, the eight path routes and login/account route distinctness can only be proven by probing it), real browser sessions, real payment-to-entitlement fulfilment, live subscription expiry/revocation against production KV, and the live homepage. This branch is proven NOT to have modified any of them.
