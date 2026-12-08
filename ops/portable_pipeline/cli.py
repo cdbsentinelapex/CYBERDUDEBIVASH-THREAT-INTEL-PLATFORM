@@ -127,12 +127,21 @@ def build_parser() -> argparse.ArgumentParser:
     rc_.add_argument("--repo", default=str(Path(__file__).resolve().parents[2]), help="git repository holding the workflow and scripts")
     rc_.add_argument("--commit", default="HEAD", help="commit whose workflow is classified")
     rc_.add_argument("--rules", help="classification rules (default: config/portable_pipeline_stages.json)")
+    rc_.add_argument("--stage-venv", help="isolated venv (see `stage-venv`) whose bin goes first on the step PATH; probed exactly as stages-run will run it")
+
+    sv = sub.add_parser("stage-venv", help="build, repair or verify the isolated pinned venv the stage steps run in (idempotent; unprivileged; pins from requirements.txt)")
+    sv.add_argument("--repo", default=str(Path(__file__).resolve().parents[2]), help="git repository holding the workflow, scripts and requirements.txt")
+    sv.add_argument("--commit", default="HEAD", help="commit whose workflow is classified (the plan decides which modules the venv needs)")
+    sv.add_argument("--rules", help="classification rules (default: config/portable_pipeline_stages.json)")
+    sv.add_argument("--venv", required=True, help="venv directory on the stage host (`~` is expanded); keep it on the WSL filesystem, not under /mnt/c")
+    sv.add_argument("--check-only", action="store_true", help="verify only: exit 4 when the venv is absent, stale or failing the step-environment probe (no network, no change)")
 
     sr = sub.add_parser("stages-run", help="stages 5-8: run the classified steps in a sealed copy of the workspace, write stage evidence and the staging tree")
     sr.add_argument("--workspace", required=True, help="sealed exact-commit workspace (the commit the plan is built from)")
     sr.add_argument("--state-dir", required=True)
     sr.add_argument("--slot", required=True, help="checkpoint id YYYYMMDDTHHMMIST")
     sr.add_argument("--repo", default=str(Path(__file__).resolve().parents[2]), help="git repository holding the workflow objects for the workspace commit")
+    sr.add_argument("--stage-venv", help="isolated venv (see `stage-venv`) whose bin goes first on the step PATH; without it steps run on the host python3 as is")
     sr.add_argument("--rules")
     sr.add_argument("--out", help="run directory (default: <state-dir>/stage-runs/<slot>-<utc stamp>)")
     sr.add_argument("--mode", choices=["fresh_baseline", "stale_baseline_observation"], default="fresh_baseline")
@@ -511,6 +520,11 @@ def _run_steps(plan):
     return [st for st in plan.job.steps if st.index in run_idx]
 
 
+def _stage_venv_arg(args) -> Optional[Path]:
+    from . import runtime_deps as RD
+    return RD.expand_venv(getattr(args, "stage_venv", None))
+
+
 def cmd_runtime_check(args) -> int:
     from . import runtime_deps as RD
     from . import stages as ST
@@ -519,10 +533,29 @@ def cmd_runtime_check(args) -> int:
         plan = ST.build_plan(Path(args.repo), args.commit, rules)
     except ST.StageError as exc:
         return _fail(X.PREFLIGHT_BLOCKED, exc.code, exc.detail[:400])
-    rep = RD.check(Path(args.repo), _run_steps(plan))
-    rep["install_hint"] = RD.install_hint(rep)
-    return _result(X.OK if rep["ok"] else X.PREFLIGHT_BLOCKED, "RUNTIME_READY" if rep["ok"] else "RUNTIME_DEPENDENCY_MISSING",
-                   "OK" if rep["ok"] else "BLOCKED", rep)
+    rep = RD.check_in_step_env(Path(args.repo), _run_steps(plan), stage_venv=_stage_venv_arg(args), declared_python=plan.job.declared_python)
+    rep["install_hint"] = RD.install_hint(rep, repo=str(args.repo))
+    reason = RD.failure_reason(rep)
+    return _result(X.OK if rep["ok"] else X.PREFLIGHT_BLOCKED, reason or "RUNTIME_READY", "OK" if rep["ok"] else "BLOCKED", rep,
+                   **({} if rep["ok"] else {"detail": RD.failure_detail(rep)[:600]}))
+
+
+def cmd_stage_venv(args) -> int:
+    from . import runtime_deps as RD
+    from . import stage_venv as SV
+    from . import stages as ST
+    try:
+        rules = ST.load_rules(Path(args.rules) if args.rules else None)
+        plan = ST.build_plan(Path(args.repo), args.commit, rules)
+    except ST.StageError as exc:
+        return _fail(X.PREFLIGHT_BLOCKED, exc.code, exc.detail[:400])
+    try:
+        summary = SV.ensure(Path(args.repo), _run_steps(plan), RD.expand_venv(args.venv), declared_python=plan.job.declared_python, commit=plan.commit,
+                            check_only=args.check_only)
+    except SV.StageVenvBlocked as exc:
+        return _fail(X.PREFLIGHT_BLOCKED, exc.reason, exc.detail[:600])
+    return _result(X.OK, "STAGE_VENV_" + summary["status"], "OK", summary,
+                   note="Pass --stage-venv to runtime-check and stages-run (the Windows adapter: -StageVenv). Nothing was published.")
 
 
 def cmd_stages_run(args) -> int:
@@ -543,18 +576,20 @@ def cmd_stages_run(args) -> int:
     # Runtime readiness BEFORE the long copy/run: an unguarded import that this interpreter cannot satisfy fails deterministically, even in a
     # continue-on-error step, and would otherwise be counted as a passed run that silently lacks that step's output (host evidence: step 46 / defusedxml).
     from . import runtime_deps as RD
+    venv = _stage_venv_arg(args)
+    runtime_evidence: Optional[Dict[str, Any]] = None
     try:
-        rt = RD.check(ws, _run_steps(plan))
+        rt = RD.check_in_step_env(ws, _run_steps(plan), stage_venv=venv, declared_python=plan.job.declared_python)
+        runtime_evidence = RD.evidence_summary(rt)
     except Exception as exc:                       # noqa: BLE001 - the scanner is an extra preflight; its own defect must not masquerade as a pipeline verdict
         rt = None
+        runtime_evidence = {"schema": "cdb_runtime_evidence/1", "ok": None, "skipped": f"{type(exc).__name__}: {str(exc)[:160]}"}
         print(f"[runtime-check] skipped: {type(exc).__name__}: {str(exc)[:160]}", file=sys.stderr)
     if rt is not None:
         for d in rt["missing_degraded"]:
             print(f"[runtime-check] degraded: {d['module']} is absent; the importing script has a fallback ({d['step_count']} step(s))", file=sys.stderr)
         if not rt["ok"]:
-            need = "; ".join(f"{e['requirement'] or e['distribution']} (module {e['module']}, step {e['steps'][0]['index']}{', continue-on-error' if e['steps'][0]['continue_on_error'] else ''})"
-                             for e in rt["missing_required"])
-            return _fail(X.PREFLIGHT_BLOCKED, "RUNTIME_DEPENDENCY_MISSING", f"{rt['interpreter']} cannot import: {need}"[:400])
+            return _fail(X.PREFLIGHT_BLOCKED, RD.failure_reason(rt) or "RUNTIME_DEPENDENCY_MISSING", RD.failure_detail(rt)[:600])
     if args.mode == ST.MODE_FRESH and SlotLedger(sd).get(args.slot).get("status") != "COMMITTED":
         return _fail(X.PREFLIGHT_BLOCKED, "SLOT_NOT_COMMITTED", "fresh_baseline stages run only over a slot the ingest committed")
     sd.mkdir(parents=True, exist_ok=True)               # an observation may run before any state exists; nothing else is created here
@@ -568,7 +603,7 @@ def cmd_stages_run(args) -> int:
             with contextlib.redirect_stdout(sys.stderr):
                 ev = ST.run_stages(plan, ws, out, state_dir=sd, slot=args.slot, mode=args.mode, authorization_ref=args.authorization_ref,
                                    authorization_file=Path(args.authorization_file) if args.authorization_file else None,
-                                   timeout_scale=args.timeout_scale, budget_minutes=args.budget_minutes)
+                                   timeout_scale=args.timeout_scale, budget_minutes=args.budget_minutes, stage_venv=venv, runtime=runtime_evidence)
         except ST.StageError as exc:
             hold = {"OBSERVATION_UNAUTHORIZED": X.POLICY_VIOLATION, "WORKSPACE_TAMPERED": X.INTEGRITY_FAILURE}.get(exc.code, X.PREFLIGHT_BLOCKED)
             return _fail(hold, exc.code, exc.detail[:400])
@@ -920,7 +955,7 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
             "prepare-workspace": cmd_prepare_workspace, "verify-workspace": cmd_verify_workspace, "build-candidate": cmd_build_candidate,
             "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "verify-surfaces": cmd_verify_surfaces, "gateway-probe": cmd_gateway_probe, "gateway-fetch-object": cmd_gateway_fetch_object, "gateway-diagnose": cmd_gateway_diagnose, "verify-admission": cmd_verify_admission, "admission-confirm": cmd_admission_confirm,
             "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
-            "stages-plan": cmd_stages_plan, "runtime-check": cmd_runtime_check, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
+            "stages-plan": cmd_stages_plan, "runtime-check": cmd_runtime_check, "stage-venv": cmd_stage_venv, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
             "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline}
 
 

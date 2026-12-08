@@ -87,8 +87,26 @@ def test_runtime_readiness_is_checked_in_the_stage_host_interpreter_before_any_w
     assert "Assert-Ok $r 'runtime-check'" in TEXT
     assert TEXT.index("PLAN_ONLY") < TEXT.index("Invoke-Cdb 'runtime-check'"), "-PlanOnly stays offline and never touches the stage host"
     lines = TEXT.splitlines()
-    guard = lines[next(i for i, ln in enumerate(lines) if "Invoke-Cdb 'runtime-check'" in ln) - 1]
-    assert guard.strip() == "if ($StopAfter -notin @('Ingest') -and $Mode -eq 'Fresh') {", "ingest-only and observation runs execute no stage steps, so they need no stage-host check"
+    guard_at = next(i for i, ln in enumerate(lines) if ln.strip() == "if ($StopAfter -notin @('Ingest') -and $Mode -eq 'Fresh') {")
+    assert guard_at < next(i for i, ln in enumerate(lines) if "Invoke-Cdb 'runtime-check'" in ln), "ingest-only and observation runs execute no stage steps, so they need no stage-host check"
+    assert "$VenvArgs" in line, "the probe must use the same stage venv that stages-run will use"
+
+
+def test_stage_venv_is_bootstrapped_only_on_request_and_passed_to_both_stage_commands():
+    """No scheduled run installs anything unasked: -BootstrapStageVenv is explicit; -StageVenv alone only VERIFIES (runtime-check) and then runs the steps in it."""
+    assert "[switch]$BootstrapStageVenv" in TEXT and "[string]$StageVenv" in TEXT
+    assert "'--stage-venv', $StageVenv" in TEXT and "$stageArgs += $VenvArgs" in TEXT
+    boot = TEXT.split("if ($BootstrapStageVenv) {", 1)[1].split("}", 1)[0]
+    assert "Invoke-Cdb 'stage-venv'" in boot and "'--venv', $StageVenv" in boot and "-ViaWsl:($StagesHost -eq 'Wsl')" in boot
+    assert "-BootstrapStageVenv needs -StageVenv" in TEXT
+    code = "\n".join(ln for ln in TEXT.splitlines() if not ln.lstrip().startswith("#"))             # comments may NAME the forbidden forms
+    assert "sudo" not in code and "--user" not in code and "break-system-packages" not in code and "pip install" not in code
+
+
+def test_every_step_result_document_is_persisted_and_its_detail_is_in_the_summary():
+    """Run 20261208T173156Z failed in runtime-check but only the reason survived: the adapter kept stderr and dropped the stdout JSON that names the module."""
+    assert '"$Step.result.json"' in TEXT and "WriteAllText($resultFile, $text, (New-Object System.Text.UTF8Encoding($false)))" in TEXT
+    assert "detail = (Get-Prop $doc 'detail')" in TEXT and "result_json = $resultFile" in TEXT
 
 
 def test_the_adapter_hands_the_authority_admission_evidence_written_outside_the_sealed_candidate():

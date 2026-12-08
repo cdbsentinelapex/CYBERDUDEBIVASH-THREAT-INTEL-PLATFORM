@@ -377,9 +377,14 @@ def _exit_for(status: str, steps: List[Dict[str, Any]], mode: str) -> int:
 
 def run_stages(plan: StagePlan, workspace: Path, out: Path, *, state_dir: Optional[Path], slot: str, mode: str = MODE_FRESH,
                authorization_ref: Optional[str] = None, authorization_file: Optional[Path] = None, timeout_scale: float = 1.0,
-               budget_minutes: Optional[float] = None, clock=utcnow) -> Dict[str, Any]:
-    """Execute the RUN steps of ``plan`` in a sealed copy of ``workspace``. Returns the evidence document (also written to ``out``)."""
+               budget_minutes: Optional[float] = None, clock=utcnow, stage_venv: Optional[Path] = None,
+               runtime: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Execute the RUN steps of ``plan`` in a sealed copy of ``workspace``. Returns the evidence document (also written to ``out``).
+
+    ``stage_venv``: an operator-provisioned isolated environment (see ``stage_venv.py``) whose ``bin`` goes first on the steps' PATH; ``runtime``: the
+    readiness report the caller obtained for the SAME environment, recorded verbatim in the evidence."""
     expr, gatedef, policy_mod, runner, sandbox = _ici()
+    from . import runtime_deps as RD
     if mode not in MODES:
         raise StageError("MODE", f"mode must be one of {MODES}")
     if plan.errors:
@@ -425,7 +430,7 @@ def run_stages(plan: StagePlan, workspace: Path, out: Path, *, state_dir: Option
     gplan = gatedef.Plan(event="schedule", candidate_commit=commit, candidate_tree=tree, base_commit=commit, base_tree=tree, changed_files=None,
                          routing={}, router_fail_open=False, router_config_source="n/a", router_config_sha256="", gate_workflows={})
     rc = runner.RunContext(repo=run_ws, plan=gplan, policy=pol, out=out, work=work / "scratch", checkout=run_ws,
-                           drift=runner.DriftWatch(run_ws, {}), started_mono=time.monotonic(), base_env=dict(os.environ), use_venv=False,
+                           drift=runner.DriftWatch(run_ws, {}), started_mono=time.monotonic(), base_env=RD.stage_base_env(stage_venv), use_venv=False,
                            secret_env=secret_env, variables=dict(plan.rules.variables), granted_secret_names=(*plan.rules.optional_secrets, *plan.rules.secrets_absent))
     gate_env = {k: expr.substitute(v, expr.Context(github={"workspace": str(run_ws), "run_id": str(int(commit[:8], 16))}, variables=dict(plan.rules.variables)))
                 for k, v in plan.gate.env.items() if not SECRET_REF.search(str(v))}
@@ -482,6 +487,7 @@ def run_stages(plan: StagePlan, workspace: Path, out: Path, *, state_dir: Option
         "observation_authorization": auth, "secrets_granted_by_name": sorted(secret_env), "job_env_withheld": plan.withheld_env,
         "assumed_outcomes": sorted(plan.seed_steps), "secrets_absent_by_design": list(plan.rules.secrets_absent),
         "toolchain": {"python": jr.get("python"), "node": jr.get("node"), "platform": sys.platform},
+        "runtime": runtime,
         "dependencies": jr.get("dependencies"), "problems": problems, "warnings": plan.warnings,
         "counts": {"run": len(ran), "passed": sum(1 for s in ran if s["status"] == "PASSED"), "failed": len(failed), "uncertain": len(uncertain),
                    "handoff": sum(1 for s in steps if s["disposition"] == HANDOFF), "post_publication": sum(1 for s in steps if s["disposition"] == POST),

@@ -31,6 +31,9 @@
 .PARAMETER PlanOnly      Run only `slot` and `stages-plan` (offline, no state touched) and exit 0.
 .PARAMETER AllowColdStart  Pass --allow-cold-start to ingest (first adoption only).
 .PARAMETER ConfigFile    Optional portable pipeline JSON config (unknown keys are errors).
+.PARAMETER StageVenv     Path (as the stage host sees it, e.g. ~/.cdb/stage-venv inside WSL) of the isolated venv stages 5-8 run in. Its bin goes first on the step PATH.
+                         Without it the steps use the host python3 as is; runtime-check then blocks on anything that python3 cannot import in the step sandbox.
+.PARAMETER BootstrapStageVenv  Build or repair -StageVenv first (idempotent, unprivileged, pins from requirements.txt; no change and no network when it is already ready).
 #>
 [CmdletBinding()]
 param(
@@ -46,7 +49,9 @@ param(
     [ValidateSet('Ingest', 'Stages', 'Candidate', 'Admission')][string]$StopAfter = 'Admission',
     [switch]$PlanOnly,
     [switch]$AllowColdStart,
-    [string]$ConfigFile
+    [string]$ConfigFile,
+    [string]$StageVenv,
+    [switch]$BootstrapStageVenv
 )
 
 Set-StrictMode -Version Latest
@@ -111,8 +116,11 @@ function Invoke-Cdb {
     $stdout = & $argv[0] @($argv[1..($argv.Count - 1)]) 2>$err
     $code = $LASTEXITCODE
     $text = ($stdout -join "`n")
+    # The full result document is evidence too (stderr alone lost the exact failing module on run 20261208T173156Z): keep it next to the stderr log.
+    $resultFile = Join-Path $LogDir "$Step.result.json"
+    [System.IO.File]::WriteAllText($resultFile, $text, (New-Object System.Text.UTF8Encoding($false)))
     try { $doc = $text | ConvertFrom-Json -Depth 32 } catch { $doc = [pscustomobject]@{ reason = 'NON_JSON_STDOUT'; detail = $text.Substring(0, [Math]::Min(300, $text.Length)) }; if ($code -eq 0) { $code = $ExitCodes.INTERNAL } }
-    $Summary.steps += [ordered]@{ step = $Step; exit_code = $code; reason = (Get-Prop $doc 'reason'); stderr_log = $err }
+    $Summary.steps += [ordered]@{ step = $Step; exit_code = $code; reason = (Get-Prop $doc 'reason'); detail = (Get-Prop $doc 'detail'); stderr_log = $err; result_json = $resultFile }
     return @{ Code = $code; Doc = $doc }
 }
 
@@ -140,7 +148,10 @@ if (-not (Test-Path -LiteralPath $Launcher)) { Write-Result $ExitCodes.USAGE "la
 if ($Mode -eq 'StaleBaselineObservation' -and [string]::IsNullOrWhiteSpace($AuthorizationRef)) { Write-Result $ExitCodes.POLICY_VIOLATION 'OBSERVATION_UNAUTHORIZED: -AuthorizationRef is required' }
 if ($Mode -eq 'Fresh' -and $AuthorizationRef) { Write-Result $ExitCodes.USAGE '-AuthorizationRef is only meaningful with -Mode StaleBaselineObservation' }
 if (Test-Path -LiteralPath (Join-Path $StateDir 'HOLD.json')) { Write-Result $ExitCodes.LOCKED "HOLD.json exists in ${StateDir}: an operator must resolve the previous hold first" }
+if ($BootstrapStageVenv -and [string]::IsNullOrWhiteSpace($StageVenv)) { Write-Result $ExitCodes.USAGE '-BootstrapStageVenv needs -StageVenv' }
 $cfg = if ($ConfigFile) { @('--config', $ConfigFile) } else { @() }
+$VenvArgs = if ($StageVenv) { @('--stage-venv', $StageVenv) } else { @() }
+$Summary.stage_venv = if ($StageVenv) { $StageVenv } else { $null }
 
 # --- slot + offline plan (no state touched) -------------------------------------------------------------------------------------
 $r = Invoke-Cdb 'slot' (@('slot') + $cfg)
@@ -155,8 +166,13 @@ if ($PlanOnly) { Write-Result $ExitCodes.OK 'PLAN_ONLY' }
 
 # --- stage-host runtime readiness (read-only, seconds): the interpreter that will run stages 5-8 must be able to import what the steps import -------------
 # Host evidence: a missing module in a continue-on-error step (step 46, defusedxml) was counted as a pass after a ~25 min run. Exit 4 here costs nothing.
+# The check imports in the SAME environment the steps get (private HOME, scrubbed PATH, the stage venv first), so a `pip install --user` cannot satisfy it.
 if ($StopAfter -notin @('Ingest') -and $Mode -eq 'Fresh') {
-    $r = Invoke-Cdb 'runtime-check' @('runtime-check', '--repo', (ConvertTo-HostPath $Repo), '--commit', $Commit) -ViaWsl:($StagesHost -eq 'Wsl')
+    if ($BootstrapStageVenv) {
+        $r = Invoke-Cdb 'stage-venv' @('stage-venv', '--repo', (ConvertTo-HostPath $Repo), '--commit', $Commit, '--venv', $StageVenv) -ViaWsl:($StagesHost -eq 'Wsl')
+        Assert-Ok $r 'stage-venv'
+    }
+    $r = Invoke-Cdb 'runtime-check' (@('runtime-check', '--repo', (ConvertTo-HostPath $Repo), '--commit', $Commit) + $VenvArgs) -ViaWsl:($StagesHost -eq 'Wsl')
     Assert-Ok $r 'runtime-check'
 }
 
@@ -201,6 +217,7 @@ $Summary.publisher_workspace = [ordered]@{ path = $PubWorkspace; commit = $r.Doc
 $StageOut = Join-Path $WorkRoot "stage-runs/$Slot-$RunId"
 $stageArgs = @('stages-run', '--workspace', (ConvertTo-HostPath $PubWorkspace), '--state-dir', (ConvertTo-HostPath $StateDir), '--slot', $Slot,
                '--repo', (ConvertTo-HostPath $Repo), '--out', (ConvertTo-HostPath $StageOut))
+$stageArgs += $VenvArgs
 if ($Mode -eq 'StaleBaselineObservation') { $stageArgs += @('--mode', 'stale_baseline_observation', '--authorization-ref', $AuthorizationRef) }
 $r = Invoke-Cdb 'stages-run' $stageArgs -ViaWsl:($StagesHost -eq 'Wsl')
 $ss = Get-Prop $r.Doc 'summary'
