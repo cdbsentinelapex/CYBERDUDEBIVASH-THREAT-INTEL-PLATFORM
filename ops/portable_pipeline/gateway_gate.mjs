@@ -24,7 +24,7 @@
  * content, file paths or parser messages. It performs no network access and writes nothing. Exit 0 = evaluated (read the verdicts), 2 = usage/unreadable.
  *
  * Usage: node gateway_gate.mjs --now-ms <epoch-ms> --surface <role>=<local-json-path> [--surface ...]
- * Roles: canonical, latest, pro, top10, apex
+ * Roles: canonical, latest, pro, top10, apex, reports (stored report index: classification walk only)
  */
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync, statSync } from "node:fs";
@@ -36,7 +36,7 @@ import { buildLastVerifiedSnapshot } from "../../workers/intel-gateway/src/last-
 import { auditPublicFeedDocument } from "../../scripts/p0_r2_public_feed_diagnostic.mjs";
 
 export const SCHEMA = "cdb_gateway_gate_raw/1";
-export const ROLES = Object.freeze(["canonical", "latest", "pro", "top10", "apex"]);
+export const ROLES = Object.freeze(["canonical", "latest", "pro", "top10", "apex", "reports"]);
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 /** Worker-order verdict for a document served from the canonical-shaped live routes. */
@@ -57,6 +57,11 @@ function canonicalDenial(canonicalDoc, nowMs) {
 const NO_CANONICAL = Object.freeze({ status: null, gate: "canonical_not_supplied", reason: "CANONICAL_NOT_SUPPLIED" });
 
 function verdictFor(role, doc, canonicalDoc, haveCanonical, nowMs) {
+  if (role === "reports") {
+    // R2 api/reports/index.json is NOT served as stored: buildCertifiedReportsFeed (index.js) re-derives the catalog and withholds uncertified entries, and no freshness
+    // predicate applies to that route. The public static-artifact standard still applies to the stored object, so only the Worker's own classification walk is run.
+    return publicTlpJsonVerified(doc) ? { status: 200, gate: "ok", reason: null } : { status: 503, gate: "tlp", reason: "public_classification_unverified" };
+  }
   if (role === "top10") {
     if (!haveCanonical) return NO_CANONICAL;
     return canonicalDenial(canonicalDoc, nowMs) || liveVerdict(doc, nowMs);

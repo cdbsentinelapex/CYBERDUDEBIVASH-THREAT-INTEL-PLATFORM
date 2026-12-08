@@ -57,8 +57,9 @@ def real_gate():
 
 
 def feed(generated_at, extra=()):
-    items = [{"id": "intel--aaaaaaaa", "title": "clear advisory", "tlp": "TLP:CLEAR", "severity": "HIGH"},
-             {"id": "intel--bbbbbbbb", "title": "RED advisory must never ship", "tlp": "TLP:RED", "severity": "HIGH"}, *extra]
+    ident = {"timestamp": "2026-12-07T05:00:00Z", "cves": ["CVE-2026-1000"]}                  # complete source identity: the serving contract rejects rows without it
+    items = [{"id": "intel--aaaaaaaa", "title": "clear advisory", "tlp": "TLP:CLEAR", "severity": "HIGH", "source_url": "https://example.invalid/a", **ident},
+             {"id": "intel--bbbbbbbb", "title": "RED advisory must never ship", "tlp": "TLP:RED", "severity": "HIGH", "source_url": "https://example.invalid/b", **ident}, *extra]
     return {"generated_at": generated_at, "count": len(items), "items": items}
 
 
@@ -224,7 +225,7 @@ def test_reserve_publish_confirm_then_replay_and_double_publication_are_refused(
     assert after["decision"] == "DENY" and "CANDIDATE_CONSUMED" in after["reasons"] and any(r.startswith("SLOT_ALREADY_PUBLISHED") for r in after["reasons"])
     old = build(ws, stage(tmp_path, name="s2"), tmp_path / "out2", slot=SLOT_OLD)
     assert any(r.startswith("SLOT_REPLAY") for r in admit(old, sd, ws)["reasons"])      # an older slot can never overwrite a newer publication
-    nxt = build(ws, stage(tmp_path, name="s3"), tmp_path / "out3", slot="20261207T1600IST", token=8, now=NOW + timedelta(hours=4))
+    nxt = build(ws, stage(tmp_path, generated_at=iso(NOW + timedelta(hours=4, minutes=-5)), name="s3"), tmp_path / "out3", slot="20261207T1600IST", token=8, now=NOW + timedelta(hours=4))
     assert admit(nxt, sd, ws, now=NOW + timedelta(hours=4))["decision"] == "ALLOW"
 
 

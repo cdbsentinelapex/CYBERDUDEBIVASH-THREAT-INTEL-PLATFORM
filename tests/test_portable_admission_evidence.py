@@ -189,7 +189,9 @@ def test_candidate_mutated_after_certification_is_refused_even_if_the_manifest_i
     rid, ev = reserve(c, tmp_path / "st", ws)
     d = Path(c["path"])
     latest = d / C.PAYLOAD / "api/v1/intel/latest.json"
-    latest.write_text(json.dumps(doc(6)))
+    forged = doc()
+    forged["items"][0]["severity"] = "CRITICAL"                                                         # same advisories and identity: no consistency check can notice
+    latest.write_text(json.dumps(forged))
     plain = verify(c, tmp_path / "st", ws, rid, ev)                                                    # bytes no longer match the sealed manifest
     assert plain["decision"] == "INVALID" and any(r.startswith("CANDIDATE_INTEGRITY") for r in plain["reasons"])
     m = json.loads((d / C.MANIFEST_NAME).read_text())                                                  # the attacker also rewrites the manifest, its id and its hash file
@@ -275,14 +277,16 @@ def test_freshness_is_rejudged_by_the_real_worker_at_publication_time(ws, tmp_pa
 
 @needs_node
 def test_exact_six_hour_boundary_is_worker_fresh_but_leaves_evidence_no_lifetime(ws, tmp_path):
-    at = build(ws, tmp_path, doc(gen=NOW - timedelta(hours=6)), name="at", max_age=600, stamp=doc(gen=NOW - timedelta(minutes=1)))
+    at = build(ws, tmp_path, doc(gen=NOW - timedelta(hours=6)), name="at", max_age=600)                  # the sealed stamp is the canonical stamp: 6 h exactly, inclusive
     d = A.admit(Path(at["path"]), tmp_path / "s1", now=NOW, workspace=ws, reserve=True)
     assert d["worker_gate"]["roles"]["latest"]["http_status"] == 200                                   # the Worker still serves it at this very instant...
-    assert d["decision"] == "DENY" and "EVIDENCE_WINDOW_ALREADY_CLOSED" in d["reasons"] and d["reservation"] is None   # ...and not one second later: nothing to rely on
-    over = build(ws, tmp_path, doc(gen=NOW - timedelta(hours=6, seconds=1)), name="over", max_age=600, stamp=doc(gen=NOW - timedelta(minutes=1)))
+    assert d["decision"] == "DENY" and d["reasons"] == ["EVIDENCE_WINDOW_ALREADY_CLOSED"] and d["reservation"] is None   # ...and not one second later: nothing to rely on
+    early = NOW - timedelta(minutes=10)                                                                  # built while still fresh, admitted 1 s past the Worker's window
+    over = build(ws, tmp_path, doc(gen=NOW - timedelta(hours=6, seconds=1)), name="over", max_age=600, now=early)
+    assert over["manifest"]["publishable"] is True
     d2 = A.admit(Path(over["path"]), tmp_path / "s2", now=NOW, workspace=ws)
-    assert d2["decision"] == "DENY" and "WORKER_WOULD_REFUSE:latest:intelligence_stale" in d2["reasons"]
-    inside = build(ws, tmp_path, doc(gen=NOW - timedelta(hours=5, minutes=59)), name="in", max_age=600, stamp=doc(gen=NOW - timedelta(minutes=1)))
+    assert d2["decision"] == "DENY" and "WORKER_WOULD_REFUSE:latest:intelligence_stale" in d2["reasons"] and "PAYLOAD_STALE" in d2["reasons"]
+    inside = build(ws, tmp_path, doc(gen=NOW - timedelta(hours=5, minutes=59)), name="in", max_age=600)
     d3 = A.admit(Path(inside["path"]), tmp_path / "s3", now=NOW, workspace=ws)
     assert d3["decision"] == "ALLOW" and d3["evidence"]["valid_until"] == iso(NOW + timedelta(minutes=1))
 
@@ -391,7 +395,7 @@ def test_publishing_without_the_publication_time_gate_is_recorded_as_a_violation
     assert res["ok"] and res["warnings"] == ["PUBLISHED_WITHOUT_PRE_PUBLICATION_VERIFICATION"]
     led = json.loads((sd / "admission_ledger.json").read_text())
     assert led["unverified_publications"][-1]["candidate_id"] == c["manifest"]["candidate_id"] and led["last_published_slot"] == SLOT   # the truth is kept (no duplicate publication)
-    c2 = build(ws, tmp_path, doc(6), name="b", slot="20261207T1600IST", token=2, now=NOW + timedelta(hours=4))
+    c2 = build(ws, tmp_path, doc(6, gen=NOW + timedelta(hours=4, minutes=-5)), name="b", slot="20261207T1600IST", token=2, now=NOW + timedelta(hours=4))
     rid2, ev2 = reserve(c2, sd, ws, now=NOW + timedelta(hours=4))
     assert verify(c2, sd, ws, rid2, ev2, now=NOW + timedelta(hours=4, minutes=1))["decision"] == "VALID"
     assert A.confirm(sd, rid2, "PUBLISHED", now=NOW + timedelta(hours=4, minutes=2))["warnings"] == []   # the verified path is clean

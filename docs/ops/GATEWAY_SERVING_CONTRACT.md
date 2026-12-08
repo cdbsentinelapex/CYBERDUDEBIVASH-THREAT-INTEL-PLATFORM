@@ -76,3 +76,10 @@ refuses to upload a larger one), so the gate reports it separately (`publication
 * It can prove, for the bytes of a candidate at a stated instant, what the **modelled** routes above would answer, using the Worker's own code.
 * It cannot prove what R2 currently holds (`verify-published` and the live diagnostic do), what is deployed (`worker_sources` + `--expect-worker-commit` parity), the certification state of the
   report catalog, or any entitlement/tenant behaviour (covered by the Worker's own test suites, which are run separately).
+
+## 6. Stored report index (`api/reports/index.json`)
+
+Not served as stored: `buildCertifiedReportsFeed` (index.js) re-derives the catalog and withholds entries whose advisory cannot be resolved with an explicit verifying TLP; no freshness predicate applies to this route.
+The gate's `reports` role therefore runs only the Worker's own `publicTlpJsonVerified` over the stored object (the public static-artifact standard); freshness-like consistency (generation pointers, counts, index-to-object
+references) is `surfaces.py`'s job and is reported as such, never as a Worker verdict.
+

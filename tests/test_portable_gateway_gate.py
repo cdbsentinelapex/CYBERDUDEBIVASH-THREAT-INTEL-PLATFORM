@@ -439,19 +439,21 @@ def _node_budget():
 
 
 @needs_node
-@pytest.mark.parametrize("latest,served,reason", [
-    (doc(gen=NOW - timedelta(hours=7)), {}, "WORKER_WOULD_REFUSE:latest:intelligence_stale"),          # the feed_manifest stamp is fresh; the object the Worker reads is not
-    (doc(count=9), {}, "WORKER_WOULD_REFUSE:latest:publication_count_mismatch"),
-    (_node_budget(), {}, "WORKER_WOULD_REFUSE:latest:public_classification_unverified"),               # the 2026-10-14 incident: fresh, all CLEAR, over the node budget
-    (doc(), {"top10": doc(3, gen=NOW - timedelta(hours=7))}, "WORKER_WOULD_REFUSE:top10:intelligence_stale"),
-    (doc(), {"apex": doc(gen=NOW - timedelta(hours=7))}, "WORKER_WOULD_REFUSE:apex:premium_manifest_stale"),
-    (doc(), {"latest_pro": doc(count=1)}, "WORKER_WOULD_REFUSE:pro:publication_count_mismatch"),
+@pytest.mark.parametrize("latest,served,reason,also", [
+    # `also` is the SAME defect seen by the second, independent pre-publication check (surfaces.py); the Worker's reason is always present and the set is exact.
+    (doc(gen=NOW - timedelta(hours=7)), {}, "WORKER_WOULD_REFUSE:latest:intelligence_stale", "GENERATION_POINTER_MISMATCH"),   # the feed_manifest stamp is fresh; the object the Worker reads is not
+    (doc(count=9), {}, "WORKER_WOULD_REFUSE:latest:publication_count_mismatch", "SURFACE_COUNT_MISMATCH"),
+    (_node_budget(), {}, "WORKER_WOULD_REFUSE:latest:public_classification_unverified", "SURFACE_EXTRA_IN_SURFACE"),         # the 2026-10-14 incident: fresh, all CLEAR, over the node budget
+    (doc(), {"top10": doc(3, gen=NOW - timedelta(hours=7))}, "WORKER_WOULD_REFUSE:top10:intelligence_stale", "SURFACE_CROSS_GENERATION_SNAPSHOTS"),
+    (doc(), {"apex": doc(gen=NOW - timedelta(hours=7))}, "WORKER_WOULD_REFUSE:apex:premium_manifest_stale", "SURFACE_CROSS_GENERATION_SNAPSHOTS"),
+    (doc(), {"latest_pro": doc(count=1)}, "WORKER_WOULD_REFUSE:pro:publication_count_mismatch", "SURFACE_COUNT_MISMATCH"),
 ])
-def test_admission_denies_what_the_worker_would_refuse_even_though_the_candidate_is_sealed_and_publishable(ws, tmp_path, latest, served, reason):
+def test_admission_denies_what_the_worker_would_refuse_even_though_the_candidate_is_sealed_and_publishable(ws, tmp_path, latest, served, reason, also):
     c = adm_build(ws, tmp_path, latest, **served)
     assert c["manifest"]["publishable"] is True                                   # every earlier check passes: this is exactly the gap the gate closes
     d = adm(c, tmp_path, ws)
-    assert d["decision"] == "DENY" and d["reasons"] == [reason] and d["checks"]["worker_serving_gate"] == "FAIL" and d["checks"]["payload_fresh"] == "PASS"
+    assert d["decision"] == "DENY" and set(d["reasons"]) == {reason, also} and len(d["reasons"]) == 2
+    assert d["checks"]["worker_serving_gate"] == "FAIL" and d["checks"]["payload_fresh"] == "PASS" and d["checks"]["surfaces_consistent"] == "FAIL"
 
 
 @needs_node
@@ -465,7 +467,8 @@ def test_a_denied_candidate_is_never_reserved(ws, tmp_path):
 def test_a_candidate_without_the_workers_canonical_object_is_denied_without_running_node(ws, tmp_path, monkeypatch):
     monkeypatch.setattr(GG, "evaluate", lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not run")))
     d = adm(adm_build(ws, tmp_path, None), tmp_path, ws)
-    assert d["decision"] == "DENY" and d["reasons"] == ["WORKER_GATE_NOT_IN_CANDIDATE:latest"] and d["checks"]["worker_serving_gate"] == "NOT_VERIFIED"
+    assert d["decision"] == "DENY" and sorted(d["reasons"]) == ["GENERATION_POINTER_UNBOUND", "SURFACE_CANONICAL_OBJECT_MISSING", "WORKER_GATE_NOT_IN_CANDIDATE:latest"] \
+        and d["checks"]["worker_serving_gate"] == "NOT_VERIFIED"
 
 
 def test_admission_denies_when_node_cannot_run_absence_of_evidence_is_not_admission(ws, tmp_path):
@@ -479,7 +482,7 @@ def test_admission_denies_when_the_worker_sources_are_not_in_the_checkout(ws, tm
     c = adm_build(ws, tmp_path, doc())
     monkeypatch.setattr(GG, "PACKAGE_ROOT", tmp_path)
     d = adm(c, tmp_path, ws)
-    assert d["decision"] == "DENY" and d["reasons"] == ["WORKER_GATE_UNEVALUATED:WORKER_SOURCES_MISSING"]
+    assert d["decision"] == "DENY" and sorted(d["reasons"]) == ["SURFACE_UNEVALUATED", "WORKER_GATE_UNEVALUATED:WORKER_SOURCES_MISSING"]   # the TLP contract lives in the same checkout
 
 
 def test_a_synthetic_candidate_is_denied_for_being_synthetic_and_the_worker_is_not_consulted(ws, tmp_path, monkeypatch):
@@ -528,6 +531,7 @@ def test_cli_admit_exit_codes_follow_the_workers_verdict(ws, tmp_path):
     assert code == X.OK and out["summary"]["reasons"] == [] and out["summary"]["worker_gate"]["roles"]["latest"]["http_status"] == 200
     assert out["summary"]["reservation"] and out["published"] is False
     code, out, _ = admit_cli(stale, "s2", "--reserve")
-    assert code == X.ADMISSION_DENIED and out["summary"]["reasons"] == ["WORKER_WOULD_REFUSE:latest:intelligence_stale"] and out["summary"]["reservation"] is None
+    assert code == X.ADMISSION_DENIED and sorted(out["summary"]["reasons"]) == ["GENERATION_POINTER_MISMATCH", "WORKER_WOULD_REFUSE:latest:intelligence_stale"] \
+        and out["summary"]["reservation"] is None
     code, out, _ = admit_cli(good, "s3", "--node", str(tmp_path / "no-such-node"))
     assert code == X.ADMISSION_DENIED and out["summary"]["reasons"] == ["WORKER_GATE_UNEVALUATED:NODE_UNAVAILABLE"]

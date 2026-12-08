@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 SCHEMA = "cdb_gateway_gate/1"
-ROLES = ("canonical", "latest", "pro", "top10", "apex")
+ROLES = ("canonical", "latest", "pro", "top10", "apex", "reports")
 UNEVALUATED = "GATEWAY_PREDICATE_UNEVALUATED"
 TLP_UNVERIFIED = "GATEWAY_TLP_UNVERIFIED"
 NOT_SERVABLE = "GATEWAY_NOT_SERVABLE"

@@ -491,3 +491,24 @@ The evidence anchor is the local ledger; someone who can write the state directo
 authority). There is no signing key here and none was created. Library callers may pass a `now` (a test seam); the CLI cannot, and the ledger clock floor catches a clock that regressed below earlier recorded
 instants. Deployed parity covers the Worker **sources**; it does not cover Cloudflare bindings, secrets or runtime configuration, which only the deployment record and a live read-back can establish.
 
+## 18. Multi-surface integrity before publication (`ops/portable_pipeline/surfaces.py`, `verify-surfaces`, part of `admit`)
+
+The Worker judges one object at a time. Admission now also asks whether everything a candidate would put in front of customers describes **one consistent generation**:
+
+| Check | Source of truth | Denial codes (reason counts only; never ids/titles/paths) |
+|---|---|---|
+| served surfaces carry the canonical feed's advisories, unchanged identity, TLP never weaker, one generation window (`surface_skew_seconds`, default 900) | **reuses** `serving.verify_serving` over the candidate's own payload (no re-implementation; the missing-inventory blockers of a *full release certification* are not applied) | `SURFACE_<serving code>` (e.g. `SURFACE_EXTRA_IN_SURFACE`, `SURFACE_MISSING_FROM_SURFACE`, `SURFACE_CROSS_GENERATION_SNAPSHOTS`, `SURFACE_COUNT_MISMATCH`, `SURFACE_MISSING_SOURCE_IDENTITY`), `SURFACE_CANONICAL_FEED_MISSING`, `SURFACE_CANONICAL_OBJECT_MISSING`, `SURFACE_UNEVALUATED` |
+| report index `api/reports/index.json` (the Worker's catalog route trusts it and applies no freshness predicate) | structure/counts/ids/`path`/`url`/`year_month` consistency; stored-object classification walk by the **Worker's own** `publicTlpJsonVerified` (adapter role `reports`) | `REPORT_INDEX_STRUCTURE`, `_GENERATED_AT_INVALID`, `_GENERATED_AT_IN_FUTURE`, `_COUNT_MISMATCH`, `_TOTAL_INCONSISTENT`, `_DUPLICATE_ID`, `_ENTRY_ID_INVALID`, `_ENTRY_INCONSISTENT`, `_MISSING` (reports shipped, no index), `WORKER_WOULD_REFUSE:reports:*` |
+| index-to-object consistency | for every month directory the candidate itself ships: each listed report exists with the recorded `file_size` | `REPORT_INDEX_MISSING_REFERENCED_REPORT`, `REPORT_INDEX_FILE_SIZE_MISMATCH` |
+| generation pointers | sealed stamp vs canonical object (`surface_skew_seconds`); report index vs canonical object (`index_skew_seconds`, default 21600) | `GENERATION_POINTER_MISMATCH`, `GENERATION_POINTER_INDEX_MISMATCH`, `GENERATION_POINTER_UNBOUND` |
+| historical replay | ledger `last_published_generation_at` (set only by `admission-confirm PUBLISHED`) | `GENERATION_REGRESSION` (older), `GENERATION_ALREADY_PUBLISHED` (equal) |
+
+What it deliberately does **not** claim: entries for months the candidate does not ship refer to reports already in R2; they cannot be proven offline, so they are **counted** (`external_references`), never assumed good
+and never dropped, and `would_be_withheld_by_worker` discloses how many index entries have no advisory in any served feed (the Worker's catalog withholds those). Raw/enriched manifests, archive records and the
+retention registry are state, not candidate payload: they are verified by `reconcile-archive` (section 14) and appear in the fresh-generation runbook before the candidate is built. `last-verified` and
+`/api/feed.json` are derived by the Worker from the canonical object and are covered by the per-route verdicts of the gate (`docs/ops/GATEWAY_SERVING_CONTRACT.md`).
+
+Behaviour change (Level 1 correctness over Level 3, disclosed): candidates whose served rows lack source identity, whose sealed stamp is not the canonical object's generation, or that carry a report index inconsistent with
+their own payload were admissible before and are denied now; existing admission fixtures were made realistic accordingly. Interrupted publication and retry are ledger properties covered by tests: an unconfirmed
+reservation blocks its slot until an operator releases it (its evidence dies with it), `FAILED` frees the slot for an idempotent retry with fresh evidence, `PUBLISHED` can never repeat.
+

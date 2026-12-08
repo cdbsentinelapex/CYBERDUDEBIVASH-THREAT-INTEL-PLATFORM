@@ -29,6 +29,7 @@ from . import candidate as C
 from . import evidence as E
 from . import gateway_gate as GG
 from . import slots as S
+from . import surfaces as SF
 from .loader import load_script
 from .util import atomic_write_json, iso, parse_iso, read_json_or, utcnow
 from .verify import DEFAULT_SERVING_PATHS
@@ -44,6 +45,8 @@ class AdmissionConfig:
     node_executable: str = "node"         # runs the gateway Worker's own predicates; if it cannot run, admission DENIES (default deny)
     evidence_ttl_minutes: int = 15        # upper bound on how long gateway evidence may be relied on; also capped by candidate expiry and the Worker's freshness window
     clock_skew_seconds: int = 120         # tolerated clock disagreement between this host's clock and the instants it recorded earlier
+    surface_skew_seconds: int = 900       # served surfaces and the sealed stamp must point at one generation: at most this far apart
+    index_skew_seconds: int = 21600       # the report index may be built by its own step; further than this from the canonical object it is another run's catalog
 
     @classmethod
     def from_dict(cls, d: Optional[Dict[str, Any]]) -> "AdmissionConfig":
@@ -58,6 +61,10 @@ class AdmissionConfig:
             raise ValueError("admission: evidence_ttl_minutes must be an integer 1..60")
         if not isinstance(cfg.clock_skew_seconds, int) or isinstance(cfg.clock_skew_seconds, bool) or not 0 <= cfg.clock_skew_seconds <= 600:
             raise ValueError("admission: clock_skew_seconds must be an integer 0..600")
+        for name, hi in (("surface_skew_seconds", 3600), ("index_skew_seconds", 86400)):
+            v = getattr(cfg, name)
+            if not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= hi:
+                raise ValueError(f"admission: {name} must be an integer 0..{hi}")
         return cfg
 
 
@@ -71,11 +78,12 @@ class Decision:
     checks: Dict[str, str] = field(default_factory=dict)
     worker_gate: Dict[str, Any] = field(default_factory=dict)
     evidence: Optional[Dict[str, Any]] = None
+    surfaces: Dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> Dict[str, Any]:
         return {"schema": "cdb_admission_decision/1", "decision": "ALLOW" if self.allow else "DENY", "reasons": self.reasons,
-                "candidate_id": self.candidate_id, "slot": self.slot, "checks": self.checks, "worker_gate": self.worker_gate, "publishes": False,
-                "authorizes_publication": False}
+                "candidate_id": self.candidate_id, "slot": self.slot, "checks": self.checks, "worker_gate": self.worker_gate, "surfaces": self.surfaces,
+                "publishes": False, "authorizes_publication": False}
 
 
 class Ledger:
@@ -105,6 +113,8 @@ class Ledger:
 
 
 SERVED_ROLES = ("latest", "pro", "apex", "top10")
+OPTIONAL_SERVED_ROLES = ("reports",)      # the stored report index: the Worker's classification walk is run over it when the candidate ships one
+SERVED_PATHS = {**DEFAULT_SERVING_PATHS, "reports": SF.REPORT_INDEX_PATH}
 REQUIRED_SERVED_ROLES = ("latest",)       # the Worker's ONE canonical object (R2 api/v1/intel/latest.json): health, /api/feed.json, top10 and apex all depend on it
 _SAFE_REASON = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 
@@ -121,7 +131,7 @@ def _worker_gate(candidate_dir: Path, now: datetime, cfg: AdmissionConfig) -> Di
     Module-level so tests can substitute a verdict; production callers cannot pass an alternative.
     """
     payload = Path(candidate_dir) / C.PAYLOAD
-    present = {r: payload / DEFAULT_SERVING_PATHS[r] for r in SERVED_ROLES if (payload / DEFAULT_SERVING_PATHS[r]).is_file()}
+    present = {r: payload / SERVED_PATHS[r] for r in (*SERVED_ROLES, *OPTIONAL_SERVED_ROLES) if (payload / SERVED_PATHS[r]).is_file()}
     absent = [r for r in SERVED_ROLES if r not in present]
     out: Dict[str, Any] = {"evaluated": False, "roles": {}, "absent_roles": absent, "worker_sources": {}, "unavailable_reason": None}
     reasons: List[str] = []
@@ -138,14 +148,14 @@ def _worker_gate(candidate_dir: Path, now: datetime, cfg: AdmissionConfig) -> Di
     lh = (rep["surfaces"].get("latest") or {}).get("health") or {}
     out["latest_health"] = {k: lh.get(k) for k in ("status", "reason", "freshness", "generated_at", "age_seconds", "advisory_count")}
     out["gate_schema"] = rep.get("schema")
-    for r in SERVED_ROLES:
+    for r in (*SERVED_ROLES, *OPTIONAL_SERVED_ROLES):
         row = rep["surfaces"].get(r)
         if r not in present:
             continue
         if not isinstance(row, dict) or row.get("http_status") is None:
             reasons.append(f"WORKER_GATE_UNEVALUATED:{r}")
             continue
-        out["roles"][r] = {"path": DEFAULT_SERVING_PATHS[r], "sha256": row.get("sha256"), "http_status": row.get("http_status"), "gate": _safe(row.get("gate")),
+        out["roles"][r] = {"path": SERVED_PATHS[r], "sha256": row.get("sha256"), "http_status": row.get("http_status"), "gate": _safe(row.get("gate")),
                            "reason": _safe(row.get("reason")) if row.get("reason") else None, "records": row.get("records")}
         if not row.get("servable"):
             reasons.append(f"WORKER_WOULD_REFUSE:{r}:{_safe(row.get('reason'))}")
@@ -215,6 +225,16 @@ def evaluate(candidate_dir: Path, now: datetime, ledger: Ledger, cfg: AdmissionC
         dec.worker_gate = {k: v for k, v in gate.items() if k not in ("ok", "reasons")}
         dec.checks["worker_serving_gate"] = "PASS" if gate["ok"] else ("NOT_VERIFIED" if not gate.get("evaluated") else "FAIL")
         dec.reasons.extend(gate["reasons"])
+    if not m.get("synthetic"):
+        sf = SF.candidate_surfaces(candidate_dir, m, now, gate_limits=gate.get("limits"), surface_skew_s=float(cfg.surface_skew_seconds),
+                                   index_skew_s=float(cfg.index_skew_seconds))
+        dec.surfaces = {k: sf[k] for k in ("checks", "report_index", "generation", "serving", "reason_counts")}
+        dec.checks["surfaces_consistent"] = "PASS" if sf["ok"] else "FAIL"
+        dec.reasons.extend(sf["reasons"])
+        lg = parse_iso((gate.get("latest_health") or {}).get("generated_at"))
+        last_gen = parse_iso(d.get("last_published_generation_at"))
+        if lg is not None and last_gen is not None:                      # historical replay: a generation must be strictly newer than the last one customers were given
+            check("generation_advances", lg > last_gen, "GENERATION_ALREADY_PUBLISHED" if lg == last_gen else "GENERATION_REGRESSION")
     if not dec.reasons and not m.get("synthetic"):
         manifest_sha = (Path(candidate_dir) / C.HASH_NAME).read_text(encoding="ascii").strip()      # C.verify has just proven it equals the SHA-256 of the manifest bytes
         dec.evidence, why = E.issue(m, manifest_sha, gate, now, cfg.evidence_ttl_minutes)
@@ -248,7 +268,8 @@ def admit(candidate_dir: Path, state_dir: Path, *, now: Optional[datetime] = Non
             rid = secrets.token_hex(16)
             ledger.d["reservations"][dec.slot] = {"reservation_id": rid, "candidate_id": dec.candidate_id, "fence_token": dec.fence_token, "reserved_at": iso(now),
                                                   "expires_at": iso(now + timedelta(minutes=cfg.reservation_ttl_minutes)),
-                                                  "evidence_sha256": dec.evidence[E.HASH_KEY], "evidence_valid_until": dec.evidence["valid_until"]}
+                                                  "evidence_sha256": dec.evidence[E.HASH_KEY], "evidence_valid_until": dec.evidence["valid_until"],
+                                                  "generation_id": dec.evidence["generation"]["id"], "latest_generated_at": dec.evidence["generation"]["latest_generated_at"]}
             ledger.touch(now)
             ledger.save()
             out["reservation"] = {"reservation_id": rid, "expires_at": ledger.d["reservations"][dec.slot]["expires_at"],
@@ -289,8 +310,12 @@ def confirm(state_dir: Path, reservation_id: str, outcome: str, *, now: Optional
             ledger.d["consumed"][res["candidate_id"]] = {"slot": slot, "at": iso(now), "reservation_id": reservation_id}
             ledger.d["last_published_slot"] = max(slot, ledger.d.get("last_published_slot", ""))
             ledger.d["last_published_token"] = max(int(ledger.d.get("last_published_token", 0)), int(res.get("fence_token", 0)))
+            lg = parse_iso(res.get("latest_generated_at"))
+            if lg is not None:
+                prev = parse_iso(ledger.d.get("last_published_generation_at"))
+                ledger.d["last_published_generation_at"] = iso(max(lg, prev) if prev else lg)
             ledger.d.setdefault("published_history", []).append({"slot": slot, "candidate_id": res["candidate_id"], "at": iso(now),
-                                                                 "fence_token": int(res.get("fence_token", 0))})
+                                                                 "fence_token": int(res.get("fence_token", 0)), "generation_id": res.get("generation_id")})
             ledger.d["published_history"] = ledger.d["published_history"][-KEEP:]
         elif outcome == "PARTIAL":
             ledger.d["blocked_slots"][slot] = {"reason": "PARTIAL_PUBLICATION", "candidate_id": res["candidate_id"], "at": iso(now), "detail": detail[:200]}

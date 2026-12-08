@@ -145,6 +145,13 @@ def build_parser() -> argparse.ArgumentParser:
     ad.add_argument("--evidence-out", help="write the sealed admission evidence (on ALLOW only) to this file; `verify-admission` needs it. Evidence is not publication authority")
     ad.add_argument("--config")
 
+    vsf = sub.add_parser("verify-surfaces", help="offline, read-only: do a candidate's served surfaces, report index and generation pointers describe ONE consistent generation? "
+                                                 "(admission runs the same checks; this is the standalone report)")
+    vsf.add_argument("--candidate", required=True)
+    vsf.add_argument("--now", help="ISO-8601 UTC override (tests)")
+    vsf.add_argument("--surface-skew-seconds", type=int, default=900)
+    vsf.add_argument("--index-skew-seconds", type=int, default=21600)
+
     vad = sub.add_parser("verify-admission", help="stage 10 (publication gate): re-check a reservation and its evidence at THIS moment, including Worker predicates and deployed-Worker parity; "
                                                    "never publishes and never authorizes publication")
     vad.add_argument("--candidate", required=True)
@@ -531,6 +538,21 @@ def cmd_admit(args) -> int:
     return _result(X.OK if allow else X.ADMISSION_DENIED, "ADMITTED" if allow else "ADMISSION_DENIED", "ALLOW" if allow else "DENY", dec)
 
 
+def cmd_verify_surfaces(args) -> int:
+    from . import candidate as C
+    from . import surfaces as SF
+    now = _ts(args.now, "--now") or utcnow()
+    v = C.verify(Path(args.candidate))
+    if not v["ok"]:
+        return _fail(X.INTEGRITY_FAILURE, f"CANDIDATE_INTEGRITY:{v['reason']}", "the candidate does not match its sealed manifest; its surfaces are not judged")
+    with contextlib.redirect_stdout(sys.stderr):
+        rep = SF.candidate_surfaces(Path(args.candidate), v["manifest"], now, surface_skew_s=float(args.surface_skew_seconds), index_skew_s=float(args.index_skew_seconds))
+    code = X.OK if rep["ok"] else X.INTEGRITY_FAILURE
+    return _result(code, "SURFACES_CONSISTENT" if rep["ok"] else "SURFACES_INCONSISTENT", _status(code),
+                   {k: rep[k] for k in ("ok", "reasons", "reason_counts", "checks", "report_index", "generation", "serving")},
+                   note="consistency of one generation's objects; the Worker's per-object serving verdict is `verify-serving`/`admit`")
+
+
 def cmd_verify_admission(args) -> int:
     from . import admission as A
     from . import evidence as E
@@ -768,7 +790,7 @@ def cmd_exit_codes(_args) -> int:
 COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, "rollback-state": cmd_rollback, "slot": cmd_slot,
             "selftest": cmd_selftest, "exit-codes": cmd_exit_codes,
             "prepare-workspace": cmd_prepare_workspace, "verify-workspace": cmd_verify_workspace, "build-candidate": cmd_build_candidate,
-            "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "verify-admission": cmd_verify_admission, "admission-confirm": cmd_admission_confirm,
+            "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "verify-surfaces": cmd_verify_surfaces, "verify-admission": cmd_verify_admission, "admission-confirm": cmd_admission_confirm,
             "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
             "stages-plan": cmd_stages_plan, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
             "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline}
