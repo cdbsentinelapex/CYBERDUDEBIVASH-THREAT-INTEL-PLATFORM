@@ -34,6 +34,8 @@ $Bundle = 'C:\cdb\handoff\cdb-claude-p0-gateway-recovery.bundle'
 
 ## Phase 0 - Verify and apply the bundle (additive; bounded)
 
+**Preferred now: skip the bundle and fast-forward your existing checkout from `main`** (`git fetch origin main`, `git merge --ff-only origin/main`; details and the sparse-checkout note in `PORTABLE_PIPELINE_WINDOWS_VERIFICATION.md` section 1). `main` carries the same content with different commit ids (a linear replay), and the bundle's prerequisite `8eb7f2c9f...` is absent on hosts that never received the earlier delivery. Use the bundle only on a host that holds that commit. In both cases continue at Phase 1 with `$Repo` pointing at the updated checkout.
+
 ```powershell
 Get-FileHash -LiteralPath $Bundle -Algorithm SHA256                                              # must equal SHA256SUMS.txt
 git -C $Repo0 bundle verify $Bundle                                                              # "is okay"; a missing prerequisite -> STOP, follow PORTABLE_PIPELINE_WINDOWS_VERIFICATION.md section 1 "Bounded recovery" once

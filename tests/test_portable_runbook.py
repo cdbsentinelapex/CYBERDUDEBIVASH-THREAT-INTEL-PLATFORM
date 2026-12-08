@@ -276,9 +276,10 @@ def test_the_delivered_evidence_matrix_has_the_sixteen_rows_with_only_permitted_
     status = {r[1]: r[2] for r in rows}
     assert set(status.values()) <= set(ALLOWED_STATUS)
     assert not {v for v in status.values()} & {"NATIVE VERIFIED", "DEPLOYED", "LIVE VERIFIED"}          # nothing here ran on Windows or in production
-    for live in MATRIX_ROWS[11:]:
+    assert status["Live HTTP 503 root cause"] == "BLOCKED"                                              # probed read-only on the host; the stored-object read needs credentials the host shell does not hold
+    for live in MATRIX_ROWS[12:]:
         assert status[live] == "NOT EXECUTED", live
     assert status["Codex executable handoff"] == "IMPLEMENTED"
     assert "UNCONFIRMED" in matrix and "is a repository check, not an actual worldwide release" in matrix and "no recovery is claimed" in matrix
     # the numbers it quotes are the ones this suite and the handoff can be held to
-    assert "622 passed" in matrix and "1253 tests, 1252 pass" in matrix and "41/41" in matrix and "1267 pass, 4 fail, 1 error" in matrix
+    assert "625 passed" in matrix and "1253 tests, 1252 pass" in matrix and "41/41" in matrix and "1267 pass, 4 fail, 1 error" in matrix

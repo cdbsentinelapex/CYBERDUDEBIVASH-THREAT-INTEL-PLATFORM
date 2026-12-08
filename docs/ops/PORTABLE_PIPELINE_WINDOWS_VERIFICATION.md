@@ -18,6 +18,18 @@ Conventions: `$Repo` = the certified checkout (full history), `$State` = host st
 
 ## 1. Apply the integration bundle (credential-free; preserves all local commits)
 
+**Current path: `main`.** The delivery was pushed to `main` as a linear replay (the repository ruleset forbids merge commits), so the commit ids differ from the bundle's; the content is identical (tree `c76bc57f7cef8ff38987d2dcf78a6df2de3bea8a` at `0a53e55b4ee70b144fbfd24f8ff948c801f94b96`). On a host without the previous delivery (prerequisite `8eb7f2c9f...` absent: `bundle verify` reports a missing prerequisite) use this, not the bundle:
+
+```powershell
+git status --short                                  # must print nothing; commit or stash your own work first (no reset, no clean)
+git fetch origin main
+git merge --ff-only origin/main                     # refuses unless a pure fast-forward
+git sparse-checkout list                            # only if core.sparseCheckout is true: selftest and the native suites need ops, tests, docs, workers, config and scripts
+git sparse-checkout add ops tests docs workers config scripts
+```
+
+The bundle below stays valid for hosts that already hold `8eb7f2c9f...` and have no GitHub access.
+
 The current delivery is ONE incremental bundle, `cdb-claude-p0-gateway-recovery.bundle`, delivered with `SHA256SUMS.txt` and `HANDOFF_MANIFEST.txt` (commit ids, changed files, the SHA-256 of every
 delivered file recomputed from the delivered bytes, and the measured test results). It supersedes the earlier bundles (`cdb-claude-p0-portable-ci`, `...-gateway-serving-gate`, `...-gateway-admission-gate`): it contains
 everything they did, provided the two prerequisite commits are present. It carries no credential, no customer data, no private payload and no signing key.
