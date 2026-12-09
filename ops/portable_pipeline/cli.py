@@ -11,9 +11,11 @@ import argparse
 import contextlib
 import dataclasses
 import json
+import logging
 import shutil
 import sys
 import tempfile
+import time
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1162,6 +1164,11 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    # Log lines say "...Z" (the repository's scripts format them `%Y-%m-%dT%H:%M:%SZ`), but Python's logging renders LOCAL time unless told otherwise: on an IST host a
+    # log line read 15:21:30Z while the same minute's adapter run id read 09:52:47Z (5 h 30 min apart, found on the host 2026-12-09). Data timestamps were never affected
+    # (they are tz-aware UTC); only the label of log text was wrong. One process-wide setting makes the label true for every logger in this process, including the in-process
+    # ingestor. It changes no stdout document, no evidence and no timestamp that is stored.
+    logging.Formatter.converter = time.gmtime
     parser = build_parser()
     try:
         args = parser.parse_args(argv)
