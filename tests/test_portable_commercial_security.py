@@ -152,7 +152,11 @@ def test_this_branch_touches_no_worker_commercial_asset_or_route_configuration()
                # Owner-directed 2026-12-08 ("go ahead with the provenance work"; mandate P0-B: source-native provenance in primary ingestion, with a bounded
                # re-fetch for records that pre-date it). Exactly these four ingestion/evidence files - none is a Worker, a customer-facing page or commercial
                # configuration, and the `protected` assertion above is unchanged.
-               "agent/p0_r39_evidence.py", "agent/p0_provenance_upgrade.py", "scripts/true_intel_ingestor.py", "scripts/bounded_rss_fetch.py")
+               "agent/p0_r39_evidence.py", "agent/p0_provenance_upgrade.py", "scripts/true_intel_ingestor.py", "scripts/bounded_rss_fetch.py",
+               # Owner-directed 2026-12-09 (CDB-GPEC-001 directive P0-H: "step 181 deterministic across filesystems"). Exactly this one script, changed only in
+               # its convergence-evidence lookup (`_locate_score_file`); it is not a Worker, a customer-facing page or commercial configuration, the
+               # `protected` assertion above is unchanged, and the gate's hard-fail verdict on real evidence is pinned by tests/test_p0_release_governance_convergence_truth.py.
+               "scripts/global_release_orchestrator.py")
     stray = [p for p in changed if not p.startswith(allowed)]
     assert stray == [], f"unexpected files in the recovery diff: {stray}"
 
