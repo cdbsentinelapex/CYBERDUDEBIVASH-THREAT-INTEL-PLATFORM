@@ -50,7 +50,7 @@
 //     unchanged by this module.
 // =============================================================================
 
-export const RESTRICTED_SURFACE_POLICY_VERSION = "1.0.0";
+export const RESTRICTED_SURFACE_POLICY_VERSION = "1.1.0";
 
 /** Tiers that a paid commercial subscription resolves to (resolveAuth's TIERS). */
 export const PAID_TIERS = Object.freeze(["PRO", "ENTERPRISE", "MSSP"]);
@@ -75,6 +75,12 @@ export const RESTRICTED_EXACT_SURFACES = Object.freeze({
   "/api/v1/cve/live": "cve_live_feed",
   "/api/v1/news/feed": "news_feed",
   "/api/news/feed": "news_feed",
+  // 1.1.0 (owner decision D, 9 Dec 2026): the Cyber Watchdog brief is a ranked,
+  // story-grouped intelligence feed (titles, severity, source, priority band and
+  // score; paid tiers add CVE ids, summaries and evidence). Its FREE projection
+  // was served to anonymous callers ("public read, tier-redacted"). The offer
+  // (/api/watchdog/offer) stays public below; the brief does not.
+  "/api/watchdog/brief": "watchdog_brief",
 });
 
 /** Direct report pages are served under this prefix (index.js `/reports/**`). */

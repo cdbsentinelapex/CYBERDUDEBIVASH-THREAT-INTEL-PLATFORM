@@ -265,3 +265,64 @@ Exit `0` = verified, `2` = not verified, `3` = misuse. `ANONYMOUS_BOUNDARY_VERIF
 | Backward compatibility | PASS — shapes of all still-200 responses unchanged; legacy health envelope still validates; anonymous probe path unchanged |
 | Auth / payment / D1 / KV / R2 changes | none |
 | Deprecated, not deleted | `reports-sitemap.js` / `buildReportsSitemapXml` retained, unused, marked deprecated; removal after the migration window |
+
+## 18. Amendment 1.1.0 — Cyber Watchdog brief, route inventory, direct-origin findings (9 Dec 2026)
+
+Owner decision D (CDB-SAP-P0-R11-EMERGENCY-FINAL-V3): `/api/watchdog/brief` must not deliver restricted intelligence anonymously.
+
+### 18.1 Proof Before Change
+
+| Field | Entry |
+|---|---|
+| Objective | Refuse anonymous and registered-unpaid callers on `/api/watchdog/brief`, server-side, with the existing policy module |
+| Affected files | `restricted-surface-policy.js` (one entry, version 1.1.0), `first-party-plane.js` (one entry removed), `scripts/restricted_surface_verify.py` (route + real-data schema), `dashboard.html` (sends the signed-in token, honest 401/403 text), tests, this document |
+| Existing engine reused | `evaluateRestrictedAccess` / `isPaidEntitled` and the existing call site in `handleRequest` (no new auth path); `routeWatchdog`, `buildWatchdogBrief` untouched |
+| Evidence the change is required | Observed: the brief's FREE projection (up to 8 story rows: title, severity, source, priority band and score) is documented "public read, tier-redacted" (`docs/cyber-watchdog-api.md`) and is on the anonymous web plane. Today it answers 503 only because the feed is stale; the first fresh publication would serve it anonymously. |
+| Risk | LOW–MEDIUM: one route, paid callers unchanged (session tokens carry `key` + paid `tier`, verified by test) |
+| Rollback | revert the commit, or remove the one entry (the zero-trust parity test forces the plane entry back too) |
+
+### 18.2 Behaviour after the change (all asserted by tests, 25 policy tests)
+
+| Caller | `/api/watchdog/brief` |
+|---|---|
+| anonymous | 401 `authentication_required`, `no-store`, no feed content, no freshness or counts, no ledger/scheduler/quota write |
+| registered unpaid (FREE key) | 403 `entitlement_required` |
+| invalid / expired credential | 401 |
+| administrator secret alone | 401 (not an entitlement) |
+| PRO / ENTERPRISE / MSSP key | 200, tier-shaped, `no-store` |
+| paid Watchdog session token | 200 on `/api/watchdog/*`; still refused on every other restricted route |
+| `/api/watchdog/offer`, `/api/watchdog/health` | unchanged, public (commercial offer; freshness status) |
+
+HEAD is refused like GET. `isFirstPartyRead()` already excludes credentialed requests, so paid Watchdog clients and the poller never used the anonymous plane.
+
+### 18.3 Anonymous route inventory, observed 2026-12-09T15:30–15:36Z (read-only GET, no credential)
+
+| Route | Observed | Classification | Action |
+|---|---|---|---|
+| `/api/reports/index.json`, `latest.json`, `stats.json`; `/reports/sitemap.xml`; a direct `/reports/**` page; `/api/v1/cve/live`; `/api/v1/news/feed`; `/api/news/feed` | **200** | restricted | closed by policy 1.0.0 once deployed |
+| `/api/watchdog/brief` | 503 (stale); would be 200 FREE projection when fresh | restricted | **closed by 1.1.0 once deployed** |
+| `/api/feed.json`, `/feed.json`, `/latest.json`, `/api/feed`, `/api/v1/intel/latest.json`, `/api/preview`, `/api/v1/intel/{stats,apex.json,ai_summary.json,defcon,campaigns,ransomware,apt,epss,pulse,darkweb,cybermap}` | 503 (stale); FREE/masked projection when fresh | **owner classification required (OD-1)** | unchanged |
+| `/api/ai-feed/live`, `/api/ai-feed/health` | 503 (stale); `live` = FREE "locked cards" teaser when fresh | **owner classification required (OD-2)**: same class as the brief | unchanged |
+| `/api/v1/cve/stats` | **200**, 185 B, severity counts over a 7-day NVD window, `public, max-age=60` | aggregate of public NVD data; sibling of two restricted surfaces | **OD-3**: gate or approve as public sample; `command-floor.html` consumes it |
+| `/api/v1/intel/detection_rules_manifest.json` | **200**, 25 KB, 4 Sigma/YARA/Suricata rules, generated 2026-08-26, `public, max-age=120` | detection content; not on the owner's list | **OD-4** |
+| `/api/watchdog/health`, `/api/ai-feed/offer`, `/api/watchdog/offer`, `/api/pricing`, `/api/health/live`, `/api/health` (projection) | 200 / 503 | public status or commercial | unchanged |
+| `/api/account/usage`, `/api/admin/health`, `/api/reports/list` | 401 / 403 / 403 | authenticated | unchanged |
+
+OD-1..OD-4 are **pre-publication gates**: each starts serving new content anonymously the moment the feed is fresh. Each is a one-line entry in `RESTRICTED_EXACT_SURFACES` (plus its plane entry and the verifier row) if the owner decides to gate it.
+
+### 18.4 Direct-origin findings (a Worker policy cannot close these)
+
+* The Worker route `intel.cyberdudebivash.com/reports/*` **is attached in production**: a direct report page answers with Worker headers (`cache-control: private, no-store`, per-object `etag`), not Pages headers. The policy therefore applies to that path once deployed.
+* **The repository is public** (`visibility: public`, anonymous `github.com` 200). It commits **22,433 report HTML files** (`reports/2026/07`: 7,359; `reports/2026/08`: 15,074) and 256 `api/**/*.json` files including `api/feed.baseline.json` (11.2 MB). A committed report is readable anonymously at `raw.githubusercontent.com` (HEAD 200 observed on a real file) and at `github.com/.../blob/main/...`, while the same path on the production host answers 404. No Worker, Pages or cache setting changes that.
+* The GitHub Pages configuration and its hostnames could not be read (the REST path is not permitted through this session's proxy), so whether the Pages origin serves `reports/**` directly is **unverified**.
+* Already-downloaded or mirrored copies cannot be recalled.
+
+Owner options (none executed, none is mine to decide): (a) make the repository private; (b) remove `reports/**` and the feed baselines from the tree and stop publishing them to Pages — history stays public unless rewritten, which is a separate, destructive, owner-approved operation; (c) accept the committed historical corpus as public marketing archive and say so explicitly. Whatever is chosen, the **retired static `/reports/` sitemap and the policy** do not apply to this channel.
+
+### 18.5 Deployment note (additive to section 14)
+
+Deploy the 1.1.0 Worker **before** the first fresh publication and before or together with R11: the current homepage board calls the brief anonymously and would render "DEGRADED" on a 401; the R11 homepage has no script and no such call. After deployment run `scripts/restricted_surface_verify.py` with approved identities (anonymous and unpaid need no secret; paid needs a key from protected custody) and require a FRESH brief for paid acceptance.
+
+### 18.6 Reuse Report
+
+0 new engines, 0 duplicate engines, 0 duplicate routes. Auth, payment, D1/KV/R2: no change. Existing exports preserved; `RESTRICTED_SURFACE_POLICY_VERSION` 1.0.0 → 1.1.0 (additive).

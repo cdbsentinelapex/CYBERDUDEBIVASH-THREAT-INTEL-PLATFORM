@@ -52,6 +52,7 @@ RESTRICTED_ROUTES = (
     ("/api/v1/cve/live", "cve_live_feed"),
     ("/api/v1/news/feed", "news_feed"),
     ("/api/news/feed", "news_feed"),
+    ("/api/watchdog/brief", "watchdog_brief"),
 )
 # A syntactically valid report path that cannot exist: the gate must refuse it exactly as it refuses a real one.
 NONEXISTENT_REPORT_PAGE = "/reports/2000/01/intel--00000000000000000000000000000000.html"
@@ -156,6 +157,15 @@ def _schema_ok(surface: str, body) -> tuple[bool, str]:
         items = body.get("items")
         return (isinstance(items, list) and len(items) > 0 and all(isinstance(i, dict) and i.get("title") for i in items)), \
             f"items={len(items) if isinstance(items, list) else 'missing'}"
+    if surface == "watchdog_brief":
+        # Real-data acceptance: a FRESH brief with entitled rows. A 200 that says STALE/DEGRADED, or an empty
+        # items list, is not paid-customer acceptance (the Worker answers 503 intelligence_degraded then).
+        items = body.get("items")
+        fresh = body.get("freshness_status") == "FRESH"
+        tier = body.get("tier")
+        return (fresh and tier in ("PRO", "ENTERPRISE", "MSSP") and isinstance(items, list) and len(items) > 0
+                and all(isinstance(i, dict) and i.get("id") and i.get("title") for i in items)), \
+            f"freshness={body.get('freshness_status')!r} tier={tier!r} items={len(items) if isinstance(items, list) else 'missing'}"
     return False, "unknown surface"
 
 
