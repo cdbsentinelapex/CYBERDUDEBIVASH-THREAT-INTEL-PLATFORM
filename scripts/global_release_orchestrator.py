@@ -339,12 +339,36 @@ def check_artifact_sync(ssot: Dict) -> None:
 # 5. DEPLOYMENT CONVERGENCE GOVERNANCE
 # ===========================================================================
 
+SCORE_FILENAME = "deployment_confidence_score.json"
+# The repository tracks DEPLOYMENT_CONFIDENCE_SCORE.json (upper case) as a governance baseline. It carries this classification and no evidence.
+# deployment_convergence_validator.py never emits it, so it identifies the tracked placeholder and nothing else.
+PLACEHOLDER_CLASSIFICATION = "PENDING_FIRST_RUN"
+
+
+def _locate_score_file() -> Optional[Path]:
+    """Find the convergence evidence file by its real directory entry, so the verdict does not depend on filesystem case.
+
+    ``(BASE_DIR / "deployment_confidence_score.json").exists()`` is False on a case-sensitive filesystem and True on a case-insensitive one
+    (NTFS, a Windows-mounted stage workspace) whenever the tracked upper-case placeholder is present, so the same commit produced a warning on
+    one and a hard failure on the other. The exact lower-case entry is preferred (what the validator writes); a case variant is returned only
+    when it is the sole entry, because on a case-insensitive filesystem that single entry is what the validator overwrote.
+    """
+    try:
+        names = os.listdir(BASE_DIR)
+    except OSError:
+        return None
+    if SCORE_FILENAME in names:
+        return BASE_DIR / SCORE_FILENAME
+    variants = sorted(n for n in names if n.lower() == SCORE_FILENAME)
+    return BASE_DIR / variants[0] if variants else None
+
+
 def check_deployment_convergence(ssot: Dict) -> None:
     """Verify deployment confidence score from previous convergence run."""
     print("\n[DOMAIN 4] DEPLOYMENT CONVERGENCE GOVERNANCE")
 
-    score_path = BASE_DIR / "deployment_confidence_score.json"
-    if not score_path.exists():
+    score_path = _locate_score_file()
+    if score_path is None:
         record("CONVERGENCE", "score_present",
                "WARN", "deployment_confidence_score.json not found — convergence not yet run")
         return
@@ -354,6 +378,13 @@ def check_deployment_convergence(ssot: Dict) -> None:
     except Exception as e:
         record("CONVERGENCE", "score_parseable",
                "WARN", f"Parse error: {e}")
+        return
+
+    # The tracked baseline is not evidence. It is reported as "no evidence" (the same check and status as an absent file, never as a pass and
+    # never as a convergence verdict), so that a checkout yields one result whatever the filesystem. Real evidence in any file name is still judged.
+    if isinstance(score_data, dict) and score_data.get("classification") == PLACEHOLDER_CLASSIFICATION:
+        record("CONVERGENCE", "score_present",
+               "WARN", f"{score_path.name} holds only the tracked {PLACEHOLDER_CLASSIFICATION} baseline — convergence not yet run")
         return
 
     score = score_data.get("confidence_score", score_data.get("score", 0))
