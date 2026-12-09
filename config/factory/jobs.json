@@ -70,6 +70,7 @@
                   "${REPO}\\ops\\portable_pipeline\\windows\\Invoke-CdbPipeline.ps1",
                   "-Repo", "${REPO}", "-StateDir", "${DATA}\\portable\\state", "-WorkRoot", "${DATA}\\portable\\work",
                   "-PythonExe", "C:\\cdb\\venv\\Scripts\\python.exe", "-StagesHost", "Wsl", "-WslDistro", "Ubuntu-24.04",
+                  "-StageVenv", "~/.cdb/stage-venv", "-BootstrapStageVenv",
                   "-ConfigFile", "${REPO}\\config\\portable_pipeline.json"],
          "timeout_s": 7200, "retries": 0, "ok_exit_codes": [10], "hold_exit_codes": [6, 7, 11, 12], "memory_mb": 6144,
          "env_passthrough": ["NVD_API_KEY", "ABUSECH_AUTH_KEY", "GITHUB_TOKEN"]}
