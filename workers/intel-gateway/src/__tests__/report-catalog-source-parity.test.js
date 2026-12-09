@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { _resolveFeedItemsById } from "../index.js";
 import { evaluatePublicationGate } from "../publication-gate.js";
-import { harness } from "./watchdog-harness.js";
+import { harness, PRO_KEY } from "./watchdog-harness.js";
 
 const PRO = "api/v1/intel/latest_pro.json";
 const LATEST = "api/v1/intel/latest.json";
@@ -105,7 +105,7 @@ test("catalog route: customer-ready fallback-only report is listed after real ce
   const hx = harness();
   const reads = [];
   setR2(hx, { [CATALOG]: catalog(), [FALLBACK]: [item] }, reads);
-  const response = await hx.call("GET", "/api/reports/index.json");
+  const response = await hx.call("GET", "/api/reports/index.json", { key: PRO_KEY });
   assert.equal(response.status, 200);
   assert.equal(response.body.customer_ready_count, 1);
   assert.equal(response.body.reports[0].id, ID);
@@ -120,7 +120,7 @@ for (const tlp of ["TLP:RED", undefined]) {
       "this negative control proves TLP checks, not quality checks, deny access");
     const hx = harness();
     setR2(hx, { [CATALOG]: catalog(), [FALLBACK]: [item] }, []);
-    const response = await hx.call("GET", "/api/reports/index.json");
+    const response = await hx.call("GET", "/api/reports/index.json", { key: PRO_KEY });
     assert.equal(response.status, 200);
     assert.equal(response.body.customer_ready_count, 0);
     assert.deepEqual(response.body.reports, []);
@@ -138,7 +138,7 @@ test("catalog route: historical persisted approval without current source does n
   setR2(hx, { [CATALOG]: catalog(), "certification/index.json": {
     records: { [ID]: approved },
   }, [FALLBACK]: [] }, []);
-  const response = await hx.call("GET", "/api/reports/index.json");
+  const response = await hx.call("GET", "/api/reports/index.json", { key: PRO_KEY });
   assert.equal(response.status, 200);
   assert.equal(response.body.customer_ready_count, 0);
   assert.deepEqual(response.body.reports, []);

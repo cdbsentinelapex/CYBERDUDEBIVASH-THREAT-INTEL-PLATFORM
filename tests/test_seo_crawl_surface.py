@@ -57,12 +57,18 @@ def test_internal_pages_are_disallowed_for_every_crawler():
             assert disallowed <= {v for f, v in rules if f == "disallow"}, agents
 
 
-def test_report_sitemap_is_advertised_and_served_by_the_worker():
-    assert f"Sitemap: {SITE}/reports/sitemap.xml" in ROBOTS
-    assert f"<loc>{SITE}/reports/sitemap.xml</loc>" in INDEX
-    assert 'if (path === "/reports/sitemap.xml") {' in WORKER
-    # It must be matched before the /reports/** handler.
+def test_restricted_report_sitemap_is_retired_and_no_longer_advertised():
+    """Restricted-surface policy (docs/ops/RESTRICTED_SURFACE_ACCESS_POLICY.md, mandate section 14): reports are a paid surface, so the Worker-generated
+    report sitemap is retired (HTTP 410, no URLs) and neither robots.txt nor the sitemap index advertises it. Authorization -- not robots.txt or
+    noindex -- is the access control; this only stops advertising restricted intelligence as public."""
+    assert f"{SITE}/reports/sitemap.xml" not in ROBOTS
+    assert f"{SITE}/reports/sitemap.xml" not in INDEX
+    assert 'if (path === "/reports/sitemap.xml") {' in WORKER                       # still handled explicitly, so crawlers get a definite 410
     assert WORKER.index('if (path === "/reports/sitemap.xml") {') < WORKER.index('if (path.startsWith("/reports/")) {')
+    handler = WORKER[WORKER.index('if (path === "/reports/sitemap.xml") {'):WORKER.index('if (path.startsWith("/reports/")) {')]
+    assert "410" in handler and "INTEL_R2" not in handler                           # Gone, and no catalog/R2 read
+    for sm in REPO.glob("sitemap*.xml"):
+        assert "/reports/" not in sm.read_text(encoding="utf-8"), sm.name
     for m in re.findall(r"^Sitemap:\s*(\S+)", ROBOTS, re.M):
         assert m.startswith(SITE + "/"), m
 

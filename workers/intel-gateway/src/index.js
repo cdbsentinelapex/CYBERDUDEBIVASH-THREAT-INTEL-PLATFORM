@@ -184,6 +184,16 @@ import { checkoutProviderAvailability } from './checkout-providers.js';
 import { legacyOrderEntitlement } from './legacy-order-authority.js';
 import { issueKeyRedemption, redeemKeyToken } from './key-redemption.js';
 import { buildLastVerifiedSnapshot, SNAPSHOT_ROUTE } from './last-verified-snapshot.js';
+// Restricted-surface access policy (owner commercial access policy, CDB-GPEC-001 s12-14):
+// which surfaces are restricted intelligence delivery, who may read them, and the
+// reduced anonymous /api/health projection. Pure module; authority for "who is a
+// paid customer" stays in resolveAuth() below.
+import {
+  evaluateRestrictedAccess,
+  isPaidEntitled,
+  isRestrictedSurface,
+  publicHealthProjection,
+} from './restricted-surface-policy.js';
 // Issue #288: Durable Object class the Workers runtime instantiates via the
 // GUMROAD_PROVISIONING_LOCK binding (wrangler.toml). Must be a named export
 // of the Worker's main module -- see gumroad-provisioning-lock.js's header
@@ -6797,6 +6807,31 @@ async function handleRequest(request, env, ctx) {
     );
   }
 
+  // RESTRICTED SURFACE ACCESS POLICY (owner commercial access policy, CDB-GPEC-001
+  // s12). Report catalog/statistics, direct report pages, the live CVE feed and
+  // the news feed are restricted intelligence delivery: anonymous visitors and
+  // registered-but-unpaid keys are refused SERVER-SIDE, before any metering, R2
+  // read or cache lookup. TLP:CLEAR is a redistribution label, not an
+  // entitlement. Placed after auth resolution (so a rejected credential is
+  // answered consistently) and before plane selection (so a denied anonymous
+  // request consumes no web-plane budget and no KV operation). Authority for who
+  // is a paid customer is resolveAuth() above; the policy module only maps
+  // (surface, auth) to allow/deny and adds no second authentication path.
+  {
+    const restricted = evaluateRestrictedAccess({ path, method, auth });
+    if (!restricted.allowed) {
+      // Only credentialed refusals are audited: anonymous refusals can arrive
+      // at page-render volume and must not become a KV write per request.
+      if (restricted.credentialed && auth.key) {
+        auditLog(ctx, env, {
+          action: "restricted_surface_denied", ip, path, method,
+          surface: restricted.surface.id, tier: auth.tier, status: restricted.status,
+        });
+      }
+      return jsonResp(restricted.body, restricted.status, restricted.headers);
+    }
+  }
+
   // V4.46.6 P0 -- read-only SWARM entitlement preflight. This route is
   // intentionally resolved before the commercial rate/daily quota mutation
   // below: checking whether a customer may launch must not itself spend one
@@ -7325,6 +7360,11 @@ async function handleRequest(request, env, ctx) {
       // Cache API keys on URL only, so a cached admin body would be served
       // to anonymous callers).
       respHeaders["Cache-Control"] = "private, no-store";
+    } else if (isPaidEntitled(auth)) {
+      // Customer operational view: the envelope this endpoint returned publicly
+      // before the restricted-surface policy, unchanged. Credentialed, so it is
+      // customer-specific and must stay out of every shared cache.
+      respHeaders["Cache-Control"] = "private, no-store";
     } else if (evaluation.healthy && !publicDenied) {
       // A cached "ok" must not outlive the freshness boundary.
       respHeaders["X-Sentinel-Edge-Ttl"] = String(healthEdgeTtlSeconds(evaluation, EDGE_CACHE_TTL_SECONDS));
@@ -7333,7 +7373,11 @@ async function handleRequest(request, env, ctx) {
       respHeaders["Cache-Control"] = "no-store, max-age=0";
     }
 
-    return jsonResp(body, healthHttpStatus, respHeaders);
+    // Anonymous callers receive the reduced projection (no intelligence inventory,
+    // release policy or source diagnostics). The HTTP status is the SAME for all
+    // three views: a stale or unavailable feed is never reported as 200.
+    const healthBody = (healthIsAuthenticated || isPaidEntitled(auth)) ? body : publicHealthProjection(body);
+    return jsonResp(healthBody, healthHttpStatus, respHeaders);
   }
 
   // --- /api/health/live ---------------------------------------------------------
@@ -7710,10 +7754,13 @@ async function handleRequest(request, env, ctx) {
   }
 
   // --- /api/v1/news/feed ------------------------------------------------------
+  // Restricted intelligence delivery (restricted-surface-policy.js): only a paid
+  // credential reaches this handler, so the response is customer-specific and
+  // must never enter a shared cache ("private, no-store" on the handlers below).
   if (path === "/api/v1/news/feed" || path === "/api/news/feed") {
     try {
       const feed = await fetchNewsFromRSS(env.RATE_LIMIT_KV);
-      return jsonResp({ ...feed, version: PLATFORM_VERSION }, 200, { "Cache-Control": `public, max-age=${NEWS_TTL_SEC}` });
+      return jsonResp({ ...feed, version: PLATFORM_VERSION }, 200, { "Cache-Control": "private, no-store" });
     } catch (_) {
       return jsonResp({ items: [], count: 0, error: "Feed temporarily unavailable", generated_at: now() }, 200);
     }
@@ -7743,7 +7790,7 @@ async function handleRequest(request, env, ctx) {
         })),
       };
     }
-    return jsonResp(data, 200, { "Cache-Control": "public, max-age=300" });
+    return jsonResp(data, 200, { "Cache-Control": "private, no-store" });
   }
 
   // --- /api/reports/index.json ------------------------------------------------
@@ -7768,7 +7815,7 @@ async function handleRequest(request, env, ctx) {
         })),
       };
     }
-    return jsonResp(data, 200, { "Cache-Control": "public, max-age=300" });
+    return jsonResp(data, 200, { "Cache-Control": "private, no-store" });
   }
 
   // --- /api/reports/stats.json ------------------------------------------------
@@ -7793,7 +7840,7 @@ async function handleRequest(request, env, ctx) {
       kev_reports: stats.kev_confirmed,
       last_generated: stats.last_sync, generated_at: now(), version: PLATFORM_VERSION,
       schema_version: "1.1.0",
-    }, 200, { "Cache-Control": "public, max-age=300" });
+    }, 200, { "Cache-Control": "private, no-store" });
   }
 
   // --- /api/v1/ioc/lookup -----------------------------------------------------
@@ -7967,25 +8014,26 @@ async function handleRequest(request, env, ctx) {
     return jsonResp(data, 200, feedHeaders);
   }
 
-  // --- GET /reports/sitemap.xml (2026-09-27, SEO) ------------------------------
-  // The customer-ready report catalog as a sitemap (reports-sitemap.js), so
-  // search engines discover reports as they publish. Reuses
-  // buildCertifiedReportsFeed() -- the /api/reports/index.json gate -- so it
-  // never lists a withheld report (those 404 below). Must precede the
-  // /reports/** handler, which would treat "sitemap.xml" as a report key.
+  // --- GET /reports/sitemap.xml -- RETIRED AS AN ADVERTISEMENT (CDB-GPEC-001 s14) ---
+  // This route used to publish every customer-ready report URL for search engines
+  // (reports-sitemap.js via buildCertifiedReportsFeed). Under the owner commercial
+  // access policy those pages are restricted intelligence delivered to paid
+  // customers, so restricted intelligence must not be advertised as publicly
+  // accessible. The route is kept (deprecation, not deletion: crawlers and old
+  // robots/sitemap-index entries still request it) and answers 410 Gone, the
+  // standard signal that the resource is intentionally and permanently withdrawn.
+  // It makes NO R2 read, builds NO catalog and discloses no count. This is not an
+  // access control: authorization on the report pages themselves is (see the
+  // restricted-surface gate in handleRequest). reports-sitemap.js is retained for
+  // an explicitly approved public-sample sitemap if the owner ever approves one
+  // (restricted-surface-policy.js APPROVED_PUBLIC_SAMPLES).
   if (path === "/reports/sitemap.xml") {
     if (method !== "GET" && method !== "HEAD") {
       return new Response("Method not allowed", { status: 405, headers: { ...CORS_HEADERS, ...SECURITY_HEADERS, "Allow": "GET, HEAD", "Content-Type": "text/plain" } });
     }
-    const catalog = await buildCertifiedReportsFeed(env, ctx, { limit: MAX_SITEMAP_URLS, feedType: "reports_sitemap" });
-    if (!catalog) {
-      // 503 + Retry-After tells crawlers to come back, rather than treating
-      // an empty sitemap as "no reports exist".
-      return new Response("Report catalog unavailable", { status: 503, headers: { ...CORS_HEADERS, ...SECURITY_HEADERS, "Retry-After": "3600", "Content-Type": "text/plain", "Cache-Control": "no-store" } });
-    }
-    return new Response(buildReportsSitemapXml(catalog.reports), {
-      status: 200,
-      headers: { ...CORS_HEADERS, ...SECURITY_HEADERS, "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+    return new Response("Gone", {
+      status: 410,
+      headers: { ...CORS_HEADERS, ...SECURITY_HEADERS, "Content-Type": "text/plain", "Cache-Control": "no-store" },
     });
   }
 
@@ -8126,7 +8174,10 @@ async function handleRequest(request, env, ctx) {
           ...CORS_HEADERS, ...SECURITY_HEADERS,
           "Content-Security-Policy": HTML_CSP,
           "Content-Type":  "text/html; charset=utf-8",
-          "Cache-Control": "public, max-age=86400, stale-while-revalidate=3600",
+          // Restricted intelligence: only an entitled credential reaches here, so
+          // the page is customer-specific delivery and never shared-cacheable.
+          "Cache-Control": "private, no-store",
+          "Vary": "Authorization, X-API-Key, X-Sentinel-Key",
           "ETag": obj.httpEtag || "",
         },
       });
@@ -8218,7 +8269,7 @@ async function handleRequest(request, env, ctx) {
       window: bundle.window,
       version: PLATFORM_VERSION,
       _tier: auth.tier,
-    }, 200, { "Cache-Control": "public, max-age=60" });
+    }, 200, { "Cache-Control": "private, no-store" });
   }
 
   // --- /api/v1/cve/stats ------------------------------------------------------
@@ -9716,6 +9767,10 @@ function isEdgeCacheableRequest(pathname, method) {
   return method === "GET"
     && classifyRoute(pathname, method).bucket === "PUBLIC"
     && !PREMIUM_INTEL_PATHS.has(pathname)
+    // Restricted intelligence delivery is never edge-cached, read or written,
+    // independent of how the CORS bucket classifies the route: a lookup here
+    // would answer from an entry stored before the access policy existed.
+    && !isRestrictedSurface(pathname)
     // Inspection contains short-lived delivery evidence and is bearer
     // protected. It must never be cached at the edge, even if the generic
     // route classifier treats this additive path as public.

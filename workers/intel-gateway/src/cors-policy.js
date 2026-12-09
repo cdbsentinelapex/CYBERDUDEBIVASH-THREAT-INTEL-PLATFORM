@@ -133,7 +133,6 @@ const PUBLIC_EXACT_PATHS = new Set([
   "/api/pricing",
   "/api/preview", "/api/preview/",
   "/api/feed", "/api/feed.json",
-  "/api/v1/news/feed",
   "/api/v1/intel/latest.json",
   "/api/v1/intel/apex.json",
   "/api/v1/intel/ai_summary.json",
@@ -157,12 +156,8 @@ const PUBLIC_EXACT_PATHS = new Set([
   "/api/v1/intel/quantum_output.json",           // intel-static-proxy.js
   "/api/v1/intel/sovereign_output.json",         // intel-static-proxy.js
   "/api/v1/ioc/lookup",
-  "/api/v1/cve/live",
   "/api/v1/cve/stats",
   "/api/v1/cve/detail",
-  "/api/reports/index.json",
-  "/api/reports/latest.json",
-  "/api/reports/stats.json",
   // P41 capability-discovery surface. Unauthenticated by design -- all three
   // return 200 with no credential of any kind, and p41-handlers.js reads no
   // auth header, tier, or API key, so the body is byte-identical regardless
@@ -211,14 +206,15 @@ const PUBLIC_EXACT_PATHS = new Set([
 // "/taxii" alone, so /taxii/collections/* (tiered) never matches this.
 const PUBLIC_TAXII_ROOTS = new Set(["/taxii", "/taxii/"]);
 
-// Bare HTML intelligence report pages (serveHtmlIntelReport(), routed at
-// index.js's `path.startsWith("/reports/")`) -- distinct from the
-// /api/reports/* JSON API above. Confirmed public: the repo's own root
-// _headers file marks this exact path prefix "X-Intel-Classification:
-// TLP-CLEAR" (Traffic Light Protocol "Clear" = intended for public
-// release) with public caching, and it's a customer-facing marketing/SEO
-// surface, not an authenticated API. GET only (HTML page serving).
-const PUBLIC_REPORTS_PREFIX = "/reports/";
+// RETIRED AS A PUBLIC CLASS (CDB-GPEC-001 s12). The /reports/ HTML prefix used to
+// be classified PUBLIC (wildcard CORS, edge-cacheable) on the strength of the root
+// _headers file marking it "X-Intel-Classification: TLP-CLEAR". The owner
+// commercial access policy overrules that premise: TLP:CLEAR is a redistribution
+// label, not an entitlement, and direct report pages are restricted intelligence
+// delivered to paid customers (restricted-surface-policy.js). classifyRoute() no
+// longer treats the prefix as PUBLIC; it falls through to BROWSER (exact-origin
+// CORS, never edge-cached). The PUBLIC_REPORTS_PREFIX constant was removed with
+// it, and tests/test_public_repo_zero_trust_gates.py pins that it stays removed.
 
 // /api/admin/* -- every sub-route (audit, cache/bust[-prefix], health,
 // keys, publication-audit) dispatches through index.js's single
@@ -254,7 +250,7 @@ function classifyRoute(path, method) {
   }
   // Paid PDF responses must never inherit anonymous wildcard/edge caching.
   if (path.startsWith("/reports/pdf/")) return { bucket: "BROWSER" };
-  if (PUBLIC_TAXII_ROOTS.has(path) || path.startsWith(PUBLIC_REPORTS_PREFIX)) {
+  if (PUBLIC_TAXII_ROOTS.has(path)) {
     return READ_ONLY_METHODS.has(method) ? { bucket: "PUBLIC" } : { bucket: "BROWSER" };
   }
   if (PUBLIC_EXACT_PATHS.has(path)) {

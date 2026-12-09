@@ -238,13 +238,24 @@ async function readBounded(response) {
   return Buffer.concat(chunks, bytes).toString('utf8');
 }
 
-export async function fetchPublic(path, fetchFn = globalThis.fetch) {
+// Restricted-surface policy (docs/ops/RESTRICTED_SURFACE_ACCESS_POLICY.md): the report catalog and report pages require a paid entitlement, so an
+// anonymous read-back is refused (401/403) BY DESIGN. An entitled customer credential -- independently approved, supplied by the environment, never
+// an admin secret and never synthesized -- lets this canary read as a customer. It is sent only on the fixed approved paths of ORIGIN, with
+// redirects disabled so it cannot be forwarded, and it is never reflected into output.
+export function usableCredential(value) {
+  return typeof value === 'string' && /^[\x21-\x7e]{8,256}$/.test(value.trim()) ? value.trim() : null;
+}
+
+export async function fetchPublic(path, fetchFn = globalThis.fetch, credential = null) {
   if (path !== CATALOG_PATH && !REPORT_PATH.test(path)) throw new Error('UNAPPROVED_PATH');
   if (typeof fetchFn !== 'function') throw new Error('FETCH_UNAVAILABLE');
+  const headers = { Accept: path === CATALOG_PATH ? 'application/json' : 'text/html' };
+  const key = usableCredential(credential);
+  if (key) headers['X-API-Key'] = key;
   const response = await fetchFn(ORIGIN + path, {
     method: 'GET', redirect: 'error', cache: 'no-store',
     signal: AbortSignal.timeout(9000),
-    headers: { Accept: path === CATALOG_PATH ? 'application/json' : 'text/html' },
+    headers,
   });
   if (response.status !== 200) throw new Error('HTTP_' + response.status);
   const mime = (response.headers.get('content-type') || '').toLowerCase();
@@ -271,11 +282,22 @@ function safeProbeReason(error) {
   return 'UNCLASSIFIED_FETCH_FAILURE';
 }
 
-export async function runPublicReportFetchback({ fetchFn = globalThis.fetch } = {}) {
+export async function runPublicReportFetchback({ fetchFn = globalThis.fetch, credential = null } = {}) {
+  const key = usableCredential(credential);
   let catalog;
   try {
-    catalog = JSON.parse(await fetchPublic(CATALOG_PATH, fetchFn));
-  } catch {
+    catalog = JSON.parse(await fetchPublic(CATALOG_PATH, fetchFn, key));
+  } catch (error) {
+    const refused = error instanceof Error && /^HTTP_(?:401|403)$/.test(error.message);
+    if (refused) {
+      // Not an outage: the access control is doing its job. What cannot be proven without an entitled credential is report fulfilment, so this stays
+      // a non-zero (fail-closed) result with an explicit, actionable reason -- never a pass and never a silent skip.
+      return { verdict: key ? 'ENTITLED_CREDENTIAL_REJECTED' : 'RESTRICTED_CATALOG_ENTITLED_CREDENTIAL_REQUIRED', exit_code:2,
+        read_as: key ? 'entitled_customer' : 'anonymous', access_control_confirmed: !key,
+        customer_release_certified:false, public_report_sample_certified:false, paid_entitlement_certified:false,
+        issues: [key ? 'ENTITLED_CREDENTIAL_REFUSED_BY_CATALOG' : 'ANONYMOUS_CATALOG_REFUSED_AS_DESIGNED',
+                 ...(key ? [] : ['ENTITLED_PROBE_CREDENTIAL_NOT_CONFIGURED'])] };
+    }
     return { verdict:'INCONCLUSIVE_CATALOG_UNAVAILABLE', exit_code:2,
       customer_release_certified:false, public_report_sample_certified:false,
       issues:['CATALOG_FETCH_OR_PARSE_FAILED'] };
@@ -287,7 +309,7 @@ export async function runPublicReportFetchback({ fetchFn = globalThis.fetch } = 
   const probes = [];
   for (const { path, id, epss_score, severity, actor_tag } of precheck.candidate_paths) {
     try {
-      const html = await fetchPublic(path, fetchFn);
+      const html = await fetchPublic(path, fetchFn, key);
       if (!/<html(?:\s|>)/i.test(html) || !html.includes(id))
         throw new Error('REPORT_CONTENT_ID_NOT_VERIFIED');
       if (!reportEpssMatchesCatalog(html, epss_score))
@@ -302,11 +324,15 @@ export async function runPublicReportFetchback({ fetchFn = globalThis.fetch } = 
     }
   }
   const allPass = probes.length > 0 && probes.every(p => p.status === 'PASS');
+  // Read with an entitled credential this is an ENTITLED sample, not a public one (a public pass is only reachable if the policy is rolled back).
+  const entitled = Boolean(key);
   return {
     ...precheck,
-    verdict: allPass ? 'PUBLIC_REPORT_SAMPLE_PASS_NOT_CUSTOMER_RELEASE' : 'BLOCKED_REPORT_FETCHBACK',
+    verdict: allPass ? (entitled ? 'ENTITLED_REPORT_SAMPLE_PASS_NOT_CUSTOMER_RELEASE' : 'PUBLIC_REPORT_SAMPLE_PASS_NOT_CUSTOMER_RELEASE') : 'BLOCKED_REPORT_FETCHBACK',
     exit_code: allPass ? 0 : 2, probes,
-    public_report_sample_certified: allPass,
+    read_as: entitled ? 'entitled_customer' : 'anonymous',
+    public_report_sample_certified: allPass && !entitled,
+    entitled_report_sample_certified: allPass && entitled,
     customer_release_certified:false,
     paid_entitlement_certified:false,
     all_reports_delivered_certified:false,
@@ -319,7 +345,7 @@ async function main() {
     process.exitCode = 2;
     return;
   }
-  const result = await runPublicReportFetchback();
+  const result = await runPublicReportFetchback({ credential: process.env.CDB_REPORT_PROBE_API_KEY || null });
   console.log(JSON.stringify(result,null,2));
   process.exitCode = result.exit_code;
 }

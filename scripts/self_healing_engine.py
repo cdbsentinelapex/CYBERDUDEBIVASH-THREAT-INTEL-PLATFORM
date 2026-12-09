@@ -44,6 +44,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 # Canonical customer-visible freshness contract -- same authority as the R2
 # upload guard, /api/health and the STAGE 5.9.10 release gate.
 import public_freshness_contract as _freshness  # noqa: E402
+import deployment_health_contract as _health  # noqa: E402
 try:  # run as `python scripts/<name>.py`
     from cdb_safe_http import safe_urlopen
 except ImportError:  # imported as `scripts.<name>`
@@ -137,30 +138,26 @@ def check_manifest_freshness() -> dict:
 
 
 def check_advisory_count() -> dict:
-    """Check if advisory count meets minimum threshold."""
-    # Use health endpoint for fast advisory count (avoids 841KB manifest parse)
-    r = probe_with_retry(f"{WORKER_BASE}/api/health", retries=2)
-    if not r["ok"]:
-        return {"ok": False, "count": 0, "error": r.get("error")}
-    try:
-        data = json.loads(r["body"])
-        # Health endpoint: pipeline.advisory_count OR checks.feed_index
-        count = data.get("pipeline", {}).get("advisory_count", 0)
-        if count == 0:
-            # Fallback: parse feed_index hint e.g. "cached:159_items"
-            feed_idx = data.get("checks", {}).get("feed_index", "")
-            if ":" in feed_idx:
-                try:
-                    count = int(feed_idx.split(":")[1].split("_")[0])
-                except Exception:
-                    pass
-        return {
-            "ok": count >= THRESHOLDS["advisory_count_minimum"],
-            "count": count,
-            "minimum": THRESHOLDS["advisory_count_minimum"],
-        }
-    except Exception as e:
-        return {"ok": False, "count": 0, "error": str(e)}
+    """Check if advisory count meets minimum threshold.
+
+    The inventory count is operator detail: the anonymous /api/health view no longer carries it (restricted-surface policy,
+    docs/ops/RESTRICTED_SURFACE_ACCESS_POLICY.md). It is read from the operator view with ADMIN_SECRET. Without that credential the count is
+    UNMEASURED -- reported as such, never as 0 (a fabricated 0 would dispatch a needless pipeline-rebuild workflow) and never as a pass.
+    """
+    status, data, err, measured = _health.read_operator_health(WORKER_BASE, 15.0)
+    if not measured:
+        return {"ok": False, "measured": False, "count": None, "minimum": THRESHOLDS["advisory_count_minimum"],
+                "error": f"advisory count unmeasured: {err or 'operator health view unavailable'}"}
+    count = _health.health_advisory_count(data)
+    if count is None:
+        return {"ok": False, "measured": False, "count": None, "minimum": THRESHOLDS["advisory_count_minimum"],
+                "error": "advisory count unmeasured: operator health view carries no advisory_count"}
+    return {
+        "ok": count >= THRESHOLDS["advisory_count_minimum"],
+        "measured": True,
+        "count": count,
+        "minimum": THRESHOLDS["advisory_count_minimum"],
+    }
 
 
 def check_ai_hydration() -> dict:
@@ -321,7 +318,9 @@ def cmd_run(args) -> int:
     # Check 3: Advisory count
     print(f"[SELF-HEAL] Checking advisory count...")
     adv_check = check_advisory_count()
-    if not adv_check.get("ok"):
+    if adv_check.get("measured") is False:
+        print(f"  [UNMEASURED] advisory count: {adv_check.get('error')} -- no recovery dispatched")
+    elif not adv_check.get("ok"):
         if adv_check.get("count", 0) == 0 and not adv_check.get("error"):
             issues_detected.append("ADVISORY_COUNT_LOW")
         print(f"  [ISSUE] ADVISORY_COUNT_LOW: {adv_check.get('count', 0)} advisories")
@@ -382,6 +381,9 @@ def cmd_check(args) -> int:
     }
     all_ok = True
     for name, result in checks.items():
+        if result.get("measured") is False:
+            print(f"  [UNMEASURED] {name}: {result.get('error')}")   # not a failure of the platform: this process lacks the operator credential
+            continue
         ok = result.get("ok", result.get("fresh", False))
         status = "OK" if ok else "FAIL"
         if not ok:

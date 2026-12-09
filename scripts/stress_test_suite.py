@@ -35,6 +35,10 @@ try:  # run as `python scripts/<name>.py`
     from cdb_safe_http import safe_urlopen
 except ImportError:  # imported as `scripts.<name>`
     from scripts.cdb_safe_http import safe_urlopen
+try:
+    import deployment_health_contract as _health
+except ImportError:
+    from scripts import deployment_health_contract as _health
 
 REPO_ROOT   = pathlib.Path(__file__).resolve().parent.parent
 GOV_DIR     = REPO_ROOT / "data" / "governance"
@@ -51,10 +55,10 @@ def now_iso() -> str:
 PYTHON_CMD = "python3" if sys.platform != "win32" else "py"
 
 
-def probe(url: str, timeout: int = 15, max_bytes: int = 8192) -> dict:
+def probe(url: str, timeout: int = 15, max_bytes: int = 8192, headers: dict | None = None) -> dict:
     t0 = time.monotonic()
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "SENTINEL-APEX-STRESS/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "SENTINEL-APEX-STRESS/1.0", **(headers or {})})
         with safe_urlopen(req, timeout=timeout) as resp:
             lat = int((time.monotonic() - t0) * 1000)
             body = resp.read(max_bytes).decode("utf-8", errors="replace") if max_bytes else resp.read().decode("utf-8", errors="replace")
@@ -202,24 +206,20 @@ def test_manifest_resilience() -> dict:
     name = "MANIFEST_RESILIENCE"
     print(f"  [{name}] Testing manifest consistency (3 calls via health endpoint)...")
     results = []
+    # The advisory count is operator detail (restricted-surface policy): read it from the operator view when ADMIN_SECRET is available. Without it the
+    # count is UNMEASURED -- the consistency check then covers availability only and says so; it never compares fabricated zeros.
+    op_headers = _health.operator_headers()
     for i in range(3):
-        # Use health endpoint which returns advisory count in pipeline.advisory_count
-        # This avoids the 841KB manifest parse and is more reliable
-        r = probe(f"{WORKER_BASE}/api/health", timeout=15, max_bytes=8192)
+        r = probe(f"{WORKER_BASE}/api/health", timeout=15, max_bytes=8192, headers=op_headers)
         if r["ok"]:
             try:
                 data = json.loads(r["body"])
-                count = data.get("pipeline", {}).get("advisory_count", 0)
-                # Fallback: parse feed_index hint
-                if not count:
-                    feed_idx = data.get("checks", {}).get("feed_index", "")
-                    if ":" in feed_idx:
-                        try:
-                            count = int(feed_idx.split(":")[1].split("_")[0])
-                        except Exception:
-                            pass
+                count = _health.health_advisory_count(data)
                 status = data.get("status", "error")
-                results.append({"ok": status in ("ok", "healthy"), "count": count, "latency_ms": r["latency_ms"]})
+                row = {"ok": status in ("ok", "healthy"), "latency_ms": r["latency_ms"]}
+                if count is not None:
+                    row["count"] = count
+                results.append(row)
             except Exception as e:
                 results.append({"ok": False, "error": str(e)})
         else:
@@ -229,6 +229,7 @@ def test_manifest_resilience() -> dict:
 
     all_ok = all(r["ok"] for r in results)
     counts = [r.get("count") for r in results if r.get("ok") and "count" in r]
+    count_measured = bool(counts)
     count_consistent = len(set(str(c) for c in counts)) <= 1 if counts else True
     latencies = [r.get("latency_ms", 0) for r in results]
     avg_lat = int(sum(latencies) / len(latencies)) if latencies else 0
@@ -239,9 +240,11 @@ def test_manifest_resilience() -> dict:
         "passed": passed,
         "all_calls_ok": all_ok,
         "count_consistent": count_consistent,
+        "count_measured": count_measured,
         "observed_counts": counts,
         "avg_latency_ms": avg_lat,
-        "detail": f"3 manifest calls: all_ok={all_ok}, count_consistent={count_consistent}",
+        "detail": f"3 manifest calls: all_ok={all_ok}, count_consistent={count_consistent}"
+                  + ("" if count_measured else " (advisory count UNMEASURED: operator credential not available)"),
     }
 
 

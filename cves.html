@@ -448,7 +448,7 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
     var loadTimer = setTimeout(function() { loadCtrl.abort(); }, 12000);
     fetch(url, { cache: 'no-store', signal: loadCtrl.signal })
       .then(function(r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (!r.ok) { var he = new Error('HTTP ' + r.status); he.restricted = (r.status === 401 || r.status === 403); throw he; }
         return r.json();
       })
       .then(function(data) {
@@ -464,6 +464,8 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
         state.loading = false;
         setRefreshSpinner(false);
         var tbody = document.getElementById('cve-tbody');
+        // Restricted-surface policy: /api/v1/cve/live now requires a paid entitlement. Say so; never show it as a network error or an empty result.
+        if (err && err.restricted) { if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="padding:30px;text-align:center;color:#94a3b8;font-family:var(--font-mono);font-size:11px;">&#128274; LIVE CVE INTELLIGENCE IS AVAILABLE TO SUBSCRIBED CUSTOMERS. <a href="/upgrade.html?utm_source=restricted-cve-feed" style="color:#00d4aa;">VIEW PLANS</a> &middot; <a href="/login.html" style="color:#00d4aa;">SIGN IN</a></td></tr>'; return; }
         if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="padding:30px;text-align:center;color:#ff1a1a;font-family:var(--font-mono);font-size:11px;">ERROR LOADING CVE DATA. CHECK NETWORK. ' + esc(err.message) + '</td></tr>';
       })
       .finally(function() { clearTimeout(loadTimer); });

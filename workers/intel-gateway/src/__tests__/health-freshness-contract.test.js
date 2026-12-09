@@ -164,9 +164,17 @@ test("P0 /api/health rejects a string publication count without exposing feed it
   const { res, body } = await call("/api/health");
   assert.equal(res.status, 503);
   assert.equal(body.status, "unhealthy");
-  assert.equal(body.reason, "publication_count_mismatch");
-  assert.equal(body.checks.publication_integrity, "count_mismatch");
+  // Anonymous view: coarse reason only; the fine-grained diagnostic is not disclosed.
+  assert.equal(body.reason, "intelligence_unverified");
+  assert.equal(body.checks.publication_integrity, undefined);
   assert.doesNotMatch(JSON.stringify(body), /intel--live/);
+  // The customer view keeps the precise diagnostic (backward compatible).
+  const { call: callAgain, env } = harness(r2With(malformed));
+  await provision(env, PAID_KEY, "PRO");
+  const customer = await callAgain("/api/health", { "X-API-Key": PAID_KEY });
+  assert.equal(customer.res.status, 503);
+  assert.equal(customer.body.reason, "publication_count_mismatch");
+  assert.equal(customer.body.checks.publication_integrity, "count_mismatch");
 });
 
 test("storage read failure (null) never pretends freshness", () => {
@@ -214,7 +222,15 @@ function harness(r2Get) {
     await Promise.all(waits);
     return { res, body: await res.json() };
   };
-  return { call, edge };
+  return { call, edge, env };
+}
+
+// Provision an API-key record the same way production stores one, so the request
+// resolves through the real resolveAuth() path (no auth stubbing).
+const PAID_KEY = "cdb_live_paid_customer_key_0123456789ab";
+const FREE_KEY = "cdb_live_registered_unpaid_key_0123456";
+async function provision(env, key, tier) {
+  await env.API_KEYS_KV.put(key, JSON.stringify({ tier, customer_id: `cust_${tier.toLowerCase()}`, subscription_status: "active" }));
 }
 
 const r2With = (obj) => async (key) =>
@@ -224,13 +240,24 @@ const nowIso = (offsetSeconds = 0) => new Date(Date.now() + offsetSeconds * 1000
 
 // Every key the public response is allowed to carry. Anything else (in
 // particular secret-presence flags and storage topology) fails the test.
-const PUBLIC_TOP_LEVEL = new Set([
+// CUSTOMER view = the envelope the public endpoint returned before the
+// restricted-surface policy (unchanged, now served to paid credentials only).
+const CUSTOMER_TOP_LEVEL = new Set([
   "status", "service", "version", "reason", "advisory_count", "critical_count", "kev_confirmed", "last_sync",
   "feed_index", "platform_reachable", "intelligence_available", "intelligence", "checks", "generated_at",
 ]);
-const PUBLIC_CHECKS = new Set([
+const CUSTOMER_CHECKS = new Set([
   "gateway", "worker_runtime", "intelligence_available", "intelligence_freshness", "publication_integrity", "feed_index",
 ]);
+// PUBLIC (anonymous) view: no intelligence inventory, release policy or diagnostics.
+const PUBLIC_TOP_LEVEL = new Set([
+  "status", "service", "version", "reason", "platform_reachable", "intelligence_available",
+  "intelligence", "checks", "view", "generated_at",
+]);
+const PUBLIC_CHECKS = new Set(["gateway", "worker_runtime", "intelligence_available", "intelligence_freshness"]);
+const PUBLIC_INTELLIGENCE = new Set(["status", "generated_at", "age_seconds"]);
+const NEVER_PUBLIC = ["advisory_count", "critical_count", "kev_confirmed", "last_sync", "feed_index",
+  "max_age_seconds", "publication_integrity"];
 const FORBIDDEN = /jwt|secret|razorpay|resend|admin|kv_|r2_|bucket|namespace|account|binding|token|security/i;
 
 test("route: fresh feed -> 200 ok, preserved envelope, no sensitive fields", async () => {
@@ -238,12 +265,16 @@ test("route: fresh feed -> 200 ok, preserved envelope, no sensitive fields", asy
   const { res, body } = await call("/api/health");
   assert.equal(res.status, 200);
   assert.equal(body.status, "ok");
-  for (const k of ["version", "advisory_count", "last_sync", "feed_index", "platform_reachable", "intelligence_available", "generated_at"]) {
-    assert.ok(k in body, `existing consumer field ${k} must be preserved`);
+  for (const k of ["version", "platform_reachable", "intelligence_available", "generated_at", "intelligence", "checks"]) {
+    assert.ok(k in body, `status field ${k} must be preserved`);
   }
+  assert.equal(body.view, "public");
   assert.equal(body.checks.gateway, "ok");
+  assert.equal(body.intelligence.status, "fresh");
+  for (const k of NEVER_PUBLIC) assert.ok(!JSON.stringify(body).includes(`"${k}"`), `${k} must not be disclosed anonymously`);
   for (const k of Object.keys(body)) assert.ok(PUBLIC_TOP_LEVEL.has(k), `unexpected public field ${k}`);
   for (const k of Object.keys(body.checks)) assert.ok(PUBLIC_CHECKS.has(k), `unexpected public check ${k}`);
+  for (const k of Object.keys(body.intelligence)) assert.ok(PUBLIC_INTELLIGENCE.has(k), `unexpected public intelligence field ${k}`);
   const serialized = JSON.stringify(Object.keys(body)) + JSON.stringify(Object.keys(body.checks));
   assert.ok(!FORBIDDEN.test(serialized), `public health leaks: ${serialized}`);
   assert.equal(res.headers.get("x-sentinel-edge-ttl"), null, "internal TTL header must be stripped");
@@ -257,10 +288,10 @@ test("P0: fresh but TLP-restricted feed is NOT customer-ready on any public rout
   const health = await call("/api/health");
   assert.equal(health.res.status, 503);
   assert.equal(health.body.status, "unhealthy");
-  assert.equal(health.body.reason, "public_classification_unverified");
+  assert.equal(health.body.reason, "intelligence_unverified");
   assert.equal(health.body.intelligence_available, false);
-  assert.equal(health.body.advisory_count, 0);
-  assert.equal(health.body.checks.publication_integrity, "classification_unverified");
+  assert.equal(health.body.advisory_count, undefined, "anonymous view discloses no count");
+  assert.equal(health.body.checks.publication_integrity, undefined);
   assert.equal(edge.size, 0, "restricted health must not enter public cache");
   for (const url of ["/api/platform/stats", "/api/feed.json", "/api/preview?limit=1"]) {
     const { res, body } = await call(url);
@@ -282,8 +313,8 @@ test("P0: unlabelled title+ID and mixed-source restricted child are withheld", a
     const { call } = harness(r2With({ generated_at: nowIso(-60), count: 1, items: [item] }));
     const r = await call("/api/health");
     assert.equal(r.res.status, 503);
-    assert.equal(r.body.reason, "public_classification_unverified");
-    assert.equal(r.body.advisory_count, 0);
+    assert.equal(r.body.reason, "intelligence_unverified");
+    assert.equal(r.body.advisory_count, undefined);
     assert.equal((await call("/api/feed.json")).res.status, 503);
   }
 });
@@ -296,7 +327,7 @@ test("P0: a verified TLP:CLEAR feed remains deliverable across all health and fe
   const h = await call("/api/health");
   assert.equal(h.res.status, 200);
   assert.equal(h.body.intelligence_available, true);
-  assert.equal(h.body.advisory_count, 1);
+  assert.equal(h.body.advisory_count, undefined, "anonymous view discloses no count");
   assert.equal((await call("/api/platform/stats")).res.status, 200);
   assert.equal((await call("/api/feed.json")).res.status, 200);
 });
@@ -315,16 +346,16 @@ test("route: R2 failure (throws) and R2 miss -> 503 unhealthy, not fresh", async
     const { call } = harness(r2);
     const { res, body } = await call("/api/health");
     assert.equal(res.status, 503);
-    assert.equal(body.reason, "feed_unavailable");
+    assert.equal(body.reason, "intelligence_unavailable");
     assert.equal(body.intelligence.status, "unavailable");
   }
 });
 
 test("route: malformed stored JSON and empty feed -> 503", async () => {
   let r = await harness(r2With("{not json")).call("/api/health");
-  assert.deepEqual([r.res.status, r.body.reason], [503, "feed_unavailable"]);
+  assert.deepEqual([r.res.status, r.body.reason], [503, "intelligence_unavailable"]);
   r = await harness(r2With({ generated_at: nowIso(-60), count: 0, items: [] })).call("/api/health");
-  assert.deepEqual([r.res.status, r.body.reason], [503, "no_intelligence_items"]);
+  assert.deepEqual([r.res.status, r.body.reason], [503, "intelligence_unavailable"]);
 });
 
 test("route: admin response carries operator fields, is private and never enters the edge cache", async () => {
@@ -356,4 +387,90 @@ test("route: /api/health/live is 200 even when intelligence is stale or unavaila
   assert.equal(res.status, 200);
   assert.equal(body.status, "alive");
   assert.equal(r2Reads, 0);
+});
+
+
+// ── restricted-surface policy: three audiences, one truthful status ───────────
+
+const STATES = {
+  fresh: () => liveFeed(nowIso(-600)),
+  stale: () => liveFeed("2026-08-26T09:55:27Z"),
+  empty: () => ({ generated_at: nowIso(-60), count: 0, items: [] }),
+  tlp_restricted: () => ({ generated_at: nowIso(-60), count: 1, items: [{ id: "intel--r", severity: "HIGH", tlp: "TLP:RED" }] }),
+  unavailable: () => null,
+};
+
+test("HTTP status and status/reason semantics are identical for anonymous, customer and operator views", async () => {
+  for (const [name, make] of Object.entries(STATES)) {
+    const { call, env } = harness(r2With(make() ?? "{not json"));
+    await provision(env, PAID_KEY, "PRO");
+    const anon = await call("/api/health");
+    const cust = await call("/api/health", { "X-API-Key": PAID_KEY });
+    const oper = await call("/api/health", { "X-Admin-Key": "admin-test" });
+    assert.equal(anon.res.status, cust.res.status, `${name}: anonymous vs customer HTTP status`);
+    assert.equal(anon.res.status, oper.res.status, `${name}: anonymous vs operator HTTP status`);
+    assert.equal(anon.body.status, cust.body.status, `${name}: status`);
+    assert.equal(anon.body.status, oper.body.status, `${name}: status`);
+    if (name === "fresh") assert.equal(anon.res.status, 200);
+    else assert.equal(anon.res.status, 503, `${name}: an outage must never be reported as 200`);
+  }
+});
+
+test("anonymous view never discloses intelligence inventory, release policy or source diagnostics in any state", async () => {
+  for (const [name, make] of Object.entries(STATES)) {
+    const { call } = harness(r2With(make() ?? "{not json"));
+    const { body } = await call("/api/health");
+    const text = JSON.stringify(body);
+    for (const k of NEVER_PUBLIC) assert.ok(!text.includes(`"${k}"`), `${name}: anonymous view leaked ${k}`);
+    assert.ok(!/21600|6 ?h|max_age/i.test(text), `${name}: release policy leaked`);
+    assert.ok(["intelligence_stale", "intelligence_unavailable", "intelligence_unverified", undefined].includes(body.reason), `${name}: reason ${body.reason}`);
+    for (const k of Object.keys(body)) assert.ok(PUBLIC_TOP_LEVEL.has(k), `${name}: unexpected field ${k}`);
+  }
+});
+
+test("paid customer view is the unchanged previous envelope and is private", async () => {
+  const { call, env, edge } = harness(r2With(liveFeed(nowIso(-600))));
+  await provision(env, PAID_KEY, "PRO");
+  const { res, body } = await call("/api/health", { "X-API-Key": PAID_KEY });
+  assert.equal(res.status, 200);
+  for (const k of ["version", "advisory_count", "critical_count", "kev_confirmed", "last_sync", "feed_index", "platform_reachable", "intelligence_available", "generated_at"]) {
+    assert.ok(k in body, `customer view keeps ${k}`);
+  }
+  assert.equal(body.advisory_count, 1);
+  assert.equal(body.view, undefined, "customer view is the legacy shape");
+  for (const k of Object.keys(body)) assert.ok(CUSTOMER_TOP_LEVEL.has(k), `unexpected customer field ${k}`);
+  for (const k of Object.keys(body.checks)) assert.ok(CUSTOMER_CHECKS.has(k), `unexpected customer check ${k}`);
+  assert.ok(!("security" in body) && !("jwt_configured" in body.checks), "operator-only fields stay operator-only");
+  assert.match(res.headers.get("cache-control") || "", /no-store/);
+  assert.equal(edge.size, 0, "a customer-specific response never enters the shared cache");
+});
+
+test("registered-but-unpaid key gets the anonymous projection, not the customer view", async () => {
+  const { call, env } = harness(r2With(liveFeed(nowIso(-600))));
+  await provision(env, FREE_KEY, "FREE");
+  const { res, body } = await call("/api/health", { "X-API-Key": FREE_KEY });
+  assert.equal(res.status, 200);
+  assert.equal(body.view, "public");
+  assert.equal(body.advisory_count, undefined);
+});
+
+test("operator view still carries operator fields and the full detail", async () => {
+  const { call } = harness(r2With(liveFeed(nowIso(-600))));
+  const { body } = await call("/api/health", { "X-Admin-Key": "admin-test" });
+  assert.equal(body.checks.jwt_configured, true);
+  assert.ok(body.security && body.data_freshness);
+  assert.equal(body.advisory_count, 1);
+});
+
+test("an admin secret is not a customer entitlement on a restricted surface", async () => {
+  const { call } = harness(r2With(liveFeed(nowIso(-600))));
+  const { res } = await call("/api/reports/index.json", { "X-Admin-Key": "admin-test" });
+  assert.ok([401, 403].includes(res.status), `admin secret must not unlock customer intelligence, got ${res.status}`);
+});
+
+test("/api/health/live is unchanged: still minimal, still 200", async () => {
+  const { call } = harness(async () => null);
+  const { res, body } = await call("/api/health/live");
+  assert.equal(res.status, 200);
+  assert.deepEqual(Object.keys(body).sort(), ["deploy_commit_sha", "deploy_run_id", "generated_at", "service", "status", "version"]);
 });

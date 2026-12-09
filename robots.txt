@@ -34,4 +34,3 @@ Sitemap: https://intel.cyberdudebivash.com/sitemap-reports.xml
 Sitemap: https://intel.cyberdudebivash.com/sitemap-cves.xml
 Sitemap: https://intel.cyberdudebivash.com/sitemap-iocs.xml
 Sitemap: https://intel.cyberdudebivash.com/sitemap-programmatic.xml
-Sitemap: https://intel.cyberdudebivash.com/reports/sitemap.xml

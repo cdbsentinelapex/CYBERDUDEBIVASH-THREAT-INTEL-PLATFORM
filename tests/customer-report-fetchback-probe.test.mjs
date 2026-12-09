@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   ORIGIN, CATALOG_PATH, approvedReportPath, evaluatePublicReportCatalog,
   fetchPublic, runPublicReportFetchback, reportEpssMatchesCatalog, reportSeverityMatchesCatalog,
-  reportActorMatchesCatalog
+  reportActorMatchesCatalog, usableCredential
 } from '../scripts/customer_report_fetchback_probe.mjs';
 
 const id1='intel--'+'a'.repeat(24), id2='intel--'+'b'.repeat(24);
@@ -347,4 +347,66 @@ test('prior-generation receipt capture is bounded and rejects catalog drift', as
     return transport(url,opts);
   }}),/PRIOR_PUBLIC_EVIDENCE_UNAVAILABLE/);
   assert.equal(calls,4);
+});
+
+// ── Restricted-surface policy: the catalog and report pages need an entitled credential ───────────────────────────────────────────────────
+const refusing=(status)=>async()=>response(JSON.stringify({error:'authentication_required'}),status);
+const KEY='cdb_test_entitled_key_0123456789';
+
+test('anonymous catalog refusal (401/403) is reported as the access control working, and still fails closed',async()=>{
+  for (const status of [401,403]) {
+    const r=await runPublicReportFetchback({fetchFn:refusing(status)});
+    assert.equal(r.verdict,'RESTRICTED_CATALOG_ENTITLED_CREDENTIAL_REQUIRED');
+    assert.equal(r.exit_code,2);
+    assert.equal(r.access_control_confirmed,true);
+    assert.deepEqual(r.issues,['ANONYMOUS_CATALOG_REFUSED_AS_DESIGNED','ENTITLED_PROBE_CREDENTIAL_NOT_CONFIGURED']);
+    assert.equal(r.customer_release_certified,false);
+    assert.equal(r.public_report_sample_certified,false);
+  }
+});
+test('a rejected entitled credential is distinguished from the anonymous refusal and never certifies',async()=>{
+  const r=await runPublicReportFetchback({fetchFn:refusing(401),credential:KEY});
+  assert.equal(r.verdict,'ENTITLED_CREDENTIAL_REJECTED');
+  assert.equal(r.exit_code,2);
+  assert.equal(r.access_control_confirmed,false);
+  assert.ok(!JSON.stringify(r).includes(KEY),'credential must never be reflected into output');
+});
+test('with an entitled credential the same bounded read-back runs as a customer and certifies only an ENTITLED sample',async()=>{
+  const seen=[];
+  const base=fake(catalog());
+  const r=await runPublicReportFetchback({credential:KEY,fetchFn:async(url,opts)=>{seen.push([new URL(url).pathname,opts.headers['X-API-Key']]);return base(url,opts)}});
+  assert.equal(r.verdict,'ENTITLED_REPORT_SAMPLE_PASS_NOT_CUSTOMER_RELEASE');
+  assert.equal(r.exit_code,0);
+  assert.equal(r.read_as,'entitled_customer');
+  assert.equal(r.entitled_report_sample_certified,true);
+  assert.equal(r.public_report_sample_certified,false);
+  assert.equal(r.paid_entitlement_certified,false);
+  assert.ok(seen.length>=2&&seen.every(([,k])=>k===KEY),'credential accompanies the catalog and every approved report read');
+  assert.ok(seen.every(([p])=>p===CATALOG_PATH||/^\/reports\/20\d{2}\/\d{2}\/intel--[a-f0-9]+\.html$/.test(p)),'only approved paths receive it');
+  assert.ok(!JSON.stringify(r).includes(KEY));
+});
+test('anonymous behaviour is unchanged when no credential is supplied (policy rollback stays compatible)',async()=>{
+  const headersSeen=[];
+  const base=fake(catalog());
+  const r=await runPublicReportFetchback({fetchFn:async(url,opts)=>{headersSeen.push(opts.headers);return base(url,opts)}});
+  assert.equal(r.verdict,'PUBLIC_REPORT_SAMPLE_PASS_NOT_CUSTOMER_RELEASE');
+  assert.equal(r.read_as,'anonymous');
+  assert.ok(headersSeen.every(h=>!('X-API-Key' in h)));
+});
+test('credential hygiene: malformed values are never sent, and redirects stay disabled so a key cannot be forwarded',async()=>{
+  assert.equal(usableCredential(' '+KEY+' '),KEY);
+  for (const bad of [null,undefined,'',' ','short','has space inside 12345678','x'.repeat(257),'new\nline12345678',123]) assert.equal(usableCredential(bad),null);
+  let opts;
+  await fetchPublic(CATALOG_PATH,async(url,o)=>{opts=o;return response(JSON.stringify(catalog()))},'bad key!');
+  assert.ok(!('X-API-Key' in opts.headers));
+  assert.equal(opts.redirect,'error');
+});
+test('publisher workflow supplies the entitled credential from a secret, never ADMIN_SECRET',()=>{
+  const workflow=readFileSync(new URL('../.github/workflows/sentinel-apex.yml',import.meta.url),'utf8');
+  const marker='      - name: "P0 - Customer-ready report fetch-back (HARD FAIL)"';
+  const index=workflow.indexOf(marker);
+  const next=workflow.indexOf('      # -----------------------------------------------------------------------',index);
+  const step=workflow.slice(index,next===-1?undefined:next);
+  assert.match(step,/CDB_REPORT_PROBE_API_KEY: \$\{\{ secrets\.CDB_REPORT_PROBE_API_KEY \}\}/);
+  assert.doesNotMatch(step,/secrets\.ADMIN_SECRET|ADMIN_SECRET:|X-Admin-Key/);
 });

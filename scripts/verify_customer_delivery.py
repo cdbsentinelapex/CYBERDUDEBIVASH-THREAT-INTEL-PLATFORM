@@ -47,9 +47,18 @@ def evaluate(health, feed, latest, now):
         ids=[r['id'] for r in rows]
         if any(not isinstance(x,str) or not x.strip() for x in ids) or len(set(ids))!=len(ids): raise ValueError('missing or duplicate advisory ID')
         sets.append(set(ids)); counts.append(count)
-    if counts!=[health['advisory_count']]*2 or sets[0]!=sets[1]:
+    # The anonymous /api/health projection (view "public") withholds the inventory count (restricted-surface policy). Parity then rests on the two
+    # served feeds agreeing with each other and with the health generation above; any other view must still carry advisory_count and match it.
+    anonymous = health.get('view') == 'public'
+    if anonymous:
+        basis = 'WITHHELD_BY_ANONYMOUS_HEALTH_VIEW'
+        count_ok = counts[0] == counts[1]
+    else:
+        basis = 'HEALTH_VIEW_ADVISORY_COUNT'
+        count_ok = counts == [health['advisory_count']]*2
+    if not count_ok or sets[0]!=sets[1]:
         raise ValueError('public inventory parity requires review')
-    return {'generation':generation.isoformat(),'age_seconds':int(age),'hard_expiry':(generation+dt.timedelta(hours=6)).isoformat(),'count':counts[0],'unique_ids':counts[0],'same_generation':True,'same_id_set':True}
+    return {'generation':generation.isoformat(),'age_seconds':int(age),'hard_expiry':(generation+dt.timedelta(hours=6)).isoformat(),'count':counts[0],'unique_ids':counts[0],'same_generation':True,'same_id_set':True,'health_count_basis':basis}
 
 def main():
     evidence={}; bodies=[]

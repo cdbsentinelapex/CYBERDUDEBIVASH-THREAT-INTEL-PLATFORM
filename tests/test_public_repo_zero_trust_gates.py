@@ -429,9 +429,14 @@ class TestCorsZeroTrustWildcardAllowlist(unittest.TestCase):
         text = CORS_POLICY_PATH.read_text(encoding="utf-8")
         routes = self._routes_in_cors_policy_public_set(text, "PUBLIC_EXACT_PATHS")
         routes |= self._routes_in_cors_policy_public_set(text, "PUBLIC_TAXII_ROOTS")
-        prefix_match = re.search(r'PUBLIC_REPORTS_PREFIX\s*=\s*"([^"]+)"', text)
-        assert prefix_match, "could not find PUBLIC_REPORTS_PREFIX in cors-policy.js"
-        routes.add(prefix_match.group(1).rstrip("/") + "/*")
+        # The /reports/ HTML prefix is no longer a PUBLIC class (owner commercial
+        # access policy, CDB-GPEC-001 s12): direct report pages are restricted
+        # intelligence. The constant must stay removed so the prefix can never be
+        # silently re-granted wildcard CORS and edge caching.
+        assert not re.search(r'\bconst\s+PUBLIC_REPORTS_PREFIX\b', text), (
+            "cors-policy.js re-introduced PUBLIC_REPORTS_PREFIX: direct report pages are "
+            "restricted intelligence and must not be a PUBLIC (wildcard, edge-cacheable) class"
+        )
         return routes
 
     def test_allowlist_entries_are_well_formed(self):
@@ -449,6 +454,22 @@ class TestCorsZeroTrustWildcardAllowlist(unittest.TestCase):
                 entry["trust_classification"], "PUBLIC_ANONYMOUS_READ",
                 f"every entry in this allowlist must be classified PUBLIC_ANONYMOUS_READ: {entry}",
             )
+
+    def test_restricted_intelligence_surfaces_are_never_public_wildcard(self):
+        """Every surface classified restricted by restricted-surface-policy.js
+        must be absent from the PUBLIC wildcard set AND from the allowlist."""
+        policy_text = (REPO_ROOT / "workers" / "intel-gateway" / "src" / "restricted-surface-policy.js").read_text(encoding="utf-8")
+        block = re.search(r'RESTRICTED_EXACT_SURFACES\s*=\s*Object\.freeze\(\{(.*?)\}\)', policy_text, re.DOTALL)
+        assert block, "could not find RESTRICTED_EXACT_SURFACES in restricted-surface-policy.js"
+        restricted = set(re.findall(r'"(/[^"]+)"\s*:', block.group(1)))
+        self.assertGreaterEqual(len(restricted), 6, restricted)
+        public_routes = self._public_routes_from_cors_policy()
+        allowlisted = {e["route"] for e in json.loads(CORS_WILDCARD_ALLOWLIST_PATH.read_text(encoding="utf-8"))["entries"]}
+        self.assertEqual(restricted & public_routes, set(),
+                         "restricted intelligence surfaces must not be PUBLIC wildcard routes")
+        self.assertEqual(restricted & allowlisted, set(),
+                         "restricted intelligence surfaces must not be recorded as PUBLIC_ANONYMOUS_READ")
+        self.assertNotIn("/reports/*", allowlisted)
 
     def test_allowlist_matches_cors_policy_exactly_no_more_no_less(self):
         allowlist = json.loads(CORS_WILDCARD_ALLOWLIST_PATH.read_text(encoding="utf-8"))

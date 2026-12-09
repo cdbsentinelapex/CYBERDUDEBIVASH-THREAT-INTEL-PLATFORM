@@ -122,6 +122,8 @@ jobs:
       - name: "Probe live Worker health"
         id: probe
         timeout-minutes: 3
+        env:
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
         run: |
           echo "[GATE 1] Probing Worker health..."
           # P0 health contract (2026-09-24): Gate 1 is DEPLOYMENT integrity.
@@ -134,18 +136,15 @@ jobs:
             echo "[GATE 1] FAIL: Worker not live or /api/health violates its contract"
             exit 1
           fi
-          # -s (not -sf): keep the structured 503 body, which still carries advisory_count.
-          HEALTH=$(curl -s --max-time 10 "${{ env.WORKER_BASE }}/api/health" || echo '{"status":"error"}')
-          echo "health_response=$HEALTH"
-          STATUS=$(echo "$HEALTH" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('status','error'))" 2>/dev/null || echo "error")
-          echo "[GATE 1] Health status: $STATUS"
-
-          # v184.0 FIX: Extract advisory count from health endpoint's pipeline.advisory_count.
-          # DO NOT use /api/v1/intel/latest.json with curl -sf:
-          #   - curl -sf silently returns fallback '[]' on non-200; Python key 'advisories'
-          #     does not exist in that response -- count always resolves to 0.
-          # The health endpoint is authoritative and already fetched above as $HEALTH.
-          COUNT=$(echo "$HEALTH" | python3 -c "import sys,json; d=json.load(sys.stdin); c=d.get('pipeline',{}).get('advisory_count',0) or d.get('advisory_count',0); print(int(c))" 2>/dev/null || echo "0")
+          # Restricted-surface policy (docs/ops/RESTRICTED_SURFACE_ACCESS_POLICY.md): the anonymous /api/health view no longer carries the advisory
+          # inventory count, and its body is no longer echoed here (the operator view carries operator-only fields). The count is read from the
+          # operator view with ADMIN_SECRET, which also answers while customer intelligence is stale (HTTP 503 body). If it cannot be measured this
+          # gate FAILS -- it never substitutes a fabricated count and never passes unmeasured.
+          if ! COUNT=$(python3 scripts/deployment_health_contract.py --operator-advisory-count --base-url "${{ env.WORKER_BASE }}"); then
+            echo "[GATE 1] FAIL: advisory count could not be measured (operator health view requires the ADMIN_SECRET repository secret)"
+            echo "count=unmeasured" >> $GITHUB_OUTPUT
+            exit 1
+          fi
           echo "[GATE 1] Advisory count (from health endpoint): $COUNT"
           echo "count=$COUNT" >> $GITHUB_OUTPUT
 

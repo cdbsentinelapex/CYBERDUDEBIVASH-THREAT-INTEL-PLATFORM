@@ -1867,6 +1867,28 @@
             console.warn('[CDB-REPORTS] Badge count unavailable -- ' + (reason || 'unknown reason'));
           }
 
+          // Restricted-surface policy: the report catalog now requires a paid entitlement. An anonymous 401/403 is shown as a locked state (with the
+          // commercial routes), never as "catalog unavailable", and the restricted API links are not offered.
+          function _showReportsRestricted() {
+            var loading = document.getElementById('cdb-reports-loading');
+            var errorEl = document.getElementById('cdb-reports-error');
+            var subtitle = document.getElementById('cdb-reports-subtitle');
+            if (loading) loading.style.display = 'none';
+            if (subtitle) subtitle.textContent = 'Intel reports are available to subscribed customers';
+            if (errorEl) {
+              errorEl.style.display = 'block';
+              errorEl.style.color = '#94a3b8';
+              errorEl.innerHTML = '&#128274; The intel reports archive is available to subscribed customers. ' +
+                '<a href="/upgrade.html?utm_source=restricted-reports" style="color:var(--accent);">View plans</a> &middot; ' +
+                '<a href="/login.html" style="color:var(--accent);">Sign in</a>';
+            }
+            var links = document.querySelectorAll('#cdb-panel-reports a[href^="/api/reports/"]');
+            for (var i = 0; i < links.length; i++) links[i].style.display = 'none';
+            var badge = document.getElementById('cdb-tab-reports-count');
+            if (badge) badge.textContent = '\u{1F512}';
+            window._cdbReportsBadgeResolved = true;
+          }
+
           function _loadReports() {
             if (_cdbReportsLoaded) return;
             _cdbReportsLoaded = true;
@@ -1877,7 +1899,7 @@
 
             fetch('/api/reports/latest.json?_t=' + Date.now())
               .then(function(r) {
-                if (!r.ok) throw new Error('HTTP ' + r.status);
+                if (!r.ok) { var he = new Error('HTTP ' + r.status); he.restricted = (r.status === 401 || r.status === 403); throw he; }
                 return r.json();
               })
               .then(function(data) {
@@ -1893,6 +1915,7 @@
                 _renderGrid('ALL');
               })
               .catch(function(err) {
+                if (err && err.restricted) { _showReportsRestricted(); return; }   // the index.json fallback is restricted identically
                 if (loading) loading.style.display = 'none';
                 if (errorEl) errorEl.style.display = 'block';
                 if (subtitle) subtitle.textContent = 'Report catalog unavailable — report links cannot be verified';
@@ -1951,12 +1974,21 @@
             var RETRY_DELAY_MS = 1500;
             setTimeout(function() {
               fetch('/api/reports/index.json?_t=' + Date.now())
-                .then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
+                .then(function(r) {
+                  if (r.ok) return r.json();
+                  var he = new Error('HTTP ' + r.status); he.restricted = (r.status === 401 || r.status === 403);
+                  return Promise.reject(he);
+                })
                 .then(function(s) {
                   var view = _catalogView(s);
                   _setReportsBadgeCount(view ? view.ready_count : undefined);
                 })
                 .catch(function(err) {
+                  if (err && err.restricted) {                       // an entitlement refusal is not transient: no retries
+                    var badge = document.getElementById('cdb-tab-reports-count');
+                    if (badge && !window._cdbReportsBadgeResolved) badge.textContent = '\u{1F512}';
+                    return;
+                  }
                   if (attempt < MAX_ATTEMPTS) {
                     console.warn('[CDB-REPORTS] Badge preload attempt ' + attempt + '/' + MAX_ATTEMPTS + ' failed, retrying:', err);
                     _preloadReportsBadge(attempt + 1);
@@ -7504,7 +7536,11 @@ a:focus-visible {
     if (state.query)              url += '&q=' + encodeURIComponent(state.query);
 
     fetch(url, { cache: 'no-store' })
-      .then(function(r) { return r.json(); })
+      .then(function(r) {
+        // Restricted-surface policy: /api/v1/cve/live requires a paid entitlement. A 401/403 body is an error document, never "zero CVEs".
+        if (r.status === 401 || r.status === 403) { var re = new Error('restricted'); re.restricted = true; throw re; }
+        return r.json();
+      })
       .then(function(data) {
         state.cves      = data.cves  || [];
         state.stats     = data.stats || {};
@@ -7518,6 +7554,7 @@ a:focus-visible {
         state.loading = false;
         setRefreshSpinner(false);
         var tbody = document.getElementById('cve-tbody');
+        if (err && err.restricted) { if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="padding:30px;text-align:center;color:#94a3b8;font-family:var(--font-mono);font-size:11px;">&#128274; LIVE CVE INTELLIGENCE IS AVAILABLE TO SUBSCRIBED CUSTOMERS. <a href="/upgrade.html?utm_source=restricted-cve-feed" style="color:#00d4aa;">VIEW PLANS</a> &middot; <a href="/login.html" style="color:#00d4aa;">SIGN IN</a></td></tr>'; return; }
         if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="padding:30px;text-align:center;color:#ff1a1a;font-family:var(--font-mono);font-size:11px;">ERROR LOADING CVE DATA. CHECK NETWORK. ' + esc(err.message) + '</td></tr>';
       });
   }

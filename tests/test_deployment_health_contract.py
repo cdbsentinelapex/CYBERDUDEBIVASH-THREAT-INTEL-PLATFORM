@@ -356,8 +356,25 @@ def test_allowlist_parity_with_worker_test():
     src = (REPO / "workers/intel-gateway/src/__tests__/health-freshness-contract.test.js").read_text(encoding="utf-8")
     assert _js_set(src, "PUBLIC_TOP_LEVEL") == dhc.PUBLIC_TOP_LEVEL
     assert _js_set(src, "PUBLIC_CHECKS") == dhc.PUBLIC_CHECKS
+    assert _js_set(src, "CUSTOMER_TOP_LEVEL") == dhc.CUSTOMER_TOP_LEVEL
+    assert _js_set(src, "CUSTOMER_CHECKS") == dhc.CUSTOMER_CHECKS
+    assert _js_set(src, "PUBLIC_INTELLIGENCE") == dhc.PUBLIC_INTELLIGENCE
+    never = re.search(r"const NEVER_PUBLIC = \[(.*?)\];", src, re.S)
+    assert never and frozenset(re.findall(r'"([^"]+)"', never.group(1))) == dhc.NEVER_PUBLIC
     js_forbidden = re.search(r"const FORBIDDEN = /(.*?)/i;", src).group(1)
     assert js_forbidden == dhc.FORBIDDEN_KEY_RE.pattern
+
+
+def test_anonymous_reason_vocabulary_parity_with_the_worker_policy():
+    """The Python evaluator's coarse-reason table must equal the Worker's FINE_REASON_TO_PUBLIC (one vocabulary, two implementations)."""
+    src = (REPO / "workers/intel-gateway/src/restricted-surface-policy.js").read_text(encoding="utf-8")
+    block = re.search(r"const FINE_REASON_TO_PUBLIC = Object\.freeze\(\{(.*?)\}\);", src, re.S).group(1)
+    consts = dict(re.findall(r"(\w+):\s*PUBLIC_HEALTH_REASONS\.(\w+)", block))
+    vocab = dict(re.findall(r"(\w+):\s*\"([a-z_]+)\"", re.search(r"PUBLIC_HEALTH_REASONS = Object\.freeze\(\{(.*?)\}\);", src, re.S).group(1)))
+    js_map = {fine: vocab[const] for fine, const in consts.items()}
+    py_map = {fine: coarse for coarse, fines in dhc.PUBLIC_REASON_TO_FINE.items() for fine in fines}
+    assert js_map == py_map
+    assert set(js_map.values()) == set(dhc.PUBLIC_REASON_TO_FINE)
 
 
 def test_reason_set_parity_with_worker_contract():
@@ -420,6 +437,173 @@ def test_real_worker_responses_satisfy_the_deployment_contract():
         r = dhc.evaluate_deployment((live[0], live[1], None), (health[0], health[1], None))
         assert r["deployment_verdict"] == "PASS", (name, r["failures"])
         assert (r["customer_intelligence_state"], r["customer_intelligence_healthy"]) == (state, healthy), name
+        assert health[1].get("view") == "public" and r["health"]["view"] == "anonymous_projection", name   # anonymous probes receive the reduced projection
+        assert not (set(dhc.NEVER_PUBLIC) & set(json.dumps(health[1]).replace('"', " ").replace(":", " ").split())), name
+
+
+# ── The anonymous projection (view "public") ────────────────────────────────
+
+def _anon(status, reason, intel_status, generated_at):
+    """Body exactly as publicHealthProjection() builds it: no counts, no release policy, coarse reason."""
+    body = {
+        "status": status, "service": "sentinel-apex", "version": VERSION,
+        "platform_reachable": True, "intelligence_available": intel_status == "fresh",
+        "intelligence": {"status": intel_status, "generated_at": generated_at, "age_seconds": 600},
+        "checks": {"gateway": "ok", "worker_runtime": "ok",
+                   "intelligence_available": "ok" if intel_status == "fresh" else "unavailable",
+                   "intelligence_freshness": intel_status},
+        "view": "public", "generated_at": "2026-09-24T06:00:00.000Z",
+    }
+    if reason:
+        body["reason"] = reason
+    return body
+
+
+@pytest.mark.parametrize("status,http,reason,intel,gen,state,healthy", [
+    ("ok", 200, None, "fresh", FRESH_AT, "healthy", True),
+    ("degraded", 503, "intelligence_stale", "stale", INCIDENT_GENERATED_AT, "degraded", False),
+    ("unhealthy", 503, "intelligence_unavailable", "unavailable", None, "unhealthy", False),
+    ("unhealthy", 503, "intelligence_unavailable", "missing_timestamp", None, "unhealthy", False),
+    ("unhealthy", 503, "intelligence_unverified", "fresh", FRESH_AT, "unhealthy", False),
+])
+def test_anonymous_projection_is_a_valid_contract_response_in_every_state(status, http, reason, intel, gen, state, healthy):
+    ev = dhc.evaluate_health(http, _anon(status, reason, intel, gen), now=NOW, expected_version=VERSION)
+    assert ev["valid"] is True, ev["failures"]
+    assert (ev["state"], ev["customer_healthy"], ev["view"]) == (state, healthy, "anonymous_projection")
+
+
+def test_a_stale_anonymous_projection_is_never_a_healthy_200():
+    ev = dhc.evaluate_health(200, _anon("ok", None, "stale", INCIDENT_GENERATED_AT), now=NOW)
+    assert ev["valid"] is False and ev["state"] == dhc.INVALID           # truthful semantics survive the projection: no fake operational 200
+
+
+def test_anonymous_projection_that_leaks_inventory_or_policy_is_a_disclosure_regression():
+    for key, value in (("advisory_count", 49), ("critical_count", 13), ("kev_confirmed", 4), ("last_sync", FRESH_AT),
+                       ("feed_index", "live:49_items")):
+        leaky = _anon("ok", None, "fresh", FRESH_AT)
+        leaky[key] = value
+        ev = dhc.evaluate_health(200, leaky, now=NOW)
+        assert ev["valid"] is False and any("non-contract fields" in f or "discloses restricted detail" in f for f in ev["failures"]), key
+    nested = _anon("ok", None, "fresh", FRESH_AT)
+    nested["intelligence"]["max_age_seconds"] = 21600
+    nested["checks"]["publication_integrity"] = "ok"
+    ev = dhc.evaluate_health(200, nested, now=NOW)
+    assert ev["valid"] is False and any("discloses restricted detail" in f for f in ev["failures"])
+
+
+def test_anonymous_projection_must_use_the_coarse_vocabulary():
+    for fine in ("feed_unavailable", "public_classification_unverified", "publication_count_mismatch", "generated_at_missing"):
+        ev = dhc.evaluate_health(503, _anon("unhealthy", fine, "unavailable", None), now=NOW)
+        assert ev["valid"] is False, fine
+
+
+def test_unknown_view_marker_is_invalid():
+    body = _anon("ok", None, "fresh", FRESH_AT)
+    body["view"] = "operator"
+    assert dhc.evaluate_health(200, body, now=NOW)["valid"] is False
+
+
+def test_legacy_and_customer_envelopes_still_validate_so_a_rollback_canary_can_judge_an_older_worker():
+    ev = dhc.evaluate_health(*HEALTH_FRESH[:2], now=NOW)
+    assert ev["valid"] is True and ev["view"] == "full_envelope" and ev["customer_healthy"] is True
+    dep = dhc.evaluate_deployment(LIVE_OK, (200, _anon("ok", None, "fresh", FRESH_AT), None), now=NOW)
+    assert dep["deployment_verdict"] == "PASS" and dep["customer_intelligence_healthy"] is True and dep["health"]["view"] == "anonymous_projection"
+
+
+# ── Operator (authenticated) health read for first-party operational consumers ──
+
+def test_operator_headers_only_when_the_secret_is_present():
+    assert dhc.operator_headers({}) is None and dhc.operator_headers({"ADMIN_SECRET": "  "}) is None
+    assert dhc.operator_headers({"ADMIN_SECRET": " s3 "}) == {"X-Admin-Key": "s3"}
+
+
+def test_advisory_count_is_unmeasured_not_zero_for_the_anonymous_projection():
+    assert dhc.health_advisory_count(_anon("ok", None, "fresh", FRESH_AT)) is None
+    assert dhc.health_advisory_count(_anon("ok", None, "fresh", FRESH_AT) | {"advisory_count": 9}) is None      # a labelled-public body is never trusted for counts
+    assert dhc.health_advisory_count({"pipeline": {"advisory_count": 7}}) == 7
+    assert dhc.health_advisory_count(HEALTH_FRESH[1]) == 49
+    assert dhc.health_advisory_count({"advisory_count": True}) is None and dhc.health_advisory_count(None) is None
+
+
+def test_operator_read_requests_nothing_without_the_credential(monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("no request may be made without ADMIN_SECRET")
+    monkeypatch.setattr(dhc, "fetch_json", boom)
+    status, body, err, measured = dhc.read_operator_health("https://x.example", 5, environ={})
+    assert (status, body, measured) == (None, None, False) and "ADMIN_SECRET" in err
+
+
+def test_operator_read_sends_the_header_and_only_counts_a_full_view_as_measured(monkeypatch):
+    seen = {}
+    def fake(url, timeout, headers=None):
+        seen.update(url=url, headers=headers)
+        return seen["reply"]
+    monkeypatch.setattr(dhc, "fetch_json", fake)
+    seen["reply"] = (503, HEALTH_STALE[1], None)
+    status, body, err, measured = dhc.read_operator_health("https://x.example/", 5, environ={"ADMIN_SECRET": "k"})
+    assert seen["url"] == "https://x.example/api/health" and seen["headers"] == {"X-Admin-Key": "k"}
+    assert measured is True and status == 503 and dhc.health_advisory_count(body) == 49       # a stale 503 still carries the operator count
+    seen["reply"] = (200, _anon("ok", None, "fresh", FRESH_AT), None)                          # wrong/rejected credential degrades to the projection
+    assert dhc.read_operator_health("https://x.example", 5, environ={"ADMIN_SECRET": "bad"})[3] is False
+
+
+def test_cli_operator_advisory_count_exit_codes(monkeypatch, capsys):
+    monkeypatch.delenv("ADMIN_SECRET", raising=False)
+    assert dhc.main(["--operator-advisory-count"]) == 3
+    assert "unmeasured" in capsys.readouterr().err
+    monkeypatch.setenv("ADMIN_SECRET", "k")
+    monkeypatch.setattr(dhc, "fetch_json", lambda url, timeout, headers=None: (200, HEALTH_FRESH[1], None))
+    assert dhc.main(["--operator-advisory-count"]) == 0
+    assert capsys.readouterr().out.strip() == "49"
+
+
+def test_self_healing_never_dispatches_a_rebuild_for_an_unmeasured_count(monkeypatch):
+    import self_healing_engine as she
+    monkeypatch.delenv("ADMIN_SECRET", raising=False)
+    r = she.check_advisory_count()
+    assert r["measured"] is False and r["ok"] is False and r["count"] is None and r["error"]
+    monkeypatch.setenv("ADMIN_SECRET", "k")
+    monkeypatch.setattr(dhc, "fetch_json", lambda url, timeout, headers=None: (200, HEALTH_FRESH[1], None))
+    assert she.check_advisory_count() == {"ok": False if 49 < she.THRESHOLDS["advisory_count_minimum"] else True, "measured": True, "count": 49,
+                                          "minimum": she.THRESHOLDS["advisory_count_minimum"]}
+    monkeypatch.setattr(dhc, "fetch_json", lambda url, timeout, headers=None: (200, _anon("ok", None, "fresh", FRESH_AT), None))
+    assert she.check_advisory_count()["measured"] is False                                       # a rejected secret is also "unmeasured", never zero
+
+
+def test_rollback_fingerprint_records_unmeasured_advisories_as_none_not_zero(monkeypatch):
+    import rollback_authority as ra
+    _freeze_freshness_clock(monkeypatch)
+    monkeypatch.delenv("ADMIN_SECRET", raising=False)
+    monkeypatch.setattr(dhc, "fetch_json", _fake_fetch(LIVE_OK, (200, _anon("ok", None, "fresh", FRESH_AT), None)))
+    r = ra.probe_worker_version()
+    assert r["ok"] is True and r["advisories"] is None and r["status"] == "ok"
+
+
+def test_stress_manifest_resilience_does_not_compare_fabricated_zero_counts(monkeypatch):
+    import stress_test_suite as sts
+    monkeypatch.setattr(sts.time, "sleep", lambda *_: None)
+    anon = json.dumps(_anon("ok", None, "fresh", FRESH_AT))
+    monkeypatch.delenv("ADMIN_SECRET", raising=False)
+    monkeypatch.setattr(sts, "probe", lambda url, timeout=15, max_bytes=8192, headers=None: {"ok": True, "status": 200, "latency_ms": 5, "body": anon})
+    r = sts.test_manifest_resilience()
+    assert r["count_measured"] is False and r["observed_counts"] == [] and "UNMEASURED" in r["detail"] and r["passed"] is True   # availability only, and it says so
+    sent = []
+    full = json.dumps(HEALTH_FRESH[1])
+    def probe(url, timeout=15, max_bytes=8192, headers=None):
+        sent.append(headers)
+        return {"ok": True, "status": 200, "latency_ms": 5, "body": full}
+    monkeypatch.setenv("ADMIN_SECRET", "k")
+    monkeypatch.setattr(sts, "probe", probe)
+    r = sts.test_manifest_resilience()
+    assert r["count_measured"] is True and r["observed_counts"] == [49, 49, 49] and all(h == {"X-Admin-Key": "k"} for h in sent)
+
+
+def test_orchestrator_gate_1_reads_the_count_from_the_operator_view_and_never_echoes_the_body():
+    wf = (REPO / ".github/workflows/master-deployment-orchestrator.yml").read_text(encoding="utf-8")
+    step = _step(wf, "Probe live Worker health")
+    assert "--operator-advisory-count" in step and "ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}" in step
+    assert "health_response=" not in step and "pipeline" not in step and "curl" not in step    # no anonymous count scrape, no body echo into logs
+    assert "count=unmeasured" in step and "exit 1" in step                                      # unmeasured fails the gate; it is never a pass
 
 
 # ── Workflow wiring: the drift cannot come back ─────────────────────────────

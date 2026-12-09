@@ -147,3 +147,50 @@ def test_report_status_claims_customer_ready_while_boolean_false_blocks():
     payload = responses()
     payload[f"/api/v1/reports/{SLUG}/publication-status"]["state"] = "CUSTOMER_READY"
     assert "REPORT_STATUS_CONTRADICTORY" in verify(payload)["reasons"]
+
+
+def anonymous_health(**over):
+    """/api/health as an anonymous caller now receives it: reduced projection, no publication_integrity, no max_age_seconds."""
+    body = {"status": "ok", "service": "sentinel-apex", "version": "1", "platform_reachable": True, "intelligence_available": True,
+            "intelligence": {"status": "fresh", "generated_at": BORN, "age_seconds": 900},
+            "checks": {"gateway": "ok", "worker_runtime": "ok", "intelligence_available": "ok", "intelligence_freshness": "fresh"},
+            "view": "public", "generated_at": BORN}
+    body.update(over)
+    return body
+
+
+def test_anonymous_health_projection_can_support_the_credential_free_slice():
+    payload = responses()
+    payload["/api/health"] = anonymous_health()
+    assert verify(payload)["status"] == "LIVE_SLICE_VERIFIED_NOT_ENTERPRISE_GO"
+
+
+def test_anonymous_projection_never_passes_a_stale_or_non_ok_health():
+    payload = responses()
+    payload["/api/health"] = anonymous_health(status="degraded", reason="intelligence_stale")
+    assert "PUBLICATION_HEALTH_NOT_OK" in verify(payload)["reasons"]
+    payload = responses()
+    stale = anonymous_health()
+    stale["intelligence"].update(status="stale", age_seconds=gate.MAX_AGE_SECONDS + 1)
+    payload["/api/health"] = stale
+    assert "INTELLIGENCE_FRESHNESS_INVALID" in verify(payload)["reasons"]
+
+
+def test_anonymous_projection_does_not_excuse_a_fabricated_age_or_unavailable_intelligence():
+    payload = responses()
+    forged = anonymous_health()
+    forged["intelligence"].update(generated_at="2026-01-01T00:00:00Z", age_seconds=0)
+    payload["/api/health"] = forged
+    assert "INTELLIGENCE_SOURCE_CLOCK_INVALID" in verify(payload)["reasons"]
+    payload = responses()
+    payload["/api/health"] = anonymous_health(intelligence_available=False)
+    assert "PUBLICATION_HEALTH_NOT_OK" in verify(payload)["reasons"]
+
+
+def test_full_envelope_still_requires_publication_integrity_and_the_six_hour_policy():
+    payload = responses()
+    payload["/api/health"]["checks"] = {"publication_integrity": "unknown"}
+    assert "PUBLICATION_HEALTH_NOT_OK" in verify(payload)["reasons"]
+    payload = responses()
+    payload["/api/health"]["intelligence"]["max_age_seconds"] = 86400
+    assert "INTELLIGENCE_FRESHNESS_INVALID" in verify(payload)["reasons"]

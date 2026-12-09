@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildReportsSitemapXml, reportPath, lastmodOf, SITE_ORIGIN, MAX_SITEMAP_URLS } from "../reports-sitemap.js";
-import { harness } from "./watchdog-harness.js";
+import { harness, PRO_KEY } from "./watchdog-harness.js";
 import { CERTIFICATION_INDEX_KEY, CERTIFICATION_POLICY_VERSION } from "../certification-registry.js";
 
 const R = (id, month = "09", ts = "2026-09-20T10:00:00Z") =>
@@ -58,36 +58,37 @@ function withCatalog(hx, catalog, certRecords) {
   hx.env.INTEL_R2.put = async () => {};
 }
 
-test("route: persisted customer-ready approvals without resolvable/TLP-verified source never enter sitemap", async () => {
+// CDB-GPEC-001 s14: /reports/sitemap.xml no longer advertises restricted
+// intelligence. The builder above is retained (deprecated, unused by the route)
+// for an explicitly approved public-sample sitemap; the ROUTE is retired to 410.
+test("route: retired -- 410 Gone for every caller, no catalog built, no report URL disclosed", async () => {
   const hx = harness();
-  // These synthetic historical snapshots model records certified under the
-  // current policy. Legacy records without proof must never enter a sitemap.
   const certified = fingerprint => ({
     publication_status: "CUSTOMER_READY", certification_status: "CERTIFIED",
     policy_version: CERTIFICATION_POLICY_VERSION,
     content_hash: fingerprint, blocking_gates: [],
   });
-  withCatalog(hx, { reports: [R("intel--aa11"), R("intel--bb22"), R("intel--cc33"), R("intel--dd44")] }, {
+  let catalogReads = 0;
+  withCatalog(hx, { reports: [R("intel--aa11"), R("intel--bb22")] }, {
     "intel--aa11": certified("fp_12345678"),
     "intel--bb22": { publication_status: "WITHHELD", certification_status: "BLOCKED" },
-    "intel--cc33": certified("fp_aabbccdd"),
-    "intel--dd44": { publication_status: "CUSTOMER_READY", certification_status: "CERTIFIED" },
   });
-  const res = await hx.call("GET", "/reports/sitemap.xml");
-  assert.equal(res.status, 200);
-  assert.match(res.headers.get("Content-Type"), /^application\/xml/);
-  assert.ok(!res.text.includes("intel--aa11"), "a persisted approval with no resolvable item would 404 on /reports/**");
-  assert.ok(!res.text.includes("intel--cc33"), "historic certification alone is not proof of current public TLP provenance");
-  assert.ok(!res.text.includes("intel--bb22"), "a withheld report must never enter the sitemap");
-  assert.ok(!res.text.includes("intel--dd44"), "legacy customer-ready without proof must never enter sitemap");
+  const origGet = hx.env.INTEL_R2.get;
+  hx.env.INTEL_R2.get = async (key) => { catalogReads += 1; return origGet(key); };
+  for (const opts of [{}, { key: PRO_KEY }]) {
+    const res = await hx.call("GET", "/reports/sitemap.xml", opts);
+    assert.equal(res.status, 410, "retired for anonymous AND paid callers: it is not an access-controlled feed");
+    assert.match(res.headers.get("Cache-Control") || "", /no-store/);
+    assert.ok(!/intel--/.test(res.text || ""), "no report URL may be disclosed");
+    assert.ok(!/<urlset/.test(res.text || ""), "no sitemap document is served");
+  }
+  assert.equal(catalogReads, 0, "the retired route must not read R2 or build a catalog");
 });
 
-test("route: 503 + Retry-After when the catalog is unavailable", async () => {
+test("route: HEAD is also 410 and non-GET/HEAD is refused", async () => {
   const hx = harness();
-  withCatalog(hx, null, {});
-  const res = await hx.call("GET", "/reports/sitemap.xml");
-  assert.equal(res.status, 503);
-  assert.equal(res.headers.get("Retry-After"), "3600");
+  withCatalog(hx, { reports: [] }, {});
+  assert.equal((await hx.call("HEAD", "/reports/sitemap.xml")).status, 410);
 });
 
 test("route: non-GET is refused", async () => {

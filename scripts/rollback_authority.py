@@ -130,11 +130,15 @@ def probe_worker_version() -> dict:
         return {"ok": False, "version": "unknown", "status": "error",
                 "error": "; ".join(ev["liveness"]["failures"])}
     body = health[1] if ev["health"]["valid"] else {}
+    # The advisory inventory count is operator detail (restricted-surface policy): the anonymous /api/health view does not carry it. Take it from
+    # the operator view when ADMIN_SECRET is available; otherwise it is UNMEASURED (None) -- never a fabricated 0 recorded into a rollback point.
+    _, op_body, _, op_measured = _deploy_health.read_operator_health(WORKER_BASE, 10)
+    advisories = _deploy_health.health_advisory_count(op_body) if op_measured else _deploy_health.health_advisory_count(body)
     return {
         "ok": ev["deployment_operational"],
         "version": ev["liveness"]["version"],
         "status": body.get("status", "invalid"),
-        "advisories": body.get("advisory_count", 0),
+        "advisories": advisories,
         "intelligence_state": ev["customer_intelligence_state"],
     }
 

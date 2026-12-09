@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""
+scripts/restricted_surface_verify.py
+CYBERDUDEBIVASH(R) SENTINEL APEX -- read-only verification of the restricted-surface access policy against a live origin.
+
+Policy: docs/ops/RESTRICTED_SURFACE_ACCESS_POLICY.md (owner commercial access policy, mandate sections 12-14).
+Gateway: workers/intel-gateway/src/restricted-surface-policy.js (the single classification authority; this probe mirrors it and a test pins parity).
+
+What it proves, bounded to GETs of fixed paths on one HTTPS origin (no redirects followed, no writes, no discovery crawl):
+
+  ANONYMOUS (always run, no credential)
+    * every restricted route is refused with 401 (never 200, never a body that carries catalog/feed data),
+    * the refusal is private (Cache-Control no-store) and not wildcard-CORS, so a shared cache cannot hold or replay it,
+    * a report page that does not exist is refused exactly like one that does (no existence oracle),
+    * the retired report sitemap answers 410 and lists no URL,
+    * /api/health answers the anonymous projection (view "public") with no inventory/policy fields, and its HTTP status agrees with its status
+      (200 <=> ok; 503 otherwise): an outage is never hidden behind a 200,
+    * the approved commercial acquisition routes remain public.
+
+  ENTITLED / UNENTITLED (only when a credential is supplied in the environment -- never on the command line, never echoed)
+    * CDB_VERIFY_PAID_KEY   : an independently approved PAID customer key. Every restricted route must answer 200 with the real schema
+                              (non-trivial data, not just a status code) and a private response (Cache-Control private/no-store).
+    * CDB_VERIFY_UNPAID_KEY : a registered-but-unpaid key. Every restricted route must answer 403 entitlement_required.
+    An admin secret is NOT a substitute for either identity and is never read here.
+
+A check that could not be run is reported SKIPPED -- never PASS. The overall verdict only claims what was actually exercised:
+  NOT_VERIFIED                          any executed check failed
+  ANONYMOUS_BOUNDARY_VERIFIED_ONLY      anonymous checks passed; paid access NOT verified (no approved paid identity supplied)
+  BOUNDARY_AND_PAID_ACCESS_VERIFIED     anonymous + paid checks all passed
+
+Exit codes: 0 verified (either positive verdict), 2 not verified, 3 usage/transport misuse.
+"""
+from __future__ import annotations
+
+import argparse
+import http.client
+import json
+import os
+import sys
+from typing import Callable
+from urllib.parse import urlsplit
+
+DEFAULT_BASE = "https://intel.cyberdudebivash.com"
+USER_AGENT = "SENTINEL-APEX-RestrictedSurfaceVerify/1.0"
+MAX_BODY_BYTES = 1024 * 1024
+
+# Mirrors workers/intel-gateway/src/restricted-surface-policy.js (tests/test_restricted_surface_verify.py pins parity).
+RESTRICTED_ROUTES = (
+    ("/api/reports/index.json", "report_catalog"),
+    ("/api/reports/latest.json", "report_catalog"),
+    ("/api/reports/stats.json", "report_statistics"),
+    ("/api/v1/cve/live", "cve_live_feed"),
+    ("/api/v1/news/feed", "news_feed"),
+    ("/api/news/feed", "news_feed"),
+)
+# A syntactically valid report path that cannot exist: the gate must refuse it exactly as it refuses a real one.
+NONEXISTENT_REPORT_PAGE = "/reports/2000/01/intel--00000000000000000000000000000000.html"
+RETIRED_SITEMAP = "/reports/sitemap.xml"
+PUBLIC_COMMERCIAL_ROUTES = ("/api/pricing", "/api/watchdog/offer")
+NEVER_PUBLIC_HEALTH = frozenset({"advisory_count", "critical_count", "kev_confirmed", "last_sync", "feed_index",
+                                 "max_age_seconds", "publication_integrity"})
+# Keys whose presence in an anonymous refusal body would mean restricted data leaked.
+LEAK_KEYS = ("reports", "items", "cves", "advisories", "entries")
+
+Fetch = Callable[[str, dict], "tuple[int | None, dict, bytes, str | None]"]
+
+
+def _transport(base: str, timeout: float) -> Fetch:
+    parsed = urlsplit(base)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.port not in (None, 443):
+        raise ValueError("base URL must be https://host (port 443, no userinfo)")
+
+    def fetch(path: str, headers: dict):
+        conn = http.client.HTTPSConnection(parsed.hostname, port=443, timeout=timeout)
+        try:
+            conn.request("GET", path, headers={"User-Agent": USER_AGENT, "Accept": "*/*", "Cache-Control": "no-cache", **headers})
+            resp = conn.getresponse()
+            raw = resp.read(MAX_BODY_BYTES + 1)
+            return resp.status, {k.lower(): v for k, v in resp.getheaders()}, raw[:MAX_BODY_BYTES], None
+        except Exception as exc:  # DNS / TLS / reset / timeout: reported, never swallowed into a pass
+            return None, {}, b"", f"{type(exc).__name__}"
+        finally:
+            conn.close()
+
+    return fetch
+
+
+def _json(raw: bytes):
+    try:
+        value = json.loads(raw.decode("utf-8"))
+        return value if isinstance(value, (dict, list)) else None
+    except Exception:
+        return None
+
+
+def _check(results: list, name: str, ok: bool | None, detail: str = "") -> None:
+    results.append({"check": name, "result": "SKIPPED" if ok is None else ("PASS" if ok else "FAIL"), "detail": detail})
+
+
+def _no_store(headers: dict) -> bool:
+    cc = headers.get("cache-control", "").lower()
+    return "no-store" in cc and "public" not in cc and "s-maxage" not in cc
+
+
+def _not_wildcard_cors(headers: dict) -> bool:
+    return headers.get("access-control-allow-origin", "") != "*"
+
+
+def verify_anonymous(fetch: Fetch, results: list) -> None:
+    for path, surface in RESTRICTED_ROUTES + ((NONEXISTENT_REPORT_PAGE, "report_page"),):
+        status, headers, raw, err = fetch(path, {})
+        if status is None:
+            _check(results, f"anonymous refused: {path}", False, f"transport error {err}")
+            continue
+        body = _json(raw)
+        leaked = [k for k in LEAK_KEYS if isinstance(body, dict) and k in body]
+        ok = (status == 401 and not leaked and _no_store(headers) and _not_wildcard_cors(headers))
+        _check(results, f"anonymous refused: {path}", ok,
+               f"surface={surface} http={status} no_store={_no_store(headers)} wildcard_cors={not _not_wildcard_cors(headers)} leaked_keys={leaked}")
+
+    status, headers, raw, err = fetch(RETIRED_SITEMAP, {})
+    _check(results, f"retired sitemap: {RETIRED_SITEMAP}", status == 410 and b"<loc>" not in raw and _no_store(headers),
+           f"http={status}" if err is None else f"transport error {err}")
+
+    status, headers, raw, err = fetch("/api/health", {})
+    body = _json(raw)
+    if status is None or not isinstance(body, dict):
+        _check(results, "anonymous health projection", False, f"http={status} err={err}")
+    else:
+        leaked = sorted(k for k in NEVER_PUBLIC_HEALTH if k in json.dumps(body))
+        truthful = (status == 200) == (body.get("status") == "ok") and status in (200, 503)
+        _check(results, "anonymous health projection", body.get("view") == "public" and not leaked and truthful,
+               f"http={status} status={body.get('status')!r} view={body.get('view')!r} leaked_fields={leaked}")
+
+    for path in PUBLIC_COMMERCIAL_ROUTES:
+        status, _, raw, err = fetch(path, {})
+        _check(results, f"commercial route stays public: {path}", status == 200 and _json(raw) is not None, f"http={status}")
+
+
+def _schema_ok(surface: str, body) -> tuple[bool, str]:
+    """Real-data checks: a 200 with an empty or wrong-shaped document is not an acceptance."""
+    if not isinstance(body, dict):
+        return False, "not a JSON object"
+    if surface == "report_catalog":
+        reports = body.get("reports")
+        return (isinstance(reports, list) and len(reports) > 0 and all(isinstance(r, dict) and r.get("id") for r in reports)), \
+            f"reports={len(reports) if isinstance(reports, list) else 'missing'}"
+    if surface == "report_statistics":
+        numeric = [k for k, v in body.items() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        return bool(numeric), f"numeric_fields={len(numeric)}"
+    if surface == "cve_live_feed":
+        cves = body.get("cves")
+        return (isinstance(cves, list) and len(cves) > 0 and all(isinstance(c, dict) and c.get("id") for c in cves)), \
+            f"cves={len(cves) if isinstance(cves, list) else 'missing'}"
+    if surface == "news_feed":
+        items = body.get("items")
+        return (isinstance(items, list) and len(items) > 0 and all(isinstance(i, dict) and i.get("title") for i in items)), \
+            f"items={len(items) if isinstance(items, list) else 'missing'}"
+    return False, "unknown surface"
+
+
+def verify_paid(fetch: Fetch, key: str | None, results: list) -> None:
+    if not key:
+        for path, _ in RESTRICTED_ROUTES:
+            _check(results, f"paid access: {path}", None, "no approved paid identity supplied (CDB_VERIFY_PAID_KEY)")
+        return
+    for path, surface in RESTRICTED_ROUTES:
+        status, headers, raw, err = fetch(path, {"X-API-Key": key})
+        if status is None:
+            _check(results, f"paid access: {path}", False, f"transport error {err}")
+            continue
+        schema_ok, schema_detail = _schema_ok(surface, _json(raw))
+        cc = headers.get("cache-control", "").lower()
+        private = ("private" in cc or "no-store" in cc) and "public" not in cc and "s-maxage" not in cc
+        _check(results, f"paid access: {path}", status == 200 and schema_ok and private,
+               f"http={status} {schema_detail} private_response={private}")
+
+
+def verify_unpaid(fetch: Fetch, key: str | None, results: list) -> None:
+    if not key:
+        for path, _ in RESTRICTED_ROUTES:
+            _check(results, f"registered-unpaid refused: {path}", None, "no unpaid identity supplied (CDB_VERIFY_UNPAID_KEY)")
+        return
+    for path, _ in RESTRICTED_ROUTES:
+        status, headers, raw, err = fetch(path, {"X-API-Key": key})
+        body = _json(raw)
+        ok = (status == 403 and isinstance(body, dict) and body.get("error") == "entitlement_required"
+              and not any(k in body for k in LEAK_KEYS) and _no_store(headers))
+        _check(results, f"registered-unpaid refused: {path}", ok, f"http={status}" if err is None else f"transport error {err}")
+
+
+def run(fetch: Fetch, paid_key: str | None = None, unpaid_key: str | None = None) -> dict:
+    results: list = []
+    verify_anonymous(fetch, results)
+    anonymous_results = len(results)
+    verify_paid(fetch, paid_key, results)
+    verify_unpaid(fetch, unpaid_key, results)
+    executed = [r for r in results if r["result"] != "SKIPPED"]
+    failed = [r for r in executed if r["result"] == "FAIL"]
+    anonymous_ok = not any(r["result"] == "FAIL" for r in results[:anonymous_results])
+    paid_ran = bool(paid_key)
+    if failed:
+        verdict = "NOT_VERIFIED"
+    elif paid_ran:
+        verdict = "BOUNDARY_AND_PAID_ACCESS_VERIFIED"
+    else:
+        verdict = "ANONYMOUS_BOUNDARY_VERIFIED_ONLY"
+    return {
+        "schema": "restricted-surface-verification.v1",
+        "verdict": verdict,
+        "paid_access_verified": paid_ran and not failed,
+        "unpaid_refusal_verified": bool(unpaid_key) and not failed,
+        "anonymous_boundary_verified": anonymous_ok,
+        "failed": len(failed),
+        "skipped": sum(1 for r in results if r["result"] == "SKIPPED"),
+        "checks": results,
+    }
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--base-url", default=DEFAULT_BASE)
+    ap.add_argument("--timeout", type=float, default=15.0)
+    ap.add_argument("--out", help="write the JSON receipt to this file as well")
+    args = ap.parse_args(argv)
+    try:
+        fetch = _transport(args.base_url, args.timeout)
+    except ValueError as exc:
+        print(f"usage error: {exc}", file=sys.stderr)
+        return 3
+    receipt = run(fetch, os.environ.get("CDB_VERIFY_PAID_KEY", "").strip() or None, os.environ.get("CDB_VERIFY_UNPAID_KEY", "").strip() or None)
+    text = json.dumps(receipt, indent=2)
+    print(text)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+    return 0 if receipt["verdict"] != "NOT_VERIFIED" else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

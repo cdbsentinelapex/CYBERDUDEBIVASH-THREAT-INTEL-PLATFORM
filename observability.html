@@ -51,6 +51,7 @@ h1{font-size:28px;font-weight:900;background:linear-gradient(135deg,var(--accent
 .check-icon.warn{background:rgba(234,179,8,.15);border:1px solid rgba(234,179,8,.3)}
 .check-icon.error{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3)}
 .check-icon.loading{background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.3)}
+.check-icon.restricted{background:rgba(100,116,139,.15);border:1px solid rgba(100,116,139,.3)}
 .check-name{font-size:13px;font-weight:600;color:var(--text)}
 .check-status{font-size:11px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .section-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
@@ -236,6 +237,7 @@ function badge(s) {
   if (s==='ok')          return '<span class="badge-ok">OK</span>';
   if (s==='warn')        return '<span class="badge-warn">WARN</span>';
   if (s==='not_cached')  return '<span class="badge-nc">N/C</span>';
+  if (s==='restricted')  return '<span class="badge-nc">RESTRICTED</span>';
   return `<span class="badge-err">${(s||'ERR').toUpperCase()}</span>`;
 }
 function setVal(id, v, cls) {
@@ -274,7 +276,16 @@ function renderHealthChecks(checks, health) {
       '<div class="check-item"><div class="check-icon error">&#10060;</div><div><div class="check-name">Health endpoint unreachable</div><div class="check-status">Cannot connect to intel.cyberdudebivash.com</div></div></div>';
     return;
   }
+  // The anonymous /api/health view (view "public") withholds publication_integrity and feed_index -- inventory/diagnostic detail for authorized
+  // customers and operators (restricted-surface policy). Show them as RESTRICTED, never as an unknown/failed check.
+  const withheld = health?.view === 'public' ? new Set(['publication_integrity', 'feed_index']) : new Set();
   document.getElementById('health-checks').innerHTML = defs.map(d => {
+    if (withheld.has(d.key) && !(d.key in checks)) {
+      return `<div class="check-item">
+      <div class="check-icon restricted">&#128274;</div>
+      <div><div class="check-name">${d.label}</div><div class="check-status">Detail available to authorized customers and operators &mdash; RESTRICTED</div></div>
+    </div>`;
+    }
     const raw = checks[d.key]||'unknown';
     const s   = raw===true||raw==='fresh'||(d.key==='feed_index'&&String(raw).startsWith('live:'))?'ok':raw===false?'error':raw==='stale'?'warn':String(raw);
     const cls = s==='ok'?'ok':s==='warn'||s==='not_cached'?'warn':'error';
@@ -297,8 +308,11 @@ function renderTelemetry(health) {
     {comp:'STIX Exporter',   s:'ok',  ver:pl.stix_version||'2.1',                 detail:'STIX 2.1 bundle export'},
     ...(pl.dedup_active === undefined ? [] :
       [{comp:'Feed Dedup',   s:pl.dedup_active?'ok':'warn', ver:'—',              detail:pl.dedup_active?'Active':'Inactive'}]),
-    {comp:'Advisory Count',  s:pl.advisory_count!=null?'ok':'warn', ver:'—',      detail:pl.advisory_count!=null?`${pl.advisory_count} active advisories`:'Not reported'},
-    {comp:'Last Sync',       s:pl.last_sync?'ok':'warn', ver:'—',                 detail:pl.last_sync||'Unknown'},
+    // Anonymous view: counts and last_sync are withheld (restricted-surface policy); the feed generation time is carried by every view.
+    {comp:'Advisory Count',  s:pl.advisory_count!=null?'ok':(health?.view==='public'?'restricted':'warn'), ver:'—',
+       detail:pl.advisory_count!=null?`${pl.advisory_count} active advisories`:(health?.view==='public'?'Available to authorized customers and operators':'Not reported')},
+    {comp:'Last Sync',       s:(pl.last_sync||health?.intelligence?.generated_at)?'ok':'warn', ver:'—',
+       detail:pl.last_sync||health?.intelligence?.generated_at||'Unknown'},
   ];
   if (!health) {
     document.getElementById('telemetry-rows').innerHTML =
@@ -402,15 +416,17 @@ async function refreshAll() {
   document.getElementById('overall-status').textContent  = sTxt;
 
   const pl  = data.pipeline || data;
-  const hrs = elapsedHours(pl.last_sync);
+  const syncTs = pl.last_sync || data.intelligence?.generated_at || null;     // anonymous view carries the feed generation time, not last_sync
+  const hrs = elapsedHours(syncTs);
+  const countWithheld = data.view === 'public' && pl.advisory_count == null;
 
-  setVal('kpi-advisories', fmt(pl.advisory_count));
+  setVal('kpi-advisories', countWithheld ? 'Restricted' : fmt(pl.advisory_count));
   setVal('kpi-ai-engine',  fmt(pl.ai_engine,'v3.0'), 'ok');
-  setVal('kpi-last-sync',  pl.last_sync ? pl.last_sync.replace('T',' ').slice(0,16)+' UTC' : '—',
+  setVal('kpi-last-sync',  syncTs ? String(syncTs).replace('T',' ').slice(0,16)+' UTC' : '—',
     hrs&&parseFloat(hrs)<6?'ok':'warn');
 
   document.getElementById('platform-version').textContent = `SENTINEL APEX ${data.version||'v201.0'}`;
-  document.getElementById('advisory-count').textContent   = fmt(pl.advisory_count);
+  document.getElementById('advisory-count').textContent   = countWithheld ? 'Restricted' : fmt(pl.advisory_count);
   document.getElementById('last-sync').textContent        = hrs ? `Synced ${hrs}h ago` : '—';
 
   setVal('sla-freshness', hrs?`${hrs}h`:'—', hrs&&parseFloat(hrs)<6?'ok':hrs&&parseFloat(hrs)<12?'warn':'error');

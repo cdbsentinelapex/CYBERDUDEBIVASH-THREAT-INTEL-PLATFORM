@@ -4723,6 +4723,10 @@ jobs:
       # -----------------------------------------------------------------------
       - name: "P0 - Customer-ready report fetch-back (HARD FAIL)"
         timeout-minutes: 2
+        # Restricted-surface policy: the report catalog/pages are a paid surface. Read-back needs an entitled customer credential (an independently
+        # approved paid identity; never ADMIN_SECRET). Without it the probe fails closed with RESTRICTED_CATALOG_ENTITLED_CREDENTIAL_REQUIRED.
+        env:
+          CDB_REPORT_PROBE_API_KEY: ${{ secrets.CDB_REPORT_PROBE_API_KEY }}
         run: node scripts/customer_report_fetchback_probe.mjs
 
       # -----------------------------------------------------------------------

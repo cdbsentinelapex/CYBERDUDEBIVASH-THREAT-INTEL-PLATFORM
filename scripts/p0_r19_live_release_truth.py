@@ -112,7 +112,16 @@ def evaluate(
     if live.get("deploy_commit_sha") != expected_sha:
         errors.append("DEPLOYED_WORKER_SHA_MISMATCH")
     checks = health.get("checks")
-    if health.get("status") != "ok" or not isinstance(checks, dict) or checks.get("publication_integrity") != "ok":
+    # /api/health has an anonymous projection (view "public") that withholds publication_integrity and max_age_seconds (restricted-surface policy).
+    # This certifier is credential-free by design, so for that view: the Worker only answers status "ok" when publication integrity and the
+    # classification walk passed, the freshness class must be reported fresh, and the six-hour bound is judged against this script's own
+    # MAX_AGE_SECONDS rather than a value echoed by the Worker. Any other view keeps the full strict check.
+    anonymous = health.get("view") == "public"
+    if anonymous:
+        integrity_ok = isinstance(checks, dict) and checks.get("intelligence_freshness") == "fresh" and health.get("intelligence_available") is True
+    else:
+        integrity_ok = isinstance(checks, dict) and checks.get("publication_integrity") == "ok"
+    if health.get("status") != "ok" or not integrity_ok:
         errors.append("PUBLICATION_HEALTH_NOT_OK")
     intelligence = health.get("intelligence")
     if not isinstance(intelligence, dict):
@@ -121,9 +130,10 @@ def evaluate(
         age = intelligence.get("age_seconds")
         max_age = intelligence.get("max_age_seconds")
         born = _utc(intelligence.get("generated_at"))
+        max_age_ok = (max_age is None) if anonymous else (type(max_age) is int and max_age == MAX_AGE_SECONDS)
         if (intelligence.get("status") != "fresh"
-                or type(age) is not int or type(max_age) is not int
-                or age < 0 or max_age != MAX_AGE_SECONDS or age > MAX_AGE_SECONDS):
+                or type(age) is not int or not max_age_ok
+                or age < 0 or age > MAX_AGE_SECONDS):
             errors.append("INTELLIGENCE_FRESHNESS_INVALID")
         if born is None or not -CLOCK_SKEW_SECONDS <= (current - born).total_seconds() <= MAX_AGE_SECONDS:
             errors.append("INTELLIGENCE_SOURCE_CLOCK_INVALID")

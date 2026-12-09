@@ -263,13 +263,19 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
         if (syncElD) syncElD.textContent = gen ? String(gen).replace('T',' ').replace('Z',' UTC') : 'Unavailable';
         return;
       }
-      el.innerHTML = '<span style="color:var(--green);font-weight:700;">&#9679; LIVE</span>'
-        + ' &nbsp;v' + (d.version||'201.0')
-        + ' &nbsp;&middot;&nbsp; ' + (d.advisory_count||'&mdash;') + ' advisories'
-        + ' &nbsp;&middot;&nbsp; ' + (d.kev_confirmed||'&mdash;') + ' KEV'
-        + ' &nbsp;&middot;&nbsp; Last sync: ' + (d.last_sync ? d.last_sync.replace('T',' ').replace('Z',' UTC') : '&mdash;');
+      // Anonymous visitors receive the reduced health view (restricted-surface policy): status, version and the feed generation time only. Inventory
+      // counts (advisories / KEV) and last_sync are customer/operator detail, so they are shown only when the response actually carries them -- never
+      // as placeholders -- and the sync time falls back to the feed generation time every view carries.
+      var syncTs = d.last_sync || (d.intelligence && d.intelligence.generated_at) || '';
+      syncTs = syncTs ? String(syncTs).replace(/[^0-9TZ:+.\-]/g, '').replace('T',' ').replace('Z',' UTC') : '';
+      var liveHtml = '<span style="color:var(--green);font-weight:700;">&#9679; LIVE</span>'
+        + ' &nbsp;v' + (d.version||'201.0');
+      if (Number.isFinite(d.advisory_count)) liveHtml += ' &nbsp;&middot;&nbsp; ' + d.advisory_count + ' advisories';
+      if (Number.isFinite(d.kev_confirmed)) liveHtml += ' &nbsp;&middot;&nbsp; ' + d.kev_confirmed + ' KEV';
+      liveHtml += ' &nbsp;&middot;&nbsp; ' + (syncTs ? 'Last sync: ' + syncTs : 'Intelligence is current');
+      el.innerHTML = liveHtml;
       var syncEl = document.getElementById('last-sync-val');
-      if (syncEl) syncEl.textContent = d.last_sync ? d.last_sync.replace('T',' ').replace('Z',' UTC') : 'Unavailable';
+      if (syncEl) syncEl.textContent = syncTs || 'Unavailable';
     })
     .catch(function(){
       var el = document.getElementById('live-health-badge');

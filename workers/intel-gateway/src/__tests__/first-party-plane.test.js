@@ -110,23 +110,40 @@ test("normalizePlanePath: one trailing slash is optional, bare / is preserved", 
 
 // --- plane membership completeness ----------------------------------------
 
-test("every endpoint the production dashboard requests is in the plane", () => {
+test("every still-public endpoint the production dashboard requests is in the plane", () => {
   // Captured from a real Chromium page load against production -- if a
   // renderer is ever pointed at an endpoint missing from this set, that
   // endpoint silently falls back onto the commercial FREE quota and
   // reintroduces the outage for that widget.
-  const OBSERVED_IN_PRODUCTION_RENDER = [
-    "/api/feed.json", "/api/reports/index.json", "/api/reports/stats.json",
+  //
+  // Owner commercial access policy (CDB-GPEC-001 s12): the report catalog,
+  // report statistics, live CVE feed and news feed were observed in that render
+  // but are restricted intelligence delivery now. They are refused to
+  // uncredentialed callers by restricted-surface-policy.js and are therefore
+  // deliberately NOT in this plane (asserted below), so 14 of the original 20
+  // observed endpoints remain anonymous web reads.
+  const STILL_PUBLIC_IN_PRODUCTION_RENDER = [
+    "/api/feed.json",
     "/api/ai/tracker.json", "/api/platform/stats", "/api/metrics",
     "/api/v1/intel/stats", "/api/v1/intel/latest.json", "/api/v1/intel/apex.json",
     "/api/v1/intel/ai_summary.json", "/api/v1/intel/defcon", "/api/v1/intel/cybermap",
     "/api/v1/intel/pulse", "/api/v1/intel/ransomware", "/api/v1/intel/apt",
     "/api/v1/intel/epss", "/api/v1/intel/campaigns", "/api/v1/intel/darkweb",
-    "/api/v1/cve/live", "/api/v1/news/feed",
   ];
-  assert.equal(OBSERVED_IN_PRODUCTION_RENDER.length, 20, "20 distinct endpoints were observed");
-  for (const p of OBSERVED_IN_PRODUCTION_RENDER) {
+  assert.equal(STILL_PUBLIC_IN_PRODUCTION_RENDER.length, 16, "16 observed endpoints remain public");
+  for (const p of STILL_PUBLIC_IN_PRODUCTION_RENDER) {
     assert.ok(FIRST_PARTY_READ_PATHS.has(p), `observed dashboard endpoint ${p} is missing from the plane`);
+  }
+});
+
+test("restricted intelligence surfaces are NOT anonymous web reads", () => {
+  const RESTRICTED = [
+    "/api/reports/index.json", "/api/reports/latest.json", "/api/reports/stats.json",
+    "/api/v1/cve/live", "/api/v1/news/feed", "/api/news/feed",
+  ];
+  for (const p of RESTRICTED) {
+    assert.equal(FIRST_PARTY_READ_PATHS.has(p), false, `${p} must not be in the anonymous web plane`);
+    assert.equal(isFirstPartyRead({ path: p, method: "GET", hasCredential: false }), false, p);
   }
 });
 
@@ -187,21 +204,22 @@ test("firstPartyPlaneObservability exposes the live plane for drift detection", 
 });
 
 
-test("public report reads use the protected web budget without changing paid quotas", () => {
-  const paths = ["/reports/2026/10/intel--0123456789abcdef01234567.html",
-    "/reports/intel--0123456789abcdef.html", "/reports/intel--0123456789abcdef/",
-    "/api/v1/reports/intel--0123456789abcdef01234567/publication-status"];
-  for (const path of paths) {
-    for (const method of ["GET", "HEAD"]) {
-      assert.equal(isFirstPartyRead({ path, method, hasCredential: false }), true);
-      assert.equal(isFirstPartyRead({ path, method, hasCredential: true }), false);
-    }
-    assert.equal(isFirstPartyRead({ path, method: "POST", hasCredential: false }), false);
+test("only the publication verdict is a report-related anonymous web read; report pages are not", () => {
+  // The read-only publication verdict is a non-sensitive state label keyed by
+  // an unguessable id. Direct report pages are restricted intelligence delivery
+  // (owner commercial access policy): never an anonymous web read, in any shape.
+  const verdict = "/api/v1/reports/intel--0123456789abcdef01234567/publication-status";
+  for (const method of ["GET", "HEAD"]) {
+    assert.equal(isFirstPartyRead({ path: verdict, method, hasCredential: false }), true);
+    assert.equal(isFirstPartyRead({ path: verdict, method, hasCredential: true }), false);
   }
-  for (const path of ["/reports/2026/13/intel--0123456789abcdef.html", "/reports/admin",
+  assert.equal(isFirstPartyRead({ path: verdict, method: "POST", hasCredential: false }), false);
+  for (const path of ["/reports/2026/10/intel--0123456789abcdef01234567.html",
+    "/reports/intel--0123456789abcdef.html", "/reports/intel--0123456789abcdef/",
+    "/reports/2026/13/intel--0123456789abcdef.html", "/reports/admin",
     "/reports/2026/10/intel--0123456789abcdef.html/extra", "/reports/2026/10/evil.html",
     "/api/v1/reports/intel--0123456789abcdef/delete"]) {
-    assert.equal(isFirstPartyRead({ path, method: "GET", hasCredential: false }), false);
+    assert.equal(isFirstPartyRead({ path, method: "GET", hasCredential: false }), false, path);
   }
   assert.deepEqual(DAILY_QUOTAS.FREE, { limit: 50, alertAt: 40 });
 });

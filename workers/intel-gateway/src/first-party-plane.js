@@ -144,15 +144,14 @@ export const FIRST_PARTY_READ_PATHS = Object.freeze(new Set([
   "/api/v1/intel/darkweb",
   "/api/v1/ioc/lookup",
   // --- CVE tracker ---
-  "/api/v1/cve/live",
   "/api/v1/cve/detail",
-  // --- news + reports strips ---
-  "/api/v1/news/feed",
-  "/api/news/feed",
+  // --- AI tracker ---
+  // (The live CVE feed, the news feed and the report catalog/latest/stats
+  // endpoints were removed from this set: they are restricted intelligence
+  // delivery under the owner commercial access policy and are refused to
+  // uncredentialed callers by restricted-surface-policy.js before any metering.
+  // Credentialed callers were never on this plane. See that module's header.)
   "/api/ai/tracker.json",
-  "/api/reports/index.json",
-  "/api/reports/latest.json",
-  "/api/reports/stats.json",
   // --- capability discovery (js/capability-discovery.js) ---
   "/api/capabilities",
   // Cyber Watchdog public read. Anonymous brief is redacted. A credentialed
@@ -208,13 +207,14 @@ export function isFirstPartyRead(req) {
   const method = String(req.method || "").toUpperCase();
   if (method !== "GET" && method !== "HEAD") return false;
   const path = normalizePlanePath(req.path);
-  // Canonical public report HTML and its read-only publication verdict are
-  // customer web surfaces, not consumption of the commercial API product.
-  // Strict shapes only; credentials and mutations still use commercial gates.
-  const publicReport = /^\/reports\/\d{4}\/(?:0[1-9]|1[0-2])\/intel--[a-f0-9]{16,64}\.html$/i.test(path);
-  const legacyReport = /^\/reports\/intel--[a-f0-9]{16,64}(?:\.html)?$/i.test(path);
+  // The read-only publication verdict (a non-sensitive state label keyed by an
+  // unguessable report id) is the only report-related shape still metered on
+  // this plane. Direct report pages (/reports/**) were removed: they are
+  // restricted intelligence delivery, refused to uncredentialed callers by
+  // restricted-surface-policy.js, and a credentialed request is never on this
+  // plane. Strict shape only; credentials and mutations use commercial gates.
   const publicationVerdict = /^\/api\/v1\/reports\/intel--[a-f0-9]{16,64}\/publication-status$/i.test(path);
-  return FIRST_PARTY_READ_PATHS.has(path) || publicReport || legacyReport || publicationVerdict;
+  return FIRST_PARTY_READ_PATHS.has(path) || publicationVerdict;
 }
 
 /**

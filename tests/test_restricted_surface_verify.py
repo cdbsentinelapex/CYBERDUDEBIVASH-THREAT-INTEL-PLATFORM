@@ -1,0 +1,192 @@
+"""Restricted-surface verification tool: behaviour against a simulated gateway (policy deployed vs. pre-policy) and parity with the Worker policy."""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "scripts"))
+import restricted_surface_verify as rsv  # noqa: E402
+
+PAID, UNPAID = "paid-key-0123456789", "unpaid-key-0123456789"
+RESTRICTED = {p for p, _ in rsv.RESTRICTED_ROUTES} | {rsv.NONEXISTENT_REPORT_PAGE}
+
+DENY_HEADERS = {"cache-control": "no-store", "vary": "Authorization, X-API-Key, X-Sentinel-Key", "x-robots-tag": "noindex, noarchive"}
+
+
+def _resp(status, body, headers=None):
+    raw = body if isinstance(body, bytes) else json.dumps(body).encode()
+    return status, {"content-type": "application/json", **(headers or {})}, raw, None
+
+
+DATA = {
+    "/api/reports/index.json": {"reports": [{"id": "intel--a"}], "total_reports": 1},
+    "/api/reports/latest.json": {"reports": [{"id": "intel--a"}]},
+    "/api/reports/stats.json": {"total": 4, "critical": 1},
+    "/api/v1/cve/live": {"cves": [{"id": "CVE-2026-0001"}], "stats": {}},
+    "/api/v1/news/feed": {"items": [{"title": "headline"}]},
+    "/api/news/feed": {"items": [{"title": "headline"}]},
+}
+ANON_HEALTH = {"status": "ok", "service": "sentinel-apex", "version": "1", "platform_reachable": True, "intelligence_available": True,
+               "intelligence": {"status": "fresh", "generated_at": "2026-12-09T00:00:00Z", "age_seconds": 60},
+               "checks": {"gateway": "ok", "worker_runtime": "ok", "intelligence_available": "ok", "intelligence_freshness": "fresh"},
+               "view": "public", "generated_at": "2026-12-09T00:00:00Z"}
+
+
+def deployed_gateway(path, headers):
+    """A gateway with the restricted-surface policy applied."""
+    key = headers.get("X-API-Key")
+    if path in RESTRICTED:
+        if key == PAID and path in DATA:
+            return _resp(200, DATA[path], {"cache-control": "private, no-store"})
+        if key == UNPAID:
+            return _resp(403, {"error": "entitlement_required", "reason": "paid_plan_required"}, DENY_HEADERS)
+        return _resp(401, {"error": "authentication_required"}, DENY_HEADERS)
+    if path == rsv.RETIRED_SITEMAP:
+        return 410, {"cache-control": "no-store"}, b"Gone", None
+    if path == "/api/health":
+        return _resp(200, ANON_HEALTH)
+    if path in rsv.PUBLIC_COMMERCIAL_ROUTES:
+        return _resp(200, {"offer": True})
+    return _resp(404, {"error": "not_found"})
+
+
+def pre_policy_gateway(path, headers):
+    """The audited live behaviour before the policy: restricted routes anonymous 200, wildcard CORS, public caching."""
+    if path in DATA:
+        return _resp(200, DATA[path], {"cache-control": "public, max-age=300", "access-control-allow-origin": "*"})
+    if path == rsv.NONEXISTENT_REPORT_PAGE:
+        return _resp(404, {"error": "not_found"})
+    if path == rsv.RETIRED_SITEMAP:
+        return 200, {}, b"<urlset><url><loc>https://x/reports/a.html</loc></url></urlset>", None
+    if path == "/api/health":
+        full = dict(ANON_HEALTH, advisory_count=118, critical_count=13, kev_confirmed=4, last_sync="x", feed_index="live:118_items")
+        full.pop("view")
+        return _resp(200, full)
+    return _resp(200, {"offer": True})
+
+
+def by_name(receipt):
+    return {c["check"]: c for c in receipt["checks"]}
+
+
+def test_policy_deployed_anonymous_only_verifies_the_boundary_and_does_not_claim_paid_access():
+    r = rsv.run(deployed_gateway)
+    assert r["verdict"] == "ANONYMOUS_BOUNDARY_VERIFIED_ONLY" and r["failed"] == 0
+    assert r["paid_access_verified"] is False and r["unpaid_refusal_verified"] is False and r["anonymous_boundary_verified"] is True
+    assert {c["result"] for c in r["checks"] if c["check"].startswith("paid access")} == {"SKIPPED"}     # not run != passed
+
+
+def test_policy_deployed_with_an_approved_paid_identity_verifies_real_schemas():
+    r = rsv.run(deployed_gateway, paid_key=PAID, unpaid_key=UNPAID)
+    assert r["verdict"] == "BOUNDARY_AND_PAID_ACCESS_VERIFIED" and r["failed"] == 0 and r["skipped"] == 0
+    assert r["paid_access_verified"] is True and r["unpaid_refusal_verified"] is True
+
+
+def test_the_current_audited_pre_policy_behaviour_is_NOT_verified():
+    r = rsv.run(pre_policy_gateway)
+    assert r["verdict"] == "NOT_VERIFIED" and r["anonymous_boundary_verified"] is False
+    checks = by_name(r)
+    for path in RESTRICTED - {rsv.NONEXISTENT_REPORT_PAGE}:
+        assert checks[f"anonymous refused: {path}"]["result"] == "FAIL", path
+    assert checks["retired sitemap: /reports/sitemap.xml"]["result"] == "FAIL"
+    assert checks["anonymous health projection"]["result"] == "FAIL"                         # still discloses counts/policy fields
+
+
+@pytest.mark.parametrize("mutation,expect_fail", [
+    ("200_with_data", "anonymous refused"),          # anonymous 200 on a restricted route
+    ("401_but_public_cache", "anonymous refused"),   # refusal that a shared cache could hold
+    ("401_wildcard_cors", "anonymous refused"),      # refusal readable cross-origin by any page
+    ("401_leaks_items", "anonymous refused"),        # refusal body that carries catalog data
+])
+def test_each_anonymous_weakness_is_caught(mutation, expect_fail):
+    def weak(path, headers):
+        if path == "/api/reports/index.json":
+            if mutation == "200_with_data":
+                return _resp(200, DATA[path], {"cache-control": "private, no-store"})
+            if mutation == "401_but_public_cache":
+                return _resp(401, {"error": "authentication_required"}, {"cache-control": "public, max-age=300"})
+            if mutation == "401_wildcard_cors":
+                return _resp(401, {"error": "authentication_required"}, {**DENY_HEADERS, "access-control-allow-origin": "*"})
+            if mutation == "401_leaks_items":
+                return _resp(401, {"error": "authentication_required", "items": [{"id": "x"}]}, DENY_HEADERS)
+        return deployed_gateway(path, headers)
+    r = rsv.run(weak)
+    assert r["verdict"] == "NOT_VERIFIED" and by_name(r)["anonymous refused: /api/reports/index.json"]["result"] == "FAIL"
+
+
+def test_a_nonexistent_report_page_must_be_refused_like_an_existing_one_no_existence_oracle():
+    def oracle(path, headers):
+        return _resp(404, {"error": "not_found"}) if path == rsv.NONEXISTENT_REPORT_PAGE else deployed_gateway(path, headers)
+    assert by_name(rsv.run(oracle))[f"anonymous refused: {rsv.NONEXISTENT_REPORT_PAGE}"]["result"] == "FAIL"
+
+
+def test_health_must_not_hide_an_outage_behind_200_nor_report_ok_with_503():
+    degraded = dict(ANON_HEALTH, status="degraded", reason="intelligence_stale")
+    lying = lambda path, h: _resp(200, degraded) if path == "/api/health" else deployed_gateway(path, h)       # noqa: E731
+    honest = lambda path, h: _resp(503, degraded) if path == "/api/health" else deployed_gateway(path, h)      # noqa: E731
+    assert by_name(rsv.run(lying))["anonymous health projection"]["result"] == "FAIL"
+    assert by_name(rsv.run(honest))["anonymous health projection"]["result"] == "PASS"
+
+
+def test_paid_access_requires_real_data_not_just_a_200():
+    def empty(path, headers):
+        if headers.get("X-API-Key") == PAID and path == "/api/v1/cve/live":
+            return _resp(200, {"cves": []}, {"cache-control": "private, no-store"})
+        return deployed_gateway(path, headers)
+    r = rsv.run(empty, paid_key=PAID)
+    assert r["verdict"] == "NOT_VERIFIED" and by_name(r)["paid access: /api/v1/cve/live"]["result"] == "FAIL"
+
+
+def test_paid_responses_must_be_private():
+    def shared(path, headers):
+        if headers.get("X-API-Key") == PAID and path in DATA:
+            return _resp(200, DATA[path], {"cache-control": "public, max-age=300"})
+        return deployed_gateway(path, headers)
+    assert rsv.run(shared, paid_key=PAID)["verdict"] == "NOT_VERIFIED"
+
+
+def test_unpaid_identity_must_be_refused_with_entitlement_required():
+    def lax(path, headers):
+        if headers.get("X-API-Key") == UNPAID and path == "/api/reports/stats.json":
+            return _resp(200, DATA[path], {"cache-control": "private"})
+        return deployed_gateway(path, headers)
+    r = rsv.run(lax, unpaid_key=UNPAID)
+    assert r["verdict"] == "NOT_VERIFIED" and by_name(r)["registered-unpaid refused: /api/reports/stats.json"]["result"] == "FAIL"
+
+
+def test_transport_failure_is_a_failure_never_a_pass():
+    r = rsv.run(lambda p, h: (None, {}, b"", "TimeoutError"))
+    assert r["verdict"] == "NOT_VERIFIED" and r["anonymous_boundary_verified"] is False
+
+
+def test_credentials_are_never_echoed_into_the_receipt():
+    text = json.dumps(rsv.run(deployed_gateway, paid_key=PAID, unpaid_key=UNPAID))
+    assert PAID not in text and UNPAID not in text
+
+
+def test_base_url_must_be_plain_https():
+    for bad in ("http://intel.cyberdudebivash.com", "https://user:pw@intel.cyberdudebivash.com", "https://x.example:8443", "ftp://x"):
+        with pytest.raises(ValueError):
+            rsv._transport(bad, 5)
+
+
+def test_route_list_matches_the_worker_policy_single_authority():
+    src = (REPO / "workers/intel-gateway/src/restricted-surface-policy.js").read_text(encoding="utf-8")
+    block = re.search(r"RESTRICTED_EXACT_SURFACES = Object\.freeze\(\{(.*?)\}\);", src, re.S).group(1)
+    worker = dict(re.findall(r'"(/[^"]+)":\s*"([a-z_]+)"', block))
+    assert worker == dict(rsv.RESTRICTED_ROUTES)
+    assert re.search(r'RETIRED_REPORT_SITEMAP_PATH = "([^"]+)"', src).group(1) == rsv.RETIRED_SITEMAP
+    pub = re.search(r"PUBLIC_COMMERCIAL_SURFACES = Object\.freeze\(\{(.*?)\}\);", src, re.S).group(1)
+    assert set(rsv.PUBLIC_COMMERCIAL_ROUTES) <= set(re.findall(r'"(/[^"]+)":', pub))
+
+
+def test_cli_rejects_a_non_https_base_without_any_request():
+    out = subprocess.run([sys.executable, str(REPO / "scripts/restricted_surface_verify.py"), "--base-url", "http://x"],
+                         capture_output=True, text=True)
+    assert out.returncode == 3 and "https" in out.stderr
