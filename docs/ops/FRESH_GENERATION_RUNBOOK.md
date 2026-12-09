@@ -126,7 +126,7 @@ Accept only when **all five routes return 200**, `/api/health` reports `fresh` w
 | 3 `LOCKED` | another process owns the state directory, or the slot is already committed | do nothing; never delete a lock; wait or ask |
 | 4 `PREFLIGHT_BLOCKED` | prerequisites missing (cold state, no workspace, unsafe budget) | fix the named prerequisite |
 | 5 `COLLECTION_BLOCKED` | too few healthy sources / required source down / nothing new | wait and retry within the slot's attempt limit (3); never lower `min_healthy_sources` |
-| 6, 7, 11, 12 HOLD | policy violation, integrity failure, admission denied, partial publication | `HOLD.json` is written; preserve evidence; an operator resolves; no automatic retry |
+| 6, 7, 11, 12 HOLD | policy violation, integrity failure, admission denied, partial publication | `HOLD.json` is written and classified; preserve evidence; run `hold-status` (class, evidence, transaction state, required authority); only an owner-approved freshness or lock-contention hold can be recovered automatically (`hold-recover`); everything else is resolved by the named authority (handoff doc section 23) |
 | 8 / 9 | timeout / retries exhausted | no state was committed (8); an operator decides on (9) |
 | 10 `PREPARED_NOT_PUBLISHED` | expected end of section 3 | continue at section 4 |
 | 13 `VERIFICATION_FAILED` | fetch-back differs from the candidate | do not claim recovery; run section 1's receipt again; the authority decides on rollback |

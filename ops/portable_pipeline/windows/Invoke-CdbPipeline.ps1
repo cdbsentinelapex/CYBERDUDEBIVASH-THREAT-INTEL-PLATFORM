@@ -33,6 +33,9 @@
 .PARAMETER ConfigFile    Optional portable pipeline JSON config (unknown keys are errors).
 .PARAMETER StageVenv     Path (as the stage host sees it, e.g. ~/.cdb/stage-venv inside WSL) of the isolated venv stages 5-8 run in. Its bin goes first on the step PATH.
                          Without it the steps use the host python3 as is; runtime-check then blocks on anything that python3 cannot import in the step sandbox.
+.PARAMETER AutoRecoverHold  When HOLD.json exists, run the bounded `hold-recover` first (OFF by default). The Python side archives the hold ONLY for an owner-approved automatic class whose preconditions all hold
+                         (no production write, no live writer, no open reservation, class predicate met, retry budget left); a security-critical or unclassified hold is never recovered this way.
+                         See docs/ops/PORTABLE_PIPELINE_CODEX_HANDOFF.md section 23.
 .PARAMETER BootstrapStageVenv  Build or repair -StageVenv first (idempotent, unprivileged, pins from requirements.txt; no change and no network when it is already ready).
 #>
 [CmdletBinding()]
@@ -51,7 +54,8 @@ param(
     [switch]$AllowColdStart,
     [string]$ConfigFile,
     [string]$StageVenv,
-    [switch]$BootstrapStageVenv
+    [switch]$BootstrapStageVenv,
+    [switch]$AutoRecoverHold
 )
 
 Set-StrictMode -Version Latest
@@ -93,6 +97,18 @@ function Stop-OnHold([int]$Code, [string]$Where, $Doc) {
         New-Item -ItemType Directory -Force -Path $StateDir | Out-Null
         [ordered]@{ schema = 'cdb_hold/1'; at = (Get-Date).ToUniversalTime().ToString('o'); run_id = $RunId; step = $Where; exit_code = $Code
                     reason = (Get-Prop $Doc 'reason'); detail = (Get-Prop $Doc 'detail') } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $StateDir 'HOLD.json') -Encoding utf8NoBOM
+        # Classify and persist the hold (cdb_hold/2: stage, root-cause class, evidence hashes, production-write and reconciliation state, authority, retry budget). The minimal marker above
+        # already blocks the next run, so a failure here leaves a legacy hold that the Python side reads as UNCLASSIFIED (security-critical): never weaker than before.
+        try {
+            $hr = @('hold-record', '--state-dir', $StateDir, '--run-id', $RunId, '--step', $Where, '--exit-code', "$Code")
+            if ($Summary.Contains('slot') -and $Summary['slot']) { $hr += @('--slot', "$($Summary['slot'])") }
+            if ($Summary.Contains('workspace') -and $Summary['workspace'] -and $Summary['workspace'].Contains('commit') -and $Summary['workspace']['commit']) { $hr += @('--commit', "$($Summary['workspace']['commit'])") }
+            $resultFile = Join-Path $LogDir "$Where.result.json"
+            $stderrFile = Join-Path $LogDir "$Where.stderr.log"
+            if (Test-Path -LiteralPath $resultFile) { $hr += @('--result-json', $resultFile) }
+            if (Test-Path -LiteralPath $stderrFile) { $hr += @('--stderr-log', $stderrFile) }
+            $null = Invoke-Cdb 'hold-record' $hr
+        } catch { $Summary.hold_record_error = "$($_.Exception.Message)" }
     }
 }
 
@@ -147,7 +163,17 @@ function Assert-Ok([hashtable]$R, [string]$Step) {
 if (-not (Test-Path -LiteralPath $Launcher)) { Write-Result $ExitCodes.USAGE "launcher not found: $Launcher" }
 if ($Mode -eq 'StaleBaselineObservation' -and [string]::IsNullOrWhiteSpace($AuthorizationRef)) { Write-Result $ExitCodes.POLICY_VIOLATION 'OBSERVATION_UNAUTHORIZED: -AuthorizationRef is required' }
 if ($Mode -eq 'Fresh' -and $AuthorizationRef) { Write-Result $ExitCodes.USAGE '-AuthorizationRef is only meaningful with -Mode StaleBaselineObservation' }
-if (Test-Path -LiteralPath (Join-Path $StateDir 'HOLD.json')) { Write-Result $ExitCodes.LOCKED "HOLD.json exists in ${StateDir}: an operator must resolve the previous hold first" }
+if (Test-Path -LiteralPath (Join-Path $StateDir 'HOLD.json')) {
+    # Bounded automatic recovery is opt-in (-AutoRecoverHold) and the Python side decides. It archives the hold (never deletes it) ONLY for an owner-approved automatic class whose
+    # preconditions all hold; anything else remains a hold and this run stops with the reason. `hold-status` prints the class, the evidence and the authority that must resolve it.
+    $holdCleared = $false
+    if ($AutoRecoverHold) {
+        $rh = Invoke-Cdb 'hold-recover' @('hold-recover', '--state-dir', $StateDir)
+        if ($rh.Code -eq $ExitCodes.INTEGRITY_FAILURE) { Write-Result $ExitCodes.INTEGRITY_FAILURE "HOLD_TAMPERED: HOLD.json or the hold journal changed after it was recorded (hold-status)" }
+        $holdCleared = ($rh.Code -eq $ExitCodes.OK -and (Get-Prop $rh.Doc 'reason') -in @('RECOVERED', 'NO_ACTIVE_HOLD', 'RECOVERY_COMPLETED_AFTER_INTERRUPTION'))
+    }
+    if (-not $holdCleared) { Write-Result $ExitCodes.LOCKED "HOLD.json exists in ${StateDir}: an operator must resolve the previous hold first (hold-status shows its class, evidence and required authority)" }
+}
 if ($BootstrapStageVenv -and [string]::IsNullOrWhiteSpace($StageVenv)) { Write-Result $ExitCodes.USAGE '-BootstrapStageVenv needs -StageVenv' }
 $cfg = if ($ConfigFile) { @('--config', $ConfigFile) } else { @() }
 $VenvArgs = if ($StageVenv) { @('--stage-venv', $StageVenv) } else { @() }
@@ -209,7 +235,10 @@ if ($Mode -eq 'Fresh') {
 $PubRoot = Join-Path $WsRoot 'publisher'
 $r = Invoke-Cdb 'prepare-workspace-publisher' @('prepare-workspace', '--repo', $Repo, '--commit', $Commit, '--root', $PubRoot, '--keep', '2', '--whole-tree', '--exclude', 'reports', '--max-mb', '1024')
 Assert-Ok $r 'prepare-workspace-publisher'
-if ($r.Doc.summary.commit -ne $Summary.workspace.commit) { Write-Result $ExitCodes.INTEGRITY_FAILURE "publisher workspace commit $($r.Doc.summary.commit) differs from ingest workspace commit $($Summary.workspace.commit)" }
+if ($r.Doc.summary.commit -ne $Summary.workspace.commit) {
+    Stop-OnHold $ExitCodes.INTEGRITY_FAILURE 'prepare-workspace-publisher' ([pscustomobject]@{ reason = 'WORKSPACE_COMMIT_MISMATCH'; detail = "publisher $($r.Doc.summary.commit) vs ingest $($Summary.workspace.commit)" })
+    Write-Result $ExitCodes.INTEGRITY_FAILURE "publisher workspace commit $($r.Doc.summary.commit) differs from ingest workspace commit $($Summary.workspace.commit)"
+}
 $PubWorkspace = $r.Doc.summary.workspace
 $Summary.publisher_workspace = [ordered]@{ path = $PubWorkspace; commit = $r.Doc.summary.commit; tree = $r.Doc.summary.tree; files = $r.Doc.summary.files }
 
@@ -254,7 +283,11 @@ New-Item -ItemType Directory -Force -Path $AdmissionDir | Out-Null
 $EvidenceOut = Join-Path $AdmissionDir 'admission-evidence.json'
 $r = Invoke-Cdb 'admit' @('admit', '--candidate', $Cand.candidate_path, '--state-dir', $StateDir, '--workspace', $PubWorkspace, '--expect-slot', $Slot, '--reserve', '--evidence-out', $EvidenceOut)
 Assert-Ok $r 'admit'
-if (-not (Test-Path -LiteralPath $EvidenceOut)) { Write-Result $ExitCodes.ADMISSION_DENIED 'admit -> ALLOW without an evidence file: treated as denied' }
+if (-not (Test-Path -LiteralPath $EvidenceOut)) {
+    # A reservation was just taken: the hold below carries the transaction state so it is reconciled, not forgotten.
+    Stop-OnHold $ExitCodes.ADMISSION_DENIED 'admit' ([pscustomobject]@{ reason = 'ADMIT_ALLOW_WITHOUT_EVIDENCE_FILE'; detail = 'admit returned ALLOW but wrote no evidence file' })
+    Write-Result $ExitCodes.ADMISSION_DENIED 'admit -> ALLOW without an evidence file: treated as denied'
+}
 $Summary.admission = [ordered]@{ decision = $r.Doc.summary.decision; reservation = $r.Doc.summary.reservation; evidence_path = $EvidenceOut
                                  evidence_sha256 = (Get-FileHash -LiteralPath $EvidenceOut -Algorithm SHA256).Hash.ToLowerInvariant(); evidence_valid_until = (Get-Prop (Get-Prop $r.Doc.summary 'evidence') 'valid_until') }
 $Summary.next = 'Hand the candidate, the reservation and the evidence file to the protected publication authority. Immediately before its FIRST customer-visible write it runs verify-admission (--expect-worker-commit from its own deployment record); after it publishes: admission-confirm, then verify-published (stage 11), then post-publication customer verification. Admission evidence is not publication authority.'

@@ -313,6 +313,36 @@ def build_parser() -> argparse.ArgumentParser:
     hm.add_argument("--require-ready", action="store_true", help="exit 4 when a portable-owned prerequisite is not satisfied (otherwise the matrix is reported with exit 0)")
     hm.add_argument("--out", help="write the full matrix JSON here")
 
+    hr = sub.add_parser("hold-record", help="write the classified, persistent hold record (cdb_hold/2) for a HOLD exit (6/7/11/12). Never overwrites another hold; never publishes")
+    hr.add_argument("--state-dir", required=True, help="host state directory (holds HOLD.json, the hold journal and the archive)")
+    hr.add_argument("--run-id", required=True, help="adapter run id")
+    hr.add_argument("--step", required=True, help="the exact failed stage/command (e.g. admit, stages-run)")
+    hr.add_argument("--exit-code", type=int, required=True, help="the HOLD exit code (6, 7, 11 or 12)")
+    hr.add_argument("--slot", default="", help="slot id the run was working on")
+    hr.add_argument("--commit", default="", help="full commit SHA the run built (part of the deterministic-failure fingerprint)")
+    hr.add_argument("--result-json", help="the failed command's own result document (read for its reason vocabulary; hashed as evidence)")
+    hr.add_argument("--stderr-log", help="the failed command's stderr log (hashed as evidence)")
+    hr.add_argument("--evidence", action="append", default=[], help="additional evidence file (hashed; repeatable)")
+
+    hst = sub.add_parser("hold-status", help="offline, read-only: the active hold, its class, evidence, transaction state, recovery verdict, approval and journal integrity")
+    hst.add_argument("--state-dir", required=True)
+    hst.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
+
+    hrc = sub.add_parser("hold-recover", help="BOUNDED automatic recovery: archives the active hold only for an owner-approved automatic class when every precondition holds; otherwise changes nothing")
+    hrc.add_argument("--state-dir", required=True)
+    hrc.add_argument("--dry-run", action="store_true", help="evaluate every precondition and change nothing")
+    hrc.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
+
+    hrv = sub.add_parser("hold-resolve", help="OPERATOR / AUTHENTICATED resolution: archives the active hold (never deletes it). Security-critical classes need a bound receipt authenticated by the host verifier")
+    hrv.add_argument("--state-dir", required=True)
+    hrv.add_argument("--hold-id", required=True)
+    hrv.add_argument("--confirm-hold-id", required=True, help="repeat --hold-id exactly (a typed confirmation: no scheduled job carries it)")
+    hrv.add_argument("--operator", required=True, help="the person resolving the hold")
+    hrv.add_argument("--evidence", required=True, help="file showing the failed predicate was corrected (hashed, not copied)")
+    hrv.add_argument("--note", default="", help="free text, redacted and bounded")
+    hrv.add_argument("--receipt", help="cdb_hold_resolution_receipt/1 issued by the required authority (security-critical classes)")
+    hrv.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
+
     sub.add_parser("exit-codes", help="print the exit-code contract")
     return p
 
@@ -1073,6 +1103,42 @@ def cmd_handoff_matrix(args) -> int:
     return _result(code, "HANDOFF_READY" if doc["ready_for_protected_admission"] else "HANDOFF_INCOMPLETE", "OK" if code == X.OK else "BLOCKED", summary)
 
 
+def _hold_result(res: Dict[str, Any]) -> int:
+    reason = res.get("reason", "UNKNOWN")
+    if res.get("ok"):
+        return _result(X.OK, reason, "OK", res)
+    code = {"HOLD_TAMPERED": X.INTEGRITY_FAILURE, "JOURNAL_TAMPERED": X.INTEGRITY_FAILURE, "HOLDS_BUSY": X.LOCKED, "HOLD_ALREADY_ACTIVE": X.LOCKED,
+            "CONFIRMATION_MISMATCH": X.USAGE, "EVIDENCE_REQUIRED": X.USAGE}.get(reason, X.PREFLIGHT_BLOCKED)
+    return _result(code, reason, "BLOCKED", res)
+
+
+def cmd_hold_record(args) -> int:
+    from . import holds as H
+    try:
+        res = H.record(Path(args.state_dir), run_id=args.run_id, step=args.step, exit_code=args.exit_code, slot=args.slot, commit=args.commit,
+                       result_json=args.result_json, stderr_log=args.stderr_log, extra_evidence=args.evidence)
+    except H.HoldError as exc:
+        return _hold_result({"ok": False, "reason": exc.code, "detail": exc.detail})
+    return _hold_result(res)
+
+
+def cmd_hold_status(args) -> int:
+    from . import holds as H
+    doc = H.report(Path(args.state_dir), now=_ts(args.now, "--now") or utcnow())
+    return _result(X.OK, doc["verdict"], "OK", doc)
+
+
+def cmd_hold_recover(args) -> int:
+    from . import holds as H
+    return _hold_result(H.recover(Path(args.state_dir), now=_ts(args.now, "--now") or utcnow(), dry_run=args.dry_run))
+
+
+def cmd_hold_resolve(args) -> int:
+    from . import holds as H
+    return _hold_result(H.resolve(Path(args.state_dir), hold_id=args.hold_id, confirm_hold_id=args.confirm_hold_id, operator=args.operator, evidence_file=args.evidence,
+                                  note=args.note, receipt_file=args.receipt, now=_ts(args.now, "--now") or utcnow()))
+
+
 def cmd_exit_codes(_args) -> int:
     _emit({"schema": "cdb_exit_codes/1", "codes": {str(v): k for v, k in sorted(X.NAMES.items())}, "hold_codes": list(X.HOLD_CODES)})
     return X.OK
@@ -1085,7 +1151,8 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
             "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
             "stages-plan": cmd_stages_plan, "runtime-check": cmd_runtime_check, "stage-venv": cmd_stage_venv, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
             "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline, "funnel": cmd_funnel,
-            "handoff-matrix": cmd_handoff_matrix}
+            "handoff-matrix": cmd_handoff_matrix, "hold-record": cmd_hold_record, "hold-status": cmd_hold_status, "hold-recover": cmd_hold_recover,
+            "hold-resolve": cmd_hold_resolve}
 
 
 def main(argv: Optional[List[str]] = None) -> int:

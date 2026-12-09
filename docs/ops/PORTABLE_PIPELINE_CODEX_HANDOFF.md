@@ -656,3 +656,71 @@ limit: **paths the caller assembles from variables are not evaluated**, so a pat
 What the matrix does and does not decide: `ready_for_protected_admission` means every portable-owned prerequisite is `PRESENT_VALID` - the protected authority may start. It is never a permission: role receipts, an approved
 release authorization, authenticated admission and writer control are the protected authority's, and a preparation-only permission is never read as publication permission. If the existing grant is bound to the obsolete
 emergency transaction, the way forward is an independently approved successor contract through the existing authority, never an edit of a pinned contract.
+
+## 23. Hold classification, bounded recovery and authenticated resolution (`hold-record` / `hold-status` / `hold-recover` / `hold-resolve`)
+
+`<StateDir>\HOLD.json` used to be a bare marker that blocked every later run until someone moved the file by hand. It is now a persistent, classified record (`cdb_hold/2`, `ops/portable_pipeline/holds.py`). The adapter writes
+the minimal marker first and then classifies it through `hold-record`, so a failure to classify leaves a legacy hold that is read as `UNCLASSIFIED` (security-critical): never weaker than before. Nothing in this section publishes,
+reads a credential or grants authority (`synthesizes_authorization` is always false).
+
+### 23.1 What every hold records
+
+run identity (run id, slot, commit) - the exact failed stage (step, exit code, reason, reason list) - the root-cause class - evidence (path, SHA-256 and size of the failed command's result document and stderr log) -
+whether a production write was attempted: `NO` (provable: a pre-admission step, or an admission with no write evidence), `YES` (exit 12, or the admission ledger records a partial, unverified or completed publication for the slot),
+`POSSIBLE` (a publication-side step, or a reservation verified for publication and never confirmed) or `UNKNOWN` (never guessed) - whether transaction reconciliation is required (any write that is not `NO`, an open reservation or
+blocked slot for the held slot, an unreadable ledger, partial publication, transaction state) - whether automatic recovery is permitted - the retry budget (with usage from the journal) - the required authority - `resolution`
+(null until the hold ends).
+
+### 23.2 Classes and who ends them
+
+| Class | Typical cause | Family / authority | Automatic? |
+|---|---|---|---|
+| `UNCLASSIFIED` | legacy `cdb_hold/1`, unreadable file, unknown schema or exit code | protected / `OPERATOR_REVIEW` | never |
+| `CREDENTIAL_CUSTODY` | `ARTIFACT_UNSAFE` naming a secret pattern | protected / `CREDENTIAL_CUSTODIAN` | never |
+| `ARTIFACT_INTEGRITY` | hash mismatch, tampered workspace, unsafe archive, shrinking state, candidate integrity, inconsistent surfaces | protected / `INTEGRITY_REVIEW` | never |
+| `PARTIAL_PUBLICATION` | exit 12 | protected / `PUBLICATION_AUTHORITY` | never |
+| `WRITER_EXCLUSION` | stale fence token | protected / `WRITER_CONTROL_AUTHORITY` | never |
+| `TRANSACTION_STATE` | slot replay/republish/blocked, unresolved reservation, consumed candidate, generation regression | protected / `PUBLICATION_AUTHORITY` | never |
+| `RELEASE_POLICY_VIOLATION` | exit 6 (TLP, entitlement, provenance, quality) | protected / `RELEASE_POLICY_OWNER` | never |
+| `RELEASE_AUTHORIZATION` | synthetic or non-publishable candidate, Worker gate refusal, any unmapped admission reason | protected / `RELEASE_AUTHORITY` | never |
+| `CLOCK_INTEGRITY` | clock behind the ledger, future-dated data | host / `HOST_OPERATOR` | never |
+| `PUBLISHER_STAGE_FAILURE` | exit 7 from `stages-run` that is not tampering (a deterministic step failure) | host / `HOST_OPERATOR`, with a recurrence guard | never |
+| `PLATFORM_PREREQUISITE` | freshness contract, Worker gate or surface check could not be evaluated | host / `HOST_OPERATOR` | never |
+| `DATA_FRESHNESS` | `PAYLOAD_STALE`, `CANDIDATE_EXPIRED` | automatic, owner-approved | bounded |
+| `LOCK_CONTENTION` | `ADMISSION_BUSY` | automatic, owner-approved | bounded |
+
+A denial with several reasons takes the most severe class and is automatic only if EVERY reason is. Family, authority and budget come from the class table in code, never from the file's own claims; a recorded class that differs from
+the one current code derives is `class_drift` and the stricter wins.
+
+### 23.3 Bounded automatic recovery (`hold-recover`)
+
+Off until the owner creates `<StateDir>\hold_recovery_approval.json` (`cdb_hold_recovery_approval/1`: exactly `schema`, `approved_classes` (automatic classes only; a security class is rejected), `approved_by`, `approved_at`,
+`expires_at`; at most 30 days). There is deliberately no command that writes it. With it, `hold-recover` archives the hold only when ALL of these are true now, and reports every check either way: the journal verifies and the
+file hash equals the one journaled when it was recorded - the class is automatic and not drifted - the owner approval is valid and names the class - production write `NO` and reconciliation not required - `pipeline.lock` and
+`admission.lock` are free (OS locks, released at process death; PIDs are never probed) - no reservation is open anywhere and nothing is blocked or in flight - the class predicate holds (`DATA_FRESHNESS`: a newer slot than the held
+one has started; `LOCK_CONTENTION`: the locks are free) - the budget is not spent (1 per deterministic fingerprint = stage + exit + class + reasons + commit; 3 per 24 h). The same failure recurring is therefore always a human
+decision. `--dry-run` evaluates and changes nothing. The adapter calls it only under `-AutoRecoverHold` (off by default; the shipped job does not pass it).
+
+### 23.4 Authenticated and operator resolution (`hold-resolve`)
+
+Always archives (`holds\archive\<hold_id>__<stamp>.hold.json` = the original bytes, `.resolution.json` = hash, class and resolution); never deletes; needs `--hold-id` repeated in `--confirm-hold-id` (a typed confirmation: the
+factory registry never carries it, and a test asserts that), `--operator` and `--evidence` (hashed, not copied), no live writer, and the transaction for the held slot reconciled (for partial publication that means the owner's existing
+`admission-resolve --action unblock` has run). **Host classes:** that is enough. A `PUBLISHER_STAGE_FAILURE` that returns with the same stage, reasons AND commit cannot be resolved twice. **Protected classes** also need `--receipt`,
+a `cdb_hold_resolution_receipt/1` (exactly `schema`, `hold_id`, `hold_sha256`, `authority`, `resolution`, `issuer`, `issued_at`, `evidence_refs`) bound to this hold's id, its exact bytes and the required authority, issued after the
+hold and at most 7 days ago, **and** the host-owned verifier `<StateDir>\hold_resolution_verifier.json` (`cdb_hold_resolution_verifier/1`: `argv`, `timeout_s`; placeholders `${RECEIPT}`, `${HOLD_ID}`, `${HOLD_SHA256}`; no shell,
+scrubbed environment, exit 0 = authenticated) must return 0. **That verifier is the extension point for the protected authority's own receipt authentication: its contract is not in this repository (UNVERIFIED), so without it
+the answer is `RESOLUTION_VERIFIER_NOT_CONFIGURED` and the hold stays.**
+
+### 23.5 Evidence, journal and limits
+
+`holds\journal.jsonl` is append-only; each line carries its own digest and the previous line's, so editing, deleting or reordering any line (the last included) is detected. It is tamper-evident for partial edits; a party who can
+rewrite the whole state directory consistently is outside what a file on that directory can prove (the directory is the host's single-writer store). An edited `HOLD.json`, or a hold with no journal record, is not recovered
+(`HOLD_TAMPERED`, exit 7). Exit codes: 0 ok / nothing to do, 2 usage, 3 busy or hold already active, 4 not permitted, 7 tampered.
+
+```powershell
+& $Py ops\portable_pipeline\launch.py hold-status --state-dir $Data\state      # read-only: class, evidence, transaction state, verdict, approval, journal integrity
+& $Py ops\portable_pipeline\launch.py hold-recover --state-dir $Data\state --dry-run
+```
+
+Not done here: the Local Factory engine parks a job on a HOLD exit code independently of `HOLD.json`, so after a recovery the job needs one `local_factory reset <job>`. Automating that needs an engine change (a new builtin and
+registry settings) and is a separate, explicit step.
