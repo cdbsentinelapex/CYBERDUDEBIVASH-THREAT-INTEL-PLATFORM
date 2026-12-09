@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from . import __version__
+from . import accounting as A
 from . import exitcodes as X
 from . import workspace as W
 from .state import StateStore
@@ -93,6 +94,7 @@ class Rules:
     stages: Dict[str, str]
     bridges: Tuple[Dict[str, Any], ...] = ()      # orchestrator stages the stage run must execute itself (see config "bridges")
     secrets_absent: Tuple[str, ...] = ()          # secret NAMES a continue-on-error step may reference and always reads as empty (see config "secrets_absent_by_design")
+    mandatory: Tuple[Dict[str, str], ...] = ()    # steps whose failure blocks whatever the workflow's continue-on-error says (see config "mandatory_despite_continue_on_error")
 
 
 def load_rules(path: Optional[Path] = None) -> Rules:
@@ -105,7 +107,7 @@ def load_rules(path: Optional[Path] = None) -> Rules:
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_RULES:
         raise StageError("RULES_SCHEMA", f"{p}: schema must be {SCHEMA_RULES}")
     known = {"schema", "_comment", "workflow", "job", "reviewed_workflow_blob_sha256", "stages", "dispositions", "optional_secrets", "repository_variables",
-             "budget_minutes", "rules", "bridges", "secrets_absent_by_design"}
+             "budget_minutes", "rules", "bridges", "secrets_absent_by_design", "mandatory_despite_continue_on_error"}
     extra = set(doc) - known
     if extra:
         raise StageError("RULES_UNKNOWN_KEYS", f"{sorted(extra)}")
@@ -155,9 +157,25 @@ def load_rules(path: Optional[Path] = None) -> Rules:
         except re.error as exc:
             raise StageError("BRIDGE_REGEX", f"{b['id']}: {exc}") from exc
         bridges.append(dict(b))
+    mandatory, mseen = [], set()
+    for m in doc.get("mandatory_despite_continue_on_error") or []:
+        if not isinstance(m, dict) or set(m) != {"id", "name_regex", "class", "why"}:
+            raise StageError("MANDATORY_SHAPE", f"a mandatory entry needs exactly id, name_regex, class, why: {m!r}")
+        if not isinstance(m["id"], str) or not m["id"] or m["id"] in mseen:
+            raise StageError("MANDATORY_DUPLICATE", f"{m.get('id')!r}")
+        mseen.add(m["id"])
+        if m["class"] not in A.MANDATORY_CLASSES:
+            raise StageError("MANDATORY_CLASS", f"{m['id']}: class must be one of {A.MANDATORY_CLASSES}")
+        if not isinstance(m["why"], str) or len(m["why"].strip()) < 20:
+            raise StageError("MANDATORY_WHY", f"{m['id']}: why must cite the source-level reason this failure blocks (at least 20 characters)")
+        try:
+            re.compile(m["name_regex"])
+        except (re.error, TypeError) as exc:
+            raise StageError("MANDATORY_REGEX", f"{m['id']}: {exc}") from exc
+        mandatory.append({k: str(m[k]) for k in ("id", "name_regex", "class", "why")})
     return Rules(p, sha256_bytes(raw), str(doc.get("workflow") or ""), str(doc.get("job") or ""), doc.get("reviewed_workflow_blob_sha256"),
                  tuple(doc.get("optional_secrets") or ()), variables, budget, rules, {str(k): str(v) for k, v in (doc.get("stages") or {}).items()},
-                 tuple(bridges), tuple(absent))
+                 tuple(bridges), tuple(absent), tuple(mandatory))
 
 
 # --------------------------------------------------------------------------------------------------------------------- plan
@@ -193,6 +211,7 @@ class StagePlan:
     errors: List[Dict[str, str]]
     warnings: List[Dict[str, str]]
     seed_steps: Dict[str, Dict[str, Any]] = field(default_factory=dict)   # step id -> context for steps the host/ported commands already satisfied
+    mandatory: Dict[int, Dict[str, str]] = field(default_factory=dict)    # step index -> {rule, class, why}: RUN steps whose failure blocks despite continue-on-error
 
     def doc(self) -> Dict[str, Any]:
         counts: Dict[str, int] = {}
@@ -209,6 +228,7 @@ class StagePlan:
             "ok": not self.errors, "errors": self.errors, "warnings": self.warnings, "counts": counts, "stages": by_stage,
             "withheld_job_env": self.withheld_env, "steps": [s.as_dict() for s in self.steps],
             "assumed_outcomes": sorted(self.seed_steps), "secrets_absent_by_design": list(self.rules.secrets_absent),
+            "mandatory_steps": [{"index": i, **m} for i, m in sorted(self.mandatory.items())],
         }
         body["plan_sha256"] = sha256_bytes(canonical_json(body))
         return body
@@ -344,11 +364,20 @@ def build_plan(repo: Path, commit: str, rules: Rules) -> StagePlan:
     for r in rules.rules:
         if r.id not in used:
             warnings.append({"code": "RULE_UNUSED", "detail": f"rule {r.id} matched no step (stale rule?)"})
+    mandatory = A.mandatory_map(planned, rules.mandatory)
+    for m in rules.mandatory:
+        hits = [p for p in planned if re.search(m["name_regex"], p.name or "")]
+        if not hits:
+            warnings.append({"code": "MANDATORY_RULE_UNUSED", "detail": f"mandatory rule {m['id']} matched no step (stale rule?)"})
+        for p in hits:
+            if p.disposition != RUN:
+                warnings.append({"code": "MANDATORY_STEP_NOT_EXECUTED",
+                                 "detail": f"mandatory rule {m['id']} matches step {p.index} {p.name!r}, which is {p.disposition} here, so its failure cannot be observed by this run"})
 
     jobx = gatedef.JobDef(key=job.key, name=job.name, needs=[], if_expr=None, timeout_minutes=float(job.timeout_minutes), env=env,
                           working_directory=job.working_directory, shell=job.shell, steps=run_steps, declared_python=job.declared_python,
                           declared_node=job.declared_node, uses_secrets=False, unsupported_reason=job.unsupported_reason)
-    return StagePlan(rules.workflow, sha, gatedef.sha256(raw), rules, planned, jobx, gd, withheld, errors, warnings, seed_steps)
+    return StagePlan(rules.workflow, sha, gatedef.sha256(raw), rules, planned, jobx, gd, withheld, errors, warnings, seed_steps, mandatory)
 
 
 # --------------------------------------------------------------------------------------------------------------------- execution
@@ -367,7 +396,8 @@ def staging_listing_sha256(root: Path) -> str:
 def _exit_for(status: str, steps: List[Dict[str, Any]], mode: str) -> int:
     if status == "COMPLETE":
         return X.OK if mode == MODE_FRESH else X.PREPARED_NOT_PUBLISHED
-    failed = [s for s in steps if s["status"] == "FAILED" and not s.get("continue_on_error")]
+    # a mandatory failure blocks even when the engine recorded PASSED (the workflow wrapper swallowed the exit code and only an ::error:: annotation shows it)
+    failed = [s for s in steps if s.get("outcome_class") == A.MANDATORY_FAILURE or (s["status"] == "FAILED" and not s.get("continue_on_error"))]
     if failed:
         return STAGE_EXIT.get(failed[0].get("stage") or 5, X.COLLECTION_BLOCKED)
     if any(s["status"] == "TIMEOUT" for s in steps):
@@ -447,24 +477,42 @@ def run_stages(plan: StagePlan, workspace: Path, out: Path, *, state_dir: Option
         if ps.disposition == RUN and rec is not None:
             keep = ("status", "exit_code", "duration_s", "reason", "log", "log_sha256", "log_bytes", "redactions", "command_sha256")
             base.update({k: rec.get(k) for k in keep if k in rec})
+            base["error_annotations"] = 0
+            if base.get("log"):
+                try:                                    # a step that printed ``::error::`` has reported a failure whatever its exit code says (P0-F)
+                    base["error_annotations"] = A.count_error_annotations((out / str(base["log"])).read_bytes())
+                except OSError:
+                    base["error_annotations"] = 0
         elif ps.disposition == RUN:
             base.update(status="NOT_RUN", reason="the job stopped before this step")
         else:
             base.update(status="NOT_EXECUTED", reason="; ".join(ps.reasons), secrets=ps.secrets, writes=ps.writes)
         steps.append(base)
+    plan_dispositions: Dict[str, int] = {}
+    for ps in plan.steps:
+        plan_dispositions[ps.disposition] = plan_dispositions.get(ps.disposition, 0) + 1
+    acct = A.account(steps, plan.mandatory, REQUIRED_STAGES, plan_dispositions)
+    for rec in steps:                                   # every step carries its outcome class; a mandatory one also says why it is mandatory
+        rec["outcome_class"] = A.classify(rec, plan.mandatory.get(rec["index"]))
+        if rec["index"] in plan.mandatory:
+            rec["mandatory"] = dict(plan.mandatory[rec["index"]])
     ran = [s for s in steps if s["disposition"] == RUN]
     failed = [s for s in ran if s["status"] == "FAILED" and not s["continue_on_error"]]
     uncertain = [s for s in ran if s["status"] in ("TIMEOUT", "UNSUPPORTED", "ERROR", "LOG_LIMIT", "NOT_RUN")]
-    passed_stages = {s["stage"] for s in ran if s["status"] == "PASSED"}
     problems = [dict(p) for p in jr["problems"]]
+    for m in acct["mandatory_failures"]:
+        problems.append({"code": "MANDATORY_STEP_FAILED", "detail": f"step {m['index']} {m['name']!r} [{m['mandatory']['class']}]: {m['mandatory']['why']}"})
+    for m in acct["mandatory_unproven"]:
+        problems.append({"code": "MANDATORY_STEP_NOT_PROVEN", "detail": f"step {m['index']} {m['name']!r} [{m['mandatory']['class']}] ended {m['outcome_class']} ({m['status']}), so its gate was not established"})
+    if not acct["reconciles"]:
+        problems.append({"code": "ACCOUNTING_DOES_NOT_RECONCILE", "detail": ", ".join(c["check"] for c in acct["reconciliation"] if not c["ok"])})
     dist = run_ws / "dist"
-    if failed:
+    if failed or acct["mandatory_failures"]:
         status = "FAILED"
-    elif uncertain or problems or any(st not in passed_stages for st in REQUIRED_STAGES) or jr["conclusion"] != "success":
+    elif uncertain or problems or acct["unexecuted_stages"] or jr["conclusion"] != "success":
         status = "NOT_VERIFIED"
-        for st in REQUIRED_STAGES:
-            if st not in passed_stages:
-                problems.append({"code": "STAGE_NOT_PROVEN", "detail": f"no step of stage {st} ran to a passing result"})
+        for st in acct["unexecuted_stages"]:
+            problems.append({"code": "STAGE_NOT_PROVEN", "detail": f"no step of stage {st} ran to a passing result"})
     elif not dist.is_dir() or not any(dist.rglob("*")):
         status = "NOT_VERIFIED"
         problems.append({"code": "DIST_MISSING", "detail": "every step passed but no dist/ artifact exists to stage"})
@@ -491,7 +539,11 @@ def run_stages(plan: StagePlan, workspace: Path, out: Path, *, state_dir: Option
         "dependencies": jr.get("dependencies"), "problems": problems, "warnings": plan.warnings,
         "counts": {"run": len(ran), "passed": sum(1 for s in ran if s["status"] == "PASSED"), "failed": len(failed), "uncertain": len(uncertain),
                    "handoff": sum(1 for s in steps if s["disposition"] == HANDOFF), "post_publication": sum(1 for s in steps if s["disposition"] == POST),
-                   "ported": sum(1 for s in steps if s["disposition"] == PORTED), "host_replaced": sum(1 for s in steps if s["disposition"] == HOST)},
+                   "ported": sum(1 for s in steps if s["disposition"] == PORTED), "host_replaced": sum(1 for s in steps if s["disposition"] == HOST),
+                   # P0-F, additive: the keys above keep their meaning (``failed`` is still the non-continue-on-error failures); these account for the rest
+                   "degraded": acct["classes"][A.OPTIONAL_DEGRADED], "approved_skip": acct["classes"][A.APPROVED_SKIP], "mandatory_failed": acct["classes"][A.MANDATORY_FAILURE],
+                   "unexecuted": acct["classes"][A.UNEXECUTED], "not_verified": acct["classes"][A.NOT_VERIFIED], "counts_reconcile": acct["reconciles"]},
+        "accounting": acct,
         "steps": steps,
         "protected_handoff": [{"index": s["index"], "name": s["name"], "reason": s["reason"], "secrets": s.get("secrets", []), "writes": s.get("writes", [])}
                               for s in steps if s["disposition"] == HANDOFF],
@@ -528,4 +580,12 @@ def check_evidence(path: Path, *, slot: str, workspace_commit: str) -> Tuple[Opt
         why.append("STAGE_EVIDENCE_MODE")
     if ev.get("published") or ev.get("evidence_is_publication_authorization"):
         why.append("STAGE_EVIDENCE_CLAIMS_PUBLICATION")
+    acct = ev.get("accounting")
+    if not isinstance(acct, dict) or acct.get("schema") != A.SCHEMA:
+        why.append("STAGE_EVIDENCE_NO_ACCOUNTING")          # produced before failure accounting existed: it may hide failed continue-on-error steps
+    else:
+        if not acct.get("reconciles"):
+            why.append("STAGE_EVIDENCE_COUNTS_DO_NOT_RECONCILE")
+        if acct.get("mandatory_failures") or acct.get("mandatory_unproven"):
+            why.append("STAGE_EVIDENCE_MANDATORY_STEP")
     return ev, why

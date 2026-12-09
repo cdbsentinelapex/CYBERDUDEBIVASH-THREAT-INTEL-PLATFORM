@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from tests.pp_support import REPO
-from portable_pipeline import candidate as C, cli, exitcodes as X, stages as ST, workspace as W
+from portable_pipeline import accounting as ACC, candidate as C, cli, exitcodes as X, stages as ST, workspace as W
 from portable_pipeline.config import load as load_config
 from portable_pipeline.fence import Fence, SlotLedger
 from portable_pipeline.state import StateStore
@@ -445,7 +445,8 @@ def test_requiring_stage_evidence_blocks_a_candidate_that_has_none(real_ws, tmp_
 def good_stage_evidence(real_ws, stage_dir, **over):
     ev = {"schema": ST.SCHEMA_EVIDENCE, "mode": "fresh_baseline", "slot": SLOT, "status": "COMPLETE", "published": False, "evidence_is_publication_authorization": False,
           "workspace": {"commit": W.verify(real_ws)["commit"]}, "state": {"generation": "g00000001-" + SLOT}, "plan": {"plan_sha256": "c" * 64},
-          "staging": {"listing_sha256": ST.staging_listing_sha256(stage_dir)}, "observation_authorization": None}
+          "staging": {"listing_sha256": ST.staging_listing_sha256(stage_dir)}, "observation_authorization": None,
+          "accounting": ACC.account([], {}, ())}
     ev.update(over)
     return ev
 
@@ -458,7 +459,11 @@ def test_check_evidence_rejects_every_binding_mismatch(real_ws, tmp_path):
     assert ST.check_evidence(p, slot=SLOT, workspace_commit=commit)[1] == []
     for over, why in (({"slot": "20261207T0800IST"}, "STAGE_EVIDENCE_SLOT"), ({"workspace": {"commit": "d" * 40}}, "STAGE_EVIDENCE_WORKSPACE_COMMIT"),
                       ({"status": "FAILED"}, "STAGE_EVIDENCE_FAILED"), ({"schema": "x"}, "STAGE_EVIDENCE_SCHEMA"), ({"mode": "other"}, "STAGE_EVIDENCE_MODE"),
-                      ({"published": True}, "STAGE_EVIDENCE_CLAIMS_PUBLICATION"), ({"evidence_is_publication_authorization": True}, "STAGE_EVIDENCE_CLAIMS_PUBLICATION")):
+                      ({"published": True}, "STAGE_EVIDENCE_CLAIMS_PUBLICATION"), ({"evidence_is_publication_authorization": True}, "STAGE_EVIDENCE_CLAIMS_PUBLICATION"),
+                      # P0-F: evidence that predates failure accounting, whose counts do not reconcile, or that records a mandatory failure cannot back a candidate
+                      ({"accounting": None}, "STAGE_EVIDENCE_NO_ACCOUNTING"),
+                      ({"accounting": {**ACC.account([], {}, ()), "reconciles": False}}, "STAGE_EVIDENCE_COUNTS_DO_NOT_RECONCILE"),
+                      ({"accounting": {**ACC.account([], {}, ()), "mandatory_failures": [{"index": 1}]}}, "STAGE_EVIDENCE_MANDATORY_STEP")):
         p.write_text(json.dumps(good_stage_evidence(real_ws, staging, **over)))
         assert why in ST.check_evidence(p, slot=SLOT, workspace_commit=commit)[1], over
     p.write_text("{not json")

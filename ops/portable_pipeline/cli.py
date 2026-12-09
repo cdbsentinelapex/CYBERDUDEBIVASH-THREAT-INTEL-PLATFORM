@@ -482,7 +482,11 @@ def cmd_build_candidate(args) -> int:
             return _fail(X.INTEGRITY_FAILURE, "STAGE_EVIDENCE_REJECTED", ",".join(sorted(set(why))))
         mode, auth = sev["mode"], sev.get("observation_authorization")
         stage_block = {"evidence_sha256": sha256_file(sev_path), "status": sev["status"], "plan_sha256": (sev.get("plan") or {}).get("plan_sha256"),
-                       "mode": mode, "state_generation": (sev.get("state") or {}).get("generation"), "staging_listing_sha256": sev["staging"]["listing_sha256"]}
+                       "mode": mode, "state_generation": (sev.get("state") or {}).get("generation"), "staging_listing_sha256": sev["staging"]["listing_sha256"],
+                       # P0-F: what the protected authority needs to see without opening the stage evidence - optional steps that failed are listed, never hidden
+                       "accounting": {"reconciles": sev["accounting"]["reconciles"], "classes": sev["accounting"]["classes"],
+                                      "degraded_steps": [{k: d.get(k) for k in ("index", "name", "stage", "status", "error_annotations")} for d in sev["accounting"]["degraded"]],
+                                      "mandatory_steps": len(sev["accounting"]["mandatory_steps"])}}
     try:
         lease = Fence(sd).acquire(owner="build-candidate")
     except LockedError:
@@ -522,7 +526,7 @@ def cmd_stages_plan(args) -> int:
         from .util import atomic_write_json
         atomic_write_json(Path(args.out), doc)
     summary = {k: doc[k] for k in ("workflow", "workflow_commit", "workflow_sha256", "rules_sha256", "plan_sha256", "review_current", "counts", "stages",
-                                   "errors", "warnings", "withheld_job_env")}
+                                   "errors", "warnings", "withheld_job_env", "mandatory_steps")}
     if args.steps:
         summary["steps"] = doc["steps"]
     return _result(X.OK if doc["ok"] else X.PREFLIGHT_BLOCKED, "PLAN_OK" if doc["ok"] else "PLAN_BLOCKED", "OK" if doc["ok"] else "BLOCKED", summary)
@@ -659,8 +663,12 @@ def cmd_stages_run(args) -> int:
             return _fail(hold, exc.code, exc.detail[:400])
         ev["fence_token"] = lease.token
         summary = {"status": ev["status"], "mode": ev["mode"], "slot": ev["slot"], "counts": ev["counts"], "problems": ev["problems"][:10],
-                   "failed_steps": [{"index": x["index"], "name": x["name"], "stage": x["stage"], "status": x["status"]}
-                                    for x in ev["steps"] if x["disposition"] == "RUN" and x["status"] not in ("PASSED", "SKIPPED", "NOT_RUN")][:10],
+                   "failed_steps": [{"index": x["index"], "name": x["name"], "stage": x["stage"], "status": x["status"], "outcome_class": x["outcome_class"]}
+                                    for x in ev["steps"] if x["disposition"] == "RUN" and x["outcome_class"] not in ("PASS", "APPROVED_SKIP")][:10],
+                   "accounting": {"classes": ev["accounting"]["classes"], "reconciles": ev["accounting"]["reconciles"], "blocking_reasons": ev["accounting"]["blocking_reasons"],
+                                  "unexecuted_stages": ev["accounting"]["unexecuted_stages"],
+                                  "degraded_steps": [{"index": d["index"], "name": d["name"], "stage": d["stage"], "status": d["status"]} for d in ev["accounting"]["degraded"]][:20],
+                                  "mandatory_failures": [{"index": d["index"], "name": d["name"], "class": d["mandatory"]["class"]} for d in ev["accounting"]["mandatory_failures"]]},
                    "evidence_path": ev["evidence_path"], "evidence_sha256": ev["evidence_sha256"], "staging_path": ev["staging"]["path"],
                    "staging_files": ev["staging"]["files"], "protected_handoff_steps": ev["counts"]["handoff"], "duration_s": ev["duration_s"]}
         note = ("Stages 5-8 complete over the committed state generation. Nothing was published; pass the evidence to `build-candidate --stage-evidence`."

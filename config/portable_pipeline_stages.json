@@ -168,5 +168,19 @@
       "run": "python3 ops/portable_pipeline/orchestrator_bridge.py stage_sync_root_feed_json",
       "why": "run_pipeline.py main() calls stage_sync_root_feed_json() a second time after report generation ('FINAL ... double-guarantee'); the bridge keeps the same sequence so the feed matches the manifest the report stage left behind."
     }
+  ],
+  "mandatory_despite_continue_on_error": [
+    {
+      "id": "release.predeploy_gate",
+      "name_regex": "^STAGE 5\\.4\\.5d - Pre-Deploy Gate",
+      "class": "release_policy",
+      "why": "scripts/pre_deploy_gate.py documents exit 1 as 'gate FAILED, deployment BLOCKED' and the step name declares HARD FAIL; the workflow nevertheless marks the step continue-on-error, which would let a failed pre-deploy gate pass as a green step."
+    },
+    {
+      "id": "security.entitlement_drift_gate",
+      "name_regex": "^STAGE 4\\.065 - Entitlement Resource Drift Gate",
+      "class": "security",
+      "why": "scripts/entitlement_resource_drift_gate.py documents that drift silently fails OPEN on a resource an operator believes is enforced and that the gate 'hard-fails CI'; the workflow wrapper prints ::error:: and then exits 0, so only the error annotation reveals the failure."
+    }
   ]
 }
