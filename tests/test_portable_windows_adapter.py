@@ -278,3 +278,66 @@ def test_the_nested_return_check_catches_the_defect_that_the_host_found():
     new = "function Resolve-Python {\n    if (Get-Command py) { return @('py', '-3') }\n}\n"
     assert _NESTED_RETURN.search(_resolve_python_body(old))
     assert not _NESTED_RETURN.search(_resolve_python_body(new))
+
+
+# ----------------------------------------------------------------------------------------------------------------- task 32: opt-in WSL ext4 stage placement
+def stage_root_checks():
+    """The -StageRoot validation expressions, taken from the script text so a change to them is exercised here (the patterns are .NET and Python compatible)."""
+    shape = re.search(r"\$StageRoot -notmatch '([^']+)' -or \$StageRoot -match '([^']+)'", TEXT)
+    mnt = re.search(r"if \(\$StageRoot -match '(\^/mnt[^']*)'\)", TEXT)
+    assert shape and mnt, "the -StageRoot validation expressions moved: update this test with them"
+    return shape.group(1), shape.group(2), mnt.group(1)
+
+
+@pytest.mark.parametrize("value,ok", [
+    ("/home/user/cdb-stage", True), ("/home/user/cdb-stage/", True), ("/var/lib/cdb_stage.1", True), ("/mntx/cdb", True),
+    ("~/cdb-stage", False), ("cdb-stage", False), ("./cdb-stage", False), ("/", False), ("//", False), ("/home/user/../etc", False), ("/..", False),
+    ("/home/user/my stage", False), ("/home/user/a;b", False), ("/home/user/$HOME", False), ("/home/user/a'b", False), ("C:/cdb", False), ("\\\\wsl.localhost\\x\\y", False),
+    ("/mnt/c/cdb-stage", False), ("/mnt", False), ("/mnt/", False), ("", False),
+])
+def test_stage_root_must_be_a_wsl_native_absolute_path_of_safe_characters(value, ok):
+    shape, dotdot, mnt = stage_root_checks()
+    rejected = (not re.search(shape, value)) or bool(re.search(dotdot, value)) or bool(re.search(mnt, value)) or not value.rstrip("/")
+    assert (not rejected) is ok, value
+
+
+def test_stage_root_is_opt_in_validated_before_any_process_starts_and_leaves_the_default_flow_as_it_was():
+    assert "[string]$StageRoot" in TEXT and "$StageRoot = $StageRoot.TrimEnd('/')" in TEXT
+    first_process = TEXT.index("Invoke-Cdb 'slot'")
+    for needle in ("-StageRoot needs -StagesHost Wsl", "-StageRoot must be an absolute POSIX path", "-StageRoot is on a Windows drive mount", "-StageRoot must not be the filesystem root"):
+        at = TEXT.index(needle)
+        assert at < first_process, needle
+        assert re.search(r"Write-Result \$ExitCodes\.USAGE", TEXT[max(0, at - 220):at]), needle              # a usage error (2), never a hold
+    # every placement decision falls back to exactly the previous expression when -StageRoot is absent
+    assert "else { Join-Path $WsRoot 'publisher' }" in TEXT and "else { $Repo }" in TEXT and "else { $PubWorkspaceHost }" in TEXT
+    assert 'else { ConvertTo-HostPath (Join-Path $WorkRoot "stage-runs/$Slot-$RunId") }' in TEXT and "else { ConvertTo-HostPath $PubWorkspace }" in TEXT
+    assert "-ViaWsl:([bool]$StageRoot)" in TEXT
+
+
+def test_only_the_workspace_and_stage_run_move_to_ext4_and_everything_the_authority_consumes_stays_windows_side():
+    """build-candidate, verify-candidate and admit keep running under Windows Python against the host-owned -StateDir: the Fence, the sealed candidate, the slot ledger and the
+    reservation are written by the same executable as before. They only READ the ext4 workspace and stage evidence, through the UNC path wslpath -w returns."""
+    code = "\n".join(ln for ln in TEXT.splitlines() if not ln.lstrip().startswith("#"))
+    for step in ("build-candidate", "verify-candidate", "admit", "ingest", "prepare-workspace'", "slot", "stages-plan", "hold-record"):
+        for ln in (ln for ln in code.splitlines() if f"Invoke-Cdb '{step}" in ln):
+            assert "-ViaWsl" not in ln or step == "prepare-workspace'", ln
+    build = next(lit for cmd, lit in array_literals(TEXT) if cmd == "build-candidate")
+    assert "'--state-dir', $StateDir" in build and "$PubWorkspace" in build and "$StageRoot" not in build and "$StageOutHost" not in build
+    admit = next(lit for cmd, lit in array_literals(TEXT) if cmd == "admit")
+    assert "'--state-dir', $StateDir" in admit and "'--workspace', $PubWorkspace" in admit and "$StageRoot" not in admit
+    ingest = next(lit for cmd, lit in array_literals(TEXT) if cmd == "ingest")
+    assert "$StageRoot" not in ingest and "$StageRoot" not in TEXT.split("# --- stage 9", 1)[1], "ingest and everything from stage 9 on never see the ext4 layout"
+    # stage-host paths are mapped back for the Windows readers; `path` keeps meaning "openable by this Windows process"
+    assert "$PubWorkspace = if ($StageRoot) { ConvertFrom-HostPath $PubWorkspaceHost }" in TEXT
+    assert "$StageEvidence = ConvertFrom-HostPath $r.Doc.summary.evidence_path" in TEXT and "$Staging = ConvertFrom-HostPath $r.Doc.summary.staging_path" in TEXT
+    assert "state-dir', (ConvertTo-HostPath $StateDir)" in TEXT                                          # the state directory is never relocated
+    assert "$StageRoot" not in TEXT.split("# --- slot + offline plan", 1)[1].split("# --- stage-host runtime readiness", 1)[0]
+
+
+def test_the_summary_is_additive_and_every_step_records_its_wall_time():
+    assert "$Summary.stage_root = if ($StageRoot) { $StageRoot } else { $null }" in TEXT
+    assert "location = $(if ($StageRoot) { 'wsl_ext4' } else { 'windows_drive' }); stage_host_path = $PubWorkspaceHost" in TEXT
+    assert "publisher_workspace = [ordered]@{ path = $PubWorkspace; commit = $r.Doc.summary.commit; tree = $r.Doc.summary.tree; files = $r.Doc.summary.files" in TEXT      # keys kept
+    assert "[System.Diagnostics.Stopwatch]::StartNew()" in TEXT and "seconds = [Math]::Round($sw.Elapsed.TotalSeconds, 1)" in TEXT
+    assert "schema = 'cdb_windows_adapter_result/1'" in TEXT                                              # additive keys only: the schema id is unchanged
+    assert "observations = (Get-Prop $ss 'observations')" in TEXT, "the step-181 / catalogue findings must be visible in the adapter summary of either layout"

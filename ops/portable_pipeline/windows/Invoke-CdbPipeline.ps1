@@ -37,6 +37,12 @@
                          (no production write, no live writer, no open reservation, class predicate met, retry budget left); a security-critical or unclassified hold is never recovered this way.
                          See docs/ops/PORTABLE_PIPELINE_CODEX_HANDOFF.md section 23.
 .PARAMETER BootstrapStageVenv  Build or repair -StageVenv first (idempotent, unprivileged, pins from requirements.txt; no change and no network when it is already ready).
+.PARAMETER StageRoot     OPT-IN performance layout (default: off, nothing changes). An ABSOLUTE POSIX directory on the WSL native filesystem (ext4), e.g. /home/<user>/cdb-stage, as the stage host sees it.
+                         When set, the publisher workspace (the sealed whole-tree export, ~26k files) is prepared there and stages 5-8 run on it with their run directory there as well, so the seal
+                         hashing, the workspace verification, the sealed copy and the ~200 job steps stop going through the Windows drive (drvfs). Requires -StagesHost Wsl; /mnt/* is refused.
+                         Everything the protected authority consumes is unchanged: -StateDir stays on the Windows drive and build-candidate, verify-candidate and admit still run under Windows
+                         Python, so the Fence, the candidate and the reservation are written by the same executable as before; they read the ext4 workspace and stage evidence through the
+                         \\wsl.localhost UNC path that `wslpath -w` returns. Safe characters only (letters, digits, . _ - /). See docs/ops/PORTABLE_PIPELINE_WSL_EXT4_STAGE.md.
 #>
 [CmdletBinding()]
 param(
@@ -55,7 +61,8 @@ param(
     [string]$ConfigFile,
     [string]$StageVenv,
     [switch]$BootstrapStageVenv,
-    [switch]$AutoRecoverHold
+    [switch]$AutoRecoverHold,
+    [string]$StageRoot
 )
 
 Set-StrictMode -Version Latest
@@ -129,14 +136,16 @@ function Invoke-Cdb {
     } else {
         $argv = @(Resolve-Python) + @('-B', $Launcher) + $CliArgs
     }
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
     $stdout = & $argv[0] @($argv[1..($argv.Count - 1)]) 2>$err
     $code = $LASTEXITCODE
+    $sw.Stop()
     $text = ($stdout -join "`n")
     # The full result document is evidence too (stderr alone lost the exact failing module on run 20261208T173156Z): keep it next to the stderr log.
     $resultFile = Join-Path $LogDir "$Step.result.json"
     [System.IO.File]::WriteAllText($resultFile, $text, (New-Object System.Text.UTF8Encoding($false)))
     try { $doc = $text | ConvertFrom-Json -Depth 32 } catch { $doc = [pscustomobject]@{ reason = 'NON_JSON_STDOUT'; detail = $text.Substring(0, [Math]::Min(300, $text.Length)) }; if ($code -eq 0) { $code = $ExitCodes.INTERNAL } }
-    $Summary.steps += [ordered]@{ step = $Step; exit_code = $code; reason = (Get-Prop $doc 'reason'); detail = (Get-Prop $doc 'detail'); stderr_log = $err; result_json = $resultFile }
+    $Summary.steps += [ordered]@{ step = $Step; exit_code = $code; reason = (Get-Prop $doc 'reason'); detail = (Get-Prop $doc 'detail'); stderr_log = $err; result_json = $resultFile; seconds = [Math]::Round($sw.Elapsed.TotalSeconds, 1) }
     return @{ Code = $code; Doc = $doc }
 }
 
@@ -175,9 +184,19 @@ if (Test-Path -LiteralPath (Join-Path $StateDir 'HOLD.json')) {
     if (-not $holdCleared) { Write-Result $ExitCodes.LOCKED "HOLD.json exists in ${StateDir}: an operator must resolve the previous hold first (hold-status shows its class, evidence and required authority)" }
 }
 if ($BootstrapStageVenv -and [string]::IsNullOrWhiteSpace($StageVenv)) { Write-Result $ExitCodes.USAGE '-BootstrapStageVenv needs -StageVenv' }
+if ($StageRoot) {
+    # The ext4 layout is a placement choice for stages 5-8 only. It must be a real WSL-native absolute path: a /mnt/<drive> path IS the Windows drive again (no gain, same hazards),
+    # a relative or ~ path would be resolved differently by each tool, and anything outside the safe set would be re-split by the wsl.exe command line.
+    if ($StagesHost -ne 'Wsl') { Write-Result $ExitCodes.USAGE '-StageRoot needs -StagesHost Wsl' }
+    if ($StageRoot -notmatch '^/[A-Za-z0-9._/-]+$' -or $StageRoot -match '(^|/)\.\.(/|$)') { Write-Result $ExitCodes.USAGE "-StageRoot must be an absolute POSIX path of letters, digits, '.', '_', '-' and '/' with no '..' segment: $StageRoot" }
+    if ($StageRoot -match '^/mnt(/|$)') { Write-Result $ExitCodes.USAGE "-StageRoot is on a Windows drive mount ($StageRoot): use a directory on the WSL native filesystem, e.g. /home/<user>/cdb-stage" }
+    $StageRoot = $StageRoot.TrimEnd('/')
+    if ([string]::IsNullOrEmpty($StageRoot)) { Write-Result $ExitCodes.USAGE '-StageRoot must not be the filesystem root' }
+}
 $cfg = if ($ConfigFile) { @('--config', $ConfigFile) } else { @() }
 $VenvArgs = if ($StageVenv) { @('--stage-venv', $StageVenv) } else { @() }
 $Summary.stage_venv = if ($StageVenv) { $StageVenv } else { $null }
+$Summary.stage_root = if ($StageRoot) { $StageRoot } else { $null }
 
 # --- slot + offline plan (no state touched) -------------------------------------------------------------------------------------
 $r = Invoke-Cdb 'slot' (@('slot') + $cfg)
@@ -232,26 +251,33 @@ if ($Mode -eq 'Fresh') {
 # stages 5-9 get their OWN sealed whole-tree export of the SAME commit (ingest writes data/ into its workspace; a whole-tree seal would flag that).
 # `reports/` (tens of thousands of generated files) is left out: it is a generated artefact, rebuilt from the committed manifest by the stages themselves.
 # Evidence binding is by commit equality, so both workspaces are interchangeable for build-candidate and admission.
-$PubRoot = Join-Path $WsRoot 'publisher'
-$r = Invoke-Cdb 'prepare-workspace-publisher' @('prepare-workspace', '--repo', $Repo, '--commit', $Commit, '--root', $PubRoot, '--keep', '2', '--whole-tree', '--exclude', 'reports', '--max-mb', '1024')
+# -StageRoot (opt-in): the SAME command, run by the stage host (WSL) against a native ext4 directory; its result paths are stage-host paths and are mapped back below.
+$PubRoot = if ($StageRoot) { "$StageRoot/workspaces/publisher" } else { Join-Path $WsRoot 'publisher' }
+$PubRepo = if ($StageRoot) { ConvertTo-HostPath $Repo } else { $Repo }
+$r = Invoke-Cdb 'prepare-workspace-publisher' @('prepare-workspace', '--repo', $PubRepo, '--commit', $Commit, '--root', $PubRoot, '--keep', '2', '--whole-tree', '--exclude', 'reports', '--max-mb', '1024') -ViaWsl:([bool]$StageRoot)
 Assert-Ok $r 'prepare-workspace-publisher'
 if ($r.Doc.summary.commit -ne $Summary.workspace.commit) {
     Stop-OnHold $ExitCodes.INTEGRITY_FAILURE 'prepare-workspace-publisher' ([pscustomobject]@{ reason = 'WORKSPACE_COMMIT_MISMATCH'; detail = "publisher $($r.Doc.summary.commit) vs ingest $($Summary.workspace.commit)" })
     Write-Result $ExitCodes.INTEGRITY_FAILURE "publisher workspace commit $($r.Doc.summary.commit) differs from ingest workspace commit $($Summary.workspace.commit)"
 }
-$PubWorkspace = $r.Doc.summary.workspace
-$Summary.publisher_workspace = [ordered]@{ path = $PubWorkspace; commit = $r.Doc.summary.commit; tree = $r.Doc.summary.tree; files = $r.Doc.summary.files }
+$PubWorkspaceHost = $r.Doc.summary.workspace                                  # as the stage host sees it
+# `path` keeps meaning "a path this Windows process can open": under -StageRoot it is the UNC path wslpath -w returns (build-candidate / admit read the workspace through it).
+$PubWorkspace = if ($StageRoot) { ConvertFrom-HostPath $PubWorkspaceHost } else { $PubWorkspaceHost }
+$Summary.publisher_workspace = [ordered]@{ path = $PubWorkspace; commit = $r.Doc.summary.commit; tree = $r.Doc.summary.tree; files = $r.Doc.summary.files
+                                           location = $(if ($StageRoot) { 'wsl_ext4' } else { 'windows_drive' }); stage_host_path = $PubWorkspaceHost }
 
 # --- stages 5-8 ------------------------------------------------------------------------------------------------------------------------
-$StageOut = Join-Path $WorkRoot "stage-runs/$Slot-$RunId"
-$stageArgs = @('stages-run', '--workspace', (ConvertTo-HostPath $PubWorkspace), '--state-dir', (ConvertTo-HostPath $StateDir), '--slot', $Slot,
-               '--repo', (ConvertTo-HostPath $Repo), '--out', (ConvertTo-HostPath $StageOut))
+$StageOutHost = if ($StageRoot) { "$StageRoot/stage-runs/$Slot-$RunId" } else { ConvertTo-HostPath (Join-Path $WorkRoot "stage-runs/$Slot-$RunId") }
+$StageWsHost = if ($StageRoot) { $PubWorkspaceHost } else { ConvertTo-HostPath $PubWorkspace }
+$stageArgs = @('stages-run', '--workspace', $StageWsHost, '--state-dir', (ConvertTo-HostPath $StateDir), '--slot', $Slot,
+               '--repo', (ConvertTo-HostPath $Repo), '--out', $StageOutHost)
 $stageArgs += $VenvArgs
 if ($Mode -eq 'StaleBaselineObservation') { $stageArgs += @('--mode', 'stale_baseline_observation', '--authorization-ref', $AuthorizationRef) }
 $r = Invoke-Cdb 'stages-run' $stageArgs -ViaWsl:($StagesHost -eq 'Wsl')
 $ss = Get-Prop $r.Doc 'summary'
 $Summary.stages = [ordered]@{ status = (Get-Prop $ss 'status'); mode = (Get-Prop $ss 'mode'); evidence = (Get-Prop $ss 'evidence_path'); evidence_sha256 = (Get-Prop $ss 'evidence_sha256')
-                              staging = (Get-Prop $ss 'staging_path'); protected_handoff_steps = (Get-Prop $ss 'protected_handoff_steps') }
+                              staging = (Get-Prop $ss 'staging_path'); protected_handoff_steps = (Get-Prop $ss 'protected_handoff_steps')
+                              observations = (Get-Prop $ss 'observations') }       # cdb_stage_observations/1 findings: the same text whatever filesystem the stages ran on
 if ($Mode -eq 'StaleBaselineObservation') {
     # An observation is reviewer evidence only: exit 10 (prepared) is expected; anything else is reported as is. No candidate is admitted.
     if ($r.Code -ne $ExitCodes.PREPARED_NOT_PUBLISHED) { Assert-Ok $r 'stages-run' }
