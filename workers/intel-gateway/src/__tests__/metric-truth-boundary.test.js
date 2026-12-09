@@ -447,9 +447,21 @@ test('landing and enterprise dashboards keep raw credentials out of persistent s
   assert.match(os, /Authentication failed\. Access remains locked\./);
 
   const keyManager = fs.readFileSync(new URL('../../../../api-key-manager.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(keyManager, /sessionStorage\.(?:setItem|getItem)\(['"]sentinel_token/);
+  // R10 (#1163) restores a signed-in session from the login JWT that login.html keeps in
+  // sessionStorage (tab-scoped). The security property this test protects is unchanged and is
+  // asserted directly: the key manager never WRITES any credential to any storage, never uses
+  // localStorage, and restores a session only as a server-verified JWT (never a raw API key).
+  assert.doesNotMatch(keyManager, /localStorage/);
+  assert.doesNotMatch(keyManager, /sessionStorage\.setItem\(/);
+  assert.match(keyManager, /sessionStorage\.getItem\(['"]sentinel_token['"]\)[\s\S]{0,200}authenticateCredential\(token, true\)/);
+  assert.match(keyManager, /requireJwt && verdict\.jwt !== true/);
   assert.match(keyManager, /\/api\/account\/usage/);
-  assert.match(keyManager, /Authentication failed\. Access remains locked\./);
+  // Fail-closed behavior (the property the old wording stood for), asserted structurally: on ANY
+  // failure the token is cleared, the auth gate is shown again and the page stays locked; the
+  // current user-facing wording is R10's.
+  assert.match(keyManager, /\} catch \(_\) \{\s*state\.token = null;\s*showAuthGate\(\);/);
+  assert.match(keyManager, /Unable to confirm account access\. Please sign in again or contact support\./);
+  assert.doesNotMatch(keyManager, /Access remains unlocked|authGate'\)\.style\.display = 'none';\s*\}\s*catch/);
 });
 
 test('enterprise customer dashboards never persist raw API keys and fail closed on authentication', () => {
