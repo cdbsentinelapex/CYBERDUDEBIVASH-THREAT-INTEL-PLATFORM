@@ -32,6 +32,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from . import __version__
 from . import accounting as A
 from . import exitcodes as X
+from . import observations as O
 from . import workspace as W
 from .state import StateStore
 from .util import atomic_write_json, canonical_json, iso, package_digest, sha256_bytes, sha256_file, strict_load, utcnow
@@ -525,6 +526,7 @@ def run_stages(plan: StagePlan, workspace: Path, out: Path, *, state_dir: Option
             shutil.rmtree(staging)
         shutil.copytree(dist, staging, symlinks=False)
     code = _exit_for(status, steps, mode)
+    obs = O.observe(run_ws, clock())                      # P0-I, additive and read-only: the inputs the gates judged, before the workspace is discarded
     ev: Dict[str, Any] = {
         "schema": SCHEMA_EVIDENCE, "mode": mode, "slot": slot, "status": status, "exit_code": code, "exit_name": X.NAMES.get(code, "UNKNOWN"),
         "started_at": started, "finished_at": iso(clock()), "duration_s": round(time.monotonic() - t0, 2), "budget_minutes": budget,
@@ -544,6 +546,7 @@ def run_stages(plan: StagePlan, workspace: Path, out: Path, *, state_dir: Option
                    "degraded": acct["classes"][A.OPTIONAL_DEGRADED], "approved_skip": acct["classes"][A.APPROVED_SKIP], "mandatory_failed": acct["classes"][A.MANDATORY_FAILURE],
                    "unexecuted": acct["classes"][A.UNEXECUTED], "not_verified": acct["classes"][A.NOT_VERIFIED], "counts_reconcile": acct["reconciles"]},
         "accounting": acct,
+        "observations": obs,
         "steps": steps,
         "protected_handoff": [{"index": s["index"], "name": s["name"], "reason": s["reason"], "secrets": s.get("secrets", []), "writes": s.get("writes", [])}
                               for s in steps if s["disposition"] == HANDOFF],
