@@ -8,12 +8,12 @@ Status of this procedure: **IMPLEMENTED; structurally TESTED OFFLINE (`tests/tes
 
 | Decision | Choice | Why |
 |---|---|---|
-| Commit to build | `8c8b6e6b092ed6d34807acc78a8ea1801df6ced2` (the P0-H hold-classification commit, already on `origin/main`) | The last commit whose seven pinned Worker sources are byte-identical to the deployed R10 build `91d4c53bc5fe53196277e133c18d8be02a8c0867`. Admission refuses any later commit (the task 36 access-control change, `659cd7919`, alters `workers/intel-gateway/src/index.js`) until the protected authority deploys that Worker and advances the parity reference. The three Worker-pin tests pass at this commit and fail on `main`, each for that reason (evidence matrix). |
-| Optional recovery line | Local branch `cdb-recovery-pre-task36` = this commit + the pipeline-only commits (P0-I observations, task 32, P0-E, P0-H step 181, one scope-guard entry, this procedure and its test). It differs from `main` by exactly task 36's files. **Not pushed.** | Adds stage-evidence observations (they explain a blocked step 160 in the run summary), per-step timing, UTC log labels and a filesystem-independent step 181. None of it is needed to get a candidate. To use it, name the SHA to push and the branch to push it to (it cannot go to `main`, which already holds task 36); then set `$Commit` to the full SHA of its tip. |
-| Stage placement | Windows drive (the default). `-StageRoot` is **not used** | The ext4 layout is implemented and tested offline but has never run on the host. Step 181 no longer changes verdict with the filesystem on the optional line, but the layout stays disabled until its first timed run. |
+| Commit to build | `d7993d876f1ecc9f082547c2e4bb895748abb7cd`, the tip of the pushed branch `cdb-recovery-pre-task36`, a descendant of `8c8b6e6b092ed6d34807acc78a8ea1801df6ced2`. The SHA is the pin; the branch name is only where it is fetched from | `8c8b6e6b0` is the last commit whose seven pinned Worker sources are byte-identical to the deployed R10 build `91d4c53bc5fe53196277e133c18d8be02a8c0867`. Everything between it and the pinned commit is pipeline-side code, documents and tests, so the Worker sources stay identical (the three Worker-pin tests pass on this line and fail on `main`, each because the task 36 access-control change `659cd7919` alters `workers/intel-gateway/src/index.js`). Admission refuses `main` until the protected authority deploys that Worker and advances the parity reference. The base variant of this procedure (pin `8c8b6e6b0`, fast-forward) remains in the copy of this document on `main`. |
+| What the pinned commit adds over `8c8b6e6b0` | The P0-I stage-evidence observations, task 32 (opt-in `-StageRoot`, **not used**), P0-E UTC log labels, the P0-H filesystem-independent step 181, one scope-guard allowlist entry, and this procedure with its test. The line differs from `main` by exactly task 36's files plus this variant's document and test | Observations explain a blocked step 160 in the run summary, per-step timing is recorded, log labels are UTC and step 181 no longer changes verdict with the filesystem. None of it is needed to get a candidate; it makes the evidence readable. The factory job builds the checked-out `HEAD` (`-Commit` defaults to `HEAD`), so while this checkout stays on the pinned commit an enabled factory would build the same line. It is disabled. |
+| Stage placement | Windows drive (the default). `-StageRoot` is **not used** | The ext4 layout is implemented and tested offline but has never run on the host. Step 181 no longer changes verdict with the filesystem at the pinned commit, but the layout stays disabled until its first timed run. |
 | Step 181 | Stays a `RUN` step | It is `continue-on-error` and not mandatory. Its convergence domain needs evidence that exists only after a probed deployment; reclassifying the step needs an approved new version of the stage-rules contract and is a protected-authority decision. Missing evidence is never a pass: the observations read `NOT_EVALUATED`. |
 | TLS | Verification stays ON everywhere. When the default backend (schannel) fails, the procedure retries each git command with `-c http.sslBackend=openssl` (per command, nothing persisted). No `http.sslVerify=false`, no global or system config, no `safe.directory=*`, no promisor-remote removal, no `extensions.worktreeConfig` change | The host evidence: every HTTPS git operation failed under schannel with `SEC_E_INVALID_PARAMETER` and succeeded under OpenSSL. |
-| Checkout | Fast-forward only (`merge --ff-only`). A dirty tree, a diverged branch or a HEAD that is ahead of the commit stops the run with nothing changed | Never force-reset, never force-remove a worktree, never discard the operator's changes. |
+| Checkout | Detached switch to the pinned commit (`git switch --detach`), never a branch move. A dirty tree stops the run; a detached `HEAD` that is not an ancestor of the commit stops the run (leaving it would orphan commits); a branch you were on keeps every commit | The recovery line is not a continuation of `main` (it lacks task 36). Fast-forwarding your `main` onto it would make `main` diverge from `origin/main`. Never force-reset, never force-remove a worktree, never discard the operator's changes. Undo: `git switch <the branch named in C-branch.txt>`. |
 | Writers | Stop on `HOLD.json`, on another pipeline or factory process (Windows and WSL), and on a production generation that is newer than local state | The pipeline's own fence is the real guard; these checks fail early and explain. |
 
 ## 2. Operator-only actions (this procedure never does them)
@@ -36,7 +36,7 @@ git -C 'C:\CDB\repos\CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM' config --local --get
 ## 3. How to run
 
 1. Open `pwsh` (7.2+; the prompt in `C:\CDB\repos\CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM` is fine). Do not use Windows PowerShell 5.1.
-2. Confirm with the authority, then type `$AuthorityReady = $true`.
+2. Confirm with the authority, then type `$AuthorityReady = $true`. The first run fetches the pinned commit from `origin cdb-recovery-pre-task36` and leaves this checkout on a detached `HEAD` at it; no branch of yours is moved (the branch you were on is recorded in `C-branch.txt`).
 3. Paste the whole block below. It is paste-safe: it never prompts.
 4. It prints one line per phase and writes every command's result and stderr to `C:\CDB\factory-live\portable\recovery\<UTC stamp>\` plus a `phases.json` ledger. The cycle itself prints nothing for roughly 30 to 45 minutes; watch `C:\CDB\factory-live\portable\work\logs\<run id>\` from a second window.
 5. After the authority reports publication, type `$Mode = 'Verify'` and `$HandoffFile = '<the handoff.json path the first run printed>'`, then paste the block again.
@@ -55,7 +55,8 @@ if ($Mode -notin @('Prepare', 'Verify')) { throw 'Mode must be Prepare or Verify
 
 # ---- 0. fixed facts of this host (each is checked; a wrong value stops the run, nothing is guessed) ----
 $Repo = 'C:\CDB\repos\CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM'
-$Commit = '8c8b6e6b092ed6d34807acc78a8ea1801df6ced2'
+$Commit = 'd7993d876f1ecc9f082547c2e4bb895748abb7cd'
+$RecoveryBranch = 'cdb-recovery-pre-task36'
 $Data = 'C:\CDB\factory-live\portable'
 $Py = 'C:\cdb\venv\Scripts\python.exe'
 $Pwsh = 'C:\Program Files\PowerShell\7\pwsh.exe'
@@ -219,7 +220,7 @@ if ($ReachCode -ne 0) {
     Add-Phase 'B' 'OK' 'git reaches origin with the default TLS backend'
 }
 
-# ---- C. recovery checkout: inspect, materialize objects, fast-forward only ----
+# ---- C. recovery checkout: inspect, materialize objects, detached switch only ----
 $Head = Get-Oid (Invoke-Native 'C-head' $git @('-C', $Repo, 'rev-parse', 'HEAD'))
 $Branch = (Invoke-Native 'C-branch' $git @('-C', $Repo, 'symbolic-ref', '-q', '--short', 'HEAD') -OkCodes @(0, 1)).Text.Trim()
 $Dirty = @((Invoke-Native 'C-status' $git @('-C', $Repo, 'status', '--porcelain=v1', '--untracked-files=no')).Lines | Where-Object { $_ -match '^[ MADRCTU?!]{2} ' })
@@ -228,7 +229,7 @@ Add-Phase 'C' 'INSPECTED' ('branch [{0}] HEAD {1}, tracked modifications {2}' -f
 if ($Dirty.Count -gt 0) { throw ('the checkout has tracked modifications (' + $Dirty.Count + '). This procedure never resets, stashes or discards: an operator decides. Nothing was changed.') }
 $HaveCommit = Invoke-Native 'C-have-commit' $git @('-C', $Repo, 'cat-file', '-e', ($Commit + '^{commit}')) -OkCodes @(0, 1, 128)
 if ($HaveCommit.Code -ne 0) {
-    $null = Invoke-Native 'C-fetch-main' $git (@('-C', $Repo) + $GitTls + @('fetch', '--no-tags', 'origin', 'main'))
+    $null = Invoke-Native 'C-fetch-recovery-branch' $git (@('-C', $Repo) + $GitTls + @('fetch', '--no-tags', 'origin', $RecoveryBranch))
 }
 $null = Invoke-Native 'C-have-commit-after' $git @('-C', $Repo, 'cat-file', '-e', ($Commit + '^{commit}'))
 $Listing = Invoke-Native 'C-missing-before' $git @('-C', $Repo, 'rev-list', '--objects', '--missing=print', $Commit)
@@ -248,9 +249,11 @@ $StillMissing = @($After.Lines | Where-Object { $_.StartsWith('?') }).Count
 if ($StillMissing -ne 0) { throw ($StillMissing.ToString() + ' object(s) of the recovery commit are still missing after the fetch. Nothing was changed.') }
 Add-Phase 'C' 'OBJECTS' ('{0} missing object(s) fetched; 0 missing now' -f $Missing.Count)
 if ($Head -ne $Commit) {
-    $Ancestor = Invoke-Native 'C-ancestor' $git @('-C', $Repo, 'merge-base', '--is-ancestor', $Head, $Commit) -OkCodes @(0, 1)
-    if ($Ancestor.Code -ne 0) { throw ('HEAD ' + $Head + ' is not an ancestor of ' + $Commit + ' (diverged or ahead). Nothing was changed; an operator decides.') }
-    $null = Invoke-Native 'C-fast-forward' $git (@('-C', $Repo) + $GitTls + @('merge', '--ff-only', $Commit))
+    if ($Branch -eq '') {
+        $Ancestor = Invoke-Native 'C-ancestor' $git @('-C', $Repo, 'merge-base', '--is-ancestor', $Head, $Commit) -OkCodes @(0, 1)
+        if ($Ancestor.Code -ne 0) { throw ('HEAD ' + $Head + ' is detached and is not an ancestor of ' + $Commit + ': leaving it would orphan commits. Nothing was changed; an operator decides.') }
+    }
+    $null = Invoke-Native 'C-switch-detach' $git (@('-C', $Repo) + $GitTls + @('switch', '--detach', $Commit))
     $Head = Get-Oid (Invoke-Native 'C-head-after' $git @('-C', $Repo, 'rev-parse', 'HEAD'))
 }
 if ($Head -ne $Commit) { throw ('HEAD is ' + $Head + ', expected ' + $Commit) }
@@ -418,7 +421,7 @@ Write-Host 'CUSTOMER ACCEPTED requires, outside this script: (1) approved paid a
 |---|---|---|
 | A | `gateway-probe` (anonymous, five public routes), per-route status class (503 / 401 / 403 / 200); `status`; `HOLD.json`; other writers on Windows (CIM) and in WSL (`pgrep`) | all routes already 200; a hold; another process; production generation newer than local state by more than 180 min |
 | B | git version, TLS keys (`sslBackend`, `sslVerify`, `sslCAInfo`; no URL or header is printed), partial-clone/sparse shape, a read-only `ls-remote`; the default backend first, then OpenSSL per command | `http.sslVerify=false`; origin unreachable with either backend |
-| C | checkout inspection (branch, HEAD, tracked modifications, worktrees); fetch `origin main` if the commit is missing; list the commit's missing objects (`rev-list --objects --missing=print`), fetch exactly those in batches of 400 with the same arguments git's own lazy fetch uses; fast-forward (`merge --ff-only`) | tracked modifications; objects still missing; HEAD not an ancestor of the commit |
+| C | checkout inspection (branch, HEAD, tracked modifications, worktrees); fetch `origin cdb-recovery-pre-task36` if the commit is missing; list the commit's missing objects (`rev-list --objects --missing=print`), fetch exactly those in batches of 400 with the same arguments git's own lazy fetch uses; detached switch (`switch --detach`) | tracked modifications; objects still missing; a detached HEAD that is not an ancestor of the commit |
 | D | WSL git reads the same HEAD and has no missing object (proves the stage host's own git works on this repository, as the identity running the script) | HEAD differs; any object missing; dubious ownership (the error text names it) |
 | E | real WSL `$HOME`, Python >= 3.11, Node 22, `stage-venv` (idempotent, unprivileged, no `--user`, no global install), `runtime-check` must say `RUNTIME_READY` | any of those |
 | F | Windows vs WSL UTC skew (limit 120 s), local zone, eligible slot, slot ledger | skew; the slot is already `COMMITTED` unless `$ReuseCommittedSlot = $true` |
@@ -434,10 +437,10 @@ Write-Host 'CUSTOMER ACCEPTED requires, outside this script: (1) approved paid a
 
 ## 6. Rollback
 
-* Phases A to G change nothing except the evidence directory, the local object database (fetched objects) and, in C, a fast-forward of the checked-out branch (undo: `git reset --keep <previous HEAD>` by an operator; the previous HEAD is in `C-head.txt`).
+* Phases A to G change nothing except the evidence directory, the local object database (fetched objects) and, in C, a detached switch of the working tree to the pinned commit (undo: `git switch <the branch in C-branch.txt>` by an operator, nothing else; the previous HEAD is in `C-head.txt`).
 * H: `launch.py rollback-state --state-dir <state>` returns to the previous committed generation (never touches R2). An unpublished candidate is simply left to expire.
 * J: `admission-resolve` (see `FRESH_GENERATION_RUNBOOK.md` section 9).
 
 ## 7. What is not verified
 
-No host execution of this procedure, of tasks 32 or 36, of drvfs/9p behaviour, of a genuine cycle, a candidate, an admission, a publication, paid-customer access, the deployed Worker's identity, cross-runtime locking (the Windows `msvcrt` lock and the WSL `flock` are not guaranteed to exclude each other over drvfs; the fence token and the process checks above are defence in depth), the factory's installed state, or the stage venv. `AUTONOMOUSLY CERTIFIED` needs three consecutive unattended cycles and is not claimed.
+No host execution of this procedure (including `git switch --detach` on the host's sparse partial clone, which is shape-tested only against a local partial clone), of tasks 32 or 36, of drvfs/9p behaviour, of a genuine cycle, a candidate, an admission, a publication, paid-customer access, the deployed Worker's identity, cross-runtime locking (the Windows `msvcrt` lock and the WSL `flock` are not guaranteed to exclude each other over drvfs; the fence token and the process checks above are defence in depth), the factory's installed state, or the stage venv. `AUTONOMOUSLY CERTIFIED` needs three consecutive unattended cycles and is not claimed.

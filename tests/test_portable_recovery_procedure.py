@@ -225,7 +225,7 @@ def test_no_forbidden_construct_appears_in_the_script():
 def test_tls_stays_verified_and_the_only_git_override_is_a_per_command_openssl_backend():
     overrides = re.findall(r"'-c', '([^']+)'", SCRIPT)
     assert overrides == ["http.sslBackend=openssl"]
-    assert "ls-remote" in SCRIPT and "--filter=blob:none" in SCRIPT and "--ff-only" in SCRIPT and "--is-ancestor" in SCRIPT and "--missing=print" in SCRIPT
+    assert "ls-remote" in SCRIPT and "--filter=blob:none" in SCRIPT and "--detach" in SCRIPT and "--is-ancestor" in SCRIPT and "--missing=print" in SCRIPT
     assert "--stdin" not in SCRIPT, "object ids go as arguments in bounded batches (a piped list would carry CRLF from PowerShell)"
     assert "[Math]::Min($From + $BatchSize" in SCRIPT and "$BatchSize = 400" in SCRIPT
     for other in re.findall(r"^(?:git|`git)[^\n]*", TEXT, re.M):
@@ -249,7 +249,7 @@ def test_the_stop_conditions_the_directive_requires_are_implemented_before_any_s
         assert needle in SCRIPT, needle
     assert SCRIPT.index("# ---- G.") < SCRIPT.index("$AdapterArgs = @(") and SCRIPT.index("has not confirmed readiness") < SCRIPT.index("$AdapterArgs = @(")
     assert SCRIPT.index("# ---- C.") < SCRIPT.index("# ---- D.") < SCRIPT.index("# ---- E.") < SCRIPT.index("# ---- F.")
-    assert SCRIPT.index("C-materialize") < SCRIPT.index("C-fast-forward")                     # objects first, then the working tree moves
+    assert SCRIPT.index("C-materialize") < SCRIPT.index("C-switch-detach")                     # objects first, then the working tree moves
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------- facts
@@ -263,14 +263,48 @@ def test_host_constants_match_the_factory_registry_and_the_runbook():
     assert "$State = Join-Path $Data 'state'" in SCRIPT and "$Work = Join-Path $Data 'work'" in SCRIPT
 
 
-def test_the_commit_is_a_full_sha_that_is_an_ancestor_of_this_checkout_when_the_history_is_present():
+BASE_COMMIT = "8c8b6e6b092ed6d34807acc78a8ea1801df6ced2"        # the last commit whose seven pinned Worker sources equal the deployed R10 build
+PINNED_COMMIT = "d7993d876f1ecc9f082547c2e4bb895748abb7cd"      # the recovery line's tip when this variant was written (pushed as cdb-recovery-pre-task36)
+
+
+def _git(*args):
+    return subprocess.run(["git", *args], cwd=REPO, capture_output=True, text=True)
+
+
+def test_the_pinned_commit_is_a_full_sha_that_is_an_ancestor_of_this_checkout_when_the_history_is_present():
     commit = re.search(r"^\$Commit = '([0-9a-f]{40})'", SCRIPT, re.M).group(1)
-    assert commit in TEXT and commit.startswith("8c8b6e6b0")
-    have = subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=REPO, capture_output=True)
-    if have.returncode != 0:
-        pytest.skip("the recovery commit is not in this clone (shallow history)")
-    anc = subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], cwd=REPO, capture_output=True)
-    assert anc.returncode == 0, "HEAD must descend from the recovery commit"
+    assert commit == PINNED_COMMIT and commit in TEXT
+    if _git("cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
+        pytest.skip("the pinned commit is not in this clone (shallow history)")
+    assert _git("merge-base", "--is-ancestor", commit, "HEAD").returncode == 0, "HEAD must descend from the pinned commit"
+    if _git("cat-file", "-e", f"{BASE_COMMIT}^{{commit}}").returncode == 0:
+        assert _git("merge-base", "--is-ancestor", BASE_COMMIT, commit).returncode == 0, "the pinned commit must descend from the worker-parity base"
+
+
+def test_the_pinned_commit_keeps_worker_parity_and_runs_the_same_pipeline_code_as_this_checkout():
+    commit = PINNED_COMMIT
+    if _git("cat-file", "-e", f"{commit}^{{commit}}").returncode != 0 or _git("cat-file", "-e", f"{BASE_COMMIT}^{{commit}}").returncode != 0:
+        pytest.skip("history is not present in this clone")
+    # Worker parity with the deployed R10 build: nothing under workers/ differs from the parity base.
+    assert _git("diff", "--quiet", BASE_COMMIT, commit, "--", "workers").returncode == 0, "the pinned commit changes a Worker source: admission would refuse it"
+    # What the host runs is the pinned commit. Anything this checkout adds on top must be documents or this test, so the procedure never describes code it does not run.
+    changed = [p for p in _git("diff", "--name-only", commit, "HEAD").stdout.split() if p]
+    stray = [p for p in changed if not (p.startswith("docs/") or p == "tests/test_portable_recovery_procedure.py")]
+    assert stray == [], f"files differ between the pinned commit and HEAD that the host would not run: {stray}"
+
+
+def test_the_checkout_is_a_detached_switch_that_never_moves_a_branch_and_fetches_only_the_recovery_branch():
+    assert re.search(r"^\$RecoveryBranch = 'cdb-recovery-pre-task36'", SCRIPT, re.M)
+    assert "'fetch', '--no-tags', 'origin', $RecoveryBranch" in SCRIPT
+    assert "'origin', 'main'" not in SCRIPT, "the pinned commit is not on main"
+    assert "'switch', '--detach', $Commit" in SCRIPT
+    # no command that moves, creates, resets or deletes a branch or discards work
+    for verb in ("'merge'", "'reset'", "'checkout'", "'branch'", "'stash'", "'clean'", "'restore'", "'rebase'", "'pull'", "'worktree', 'remove'", "'update-ref'"):
+        assert verb not in SCRIPT, verb
+    # a detached start that is not an ancestor of the commit would be orphaned by the switch: that guard comes first
+    assert SCRIPT.index("if ($Branch -eq '')") < SCRIPT.index("C-switch-detach")
+    assert SCRIPT.index("is detached and is not an ancestor of") < SCRIPT.index("C-switch-detach")
+    assert SCRIPT.index("C-materialize") < SCRIPT.index("C-switch-detach")
 
 
 def test_the_prose_states_its_own_limits_and_the_operator_only_actions():
