@@ -1,0 +1,50 @@
+{
+  "contract_sha256": "5d5869d04b42a7da3b6375c6ecfd23d9e01113540f2ab6427a4a098acd3a444c",
+  "files": {
+    "api-docs.html": {
+      "bytes": 44107,
+      "git_blob_sha1": "5ccbeabaf30250913a525f88bcc8b0460ec90d1e",
+      "r10_blob_sha1": "6d2e76f2ea9ef2b30908999b04643b14ee937857",
+      "sha256": "e74a607354866345c38a88bd01d2ab1537965c792f59c186082d96f7d98cc691"
+    },
+    "api-key-manager.html": {
+      "bytes": 82394,
+      "git_blob_sha1": "4a8fb6dc10f23deb64976d523515021dc1d48002",
+      "r10_blob_sha1": "883395e01b3612cd85e09b6f29b68f7ac10bb6c9",
+      "sha256": "6bfc7045d37626ca34905ddce25e592181776bf48ef93a0c1d6de9820d4649db"
+    },
+    "contact-enterprise.html": {
+      "bytes": 35673,
+      "git_blob_sha1": "f37cc63902259a20f60e422800bc8e6a1379ac34",
+      "r10_blob_sha1": "1f438bf1693ea065482482f1ff5f6ae78f917e38",
+      "sha256": "15151bbf1fb29f93ba024f1e0758b36f72f0e353a79d6a9d9d62237613d6a7a0"
+    },
+    "get-api-key.html": {
+      "bytes": 38982,
+      "git_blob_sha1": "023d8e9108a82c2192d552d2cfc25a5ea11c32ca",
+      "r10_blob_sha1": "a81a993498bba656766187f5ab004da48b1049bc",
+      "sha256": "4c7fe1919fa44874a8934c4fa2eaa1f8ea6f9ff7b33ef3c76a79abf9dd2dfd66"
+    },
+    "login.html": {
+      "bytes": 30018,
+      "git_blob_sha1": "7ec8797eb947fd6c815a83510bb45583ae3086a7",
+      "r10_blob_sha1": "5cae8d2e7e94e83ec537a94db8aeb27ef5c2f3c8",
+      "sha256": "30f19f0a3c1fc45d259e95ad507d96ce0456693b2a1ce03810399b6e5a8d1390"
+    },
+    "pricing.html": {
+      "bytes": 43521,
+      "git_blob_sha1": "f6091aa1d194e0aadc41fa410daf4e3ee87d747c",
+      "r10_blob_sha1": "94a81add407b2bcd9cd214fdf179661395ef6c53",
+      "sha256": "b0f9987c8b1fa77fc6f98a597dc4850deb956f20ed84b54b4ab7c7df04c05094"
+    },
+    "public.html": {
+      "bytes": 31770,
+      "git_blob_sha1": "eb7b80014d01c8152ff5171bef57cc3d3b054849",
+      "r10_blob_sha1": "40ab253e8d637201d639665bddfd0dd9272363b9",
+      "sha256": "51269bd481910ae68d5ed66c98b91c11747111a2cd607e8e9f2699338b5efc7b"
+    }
+  },
+  "note": "Candidates only. Promotion needs the owner's approval, a reviewed edit of ops/portable_pipeline/commercial_baseline.APPROVED and the protected deployment authority.",
+  "schema": "cdb_commercial_r11_staging/1",
+  "status": "STAGED_NOT_DEPLOYED"
+}
