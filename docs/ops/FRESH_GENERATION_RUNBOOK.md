@@ -54,6 +54,8 @@ The first line is offline and touches no state. The second runs, in order: `slot
 It ends with exit **10 `PREPARED_NOT_PUBLISHED`** and one JSON summary: candidate path and manifest SHA-256, `admission.reservation`, `admission.evidence_path`, `admission.evidence_sha256`, `admission.evidence_valid_until`.
 Any other exit stops the run (see section 9). A candidate expires after `candidate_max_age_minutes` (60); an expired candidate is rebuilt from fresh acquisition, never extended.
 
+**Optional, off by default: `-StageRoot /home/<user>/cdb-stage`** prepares the publisher workspace and runs stages 5-8 on the WSL ext4 filesystem instead of the Windows drive (the 14-minute pre-step phase of the drvfs run). `-StateDir`, `ingest`, `build-candidate`, `verify-candidate` and `admit` are unchanged and still run under Windows Python. Every step's wall time is recorded in the summary (`steps[].seconds`). Do not enable it for the scheduled job until the step 181 disposition is decided (it changes verdict on ext4) and one host run has been measured: `docs/ops/PORTABLE_PIPELINE_WSL_EXT4_STAGE.md`.
+
 The individual stages (for reference; the adapter runs exactly these):
 
 ```powershell

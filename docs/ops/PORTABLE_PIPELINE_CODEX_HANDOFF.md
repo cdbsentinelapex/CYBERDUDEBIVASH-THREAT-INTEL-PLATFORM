@@ -253,6 +253,7 @@ python3 ops/portable_pipeline/launch.py stages-run --workspace <sealed ws> --sta
 stops at exit `10` (prepared, **not published**). It adds no pipeline logic, handles no credential (NVD_API_KEY is inherited by name), parks HOLD codes in `<StateDir>\HOLD.json`
 (a later run refuses to start until an operator removes it), and never calls `admission-confirm`, `verify-published` or any publication step. Stages 5–8 run through
 `wsl.exe` (`-StagesHost Wsl`, default) because the steps are bash; the Python step engine returns `UNSUPPORTED_HOST` on native Windows.
+Optional `-StageRoot <absolute WSL path>` (off by default) runs the publisher workspace and the stage run on the WSL ext4 filesystem; the state directory and every step the protected authority consumes (`build-candidate`, `verify-candidate`, `admit`) stay on Windows Python unchanged. See `docs/ops/PORTABLE_PIPELINE_WSL_EXT4_STAGE.md`.
 **Not parsed or executed by PowerShell here.** The step-by-step Windows procedure and the evidence to send back is `docs/ops/PORTABLE_PIPELINE_WINDOWS_VERIFICATION.md`.
 
 ## 13. Independent CI certification
