@@ -713,6 +713,12 @@ def cmd_stages_run(args) -> int:
                                   "unexecuted_stages": ev["accounting"]["unexecuted_stages"],
                                   "degraded_steps": [{"index": d["index"], "name": d["name"], "stage": d["stage"], "status": d["status"]} for d in ev["accounting"]["degraded"]][:20],
                                   "mandatory_failures": [{"index": d["index"], "name": d["name"], "class": d["mandatory"]["class"]} for d in ev["accounting"]["mandatory_failures"]]},
+                   "observations": {"findings": ev["observations"].get("findings", [])[:20],
+                                    "feed_newest_age_hours": (ev["observations"].get("feed") or {}).get("newest_age_hours"),
+                                    "feed_within_24h": (ev["observations"].get("feed") or {}).get("within_24h"),
+                                    "catalog_entries": (ev["observations"].get("report_catalog") or {}).get("entries"),
+                                    "release_governance_state": (ev["observations"].get("release_governance") or {}).get("state"),
+                                    "deployment_convergence": (ev["observations"].get("release_governance") or {}).get("deployment_convergence")},
                    "evidence_path": ev["evidence_path"], "evidence_sha256": ev["evidence_sha256"], "staging_path": ev["staging"]["path"],
                    "staging_files": ev["staging"]["files"], "protected_handoff_steps": ev["counts"]["handoff"], "duration_s": ev["duration_s"]}
         note = ("Stages 5-8 complete over the committed state generation. Nothing was published; pass the evidence to `build-candidate --stage-evidence`."
