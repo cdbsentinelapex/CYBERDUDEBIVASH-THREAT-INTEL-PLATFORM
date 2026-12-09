@@ -1,0 +1,9 @@
+{
+  "name": "cdb-r11-audit",
+  "version": "1.0.0",
+  "description": "Read-only browser audit for the staged R11 commercial pages (anonymous GETs only)",
+  "dependencies": {
+    "axe-core": "4.14.1"
+  },
+  "private": true
+}
