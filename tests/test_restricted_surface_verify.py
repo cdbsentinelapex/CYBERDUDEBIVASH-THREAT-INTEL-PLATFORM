@@ -1,6 +1,7 @@
 """Restricted-surface verification tool: behaviour against a simulated gateway (policy deployed vs. pre-policy) and parity with the Worker policy."""
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 import subprocess
@@ -15,6 +16,8 @@ import restricted_surface_verify as rsv  # noqa: E402
 
 PAID, UNPAID = "paid-key-0123456789", "unpaid-key-0123456789"
 RESTRICTED = {p for p, _ in rsv.RESTRICTED_ROUTES} | {rsv.NONEXISTENT_REPORT_PAGE}
+
+NOW = dt.datetime(2026, 12, 9, 1, 0, tzinfo=dt.timezone.utc)              # one hour after the fixtures' generated_at: inside the 6 h contract
 
 DENY_HEADERS = {"cache-control": "no-store", "vary": "Authorization, X-API-Key, X-Sentinel-Key", "x-robots-tag": "noindex, noarchive"}
 
@@ -39,9 +42,15 @@ ANON_HEALTH = {"status": "ok", "service": "sentinel-apex", "version": "1", "plat
                "view": "public", "generated_at": "2026-12-09T00:00:00Z"}
 
 
+FULL_HEALTH = {k: v for k, v in ANON_HEALTH.items() if k != "view"}
+FULL_HEALTH.update(advisory_count=118, critical_count=13, kev_confirmed=4, max_age_seconds=21600)
+
+
 def deployed_gateway(path, headers):
     """A gateway with the restricted-surface policy applied."""
     key = headers.get("X-API-Key")
+    if path == "/api/health" and key == PAID:                       # the customer operational view: the full envelope, private
+        return _resp(200, FULL_HEALTH, {"cache-control": "private, no-store"})
     if path in RESTRICTED:
         if key == PAID and path in DATA:
             return _resp(200, DATA[path], {"cache-control": "private, no-store"})
@@ -84,8 +93,9 @@ def test_policy_deployed_anonymous_only_verifies_the_boundary_and_does_not_claim
 
 
 def test_policy_deployed_with_an_approved_paid_identity_verifies_real_schemas():
-    r = rsv.run(deployed_gateway, paid_key=PAID, unpaid_key=UNPAID)
+    r = rsv.run(deployed_gateway, paid_key=PAID, unpaid_key=UNPAID, now=NOW)
     assert r["verdict"] == "BOUNDARY_AND_PAID_ACCESS_VERIFIED" and r["failed"] == 0 and r["skipped"] == 0
+    assert r["authenticated_freshness_verified"] is True and r["health"]["generated_at"] == "2026-12-09T00:00:00Z" and r["health"]["advisory_count"] == 118
     assert r["paid_access_verified"] is True and r["unpaid_refusal_verified"] is True
 
 
@@ -167,7 +177,7 @@ def test_transport_failure_is_a_failure_never_a_pass():
 
 
 def test_credentials_are_never_echoed_into_the_receipt():
-    text = json.dumps(rsv.run(deployed_gateway, paid_key=PAID, unpaid_key=UNPAID))
+    text = json.dumps(rsv.run(deployed_gateway, paid_key=PAID, unpaid_key=UNPAID, now=NOW))
     assert PAID not in text and UNPAID not in text
 
 
@@ -191,3 +201,83 @@ def test_cli_rejects_a_non_https_base_without_any_request():
     out = subprocess.run([sys.executable, str(REPO / "scripts/restricted_surface_verify.py"), "--base-url", "http://x"],
                          capture_output=True, text=True)
     assert out.returncode == 3 and "https" in out.stderr
+
+
+# ------------------------------------------------------------------------------------------------------------ authenticated freshness (v3, Article 9 J1/J2)
+def with_health(status, body, headers=None):
+    """The deployed policy gateway, except that the EXACT health route answers a paid identity with the given response."""
+    def gw(path, hdrs):
+        if path == "/api/health" and hdrs.get("X-API-Key") == PAID:
+            return _resp(status, body, headers if headers is not None else {"cache-control": "private, no-store"})
+        return deployed_gateway(path, hdrs)
+    return gw
+
+
+def freshness(r):
+    return by_name(r)[f"authenticated freshness: {rsv.HEALTH_PATH}"]
+
+
+def test_the_health_route_is_the_exact_route_with_no_wildcard():
+    assert rsv.HEALTH_PATH == "/api/health"
+
+
+def test_without_a_paid_identity_freshness_is_SKIPPED_and_never_claimed():
+    r = rsv.run(deployed_gateway, now=NOW)
+    assert freshness(r)["result"] == "SKIPPED" and r["authenticated_freshness_verified"] is False and r["health"] is None
+
+
+def test_a_stale_503_from_the_health_route_is_a_freshness_failure_with_its_evidence_kept():
+    stale = dict(FULL_HEALTH, status="unavailable", reason="intelligence_stale", intelligence={"status": "stale", "generated_at": "2026-12-08T00:00:00Z"})
+    r = rsv.run(with_health(503, stale), paid_key=PAID, now=NOW)
+    c = freshness(r)
+    assert c["result"] == "FAIL" and "stale_or_unavailable=True" in c["detail"] and r["verdict"] == "NOT_VERIFIED"
+    assert r["authenticated_freshness_verified"] is False and r["health"]["http"] == 503 and r["health"]["generated_at"] == "2026-12-08T00:00:00Z"
+
+
+def test_a_rejected_credential_is_reported_as_such_on_the_health_route_and_the_paid_routes():
+    def rejecting(path, headers):
+        if headers.get("X-API-Key") == PAID:
+            return _resp(401, {"error": "authentication_required"}, DENY_HEADERS)
+        return deployed_gateway(path, headers)
+    r = rsv.run(rejecting, paid_key=PAID, now=NOW)
+    assert "credential_rejected=True" in freshness(r)["detail"] and freshness(r)["result"] == "FAIL" and r["authenticated_freshness_verified"] is False
+    assert any("credential_rejected=True" in c["detail"] for c in r["checks"] if c["check"].startswith("paid access"))
+
+
+def test_a_paid_key_that_is_served_the_public_projection_is_not_freshness_evidence():
+    r = rsv.run(with_health(200, ANON_HEALTH), paid_key=PAID, now=NOW)
+    assert freshness(r)["result"] == "FAIL" and "public projection" in freshness(r)["detail"] and r["authenticated_freshness_verified"] is False
+
+
+@pytest.mark.parametrize("mutate,needle", [
+    (lambda h: h["intelligence"].update(generated_at="2026-12-08T00:00:00Z"), "outside"),            # older than the 6 h contract
+    (lambda h: h["intelligence"].update(generated_at="2026-12-09T03:00:00Z"), "outside"),            # in the future relative to the verifier clock
+    (lambda h: h["intelligence"].update(generated_at="2026-12-09T00:00:00"), "timezone"),            # no timezone: an incompatible timestamp semantic is never compared
+    (lambda h: h["intelligence"].update(status="stale"), "intelligence='stale'"),
+    (lambda h: h.update(advisory_count=0), "advisory_count"),
+    (lambda h: h.pop("advisory_count"), "advisory_count"),
+])
+def test_each_authenticated_freshness_defect_is_caught(mutate, needle):
+    body = json.loads(json.dumps(FULL_HEALTH))
+    mutate(body)
+    r = rsv.run(with_health(200, body), paid_key=PAID, now=NOW)
+    assert freshness(r)["result"] == "FAIL" and needle in freshness(r)["detail"], freshness(r)
+    assert r["authenticated_freshness_verified"] is False
+
+
+def test_a_shared_cacheable_health_response_for_a_paid_identity_is_a_failure():
+    r = rsv.run(with_health(200, FULL_HEALTH, {"cache-control": "public, max-age=300"}), paid_key=PAID, now=NOW)
+    assert freshness(r)["result"] == "FAIL" and "private/no-store" in freshness(r)["detail"]
+
+
+def test_the_count_and_window_may_live_inside_the_intelligence_object():
+    body = json.loads(json.dumps(FULL_HEALTH))
+    body["intelligence"].update(advisory_count=body.pop("advisory_count"), max_age_seconds=body.pop("max_age_seconds"))
+    r = rsv.run(with_health(200, body), paid_key=PAID, now=NOW)
+    assert freshness(r)["result"] == "PASS" and r["health"]["advisory_count"] == 118 and r["health"]["max_age_seconds"] == 21600
+
+
+def test_the_receipt_never_contains_a_credential_value():
+    r = rsv.run(deployed_gateway, paid_key=PAID, unpaid_key=UNPAID, now=NOW)
+    text = json.dumps(r)
+    assert PAID not in text and UNPAID not in text

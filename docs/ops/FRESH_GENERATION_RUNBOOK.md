@@ -109,6 +109,7 @@ The authority writes the candidate's objects with its own tooling and credential
 Use `--outcome FAILED` (the slot becomes retryable with fresh evidence) or `--outcome PARTIAL` (HOLD, exit 12: an operator decides) when the write did not complete. Record `PUBLISHED` only for a write that really completed; hiding a publication invites a duplicate.
 
 * `verify-published` fetches back every object of the candidate from the production origin and compares bytes. Exit 0 = `VERIFIED`; 12 = `PARTIAL`; 13 = failed.
+  Since the restricted-surface policy (1.1.0), candidate paths that the gateway refuses anonymously by design (`api/reports/{index,latest,stats}.json` and `reports/**` except the retired sitemap) are no longer readable without an identity: without `--credential-env <NAME>` (the NAME of an environment variable holding an approved paid key, never the key) they report `IDENTITY_PENDING` and the run exits 13; an anonymous 200 on one of them fails security (`RESTRICTED_PATH_ANONYMOUSLY_READABLE`). The corrected host procedure is `P0_RECOVERY_PROCEDURE_V3.md`.
 * `commercial-baseline --require-all` re-proves the R10 commercial baseline (homepage, pricing, login routing, contacts) is untouched by the publication. A publication that changes it is a regression, not a recovery.
 
 Live acceptance (read-only; repeat `gateway-probe` until stable, then keep the receipt):
