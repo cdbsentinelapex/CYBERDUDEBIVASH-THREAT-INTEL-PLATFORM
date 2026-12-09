@@ -174,6 +174,33 @@ def add_css(css: str) -> Patch:
     return sub1("</head>", '<style id="cdb-r11">' + css + "</style>\n</head>")
 
 
+
+def sidebar_buttons(expected: int) -> Patch:
+    """F1: the key manager's sidebar entries are ``div[onclick]`` (not focusable, no role). Same handler, same label, same icon, as a ``<button>``."""
+    pat = re.compile(r'<div class="sidebar-item( active)?" onclick="(showPage\(\'[a-z]+\'\))">\s*'
+                     r'(<span class="icon">.*?</span><span class="label">.*?</span>)\s*</div>', re.S)
+
+    def apply(t: str) -> str:
+        out, c = pat.subn(lambda m: '<button type="button" class="sidebar-item%s" onclick="%s"%s>%s</button>'
+                          % (m.group(1) or "", m.group(2), ' aria-current="page"' if m.group(1) else "",
+                                       m.group(3).replace('<span class="icon">', '<span class="icon" aria-hidden="true">', 1)), t)
+        if c != expected:
+            raise SystemExit(f"sidebar_buttons expected {expected} items, found {c}")
+        return out
+    return apply
+
+
+def mobile_toc(t: str) -> str:
+    """F2: the API reference sidebar is ``display:none`` at <=768px, so a phone had no table of contents. A native, script-free <details> disclosure carrying the same links."""
+    m = re.search(r'<nav class="sidebar" aria-label="API reference sections">(.*?)</nav>', t, re.S)
+    anchor = '<div class="content" role="main" id="main-content">'
+    if not m or t.count(anchor) != 1:
+        raise SystemExit("mobile_toc: sidebar or content anchor not found exactly once")
+    block = ('<details class="r11-toc"><summary>On this page</summary>'
+             '<nav aria-label="API reference sections (compact)">' + m.group(1) + "</nav></details>")
+    return t.replace(anchor, anchor + block)
+
+
 MUTED = "#8b9ab0"      # replaces slate-500 muted text (>= 5:1 on every page surface)
 DIM = "#8494ab"        # replaces slate-700 "not included" text (>= 4.7:1 on the lightest surface)
 VIOLET = "#a78bfa"     # replaces violet text on dark violet tints
@@ -186,6 +213,10 @@ PATCHES: Dict[str, List[Patch]] = {
         recolor("#334155", DIM, 21),
         recolor("#64748b", MUTED, 18),
         recolor("#475569", DIM, 3),
+        sub1('<a href="/" class="nav-brand">CYBERDUDEBIVASH® SENTINEL APEX</a>', '<a href="/" class="nav-brand">CYBERDUDEBIVASH® SENTINEL APEX&trade;</a>'),
+        sub1("<title>Pricing — CYBERDUDEBIVASH® SENTINEL APEX Threat Intelligence Platform</title>",
+             "<title>Pricing — CYBERDUDEBIVASH® SENTINEL APEX&trade; Threat Intelligence Platform</title>"),
+        sub1("TRUST & COMPLIANCE BADGES — T-01 v185.0", "TRUST & COMPLIANCE BADGES — T-01"),
         sub1("</nav>", '</nav>\n<main id="main-content">'),
         sub1("<footer>", "</main>\n<footer>"),
         add_css('a[href="#faq-fx"]{text-decoration:underline}'
@@ -197,6 +228,15 @@ PATCHES: Dict[str, List[Patch]] = {
     # ---- login: header wrap at <=640px, landmarks, contrast variable, legal-link affordance
     "login.html": [
         subn(r"(--muted\s*:\s*)#64748b", lambda m: m.group(1) + MUTED, 1),  # type: ignore[arg-type]
+        sub1("<title>SENTINEL APEX — Secure Access Portal | CYBERDUDEBIVASH®</title>",
+             "<title>Secure Access Portal — CYBERDUDEBIVASH® SENTINEL APEX&trade;</title>"),
+        sub1('<span class="badge">SENTINEL APEX</span>\n    <span class="name">CYBERDUDEBIVASH®</span>',
+             '<span class="name">CYBERDUDEBIVASH®</span>\n    <span class="badge">SENTINEL APEX&trade;</span>'),
+        sub1("<p>Join 22,433 published intelligence reports getting real-time threat intelligence powered by SENTINEL APEX AI.</p>",
+             "<p>Real-time threat intelligence for security teams, powered by SENTINEL APEX AI.</p>"),
+        sub1("SENTINEL APEX v201.0 — LIVE</div>", "SENTINEL APEX&trade; v201.0</div>"),   # a static "LIVE" badge is an unverifiable status claim
+        sub1("CYBERDUDEBIVASH® SENTINEL APEX — Auth Portal v184.0", "CYBERDUDEBIVASH® SENTINEL APEX — Auth Portal"),
+        sub1("SENTINEL APEX Auth Portal — Production JavaScript v185.0", "SENTINEL APEX Auth Portal — Production JavaScript"),
         sub1('<div class="topbar">', '<div class="topbar" role="banner">'),
         sub1('<div class="main">', '<div class="main" role="main" id="main-content">'),
         sub1('<p style="text-align:center;padding:12px;overflow-wrap:anywhere">Customer support:',
@@ -210,6 +250,10 @@ PATCHES: Dict[str, List[Patch]] = {
     # ---- get-api-key: nav wrap at <=640px, landmark, contrast
     "get-api-key.html": [
         subn(r"(--muted\s*:\s*)#64748b", lambda m: m.group(1) + MUTED, 1),  # type: ignore[arg-type]
+        sub1('<a href="/" class="nav-logo">⚡ SENTINEL APEX</a>', '<a href="/" class="nav-logo">CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;</a>'),
+        sub1("<title>Get API Key &mdash; SENTINEL APEX Threat Intelligence Platform</title>",
+             "<title>Get API Key &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX&trade; Threat Intelligence Platform</title>"),
+        sub1("v184.0: REVENUE ACTIVATION", "REVENUE ACTIVATION"),
         sub1("</nav>", '</nav>\n<main id="main-content">'),
         sub1("<footer>", "</main>\n<footer>"),
         sub1('<div id="cdb-upgrade-banner"', '<div id="cdb-upgrade-banner" role="complementary" aria-label="Upgrade offer"'),
@@ -222,6 +266,9 @@ PATCHES: Dict[str, List[Patch]] = {
     # ---- contact-enterprise: landmark, contrast, link affordance
     "contact-enterprise.html": [
         subn(r"(--text-muted\s*:\s*)#64748b", lambda m: m.group(1) + MUTED, 1),  # type: ignore[arg-type]
+        sub1('<a href="/" class="nav-brand">⬡ SENTINEL APEX</a>', '<a href="/" class="nav-brand">CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;</a>'),
+        sub1("<title>Enterprise Contact &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX v201.0</title>",
+             "<title>Enterprise Contact &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX&trade; v201.0</title>"),
         sub1("</nav>", '</nav>\n<main id="main-content">'),
         sub1("<footer>", "</main>\n<footer>"),
         add_css(".tier-card.featured .tier-cta{color:" + VIOLET + "}"
@@ -232,6 +279,15 @@ PATCHES: Dict[str, List[Patch]] = {
     # ---- api-key-manager: header wrap at <=640px, landmarks, h1, live region, contrast
     "api-key-manager.html": [
         subn(r"(--text3\s*:\s*)#5c6b80", lambda m: m.group(1) + "#8392a8", 1),  # type: ignore[arg-type]
+        sub1('<span class="logo">⬡ SENTINEL APEX</span>', '<span class="logo">CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;</span>'),
+        sub1("<title>API Key Manager &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX</title>",
+             "<title>API Key Manager &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;</title>"),
+        subn(r'<span class="badge">v184\.0</span>\s*<span class="badge badge-godmode">GOD-MODE</span>', '<span class="badge">v201.0</span>', 1),
+        sidebar_buttons(12),
+        sub1("document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));",
+             "document.querySelectorAll('.sidebar-item').forEach(i => { i.classList.remove('active'); i.removeAttribute('aria-current'); });"),
+        sub1("includes(`'${id}'`))\n      i.classList.add('active');",
+             "includes(`'${id}'`)) {\n      i.classList.add('active'); i.setAttribute('aria-current', 'page');\n    }"),
         sub1('<div class="topbar">', '<div class="topbar" role="banner">'),
         sub1('<div class="main" id="mainContent">',
              '<div class="main" id="mainContent" role="main"><h1 class="r11-sr">API key manager</h1>'),
@@ -243,6 +299,12 @@ PATCHES: Dict[str, List[Patch]] = {
              "</div>\n<p style=\"text-align:center;padding:12px;overflow-wrap:anywhere\">Customer support:"),
         sub1("+91 8179881447</a></p>\n</body>", "+91 8179881447</a></p>\n</footer>\n</body>"),
         add_css(SR_ONLY + "footer a[href^=tel]{color:" + LINK + "}.form-hint a{text-decoration:underline}"
+                "button.sidebar-item{appearance:none;background:none;border:0;border-left:2px solid transparent;width:100%;text-align:left;font:inherit;min-height:40px}"
+                ".sidebar-item:focus-visible{outline:2px solid " + LINK + ";outline-offset:-2px}"
+                "@media(max-width:768px){.sidebar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-right:0;border-bottom:1px solid var(--border)}"
+                ".sidebar-section{display:contents}.sidebar-label,.sidebar-divider{display:none}"
+                "button.sidebar-item{width:auto;min-height:44px;border:1px solid var(--border);border-radius:8px;padding:8px 12px}"
+                "button.sidebar-item.active{border-color:var(--accent)}}"
                 "@media(max-width:640px){.topbar{height:auto;min-height:52px;flex-wrap:wrap;padding:8px 16px;gap:6px 16px}"
                 ".topbar-right{flex-wrap:wrap;gap:6px 14px}}"),
     ],
@@ -253,14 +315,25 @@ PATCHES: Dict[str, List[Patch]] = {
         sub1("  <nav>\n    <a href=\"/\">Dashboard</a>", "  <nav aria-label=\"Site\">\n    <a href=\"/\">Dashboard</a>"),
         sub1('<nav class="sidebar">', '<nav class="sidebar" aria-label="API reference sections">'),
         sub1('<div class="content">', '<div class="content" role="main" id="main-content">'),
+        mobile_toc,
+        sub1('<div class="logo">CYBERDUDEBIVASH® SENTINEL APEX<span>', '<div class="logo">CYBERDUDEBIVASH® SENTINEL APEX&trade;<span>'),
+        sub1("<title>API Reference v201.0 — CYBERDUDEBIVASH® SENTINEL APEX |", "<title>API Reference v201.0 — CYBERDUDEBIVASH® SENTINEL APEX&trade; |"),
+        subn(r"74 live intel feeds · ", "Live intelligence feeds · ", 1),
+        subn(r" · 2,600\+ reports</p>", "</p>", 1),
+        sub1("<!-- R-04: QUICK START v185.0 -->", "<!-- R-04: QUICK START -->"),
         sub1('<p style="text-align:center;padding:12px;overflow-wrap:anywhere">API support:',
              '<div role="contentinfo"><p style="text-align:center;padding:12px;overflow-wrap:anywhere">API support:'),
         sub1('+91 8179881447</a></p>\n</body>', '+91 8179881447</a></p></div>\n</body>'),
-        add_css(".content{min-width:0}"
+        add_css(".r11-toc{display:none}.content{min-width:0}"
                 "pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:visible}"
                 ".endpoint,code{overflow-wrap:anywhere}.cta-banner{flex-wrap:wrap;gap:12px}"
                 ".content table{width:100%}.content th,.content td{overflow-wrap:anywhere}"
                 ".content :is(p,li,td,small) a:not([class]),[role=contentinfo] a{color:" + LINK + ";text-decoration:underline}"
+                "@media(max-width:768px){.r11-toc{display:block;margin:0 0 20px;border:1px solid #1e3a5f;border-radius:8px;background:#060d18}"
+                ".r11-toc summary{cursor:pointer;padding:12px 16px;min-height:44px;box-sizing:border-box;color:#fff;font-weight:700}"
+                ".r11-toc summary:focus-visible,.r11-toc a:focus-visible{outline:2px solid " + LINK + ";outline-offset:2px}"
+                ".r11-toc a{display:block;padding:11px 16px;min-height:44px;box-sizing:border-box;color:#90caf9;text-decoration:none;border-left:2px solid transparent}"
+                ".r11-toc .sidebar-section{padding:8px 16px;margin-top:8px}}"
                 "@media(max-width:640px){header{padding:14px 16px}nav a{margin-left:0;margin-right:14px}"
                 ".get-key-btn{margin-left:0}.content{padding:20px 14px}.qs-panel{padding-top:38px}}"),
     ],

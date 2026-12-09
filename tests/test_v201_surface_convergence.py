@@ -6,6 +6,7 @@ only matches SENTINEL APEX labels. Workflow display names are the Actions tab.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from scripts.homepage_source import read_homepage_source  # index.html + extracted css/js
 
@@ -42,7 +43,7 @@ def test_feed_panels_accept_a_raw_array_and_do_not_require_cdb_normalize():
     # eiccItems() became its itemsOf(), which still accepts a raw array or
     # {items:[...]}. eiccNewestMs() was removed on purpose: Last Sync is the
     # feed's publication time, not the newest article's date.
-    assert '<script src="/js/apex-dashboard-snapshot.js"></script>' in src
+    assert re.search(r'<script src="/js/apex-dashboard-snapshot\.js(?:\?v=[0-9a-f]{6,})?"></script>', src), "the snapshot script (optionally cache-busted) must be loaded"
     snap = (REPO / "js" / "apex-dashboard-snapshot.js").read_text(encoding="utf-8")
     assert "function itemsOf(data) {\n    if (Array.isArray(data)) return data;" in snap
     assert "Array.isArray(data.items)" in snap

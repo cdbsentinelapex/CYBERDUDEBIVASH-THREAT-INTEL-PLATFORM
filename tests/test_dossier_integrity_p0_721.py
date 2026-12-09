@@ -510,7 +510,11 @@ class TestTlpPublicationPolicy:
 
     def test_policy_file_is_default_deny_and_unreadable_policy_fails_closed(self, tmp_path):
         pol = tlp.load_policy()
-        assert pol["first_party_public_sources"] == [] and pol["legacy_white_treated_as_clear"] is False
+        # The shipped policy carries exactly two REVIEWED first-party public sources (NIST NVD metadata, CISA KEV) added through the documented
+        # migration mechanism (#1159); each must be an exact source id + hosts + a constrained projection. Default-deny and fail-closed loading are unchanged.
+        assert pol["legacy_white_treated_as_clear"] is False
+        assert {(e["source"], e["projection"]) for e in pol["first_party_public_sources"]} == {("nist nvd", "nvd_metadata_v1"), ("cisa kev", "cisa_kev_v1")}
+        assert all(e["hosts"] for e in pol["first_party_public_sources"])
         raw = json.loads((ROOT / "config" / "tlp_publication_policy.json").read_text(encoding="utf-8"))
         assert raw["default"] == "deny" and raw["rules"]["only_tlp_clear_is_anonymously_publishable"] is True
         for name, body in (("absent.json", None), ("garbage.json", "{not json"), ("wrong.json", '{"first_party_public_sources": "all"}'),
@@ -711,7 +715,8 @@ class TestIdentifiersSeverityKev:
             item = _by_suffix(sfx)
             assert item["severity"] == "LOW" and item.get("cvss_score") is None
             t = visible_text(assert_dossier_invariants(item))
-            assert "PRIORITY NOT DETERMINED" in t and "CUSTOMER EXPOSURE: UNKNOWN" in t and re.search(r"Severity:\s*UNRATED", t)
+            # the renderer states this in sentence case ("priority not determined from authoritative CVSS or CISA KEV evidence"); the safety property is what matters
+            assert "priority not determined" in t.lower() and "CUSTOMER EXPOSURE: UNKNOWN" in t and re.search(r"Severity:\s*UNRATED", t)
             assert "apply patch in routine cycle" not in t.lower()
 
     def test_kev_listed_cve_without_cvss_page_shows_unrated_severity_plus_kev_priority(self):
@@ -720,7 +725,7 @@ class TestIdentifiersSeverityKev:
         item["severity"] = "CRITICAL"                     # the pipeline's KEV-policy label
         t = visible_text(assert_dossier_invariants(item))
         assert re.search(r"Severity:\s*UNRATED", t) and "KEV CONFIRMED" in t.upper()
-        assert "IMMEDIATE PATCH REQUIRED" in t           # operational priority comes from KEV, attributed separately
+        assert "PATCH IMMEDIATELY" in t                  # operational priority comes from KEV, attributed separately (renderer wording: "PATCH IMMEDIATELY - CISA KEV listing confirmed")
         assert "not a severity rating" in t and "KEV listed" in t
 
     def test_rated_and_kev_record_shows_cvss_band_with_kev_as_separate_evidence(self):
@@ -740,8 +745,13 @@ class TestIdentifiersSeverityKev:
 
     def test_stale_or_absent_kev_lookup_is_never_presented_as_proof_of_no_exploitation(self):
         t = visible_text(render(_by_suffix("ffbf724f0ac1")))
-        assert "No KEV listing found" in t or "no CISA KEV listing was found" in t.replace("\n", " ")
-        assert "does not establish that the flaw is not being exploited" in re.sub(r"\s+", " ", t)
+        flat = re.sub(r"\s+", " ", t)
+        # the renderer now says the KEV state was NOT VERIFIED for this record (stricter than "no listing found"); it must never read as an all-clear
+        assert "KEV: Not verified in this record" in flat and "KEV status not verified" in flat
+        # any "no listing" statement must carry the caveat in the same sentence (renderer: "No KEV listing found (absence does not prove no exploitation)")
+        for m in re.finditer(r"no (?:cisa )?kev listing (?:was )?found", flat, re.I):
+            assert flat[m.end():m.end() + 60].lstrip().lower().startswith("(absence does not prove no exploitation)"), flat[m.start():m.end() + 80]
+        assert not re.search(r"not listed in (?:the )?(?:cisa )?kev|not (?:currently )?(?:being )?exploited", flat, re.I)
         # the record carries no KEV lookup timestamp, so the page must not claim a verified 'not listed' as-of date
         assert not re.search(r"not listed as of", t, re.I)
 

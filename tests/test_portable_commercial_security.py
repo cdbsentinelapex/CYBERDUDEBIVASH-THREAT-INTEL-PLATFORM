@@ -156,7 +156,11 @@ def test_this_branch_touches_no_worker_commercial_asset_or_route_configuration()
                # Owner-directed 2026-12-09 (CDB-GPEC-001 directive P0-H: "step 181 deterministic across filesystems"). Exactly this one script, changed only in
                # its convergence-evidence lookup (`_locate_score_file`); it is not a Worker, a customer-facing page or commercial configuration, the
                # `protected` assertion above is unchanged, and the gate's hard-fail verdict on real evidence is pinned by tests/test_p0_release_governance_convergence_truth.py.
-               "scripts/global_release_orchestrator.py")
+               "scripts/global_release_orchestrator.py",
+               # Owner-directed 2026-12-09 (CDB-SAP-P0-R11-FINAL-EXECUTION, finding F8): the R11 commercial STAGING area and its deterministic builder. They are
+               # candidates only (status STAGED_NOT_DEPLOYED, never served, not one of the eight protected root assets - checked above), so they cannot alter R10.
+               # Promotion remains a separate reviewed edit of commercial_baseline.APPROVED. The `protected` assertion above is unchanged.
+               "commercial/r11/", "scripts/build_r11_commercial.py")
     stray = [p for p in changed if not p.startswith(allowed)]
     assert stray == [], f"unexpected files in the recovery diff: {stray}"
 
