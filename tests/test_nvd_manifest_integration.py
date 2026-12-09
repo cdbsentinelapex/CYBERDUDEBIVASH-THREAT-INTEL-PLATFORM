@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling test module: collect under any invocation, not only PYTHONPATH=tests
 from test_nvd_scoped_publication_policy import projection
 
 ROOT = Path(__file__).resolve().parents[1]
