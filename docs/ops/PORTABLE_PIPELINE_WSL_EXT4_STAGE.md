@@ -68,12 +68,19 @@ For scale only, on this Linux ext4 sandbox (NOT the host): preparing the same wh
 
 ## 5. Risks and decisions for the owner
 
-1. **Step 181 changes verdict on ext4 (decide before enabling this in the factory).** The repository tracks `DEPLOYMENT_CONFIDENCE_SCORE.json` (a `PENDING_FIRST_RUN` placeholder) and the Global Release Orchestration gate
-   reads `deployment_confidence_score.json`. On the host's case-insensitive NTFS the placeholder is read and step 181 reports `HARD_FAIL` / `RELEASE_BLOCKED` (a visible degraded step). On ext4 the file is absent, the
-   same commit gives `RELEASE_DEGRADED`, grade B, exit 0, and the runner counts the step as a PASS, which **removes a degraded step from the handoff without anything having improved**: the deployment-convergence
-   evidence does not exist in either case. The stage observations still report `RELEASE_GOVERNANCE_CONVERGENCE_UNPROVEN` and the adapter summary now carries them (`stages.observations`), but the accounting
-   class changes. Nothing was altered (the gate, the placeholder, the step disposition are protected-authority matters). Recommended: classify step 181 as `POST_PUBLICATION` / protected so that it never counts as a stage
-   result in either layout, then enable `-StageRoot`. Until then use it only for timing experiments, and compare `stages.observations` between the layouts.
+1. **Step 181 no longer changes verdict with the filesystem (P0-H, local change, not pushed).** The repository tracks `DEPLOYMENT_CONFIDENCE_SCORE.json` (a `PENDING_FIRST_RUN` placeholder) and the Global Release
+   Orchestration gate read `deployment_confidence_score.json`. Before the change, the same commit gave `HARD_FAIL` / `RELEASE_BLOCKED` on the host's case-insensitive NTFS (the placeholder was opened under the
+   lower-case name) and `RELEASE_DEGRADED`, exit 0, on ext4 (the file looked absent). `check_deployment_convergence` now finds its evidence by real directory entry (`scripts/global_release_orchestrator.py`,
+   `_locate_score_file`): the exact lower-case file the validator writes wins; a case variant is read only when it is the sole entry (what the validator overwrote on NTFS); and a file whose classification is
+   `PENDING_FIRST_RUN` is the tracked baseline, reported as `CONVERGENCE / score_present` **WARN** "convergence not yet run", the same check and status an absent file always produced. Real evidence under either
+   name is still judged (`HARD_FAIL` for a failing or incomplete score, `PASS` only for stable evidence). Consequences: NTFS and ext4 give one verdict, so the accounting class no longer depends on `-StageRoot`;
+   step 181 passing means that the other seven domains (release identity, manifest, artifact sync, rollback, concurrency, cache propagation, synchronization) found no hard failure in the sealed export,
+   **not** that the release converged: the stage observations carry `deployment_convergence: NOT_EVALUATED` and `RELEASE_GOVERNANCE_CONVERGENCE_UNPROVEN` in both layouts, and that evidence exists only after a probed deployment by the protected authority.
+   The orchestrator's own docstring says it "runs AFTER deployment", so whether step 181 as a whole belongs in `POST_PUBLICATION` is a real question for the owner and the protected authority, not for this change:
+   moving it needs an approved new version of the stage-rules contract (`cdb_portable_stage_rules`), would drop seven domains that do compare the export against the SSOT before publication, and "go green by
+   reclassifying" is exactly what the mandate forbids; it stays `RUN` until that decision is made. Not done, deliberately: an absent score file is not turned into a hard failure (it is a post-deployment artifact, so that would block every pre-publication run on a fresh checkout and every Actions-era
+   consumer of this script), the step is not moved to `POST_PUBLICATION` (it would drop its pre-publication domains), and no `continue-on-error` is involved. The placeholder, the validator and the stage rules
+   are untouched. `-StageRoot` remains disabled by default and is still not enabled in the factory: it needs the host timing run first (risk 2).
 2. **First host run reads the ext4 workspace over a UNC path.** `build-candidate` re-verifies the whole workspace (one hashing pass) and hashes the staging tree through `\\wsl.localhost\...`. That is one 9p pass instead
    of a Windows-drive pass; its cost is unmeasured. `steps[].seconds` for `build-candidate` is the number to read. If it is slow, the follow-up is a WSL-side `build-candidate` (it already runs `stages-run` under the
    Fence from WSL), which needs a decision on writing the candidate across drvfs (directory rename) and is not part of this change.

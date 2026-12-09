@@ -349,28 +349,80 @@ def convergence_results(gro):
     return {r["check"]: r["status"] for r in gro.RESULTS if r["domain"] == "CONVERGENCE"}
 
 
-def test_characterization_the_real_gate_warns_when_the_score_file_is_absent_and_hard_fails_on_the_pending_placeholder(orchestrator, tmp_path, capsys):
-    # Absent: what a case-SENSITIVE filesystem sees (the repository tracks DEPLOYMENT_CONFIDENCE_SCORE.json, the gate reads the lower-case name).
-    orchestrator.check_deployment_convergence({})
-    assert convergence_results(orchestrator) == {"score_present": "WARN"} and orchestrator.HARD_FAIL_COUNT == 0
-    # Present with the placeholder content: what a case-INSENSITIVE filesystem (a Windows-mounted stage workspace) sees.
-    orchestrator.RESULTS.clear()
-    (tmp_path / "deployment_confidence_score.json").write_text(
-        (ROOT / "DEPLOYMENT_CONFIDENCE_SCORE.json").read_text(encoding="utf-8"), encoding="utf-8")
-    orchestrator.check_deployment_convergence({})
-    assert convergence_results(orchestrator) == {"release_authorization": "HARD_FAIL"} and orchestrator.HARD_FAIL_COUNT == 1
+# The two tests below replaced characterization tests that pinned the defect itself (absent file -> WARN, placeholder resolved case-insensitively -> HARD_FAIL).
+# The gate now finds its evidence by real directory entry, so a checkout yields one verdict whatever the filesystem's case rules (CDB-GPEC-001 P0-H).
+PLACEHOLDER = (ROOT / "DEPLOYMENT_CONFIDENCE_SCORE.json").read_text(encoding="utf-8")
 
 
-def test_the_snapshot_reads_both_filesystem_outcomes_of_the_same_repository_as_unproven(orchestrator, tmp_path):
-    ws_a, ws_b = tmp_path / "a", tmp_path / "b"
-    orchestrator.check_deployment_convergence({})
-    put(ws_a, "data/telemetry/global_release_governance.json", gov(list(orchestrator.RESULTS)))
+def gate(orchestrator, ws):
+    """Run the real gate against ``ws`` and return (verdict map, hard-fail count, the recorded results)."""
     orchestrator.RESULTS.clear()
-    (tmp_path / "deployment_confidence_score.json").write_text((ROOT / "DEPLOYMENT_CONFIDENCE_SCORE.json").read_text(encoding="utf-8"), encoding="utf-8")
+    orchestrator.HARD_FAIL_COUNT = 0
+    orchestrator.BASE_DIR = ws
     orchestrator.check_deployment_convergence({})
-    put(ws_b, "data/telemetry/global_release_governance.json", gov(list(orchestrator.RESULTS)))
-    a, b = O.governance_section(ws_a), O.governance_section(ws_b)
-    assert (a["deployment_convergence"], b["deployment_convergence"]) == ("NOT_EVALUATED", "FAILED")
-    assert "PROVEN" not in (a["deployment_convergence"], b["deployment_convergence"])
-    for ws in (ws_a, ws_b):
+    return convergence_results(orchestrator), orchestrator.HARD_FAIL_COUNT, list(orchestrator.RESULTS)
+
+
+def test_the_gate_gives_one_verdict_for_an_absent_file_and_for_the_tracked_placeholder(orchestrator, tmp_path):
+    absent, placeholder_only = tmp_path / "absent", tmp_path / "placeholder"
+    absent.mkdir(); placeholder_only.mkdir()
+    # What a stage workspace holds: the tracked upper-case baseline, exactly as `git archive` writes it, on ext4 and on NTFS alike.
+    (placeholder_only / "DEPLOYMENT_CONFIDENCE_SCORE.json").write_text(PLACEHOLDER, encoding="utf-8")
+    assert gate(orchestrator, absent)[:2] == ({"score_present": "WARN"}, 0)
+    verdict, hard, results = gate(orchestrator, placeholder_only)
+    assert (verdict, hard) == ({"score_present": "WARN"}, 0)
+    assert "PENDING_FIRST_RUN" in results[0]["detail"] and "not yet run" in results[0]["detail"]
+
+
+def test_a_case_insensitive_open_of_the_placeholder_is_never_taken_for_evidence(orchestrator, tmp_path, monkeypatch):
+    # Emulate NTFS: opening the lower-case name resolves to the upper-case entry. The gate must not open by the lower-case name unless that exact entry is listed.
+    ws = tmp_path / "ntfs"
+    ws.mkdir()
+    (ws / "DEPLOYMENT_CONFIDENCE_SCORE.json").write_text(PLACEHOLDER, encoding="utf-8")
+    real_read = Path.read_text
+
+    def folding_read(self, *a, **k):
+        return real_read(ws / "DEPLOYMENT_CONFIDENCE_SCORE.json", *a, **k) if self.name == "deployment_confidence_score.json" else real_read(self, *a, **k)
+    monkeypatch.setattr(Path, "read_text", folding_read)
+    monkeypatch.setattr(Path, "exists", lambda self: self.name == "deployment_confidence_score.json" or Path.is_file(self))
+    verdict, hard, _ = gate(orchestrator, ws)
+    assert (verdict, hard) == ({"score_present": "WARN"}, 0)
+
+
+def test_missing_or_placeholder_evidence_is_never_a_pass_and_never_proven(orchestrator, tmp_path):
+    for name, body in (("absent", None), ("placeholder", PLACEHOLDER)):
+        ws = tmp_path / name
+        ws.mkdir()
+        if body is not None:
+            (ws / "DEPLOYMENT_CONFIDENCE_SCORE.json").write_text(body, encoding="utf-8")
+        verdict, hard, results = gate(orchestrator, ws)
+        assert {r["status"] for r in results} == {"WARN"} and orchestrator.PASS_COUNT == 0
+        assert "release_authorization" not in verdict and "deployment_stable" not in verdict
+        put(ws, "data/telemetry/global_release_governance.json", gov(results))
+        assert O.governance_section(ws)["deployment_convergence"] == "NOT_EVALUATED"
         assert "RELEASE_GOVERNANCE_CONVERGENCE_UNPROVEN" in codes(O.observe(ws, NOW))
+
+
+def test_real_evidence_is_still_judged_whatever_the_case_of_its_file_name(orchestrator, tmp_path):
+    stable = json.dumps({"confidence_score": 95, "classification": "DEPLOYMENT_STABLE", "exit_code": 0, "convergence_achieved": True,
+                         "generated_at": "2026-12-09T00:00:00Z", "phases": [{"phase": n, "success": True} for n in range(1, 6)]})
+    failed = json.dumps({"confidence_score": 40, "classification": "DEPLOYMENT_FAILED", "exit_code": 1, "convergence_achieved": False, "phases": []})
+    for name in ("deployment_confidence_score.json", "DEPLOYMENT_CONFIDENCE_SCORE.json"):   # the validator's name, and the tracked name it overwrote on NTFS
+        for body, want_status, want_hard in ((stable, "PASS", 0), (failed, "HARD_FAIL", 1)):
+            ws = tmp_path / f"{name}-{want_status}"
+            ws.mkdir()
+            (ws / name).write_text(body, encoding="utf-8")
+            verdict, hard, _ = gate(orchestrator, ws)
+            assert verdict["release_authorization"] == want_status and hard == want_hard, (name, want_status)
+
+
+def test_the_exact_lower_case_evidence_outranks_the_tracked_upper_case_baseline(orchestrator, tmp_path):
+    # Both entries exist only on a case-sensitive filesystem (what a Linux CI checkout holds after the validator ran).
+    ws = tmp_path / "both"
+    ws.mkdir()
+    (ws / "DEPLOYMENT_CONFIDENCE_SCORE.json").write_text(PLACEHOLDER, encoding="utf-8")
+    (ws / "deployment_confidence_score.json").write_text(json.dumps({"confidence_score": 10, "classification": "DEPLOYMENT_FAILED", "exit_code": 1}), encoding="utf-8")
+    if len(list(ws.iterdir())) < 2:
+        pytest.skip("case-insensitive filesystem: the two names cannot coexist")
+    verdict, hard, _ = gate(orchestrator, ws)
+    assert verdict == {"release_authorization": "HARD_FAIL"} and hard == 1
