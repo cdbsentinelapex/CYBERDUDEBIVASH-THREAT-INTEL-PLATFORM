@@ -114,7 +114,7 @@ def test_homepage_has_no_script_handler_alert_or_javascript_url():
 
 def test_homepage_contains_no_external_resource_loads():
     urls = re.findall(r'(?:src|href|action)="(https?://[^"]+)"', HOME)
-    assert set(urls) <= {"https://intel.cyberdudebivash.com/", "https://wa.me/918179881447"}, urls
+    assert set(urls) <= {"https://intel.cyberdudebivash.com/"}, urls    # no WhatsApp link: the telephone is withheld (owner decision C)
     assert "url(" not in re.search(r"<style>(.*?)</style>", HOME, re.S).group(1), "CSS must not fetch anything (default-src 'none')"
 
 
@@ -220,6 +220,17 @@ DECLARED_SCRIPT_EDITS = {
 DECLARED_ATTR_ADDITIONS = {"api-key-manager.html": {"type": Counter({"button": 12})}}
 
 
+def _phone_withheld() -> bool:
+    return CONTRACT["contact"].get("publish_phone") is not True
+
+
+# Owner decision C: the key manager's inline "pending payment" message names the number inside a JavaScript template string.
+PHONE_SCRIPT_EDITS = {
+    "api-key-manager.html": [("Contact sales &amp; checkout support at +91 8179881447 or contact@cyberdudebivash.in.",
+                              "Contact sales &amp; checkout support at contact@cyberdudebivash.in.")],
+}
+
+
 def _sidebar_hrefs(t: str):
     m = re.search(r'<nav class="sidebar"[^>]*>(.*?)</nav>', t, re.S)
     return Counter(re.findall(r'href="([^"]*)"', m.group(1))) if m else Counter()
@@ -229,7 +240,8 @@ def _sidebar_hrefs(t: str):
 def test_patched_page_changes_no_script_form_or_link_target(rel):
     old, new = _r10(rel), _text(DIST / rel)
     expected_scripts = "".join(_scripts(old))
-    for a, b in DECLARED_SCRIPT_EDITS.get(rel, []):
+    script_edits = list(DECLARED_SCRIPT_EDITS.get(rel, [])) + (PHONE_SCRIPT_EDITS.get(rel, []) if _phone_withheld() else [])
+    for a, b in script_edits:
         assert expected_scripts.count(a) == 1, f"{rel}: declared script edit anchor not found exactly once: {a[:60]!r}"
         expected_scripts = expected_scripts.replace(a, b)
     assert "".join(_scripts(new)) == expected_scripts, "executable code must equal R10 plus only the declared edits"
@@ -238,6 +250,10 @@ def test_patched_page_changes_no_script_form_or_link_target(rel):
         expected = _attr_values(old, attr) + DECLARED_ATTR_ADDITIONS.get(rel, {}).get(attr, Counter())
         if rel == "api-docs.html" and attr == "href":
             expected = expected + _sidebar_hrefs(old)          # F2: the compact table of contents repeats the sidebar's anchors
+        if attr == "href" and _phone_withheld():                # owner decision C: tel: and WhatsApp links are withheld; one email CTA replaces pricing's WhatsApp button
+            expected = Counter({k: v for k, v in expected.items() if not (k.startswith("tel:") or k.startswith("https://wa.me/"))})
+            if rel == "pricing.html":
+                expected = expected + Counter({"mailto:contact@cyberdudebivash.in?subject=SENTINEL%20APEX%20sales": 1})
         assert _attr_values(new, attr) == expected, f"{rel}: {attr} attribute values changed beyond the declared set"
 
 
@@ -291,6 +307,22 @@ DECLARED_COPY_EDITS = {
 }
 
 
+# Owner decision C (2026-12-09): while contact.publish_phone is false the telephone and WhatsApp channels are withheld from every promoted asset.
+# Displayed-copy deltas this causes, in the same whitespace-collapsed visible-text space. Applied only while the number is unpublished.
+PHONE_COPY_EDITS = {
+    "pricing.html": [("Contact us via WhatsApp , contact@cyberdudebivash.in \u00b7 +91 8179881447 for partner pricing.",
+                      "Contact us at contact@cyberdudebivash.in for partner pricing."),
+                     ("Talk to Sales \U0001f4ac", "Email Sales \u2709\ufe0f")],
+    "login.html": [(" \u00b7 +91 8179881447", "")],
+    "get-api-key.html": [("contact@cyberdudebivash.in \u00b7 +91 8179881447", "contact@cyberdudebivash.in"),
+                         ("support on WhatsApp +91 8179881447 \u00b7 WhatsApp \u00b7 Email", "support: contact@cyberdudebivash.in")],
+    "contact-enterprise.html": [("contact@cyberdudebivash.in \u00b7 +91 8179881447", "contact@cyberdudebivash.in"),
+                                ("contact@cyberdudebivash.in +91 8179881447 \u00b7 WhatsApp", "contact@cyberdudebivash.in")],
+    "api-key-manager.html": [("&#128242; Sales &amp; checkout support ", ""), (" \u00b7 +91 8179881447", "")],
+    "api-docs.html": [(" \u00b7 +91 8179881447", "")],
+}
+
+
 @pytest.mark.parametrize("rel", PATCHED)
 def test_patched_page_visible_copy_is_unchanged(rel):
     """No sentence, price, limit or label may move except the declared brand/claims edits and the two declared additions
@@ -302,6 +334,10 @@ def test_patched_page_visible_copy_is_unchanged(rel):
     for a, b in DECLARED_COPY_EDITS.get(rel, []):
         assert a in old, f"{rel}: declared copy edit not present in R10: {a!r}"
         old = old.replace(a, b)
+    if CONTRACT["contact"].get("publish_phone") is not True:
+        for a, b in PHONE_COPY_EDITS.get(rel, []):
+            assert a in old, f"{rel}: declared telephone-withholding edit not present in R10: {a!r}"
+            old = old.replace(a, b)
     if rel == "api-key-manager.html":
         assert new.count("API key manager") == old.count("API key manager") + 1
         new = new.replace("API key manager ", "", 1) if "API key manager " in new else new
@@ -330,6 +366,8 @@ def test_patched_page_colour_changes_are_limited_to_the_declared_contrast_fixes(
     old, new = colours(_r10(rel), False), colours(_text(DIST / rel), False)
     gone, came = set((old - new)), set((new - old))
     allowed_gone, allowed_new = DECLARED_COLOUR_SWAPS[rel]
+    if rel == "api-key-manager.html" and _phone_withheld():
+        allowed_gone = allowed_gone | {"#4ade80", "#128242"}   # the WhatsApp button's green and its icon entity (matched by the hex pattern) leave with the button
     assert gone <= allowed_gone, f"{rel}: colours removed outside the declared set: {sorted(gone - allowed_gone)}"
     assert came <= allowed_new, f"{rel}: colours introduced outside the declared set: {sorted(came - allowed_new)}"
 
@@ -341,7 +379,10 @@ STAGED_ALL = ["public.html"] + PATCHED
 
 def _allowed_channels():
     c = CONTRACT["contact"]
-    return {"mailto:" + c["email"], c["phone_tel_uri"], c["whatsapp_url"]}
+    channels = {"mailto:" + c["email"]}
+    if c.get("publish_phone") is True:      # owner decision C: the telephone is published only once the owner confirms it
+        channels |= {c["phone_tel_uri"], c["whatsapp_url"]}
+    return channels
 
 
 @pytest.mark.parametrize("rel", STAGED_ALL)
@@ -354,12 +395,25 @@ def test_every_contact_link_is_a_canonical_channel_from_the_contract(rel):
     assert "bivash@cyberdudebivash.com" not in t.lower(), f"{rel}: the legacy personal address must not appear"
 
 
-def test_the_contract_declares_one_canonical_email_and_marks_the_phone_as_awaiting_owner_confirmation():
+def test_the_contract_declares_one_canonical_email_and_withholds_the_unverified_phone():
     c = CONTRACT["contact"]
     assert c["email"] == "contact@cyberdudebivash.in"
+    # The stored number is kept (the owner confirms it with one edit) but it is NOT verified and NOT published.
     assert c["phone"] == "+91 8179881447" and c["phone_tel_uri"] == "tel:+918179881447" and c["whatsapp_url"] == "https://wa.me/918179881447"
-    assert c["phone_status"] == "repo_attested_owner_confirmation_required"
+    assert c["phone_status"] == "unverified_owner_confirmation_required" and c["publish_phone"] is False
     assert "bivash@cyberdudebivash.com" in c["non_authoritative_channels"]
+
+
+@pytest.mark.parametrize("rel", STAGED_ALL)
+def test_no_telephone_or_whatsapp_claim_is_in_a_staged_asset_while_the_phone_is_unconfirmed(rel):
+    c = CONTRACT["contact"]
+    t = _text(DIST / rel)
+    if c.get("publish_phone") is True:
+        pytest.skip("the owner confirmed the number: the withholding rules are not applied")
+    digits = re.sub(r"\D", "", c["phone"])
+    assert digits not in re.sub(r"\D", "", re.sub(r"<style\b.*?</style>", " ", t, flags=re.S | re.I)), f"{rel}: the unverified number is visible"
+    assert not re.search(r"tel:|wa\.me|whatsapp|\"telephone\"", t, re.I), f"{rel}: a telephone or WhatsApp channel is present"
+    assert "mailto:" + c["email"] in t or rel in ("api-docs.html",), f"{rel}: the email-first channel is missing"
 
 
 @pytest.mark.parametrize("rel", STAGED_ALL)
