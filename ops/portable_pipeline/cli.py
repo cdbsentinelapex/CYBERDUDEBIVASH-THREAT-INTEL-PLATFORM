@@ -299,6 +299,20 @@ def build_parser() -> argparse.ArgumentParser:
     fu.add_argument("--require-sufficient", action="store_true", help="exit 5 when the eligible set cannot satisfy the diversity policy (otherwise a deficit is reported with exit 0)")
     fu.add_argument("--out", help="write the full report JSON here")
 
+    hm = sub.add_parser("handoff-matrix", help="offline, read-only: the machine-readable candidate -> protected-publisher handoff matrix (artifact, producer, owner, schema, path, availability, "
+                        "digest, freshness, dependency, next action). Reads only the paths named here; never scans, publishes or grants")
+    hm.add_argument("--workspace", help="sealed workspace to verify")
+    hm.add_argument("--state-dir", help="host state directory (state pointer, admission ledger)")
+    hm.add_argument("--slot", help="slot id the evidence and candidate must belong to")
+    hm.add_argument("--ingest-evidence", help="ingest evidence file")
+    hm.add_argument("--stage-evidence", help="stage evidence file (stages-run)")
+    hm.add_argument("--candidate", help="candidate directory (build-candidate)")
+    hm.add_argument("--admission-evidence", help="admission evidence file (admit --evidence-out)")
+    hm.add_argument("--protected-inspection", help="output of windows/Inspect-ProtectedAdmissionContract.ps1 (cdb_protected_contract_inspection/1)")
+    hm.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
+    hm.add_argument("--require-ready", action="store_true", help="exit 4 when a portable-owned prerequisite is not satisfied (otherwise the matrix is reported with exit 0)")
+    hm.add_argument("--out", help="write the full matrix JSON here")
+
     sub.add_parser("exit-codes", help="print the exit-code contract")
     return p
 
@@ -1041,6 +1055,24 @@ def cmd_funnel(args) -> int:
     return _result(code, "FUNNEL_SUFFICIENT" if sufficient else "FUNNEL_DEFICIT", "OK" if code == X.OK else "BLOCKED", summary, inputs=inputs)
 
 
+def cmd_handoff_matrix(args) -> int:
+    from . import handoff as HM
+    from .util import atomic_write_json
+    try:
+        doc = HM.build(HM.Inputs(workspace=args.workspace, state_dir=args.state_dir, slot=args.slot, ingest_evidence=args.ingest_evidence, stage_evidence=args.stage_evidence,
+                                 candidate=args.candidate, admission_evidence=args.admission_evidence, protected_inspection=args.protected_inspection,
+                                 now=_ts(args.now, "--now") or utcnow()))
+    except (OSError, ValueError) as exc:
+        return _fail(X.USAGE, "HANDOFF_INPUT_INVALID", f"{type(exc).__name__}: {str(exc)[:300]}")
+    if args.out:
+        atomic_write_json(Path(args.out), doc)
+    summary = {"ready_for_protected_admission": doc["ready_for_protected_admission"], "ready_for_publication": doc["ready_for_publication"], "counts": doc["counts"],
+               "portable_blockers": doc["portable_blockers"], "next_actions_now": doc["next_actions_now"], "matrix_sha256": doc["matrix_sha256"], "report": args.out or "",
+               "rows": [{"id": r["id"], "owner": r["authorized_owner"], "basis": r["basis"], "availability": r["current_availability"]["status"], "blocked_by": r["blocked_by"]} for r in doc["rows"]]}
+    code = X.PREFLIGHT_BLOCKED if (args.require_ready and not doc["ready_for_protected_admission"]) else X.OK
+    return _result(code, "HANDOFF_READY" if doc["ready_for_protected_admission"] else "HANDOFF_INCOMPLETE", "OK" if code == X.OK else "BLOCKED", summary)
+
+
 def cmd_exit_codes(_args) -> int:
     _emit({"schema": "cdb_exit_codes/1", "codes": {str(v): k for v, k in sorted(X.NAMES.items())}, "hold_codes": list(X.HOLD_CODES)})
     return X.OK
@@ -1052,7 +1084,8 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
             "verify-candidate": cmd_verify_candidate, "admit": cmd_admit, "verify-surfaces": cmd_verify_surfaces, "gateway-probe": cmd_gateway_probe, "gateway-fetch-object": cmd_gateway_fetch_object, "gateway-diagnose": cmd_gateway_diagnose, "verify-admission": cmd_verify_admission, "admission-confirm": cmd_admission_confirm,
             "admission-resolve": cmd_admission_resolve, "verify-published": cmd_verify_published,
             "stages-plan": cmd_stages_plan, "runtime-check": cmd_runtime_check, "stage-venv": cmd_stage_venv, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
-            "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline, "funnel": cmd_funnel}
+            "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline, "funnel": cmd_funnel,
+            "handoff-matrix": cmd_handoff_matrix}
 
 
 def main(argv: Optional[List[str]] = None) -> int:

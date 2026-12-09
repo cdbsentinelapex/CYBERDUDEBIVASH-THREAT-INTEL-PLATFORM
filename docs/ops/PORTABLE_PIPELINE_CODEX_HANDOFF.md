@@ -628,3 +628,31 @@ Not covered by anything in this repository (owner/Codex acceptance on the Window
 | section 19 / section 17.4 of this file | the live 503 diagnostic and the exact admission integration for the protected publication authority |
 
 The bundle is `cdb-claude-p0-gateway-recovery.bundle` (incremental over `8eb7f2c9f6300a7b0393245ce48a1e6f548e8223` and `91d4c53bc5fe53196277e133c18d8be02a8c0867`), delivered with `SHA256SUMS.txt` and `HANDOFF_MANIFEST.txt`.
+
+## 22. Protected-admission handoff matrix (`handoff-matrix`) and the read-only contract inspector
+
+`python3 ops/portable_pipeline/launch.py handoff-matrix [--workspace W] [--state-dir S] [--slot SLOT] [--ingest-evidence F] [--stage-evidence F] [--candidate DIR] [--admission-evidence F] [--protected-inspection F] [--out matrix.json] [--require-ready]`
+prints one `cdb_protected_handoff_matrix/1` document (exit 0; `--require-ready` exits 4 while a portable-owned prerequisite is unmet). It is read-only, publishes nothing and grants nothing
+(`authorizes_publication`, `synthesizes_authorization`, `ready_for_publication` are always false). Every row has the owner's ten columns: required artifact, actual producer, authorized owner, required schema,
+required path, current availability, digest requirement, freshness requirement, dependency, next executable action - plus `basis`, `source_ref` and `blocked_by`.
+
+* **`REPO_SOURCE` rows (this repository's artifacts):** workspace seal, ingest evidence, state generation, stage evidence, candidate, admission evidence, ledger reservation. Availability is computed from the actual bytes at
+  the paths you name, with the existing verifiers (`workspace.verify`, `stages.check_evidence`, `candidate.verify`, `evidence.self_check`); freshness is judged at the clock given. Nothing is searched for: a path you do not name is `NOT_CHECKED`.
+* **Protected rows (`OWNER_OBSERVATION` / `UNVERIFIED`):** the final-admission caller, the runtime root, the case root, the preparation index, the interpreter identity, role receipts, release authorization, authenticated
+  admission, writer control, the publication transaction and the production read-back, plus the deployed Worker commit. **Their contract is not in this repository**, so every cell the repository cannot establish says
+  `UNVERIFIED` with the reason, and the facts the owner observed (caller parameters and last SHA-256, "1 of 15" / "0 of 15" expected paths, zero preparation-index candidates, authenticated admission not verified, zero
+  production writes) are recorded as observations, not re-observed. No producer, owner or schema is inferred from a path name. The authoritative producer of each missing prerequisite is established by reading the caller's own source:
+
+```powershell
+pwsh -NoProfile -File ops\portable_pipeline\windows\Inspect-ProtectedAdmissionContract.ps1 -CallerPath <exact path of Invoke-SentinelApexFinalAdmission.ps1> -OutFile $Data\protected-inspection.json
+& $Py ops\portable_pipeline\launch.py handoff-matrix --protected-inspection $Data\protected-inspection.json --out $Data\handoff-matrix.json
+```
+
+The inspector hashes the caller (revalidating the last recorded SHA-256 instead of assuming it unchanged), parses it without executing anything, records its parameter block and every string literal that looks like a file
+reference, and tests whether each exists under the runtime root or the case directory (SHA-256 and size of an existing file; a directory is only reported). It never searches for the caller, enumerates a directory, reads any
+other file's content, touches the network or an environment variable, or writes anywhere but `-OutFile` (a test asserts each of those on the script text, and runs it under PowerShell 7 when available). It states its own
+limit: **paths the caller assembles from variables are not evaluated**, so a path built at run time will not appear. A relative literal is tried under both roots and counts as present if either has it.
+
+What the matrix does and does not decide: `ready_for_protected_admission` means every portable-owned prerequisite is `PRESENT_VALID` - the protected authority may start. It is never a permission: role receipts, an approved
+release authorization, authenticated admission and writer control are the protected authority's, and a preparation-only permission is never read as publication permission. If the existing grant is bound to the obsolete
+emergency transaction, the way forward is an independently approved successor contract through the existing authority, never an edit of a pinned contract.
