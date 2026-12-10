@@ -102,8 +102,8 @@ Release SHA; `workers/intel-gateway` tree id; the section 1 blob ids as observed
 
 | Item | Owner | Exit |
 |---|---|---|
-| Establish the live version's source (section 1) | protected operator | version id + commit recorded read-only |
-| Confirm the six routes attach to this Worker (3.4) | protected operator | confirmation in the receipt |
+| Establish the live version's source (section 1) | protected operator | the live **version id** is recorded in section 11 (read-only, 2026-12-10, between 09:10Z and 09:19Z); the source **commit** is still not established because the version carries no message or tag; operator records it |
+| Confirm the six routes attach to this Worker (3.4) | protected operator | read-only confirmation is in section 11; the operator repeats it in the receipt at deploy time |
 | Classify OD-1..OD-4 before any fresh publication | owner | decision recorded (policy 18.3, audit PB-4) |
 | Execute the deployment | protected authority, under a named authorization | sections 5.1-5.4 pass |
 | Advance the Worker-parity pins | protected operator | reviewed follow-up edit after 5.1-5.4 |
@@ -131,3 +131,25 @@ Recorded so the before-state exists in the repository before anything changes. T
 - The stale state does **not** change. `/api/health`, `/feed.json`, `/latest.json` and the paid Watchdog brief stay fail-closed 503 until a fresh generation is published and verified (5.6); that is the freshness contract working, not a defect of this release.
 
 **Read-only inspection by Claude was limited.** The read-only Cloudflare inspection credential available to the repository-side session returned HTTP 400 `Invalid format for Authorization header` (code 6111) on `user/tokens/verify`, with the proxy overwriting any client-supplied header. The credential is stored in a form Cloudflare rejects, so the version id, deployment history and bindings were **not** read from the Cloudflare API by this side. Section 3 steps 2 and 3 (live version id, binding-parity capture) remain with the protected operator.
+
+## 11. Live Worker identity and binding parity (Cloudflare API, read-only)
+
+Read with a read-only inspection credential (GET requests only) on 2026-12-10 between 09:10Z and 09:19Z. Account and zone identifiers and the names of secret bindings are deliberately not copied into this public repository; the protected authority holds them and captures them in its own receipt.
+
+| Item | Observed |
+|---|---|
+| Worker | `sentinel-apex-gateway` exists, tagged `cf:environment=production`, handlers `fetch` and `scheduled`, compatibility date `2026-01-01` (equals `wrangler.toml`); `[env.production] name` is the same string, so the deploy target is confirmed by name, not guessed |
+| **Live version (rollback anchor)** | **number 415, id `6a5917de-f5dd-44d6-bce6-1e2a2c06687e`, created 2026-12-10T05:48:23Z**, source `wrangler`, no message, no tag; 100% of traffic (deployment `7efb32b4-8519-4c05-8fe9-5d8febadd873`, 05:48:24Z) |
+| Previous versions | 414 `e42574e8-fe3f-40fe-9e7b-82478942ad81` (2026-12-10T05:26:54Z, wrangler, no message); 413 `0fe2cf53-5255-4ba7-84e5-3a1ef292c144` (2026-12-05T06:22:29Z); 415 versions exist in total |
+| Source commit of the live version | **not established.** Two same-day wrangler uploads without a message or tag, an unstamped build (`development` / `local`), and behaviour consistent with the first containment (section 10). The version metadata does not carry a commit. |
+| Routes (zone) | all six gateway routes attach to `sentinel-apex-gateway`: `/api/*`, `/reports/*`, `/taxii/*`, `/auth/*`, `/feed.json`, `/latest.json` (section 3.4 holds). `/api/swarm/*` and `/swarm/*` go to `sentinel-apex-swarm-live`, `/api/v2/billing/*` to `sentinel-revenue-engine`, and the eight R11 commercial pages (`public`, `pricing`, `upgrade`, `get-api-key`, `contact-enterprise`, `login`, `api-key-manager`, `api-docs`) to `cdb-apex-public-showcase`, which exists (created 2026-12-07T17:57:50Z, last modified 2026-12-07T19:34:27Z) |
+| Crons | `0 */6 * * *` and `*/15 * * * *`, equal to `[triggers] crons` |
+| Bindings declared in `[env.production]` | **21 of 21 present with the identical target**: 5 KV namespaces (ids equal), 2 R2 buckets (`sentinel-apex-data`, `sentinel-apex-reports`), 1 service (`APEX_MESH` to `cdb-apex-mesh-production`), 3 Durable Object classes (`GumroadProvisioningLock`, `WatchdogLedger`, `WatchdogScheduler`) |
+| Plain-text variables | 10 declared, 10 live, **0 value differences** (`ENTITLEMENT_ENFORCEMENT_ENABLED` = `true`, `FRESHNESS_GUARD_DISPATCH_ENABLED` = `false`) |
+| Secret bindings | 14 present (names are not recorded here and no value is readable through this API). They are not declared in `wrangler.toml` by design; the authority compares them with its custody list. |
+
+**Consequences for the release.**
+
+- Section 3 step 2 (live version id) is satisfied for the baseline: record 415 / `6a5917de-f5dd-44d6-bce6-1e2a2c06687e` as the previous live version and the rollback anchor. Section 7 applies to it: it is the version for which the anonymous verifier run at 08:21Z passed every restricted route except the Watchdog brief, so a rollback to it never re-opens those surfaces (the Watchdog brief returns to its anonymous 503 body).
+- Section 3 step 3 (binding parity) shows **no drift** between the repository and production at this moment, so the release is not blocked by a binding difference. A deploy at the release SHA changes code only: `git diff 659cd79196a d19b16f2c76 -- workers/intel-gateway/wrangler.toml` is empty, and the live bindings already equal the declaration, so no binding, route, cron or variable is added or removed. The authority re-captures this immediately before deploying, because the account can change between now and then.
+- Still not established, and not inferable from the API: which commit built 415. That belongs to the operator (section 9).
