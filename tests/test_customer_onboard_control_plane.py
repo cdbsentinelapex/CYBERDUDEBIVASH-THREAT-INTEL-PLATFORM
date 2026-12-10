@@ -74,7 +74,10 @@ def test_welcome_package_does_not_claim_aws_residency():
     }
     package = customer_onboard.generate_welcome_package(key, customer, sub)
     assert "AWS Region" not in package
-    assert "data-residency guarantee" in package
+    # The package is a hard-wrapped text block; compare on normalised
+    # whitespace so a line break inside the sentence cannot hide the disclaimer.
+    flat = " ".join(package.split())
+    assert "does not make or imply a contractual data-residency guarantee" in flat
 
 
 def _args(**overrides):
