@@ -55,9 +55,22 @@ MIGRATED_REGISTRY_DIR = "data/intelligence_repository/advisories/"
 MIGRATED_INTEL_INDEX_FILE = "data/cache/intel_index.json"
 
 
+def _orchestrator_job_key(doc: dict) -> str:
+    """The job that runs the pipeline stages.
+
+    sentinel-apex.yml no longer has the orchestrator as its FIRST job: the
+    bounded `capture-prior-receipt` job (2 steps) precedes `generate-and-sync`
+    (the stage orchestrator). Picking the first job therefore selected the
+    wrong job and every step-order assertion failed. The orchestrator is the
+    job with the most steps.
+    """
+    jobs = doc["jobs"]
+    return max(jobs, key=lambda k: len(jobs[k].get("steps", [])))
+
+
 def _step_names(doc: dict, job_key: str | None = None) -> list[str]:
     jobs = doc["jobs"]
-    job = jobs[job_key] if job_key else next(iter(jobs.values()))
+    job = jobs[job_key or _orchestrator_job_key(doc)]
     return [s.get("name") for s in job["steps"]]
 
 
@@ -219,7 +232,7 @@ class TestSentinelBloggerWiring(unittest.TestCase):
     def setUpClass(cls):
         with open(SENTINEL_BLOGGER_YML, encoding="utf-8") as f:
             cls.doc = yaml.safe_load(f)
-        cls.job_key = next(iter(cls.doc["jobs"]))
+        cls.job_key = _orchestrator_job_key(cls.doc)
         cls.steps = cls.doc["jobs"][cls.job_key]["steps"]
         cls.names = [s.get("name") for s in cls.steps]
 
@@ -252,7 +265,16 @@ class TestSentinelBloggerWiring(unittest.TestCase):
         used to. Must follow the same if:always() + captured-exit-code
         pattern as the existing STAGE 4.1 step right before it."""
         step = next(s for s in self.steps if s.get("name") == "Upload Intel State to R2 (final, post-enrichment)")
-        self.assertIn("always()", step.get("if", ""))
+        # The step must be gated by a status-check function so it is evaluated
+        # after an upstream failure instead of being skipped by the implicit
+        # success(). The workflow now uses `!cancelled()` (always() except on
+        # cancellation) together with explicit stage-outcome guards - see
+        # test_upload_step_does_not_run_when_locked_or_stage_1_3_failed - and
+        # continue-on-error so the step itself cannot fail the job.
+        condition = step.get("if", "")
+        self.assertTrue("always()" in condition or "!cancelled()" in condition,
+                        f"upload step needs a status-check function, got: {condition!r}")
+        self.assertIs(step.get("continue-on-error"), True)
         self.assertIn("if ! python3 scripts/r2_state_sync.py --upload", step["run"])
         self.assertNotIn("exit 1", step["run"])
 
