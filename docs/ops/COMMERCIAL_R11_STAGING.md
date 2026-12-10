@@ -298,3 +298,97 @@ R11 staging tests 83/83 (new: every staged asset free of telephone/WhatsApp whil
 ### 9.6 Reuse Report
 
 0 new engines, 0 duplicate engines, 0 duplicate routes; no R10 asset, Worker, auth, payment or storage change; additive contract key; R10 pins untouched.
+
+## 10. Promotion rehearsal and protected deployment procedure (2026-12-10)
+
+**Status: PREPARED, NOT APPLIED, NOT DEPLOYED.** Section 8.5 listed the steps. This section records the rehearsal that was run to make them exact, and the verification the protected deployment authority performs.
+The reviewed promotion commit exists as a patch (below) and is **not** on any pushed branch: it needs the owner's approval. Decision C is already on `main` (PR 1168, squash commit `7e84853c40b`), and `git apply --check` of the patch passes on `main` at `081064f4319` (checked 2026-12-10).
+
+### 10.1 Rehearsal (throwaway worktree on the decision-C tip `49fcfa06fe8`; nothing pushed)
+
+| Step | Result |
+|---|---|
+| Copy the 7 staged pages over the root; re-point 7 `APPROVED` blobs to the staged blobs | `commercial_baseline.check_tree(root, require_all=True)` = ok, 8 checked, 0 regressed, 0 absent |
+| `scripts/verify_commercial_contract.py` on the promoted tree | 5,782 checks, 0 failed |
+| Commercial suites **without** adapting any test (the raw mechanical promotion) | 19 failures in 3 files: 15 in `test_r11_commercial_staging` (they derive R10 -> R11 from the root bytes, which are no longer R10), 2 pin tests that encode "the table is the R10 table", and the 2 known Worker-parity pins |
+| Same suites after the reviewed re-points listed in 10.2 | **146 passed, 2 failed** (only the Worker-parity pins `test_this_branch_touches_no_worker_commercial_asset_or_route_configuration` and `test_the_gateway_worker_source_used_by_the_gate_is_the_unmodified_r10_source`) |
+| Builder drift gate `build_r11_commercial.py --check` on the promoted tree | `{"drift": []}` |
+
+The two remaining failures are not caused by promotion: `workers/intel-gateway/src/index.js` and the restricted-surface files already differ from the R10 pin on `main` because the Watchdog Worker change is committed and not deployed.
+They are resolved only when the protected operator advances the Worker reference after a **verified** deployment (identity, source provenance, artifact parity) - not by editing the pin to go green.
+
+### 10.2 The exact promotion commit (11 files, +526/-182)
+
+Patch: `git format-patch` of local commit `f1962fd34640be64d7ef805ea7246b41d56690d9`; patch SHA-256 `5b5ae477db4dfb5f721c03ba174dbda80a7db1972b3d1a469577bf82c2c2bb0e`; `git apply --check` passes on the decision-C tip.
+Decision C is on `main`, so after the owner's approval: `git switch -c cdb-r11-promotion origin/main && git am r11-promotion-prepared.patch` (authored against `49fcfa06fe8`, whose content equals the squashed `7e84853c40b`; use `git am --3way` if `main` has moved).
+
+| File | Change |
+|---|---|
+| `public.html`, `pricing.html`, `get-api-key.html`, `contact-enterprise.html`, `login.html`, `api-key-manager.html`, `api-docs.html` | replaced byte for byte by the staged copy (blobs in 10.3). `upgrade.html` is **not** changed |
+| `ops/portable_pipeline/commercial_baseline.py` | `RELEASE = "R11"`; `APPROVED` = the seven staged blobs + unchanged `upgrade.html`; new `PREVIOUS_RELEASE` holds the superseded R10 table verbatim (rollback is a data edit); new `IDENTITY_RELEASE = "R10"` and an additive `identity_release` key in every report. `MERGED_COMMIT`, `GIT_TREE`, `WORKER_VERSION` stay the **R10** deployment identity because the Worker-parity guards reference them; the R11 identity is recorded by a follow-up reviewed edit once the authority has merged and deployed - never guessed |
+| `scripts/build_r11_commercial.py` | derives the R10 source from the pinned R10 blob in git when the root has been promoted (fails closed if the blob is unreadable); manifest `r10_blob_sha1` comes from `PREVIOUS_RELEASE`; staged bytes are unchanged (drift gate clean) |
+| `tests/test_r11_commercial_staging.py` | the old "root == R10" assertion became "root == promoted R11 blobs == staged blobs, and every R10 blob is still readable from git"; the manifest and "not byte-identical to R10" assertions read `PREVIOUS_RELEASE` |
+| `tests/test_portable_commercial_baseline.py` | inventory test pins the R11 table, the R10 table (verbatim handover), that `upgrade.html` is the only unchanged page, and that the identity is labelled R10; the candidate-manifest assertion expects release `R11` |
+
+Not relaxed: no digest, guard or allow-list was edited to pass; no workflow was renamed.
+
+### 10.3 Pages the authority deploys (git blob ids; the rollback column is the R10 blob in `PREVIOUS_RELEASE`)
+
+| Page | R11 blob (deploy) | R10 blob (rollback) |
+|---|---|---|
+| `public.html` | `92f5551624729f79fa45a2ab6fb85f39958b276a` | `40ab253e8d637201d639665bddfd0dd9272363b9` |
+| `pricing.html` | `141bcd7b479b01d7cb89476e571778aa55f3b13d` | `94a81add407b2bcd9cd214fdf179661395ef6c53` |
+| `get-api-key.html` | `a4283d67778fb4837149082e9bca0f41e322fb17` | `a81a993498bba656766187f5ab004da48b1049bc` |
+| `contact-enterprise.html` | `b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e` | `1f438bf1693ea065482482f1ff5f6ae78f917e38` |
+| `login.html` | `08a3758211d245b6ae4b74a91975d97a0ad830a3` | `5cae8d2e7e94e83ec537a94db8aeb27ef5c2f3c8` |
+| `api-key-manager.html` | `9fc78f0ee0d32069b45b714c5e1c8b0c05cf4d12` | `883395e01b3612cd85e09b6f29b68f7ac10bb6c9` |
+| `api-docs.html` | `be8c8c41cc45d983e9e2acdd2832cc3bdaee675b` | `6d2e76f2ea9ef2b30908999b04643b14ee937857` |
+| `upgrade.html` (unchanged) | `cacaf6ec5e6d86ac2fd6c3175a4e7990db5007c3` | same |
+
+### 10.4 Protected deployment procedure (executed by the protected authority; the commercial site must stay available throughout)
+
+1. **Preconditions (all must be true):** decision C merged; owner approval recorded for the promotion commit; the owner has answered the two decisions in 10.6; the containment Worker for the *intelligence* gateway is a separate release unit and is **not** bundled here - the promotion commit touches none of the seven pinned gateway sources.
+2. **Identify the target, do not assume it.** The baseline module records `cdb-apex-public-showcase` as the R10-approved Worker name; the authority confirms the Worker name, static-asset binding and route bindings from the Cloudflare account and records the **current** version id as the rollback target before changing anything. No guessed target, no unrestricted wrangler.
+3. **Build from the merge commit, not from a working copy:** `git rev-parse HEAD:<page>` for the eight pages must equal the 10.3 deploy column (`commercial_baseline.check_commit(repo, "HEAD", require_all=True)` reports ok).
+4. **Deploy** from that commit (single versioned deployment; no other asset changes) and record the new Worker version id and the commit.
+5. **Verification gate on the live origin** - anonymous `GET` only, bounded, run by the authority:
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | each of the eight pages returns 200; served bytes -> `git hash-object --stdin` | equals the 10.3 deploy blob. If a page differs, diff it: an edge-injected snippet (e.g. a Cloudflare beacon, `data-sentinel-attribution`) must be identified and recorded as an exception **before** parity is claimed; never claim parity on a normalised copy |
+| 2 | `GET /` and `GET /public.html` | `/` still routes to the homepage (same title and single `<h1>` as `public.html`); no redirect loop; status 200 |
+| 3 | `node commercial/r11/tools/audit/audit.js https://intel.cyberdudebivash.com <outdir> live-r11` (installs from `commercial/r11/tools/audit/package.json`) | no horizontal scroll at 320/360/375/390/412/430 (phones), 768/820/1024 (tablets), 1280/1440/1920 (desktop); axe-core 0 violations per page; no console error other than the documented third-party hosts |
+| 4 | keyboard: Tab order reaches skip link, navigation, primary CTA on `public.html`; `api-key-manager.html` sidebar entries are `BUTTON` and operable with Enter/Space; `api-docs.html` shows the "On this page" disclosure at <= 768 px | as in 8.2 (F1, F2), now on the live bytes |
+| 5 | CTAs: `public.html` -> `/get-api-key.html?plan=community`, `/pricing.html`, `/contact-enterprise.html`, `/login.html`; plan buttons -> `/upgrade.html?plan=pro`, `/contact-enterprise.html`, `/mssp.html` | each returns 200 (or the page's existing documented behaviour) |
+| 6 | login / pricing / API / enterprise enquiries | `login.html` form posts only to its existing endpoint; `contact-enterprise.html` shows the enquiry channel `contact@cyberdudebivash.in` and its existing form target is unchanged; **no submission of real customer data and no payment is made by the verifier** - a human checks the forms render and the targets are as before |
+| 7 | contact honesty: none of the seven R11 pages contains `8179881447`, `tel:` or `wa.me`; `contact@cyberdudebivash.in` is present on public, pricing, get-api-key, contact-enterprise, api-key-manager, api-docs | matches the offline scan run on the staged bytes on 2026-12-10 (0 phone/WhatsApp references, 1-6 email references per page) |
+| 8 | no internal disclosure: no `localhost`, `127.0.0.1`, `workers.dev`, "GOD-MODE", placeholder or revision labels in the served pages | offline scan of the staged bytes found none |
+| 9 | claims: pages state only contract prices/limits; no customer counts, logos, awards, certifications, uptime promises | asserted at build by `test_r11_commercial_staging.py`; spot-check live |
+| 10 | headers: `Content-Security-Policy` on `public.html` unchanged (no-script CSP) | identical to the R10 header recorded before the deploy |
+
+6. **Record** the version id, commit, the table above with timestamps and the audit JSON. Only with this evidence may the pages be called LIVE VERIFIED; "customer accepted" additionally needs real enquiries and checkouts working end to end, which this verifier does not exercise.
+7. **Rollback** (any failed row, or owner request): redeploy the recorded previous Worker version (fastest, no repository change); then, if the repository must follow, `git revert` the promotion commit. `PREVIOUS_RELEASE` keeps the R10 table and `check_commit` against it confirms the restored blobs. Cache purge of the eight page URLs is the authority's step; the pages are public, so a targeted purge of exactly those URLs is sufficient.
+
+### 10.5 Failure modes considered
+
+| Risk | Mitigation |
+|---|---|
+| Promotion commit also changes a pinned gateway source | the patch touches none (11 files listed in 10.2); `test_portable_commercial_security` would flag it |
+| R10 blob unreadable later (shallow clone, pruned history) | `load_r10` fails closed; the promotion test asserts the blobs are readable now; the authority keeps the previous Worker version id as the primary rollback |
+| Edge layer modifies served HTML so blob parity cannot hold | row 1 requires the diff to be identified and recorded, not hidden |
+| Customer contact path lost | email is the single published channel by owner decision C; 10.6 item 1 covers the one remaining telephone/WhatsApp surface |
+| Operators confuse `identity_release` | every report states it; the R11 identity is added only after the real deploy |
+
+### 10.6 Owner decisions that gate the promotion
+
+1. **`upgrade.html` still publishes `+91 8179881447` and a WhatsApp link** (three places: the assisted-payment note, the support line, the floating button). It is the R10 checkout page, outside the R11 set, and is an existing operational support channel for assisted payments. The telephone is unverified under the current directive, so after promotion the site would withhold the number everywhere **except** the checkout page. Options: (a) owner confirms the number (one-switch procedure in 9.2, then the R11 set may keep it); (b) the owner approves adding `upgrade.html` to the R11 set with a text-only withholding patch, after confirming who answers assisted payments; (c) accept the checkout-only exception in writing. Not changed here because it is the paid-checkout page.
+2. The promotion removes the WhatsApp CTAs from pricing, get-api-key, the key manager and the enterprise page (9.3): confirm that no sales or support process depends on them.
+
+### 10.7 Reuse Report (this section)
+
+| Metric | Result |
+|---|---|
+| Existing engines reused | `commercial_baseline` (extended additively), the R11 builder (extended), `verify_commercial_contract.py`, the audit harness |
+| New engines / duplicate engines / duplicate routes | 0 / 0 / 0 |
+| Backward compatibility | PASS - no route, Worker, auth, payment or storage change; report shape gained one additive key in the prepared commit only |
+| Certification chain | untouched (no P-layer file changed) |
