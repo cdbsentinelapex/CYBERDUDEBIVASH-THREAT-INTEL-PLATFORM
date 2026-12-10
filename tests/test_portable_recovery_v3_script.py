@@ -141,7 +141,7 @@ INVOCATIONS = cli_invocations()
 def test_the_script_is_ascii_versioned_and_requires_a_current_powershell():
     TEXT.encode("ascii")
     assert TEXT.startswith("#Requires -Version 7.2")
-    assert "$ScriptVersion = '3.0.1'" in TEXT and "[CmdletBinding()]" in TEXT and "Set-StrictMode -Version Latest" in TEXT and "$ErrorActionPreference = 'Stop'" in TEXT
+    assert re.search(r"\$ScriptVersion = '3\.0\.\d+'", TEXT) and "[CmdletBinding()]" in TEXT and "Set-StrictMode -Version Latest" in TEXT and "$ErrorActionPreference = 'Stop'" in TEXT
 
 
 def test_brackets_balance_and_no_statement_is_chained_with_a_semicolon_or_hidden_in_a_here_string():

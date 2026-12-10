@@ -279,7 +279,8 @@ def test_the_hotfix_adds_no_secret_value_access_no_http_no_process_control_and_n
     assert len(re.findall(r"GetEnvironmentVariable", MASKED)) == 3
     assert re.findall(r"=\s*(?:@\()?&\s*\$Exe", MASKED).__len__() == 2
     assert not re.search(r"Invoke-WebRequest|Invoke-RestMethod|Stop-Process|taskkill|Set-Date|w32tm|--force|-SkipCertificateCheck", MASKED, re.I)
-    assert "$ScriptVersion = '3.0.1'" in TEXT and "v3.0.1" in TEXT.split("#>")[0]
+    # The v3.0.1 changelog entry stays in the header. The exact current version is pinned by tests/test_portable_recovery_v302.py, so a later hotfix does not have to edit this assertion.
+    assert re.search(r"\$ScriptVersion = '3\.0\.[1-9]\d*'", TEXT) and "v3.0.1 (native-host hotfix of v3.0.0)" in TEXT.split("#>")[0]
     TEXT.encode("ascii")
 
 

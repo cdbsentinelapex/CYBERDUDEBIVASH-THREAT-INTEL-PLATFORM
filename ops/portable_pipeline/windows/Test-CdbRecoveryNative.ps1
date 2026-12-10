@@ -1,7 +1,7 @@
 #Requires -Version 7.2
 <#
 .SYNOPSIS
-  Native behavioural fixtures for Invoke-CdbRecovery.ps1 v3.0.1. Run it on the Windows host (or any host with PowerShell 7.2+):
+  Native behavioural fixtures for Invoke-CdbRecovery.ps1 v3.0.2. Run it on the Windows host (or any host with PowerShell 7.2+):
 
       pwsh -NoProfile -File .\Test-CdbRecoveryNative.ps1
 
@@ -32,7 +32,7 @@ $ast = [System.Management.Automation.Language.Parser]::ParseFile($ScriptPath, [r
 if ($parseErrors.Count -gt 0) { Write-Host ('HARNESS: ' + $parseErrors.Count + ' parse error(s) in ' + $ScriptPath); exit 2 }
 $script:Wanted = @('Get-Prop', 'Get-Items', 'Assert-NoSecret', 'Save-Text', 'Add-Phase', 'Stop-Run', 'Block-Run', 'Convert-ChildCode', 'ConvertTo-ClockInstant', 'Get-ClockSample',
                    'Close-BlockedPhase', 'ConvertTo-CleanText', 'Get-Snippet', 'Get-SingleLine', 'Read-StderrEvidence', 'Invoke-Native', 'ConvertTo-HostPath', 'ConvertFrom-HostPath',
-                   'Test-Clocks', 'Invoke-PhaseBody', 'Invoke-GuardedPhase', 'Invoke-Audit', 'Write-Json')
+                   'Test-Clocks', 'Invoke-PhaseBody', 'Invoke-GuardedPhase', 'Invoke-Audit', 'Write-Json', 'Get-ScriptSha256')
 $defs = @($ast.FindAll({ $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] -and ($script:Wanted -contains $args[0].Name) }, $true))
 if ($defs.Count -ne $script:Wanted.Count) { Write-Host ('HARNESS: found ' + $defs.Count + ' of ' + $script:Wanted.Count + ' functions to test'); exit 2 }
 foreach ($def in $defs) { . ([scriptblock]::Create($def.Extent.Text)) }
@@ -43,7 +43,10 @@ $ContractCodes = @(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)
 $Distro = 'Ubuntu-24.04'
 $PythonExe = 'python.exe'
 $ClockToleranceSeconds = 120
-$ScriptVersion = '3.0.1-fixture'
+$ScriptVersion = '3.0.2-fixture'
+# The script reads its own identity from $ScriptFile (captured once at script scope). The extracted functions below are created with [scriptblock]::Create, where $PSCommandPath is EMPTY,
+# so the fixture provides the same variable the script does, pointing at the real script under test.
+$ScriptFile = $ScriptPath
 $AuthorityCallerPath = ''
 $ExpectWorkerCommit = ''
 $OperatorAcknowledgesAuthorityReady = $false
@@ -53,13 +56,26 @@ New-Item -ItemType Directory -Force -Path $script:Root | Out-Null
 $script:Passed = 0
 $script:Failures = [System.Collections.Generic.List[string]]::new()
 
-function Assert-That([bool]$Condition, [string]$Name) {
+function Assert-That([bool]$Condition, [string]$Name, [string]$Detail = '') {
     if ($Condition) {
         $script:Passed++
         Write-Host ('PASS  ' + $Name)
     } else {
         $script:Failures.Add($Name)
         Write-Host ('FAIL  ' + $Name)
+        if ($Detail -ne '') { Write-Host ('      detail: ' + $Detail) }
+    }
+}
+
+function Read-Audit {
+    # $null when audit.json is absent or unreadable. The caller then fails its assertion WITH the reason; a missing file never crashes the fixture (v3.0.1 read it unconditionally).
+    $path = Join-Path $script:Evidence 'audit.json'
+    if (-not (Test-Path -LiteralPath $path)) { return $null }
+    try {
+        return (Get-Content -Raw -LiteralPath $path | ConvertFrom-Json -Depth 32)
+    } catch {
+        Write-Host ('      detail: audit.json is unreadable: ' + $_.Exception.Message)
+        return $null
     }
 }
 
@@ -74,6 +90,7 @@ function Reset-Run([string]$RunMode) {
     $script:Facts = [ordered]@{}
     $script:Ledger = [System.Collections.Generic.List[object]]::new()
     $script:ExitCode = 1
+    $script:Hashed = $null   # defined for every scenario: under strict mode an unset variable would end the harness instead of failing the assertion
 }
 
 function Get-Throw([scriptblock]$Body) {
@@ -261,30 +278,83 @@ try {
     $m = Get-Throw { Invoke-GuardedPhase 'B' }
     Assert-That (($null -ne $m) -and ($m -like 'FAKE_CONTROLLED_STOP*') -and ($script:Blockers.Count -eq 0)) 'Invoke-GuardedPhase (Prepare): the first gate still stops the run'
 
+    # ================================================================= Invoke-Audit: audit.json is the deliverable of Audit, whatever fails
+    $realScriptSha = (Get-FileHash -LiteralPath $ScriptPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $harnessSha = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    Assert-That (($ScriptFile -ceq $ScriptPath) -and ($realScriptSha -cne $harnessSha)) 'Script identity: the fixture binds $ScriptFile to its -ScriptPath argument, which is the recovery source and not the harness'
+
+    # ---- Get-ScriptSha256: the one validated place the script is hashed
+    Reset-Run 'Audit'
+    $m = Get-Throw { $script:Hashed = Get-ScriptSha256 }
+    Assert-That (($null -eq $m) -and ($script:Hashed -ceq $realScriptSha) -and ($script:Hashed -cne $harnessSha)) 'Get-ScriptSha256: returns the SHA-256 of the real recovery script, never of the harness' ('exception=[' + $m + '] hashed=[' + $script:Hashed + '] real=[' + $realScriptSha + ']')
+    $savedScriptFile = $ScriptFile
+    foreach ($bad in @(@('empty', ''), @('whitespace', '   '), @('missing file', (Join-Path $script:Root 'no-such-script.ps1')), @('a directory', $script:Root))) {
+        $ScriptFile = $bad[1]
+        Reset-Run 'Audit'
+        $m = Get-Throw { $script:Hashed = Get-ScriptSha256 }
+        Assert-That (($null -ne $m) -and ($m -like 'SCRIPT_IDENTITY_UNREADABLE*') -and ($script:ExitCode -eq 4) -and ($script:Blockers.Count -eq 0)) ('Get-ScriptSha256: ' + $bad[0] + ' is the controlled stop SCRIPT_IDENTITY_UNREADABLE (exit 4), never a hash') ('exception=[' + $m + '] exit=' + $script:ExitCode)
+    }
+    $ScriptFile = ''
+    Reset-Run 'Prepare'
+    $m = Get-Throw { $script:Hashed = Get-ScriptSha256 }
+    $ScriptFile = $savedScriptFile
+    Assert-That (($null -ne $m) -and ($m -like 'SCRIPT_IDENTITY_UNREADABLE*') -and ($script:ExitCode -eq 4) -and ($script:Blockers.Count -eq 0)) 'Get-ScriptSha256 (Prepare): an unestablished script identity is a hard stop, not a collected blocker' ('exception=[' + $m + '] exit=' + $script:ExitCode)
+
     function Initialize-Run { Stop-Run 4 'MISSING_ON_HOST' 'fixture: a required file is absent' }
     function Invoke-Preflight { throw 'Invoke-Preflight must not run after phase 0 aborted' }
     Reset-Run 'Audit'
     $m = Get-Throw { Invoke-Audit }
-    $auditFile = Join-Path $script:Evidence 'audit.json'
-    Assert-That (($null -eq $m) -and (Test-Path -LiteralPath $auditFile)) 'Invoke-Audit: audit.json is written when initialization aborts'
-    $audit = Get-Content -Raw -LiteralPath $auditFile | ConvertFrom-Json -Depth 32
-    Assert-That (($audit.ready_for_prepare -eq $false) -and (@($audit.blockers) -contains 'MISSING_ON_HOST') -and ($script:ExitCode -eq 4)) 'Invoke-Audit: not ready, blocker named, exit code 4'
-    Assert-That (($audit.readiness.scope -eq 'HOST_PREREQUISITES_ONLY') -and ($audit.readiness.production_admission_verified -eq $false) -and ($audit.readiness.publication_authorized -eq $false)) 'Invoke-Audit: readiness never claims admission or authorization'
+    $audit = Read-Audit
+    Assert-That (($null -eq $m) -and ($null -ne $audit)) 'Invoke-Audit: audit.json is written when initialization aborts' ('exception=[' + $m + '] audit.json present=' + ($null -ne $audit) + ' evidence=' + $script:Evidence)
+    Assert-That (($null -ne $audit) -and ($audit.ready_for_prepare -eq $false) -and (@($audit.blockers) -contains 'MISSING_ON_HOST') -and ($script:ExitCode -eq 4)) 'Invoke-Audit: not ready, blocker named, exit code 4' ('exit=' + $script:ExitCode)
+    Assert-That (($null -ne $audit) -and ($audit.readiness.scope -eq 'HOST_PREREQUISITES_ONLY') -and ($audit.readiness.production_admission_verified -eq $false) -and ($audit.readiness.publication_authorized -eq $false)) 'Invoke-Audit: readiness never claims admission or authorization'
+    Assert-That (($null -ne $audit) -and ($audit.facts.script_sha256 -ceq $realScriptSha) -and ($audit.facts.script_sha256 -cne $harnessSha)) 'Invoke-Audit: the recorded script identity is the SHA-256 of the real script file, not of the fixture' ('recorded=[' + $(if ($null -ne $audit) { $audit.facts.script_sha256 } else { '' }) + '] real=[' + $realScriptSha + ']')
+    Assert-That (($null -ne $audit) -and (@($audit.facts.phase_aborts).Count -eq 1) -and (@($audit.facts.phase_aborts)[0].reason -eq 'MISSING_ON_HOST') -and (@($audit.facts.phase_aborts)[0].controlled_stop -eq $true) -and (Test-PhaseStatus '0' 'ABORTED') -and (Test-PhaseStatus 'PREFLIGHT' 'SKIPPED')) 'Invoke-Audit: the aborted initialization is structured evidence and no later phase ran'
+    Assert-That (($null -ne $audit) -and ((Get-Content -Raw -LiteralPath (Join-Path $script:Evidence 'audit.json')) -match '"phase_aborts":\s*\u005B')) 'Invoke-Audit: phase_aborts is serialised as a JSON array even when it holds a single entry'
+
+    function Initialize-Run { throw 'fixture: unexpected failure in initialization' }
+    Reset-Run 'Audit'
+    $m = Get-Throw { Invoke-Audit }
+    $audit = Read-Audit
+    Assert-That (($null -eq $m) -and ($null -ne $audit) -and ($audit.ready_for_prepare -eq $false) -and (@($audit.blockers) -contains 'UNEXPECTED_ERROR_IN_PHASE_0') -and ($script:ExitCode -eq 1)) 'Invoke-Audit: an unexpected initialization error is structured blocked evidence and exit 1' ('exception=[' + $m + '] exit=' + $script:ExitCode + ' audit.json present=' + ($null -ne $audit))
+    Assert-That (($null -ne $audit) -and (@($audit.facts.phase_aborts)[0].controlled_stop -eq $false) -and $script:ScriptFault) 'Invoke-Audit: an unexpected error is flagged as a script fault, not as a controlled stop'
 
     function Initialize-Run { }
     function Invoke-Preflight { }
     Reset-Run 'Audit'
     $m = Get-Throw { Invoke-Audit }
-    $audit = Get-Content -Raw -LiteralPath (Join-Path $script:Evidence 'audit.json') | ConvertFrom-Json -Depth 32
-    Assert-That (($null -eq $m) -and ($audit.ready_for_prepare -eq $true) -and ($script:ExitCode -eq 0)) 'Invoke-Audit: no blocker is exit 0'
+    $audit = Read-Audit
+    Assert-That (($null -eq $m) -and ($null -ne $audit) -and ($audit.ready_for_prepare -eq $true) -and ($script:ExitCode -eq 0)) 'Invoke-Audit: no blocker is exit 0' ('exception=[' + $m + '] exit=' + $script:ExitCode)
     Assert-That (Test-PhaseStatus 'AUDIT' 'HOST_PREREQUISITES_MET_AUTHORITY_INPUTS_OUTSTANDING') 'Invoke-Audit: omitted authority inputs are never reported as a plain ready state'
-    Assert-That ((@($audit.readiness.prepare_inputs_outstanding) -contains 'AuthorityCallerPath') -and (@($audit.readiness.prepare_inputs_outstanding) -contains 'ExpectWorkerCommit')) 'Invoke-Audit: the outstanding Prepare inputs are listed'
+    Assert-That (($null -ne $audit) -and (@($audit.readiness.prepare_inputs_outstanding) -contains 'AuthorityCallerPath') -and (@($audit.readiness.prepare_inputs_outstanding) -contains 'ExpectWorkerCommit')) 'Invoke-Audit: the outstanding Prepare inputs are listed'
+    Assert-That (($null -ne $audit) -and ($audit.readiness.host_prerequisites_met -eq $true) -and ($audit.readiness.production_admission_verified -eq $false) -and ($audit.readiness.authority_receipts_verified -eq $false) -and ($audit.readiness.release_grant_verified -eq $false) -and ($audit.readiness.publication_authorized -eq $false)) 'Invoke-Audit: a successful host Audit never claims protected admission, receipts, a release grant or publication authorization'
+    Assert-That (($null -ne $audit) -and ($audit.facts.script_sha256 -ceq $realScriptSha)) 'Invoke-Audit: the recorded script identity is the SHA-256 of the real script file (success path)'
 
     function Invoke-Preflight { Block-Run 4 'FAKE_BLOCK' 'a fixture blocker' }
     Reset-Run 'Audit'
     $m = Get-Throw { Invoke-Audit }
-    $audit = Get-Content -Raw -LiteralPath (Join-Path $script:Evidence 'audit.json') | ConvertFrom-Json -Depth 32
-    Assert-That (($null -eq $m) -and ($audit.ready_for_prepare -eq $false) -and (@($audit.blockers) -contains 'FAKE_BLOCK') -and ($script:ExitCode -eq 4) -and (Test-PhaseStatus 'AUDIT' 'NOT_READY')) 'Invoke-Audit: an ordinary blocker yields a structured audit.json and exit 4'
+    $audit = Read-Audit
+    Assert-That (($null -eq $m) -and ($null -ne $audit) -and ($audit.ready_for_prepare -eq $false) -and (@($audit.blockers) -contains 'FAKE_BLOCK') -and ($script:ExitCode -eq 4) -and (Test-PhaseStatus 'AUDIT' 'NOT_READY')) 'Invoke-Audit: an ordinary blocker yields a structured audit.json and exit 4' ('exception=[' + $m + '] exit=' + $script:ExitCode)
+
+    function Invoke-Preflight { }
+    $ScriptFile = Join-Path $script:Root 'no-such-script.ps1'
+    Reset-Run 'Audit'
+    $m = Get-Throw { Invoke-Audit }
+    $ScriptFile = $savedScriptFile
+    $audit = Read-Audit
+    Assert-That (($null -eq $m) -and ($null -ne $audit) -and ($audit.ready_for_prepare -eq $false) -and (@($audit.blockers) -contains 'SCRIPT_IDENTITY_UNREADABLE') -and ($script:ExitCode -eq 4) -and (-not $script:ScriptFault)) 'Invoke-Audit: a missing recovery source is the blocker SCRIPT_IDENTITY_UNREADABLE with exit 4, and audit.json is still written' ('exception=[' + $m + '] exit=' + $script:ExitCode + ' audit.json present=' + ($null -ne $audit))
+    Assert-That (($null -ne $audit) -and ($audit.facts.script_sha256 -ceq 'UNAVAILABLE') -and ($audit.facts.script_sha256 -cnotmatch '^[0-9a-f]{64}$') -and ($audit.facts.script_sha256 -cne $harnessSha)) 'Invoke-Audit: a missing recovery source records UNAVAILABLE, never a digest and never the harness hash'
+
+    $env:CDB_VERIFY_PAID_KEY = 'cdb-fixture-dummy-value-0123456789'
+    try {
+        function Initialize-Run { $script:Facts['fixture_leak'] = $env:CDB_VERIFY_PAID_KEY }
+        Reset-Run 'Audit'
+        $m = Get-Throw { Invoke-Audit }
+        $leaked = @(Get-ChildItem -LiteralPath $script:Evidence -File | Where-Object { (Get-Content -Raw -LiteralPath $_.FullName) -like '*cdb-fixture-dummy-value-0123456789*' })
+        Assert-That (($null -ne $m) -and ($m -like 'SECRET_IN_EVIDENCE*') -and ($leaked.Count -eq 0) -and (-not (Test-Path -LiteralPath (Join-Path $script:Evidence 'audit.json')))) 'Invoke-Audit: secret-tainted evidence is refused, never absorbed and never written' ('exception=[' + $m + '] files holding the value=' + $leaked.Count)
+    } finally {
+        Remove-Item Env:\CDB_VERIFY_PAID_KEY -ErrorAction SilentlyContinue
+    }
 } finally {
     Remove-Item Env:\CDB_VERIFY_PAID_KEY -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $script:Root -Recurse -Force -ErrorAction SilentlyContinue

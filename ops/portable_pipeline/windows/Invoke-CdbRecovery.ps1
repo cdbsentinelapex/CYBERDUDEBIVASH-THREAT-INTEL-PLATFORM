@@ -1,7 +1,7 @@
 #Requires -Version 7.2
 <#
 .SYNOPSIS
-  CDB host recovery procedure v3.0.1 (supersedes the v1 phases A-K block in docs/ops/P0_RECOVERY_EXECUTION_PROCEDURE.md).
+  CDB host recovery procedure v3.0.2 (supersedes the v1 phases A-K block in docs/ops/P0_RECOVERY_EXECUTION_PROCEDURE.md).
   One script, four explicit modes. It never publishes, never creates a publisher, never synthesizes an authorization, and never prints, stores or accepts a credential value.
 
 .DESCRIPTION
@@ -25,6 +25,12 @@
   native value is validated before use (clock samples are exact UTC instants; wslpath, HOME, user and interpreter lines are single validated lines); an invalid clock ends phase A without
   ever being reported OK; a phase that records a blocker is never reported OK; Audit always ends with a structured audit.json (a phase that aborts becomes a blocker and Audit continues
   with the next phase); Audit readiness is explicitly HOST PREREQUISITES ONLY and never states or implies verified production admission. Prepare keeps every hard stop.
+
+  v3.0.2 (native fixture hotfix of v3.0.1): the script identity (SHA-256 of this file) is read from $ScriptFile, captured once at script scope. A function that is not created from this file
+  (the native fixtures load the real function definitions through the parser and [scriptblock]::Create) has an EMPTY $PSCommandPath, so v3.0.1 threw "Cannot bind argument to parameter
+  'LiteralPath' because it is an empty string" inside Invoke-Audit before audit.json was written. Get-ScriptSha256 now validates that path (non-empty, an existing file) and is the only
+  place the script is hashed; an identity that cannot be established is the controlled stop SCRIPT_IDENTITY_UNREADABLE (exit 4) in every mode. Audit also guarantees its own evidence: it
+  records the blocker, never a placeholder digest, and still writes audit.json. No gate, exit code, mode or evidence schema changed; Prepare, Verify and Reconcile keep every hard stop.
 
   Exit codes are the pipeline contract: 0 OK, 2 USAGE, 3 LOCKED (writer active), 4 PREFLIGHT_BLOCKED, 7 INTEGRITY_FAILURE, 10 PREPARED_NOT_PUBLISHED, 11 ADMISSION_DENIED,
   12 PARTIAL_PUBLICATION, 13 VERIFICATION_FAILED. A native step that fails with a contract code passes that code through; anything else is 1.
@@ -79,7 +85,10 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
 # ---- 0. fixed facts of this run (each is checked; a wrong value stops the run, nothing is guessed) ----
-$ScriptVersion = '3.0.1'
+$ScriptVersion = '3.0.2'
+# The one place $PSCommandPath is read. It is EMPTY inside a function that was not created from this file (the native fixtures define the real functions with [scriptblock]::Create), so
+# every function reads $ScriptFile instead.
+$ScriptFile = $PSCommandPath
 $HandoffSchema = 'cdb_recovery_handoff/2'
 $VerifySchema = 'cdb_recovery_verify/1'
 $SecretNames = @('CDB_VERIFY_PAID_KEY', 'CDB_VERIFY_UNPAID_KEY')
@@ -160,6 +169,13 @@ function Block-Run([int]$Code, [string]$Reason, [string]$Detail) {
         return
     }
     Stop-Run $Code $Reason $Detail
+}
+function Get-ScriptSha256 {
+    # The identity of THIS script, from the path captured once at script scope ($ScriptFile). It is validated, never guessed: an empty path, a missing file or a directory is a controlled stop
+    # (exit 4, SCRIPT_IDENTITY_UNREADABLE) in every mode. There is no placeholder digest, and no other file (for example a test harness) is ever hashed in its place.
+    if ([string]::IsNullOrWhiteSpace($ScriptFile)) { Stop-Run 4 'SCRIPT_IDENTITY_UNREADABLE' 'the recovery script path was not captured at script scope' }
+    if (-not (Test-Path -LiteralPath $ScriptFile -PathType Leaf)) { Stop-Run 4 'SCRIPT_IDENTITY_UNREADABLE' ('the recovery script is not a readable file: ' + $ScriptFile) }
+    return (Get-FileHash -LiteralPath $ScriptFile -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
 function Convert-ChildCode([int]$Code) {
@@ -329,7 +345,7 @@ function Initialize-Run {
     }
     $flags = Get-IdentityFlags
     $script:Facts['script_version'] = $ScriptVersion
-    $script:Facts['script_sha256'] = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $script:Facts['script_sha256'] = Get-ScriptSha256
     $script:Facts['mode'] = $Mode
     $script:Facts['commit'] = $Commit
     $script:Facts['powershell'] = $PSVersionTable.PSVersion.ToString()
@@ -665,7 +681,20 @@ function Invoke-Audit {
         Add-Phase 'PREFLIGHT' 'SKIPPED' 'phase 0 (initialization) did not complete'
     }
     if (-not $script:Facts.Contains('script_version')) { $script:Facts['script_version'] = $ScriptVersion }
-    if (-not $script:Facts.Contains('script_sha256')) { $script:Facts['script_sha256'] = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant() }
+    if (-not $script:Facts.Contains('script_sha256')) {
+        try {
+            $script:Facts['script_sha256'] = Get-ScriptSha256
+        } catch {
+            # audit.json is the deliverable of Audit. A script identity that cannot be established is a blocker, never an absent audit document, never a placeholder digest and never another file's hash.
+            # A controlled stop (empty or missing path) is exit 4; an unexpected error while hashing is also a script fault (exit 1). A secret in evidence is never absorbed.
+            $message = $_.Exception.Message
+            if ($message -like 'SECRET_IN_EVIDENCE*') { throw }
+            $script:Facts['script_sha256'] = 'UNAVAILABLE'
+            if (-not $script:Blockers.Contains('SCRIPT_IDENTITY_UNREADABLE')) { $script:Blockers.Add('SCRIPT_IDENTITY_UNREADABLE') }
+            if (-not $script:StopMessages.Contains($message)) { $script:ScriptFault = $true }
+            Add-Phase 'BLOCKED' 'SCRIPT_IDENTITY_UNREADABLE' ('the script identity could not be established: ' + (Get-Snippet $message 400))
+        }
+    }
     $script:Facts['phase_aborts'] = @($script:Aborts)
     $ready = ($script:Blockers.Count -eq 0)
     $outstanding = @()
