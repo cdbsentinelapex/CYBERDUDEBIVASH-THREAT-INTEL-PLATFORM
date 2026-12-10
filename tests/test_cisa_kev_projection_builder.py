@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import cisa_kev_projection as kev  # noqa: E402
 import tlp_policy as policy  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling test module: collect under any invocation, not only PYTHONPATH=tests
 from test_cisa_kev_scoped_publication_policy import APPROVED, CATALOGUE, CVE  # noqa: E402
 
 OBSERVED = "2026-12-01T17:50:08.189340+00:00"

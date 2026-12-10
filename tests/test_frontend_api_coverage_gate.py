@@ -300,7 +300,9 @@ class TestWorkflowStepConfiguration(unittest.TestCase):
         with open(workflow_path, encoding="utf-8") as f:
             workflow = yaml.safe_load(f)
 
-        job = next(iter(workflow["jobs"].values()))
+        # The stage orchestrator is the job with the most steps; it is no longer
+        # the first job (a 2-step `capture-prior-receipt` job precedes it).
+        job = max(workflow["jobs"].values(), key=lambda j: len(j.get("steps", [])))
         steps = job["steps"]
         matches = [s for s in steps if "STAGE 3.92b" in s.get("name", "")]
         self.assertEqual(len(matches), 1, "expected exactly one STAGE 3.92b step")
@@ -324,7 +326,9 @@ class TestWorkflowStepConfiguration(unittest.TestCase):
         with open(workflow_path, encoding="utf-8") as f:
             workflow = yaml.safe_load(f)
 
-        job = next(iter(workflow["jobs"].values()))
+        # The stage orchestrator is the job with the most steps; it is no longer
+        # the first job (a 2-step `capture-prior-receipt` job precedes it).
+        job = max(workflow["jobs"].values(), key=lambda j: len(j.get("steps", [])))
         steps = job["steps"]
         step = next(s for s in steps if "STAGE 3.92b" in s.get("name", ""))
         run = step.get("run", "")

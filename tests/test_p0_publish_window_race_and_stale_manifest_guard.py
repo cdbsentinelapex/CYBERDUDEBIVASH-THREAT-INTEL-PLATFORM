@@ -213,11 +213,28 @@ class TestStaleManifestGuard(unittest.TestCase):
         self._write("api/v1/intel/latest.json", {"generated_at": "2026-08-26T09:55:27Z"})
         self._write("api/v1/intel/latest_pro.json", {"generated_at": "2026-08-26T09:55:27Z"})
         self._write("api/reports/index.json", {"generated_at": fresh, "reports": []})
-        with mock.patch.object(r2_upload, "REPO_ROOT", self.dir):
+        # This test is about the stale-manifest filter only. The report catalog
+        # is published as one coherent generation (index + latest + stats) and
+        # report_catalog_chronology_precheck() withholds all three keys unless
+        # the set is complete and consistent; that contract has its own tests
+        # (tests/test_r2_report_catalog_contract_gate.py) and is exercised for
+        # the lone-index case in the next test, so it is isolated here.
+        with mock.patch.object(r2_upload, "REPO_ROOT", self.dir), \
+                mock.patch.object(r2_upload, "report_catalog_chronology_precheck", return_value=True):
             keys = {dst for _src, dst in r2_upload.build_upload_plan()}
         self.assertNotIn("api/v1/intel/latest.json", keys)
         self.assertNotIn("api/v1/intel/latest_pro.json", keys)
         self.assertIn("api/reports/index.json", keys)
+
+    def test_stage_3_5_plan_withholds_a_lone_report_catalog_index(self):
+        """Fail-closed: a fresh index.json alone is not a coherent catalog
+        generation, so none of the three catalog keys may be planned."""
+        fresh = _iso(datetime.now(timezone.utc) - timedelta(minutes=5))
+        self._write("api/reports/index.json", {"generated_at": fresh, "reports": []})
+        with mock.patch.object(r2_upload, "REPO_ROOT", self.dir):
+            keys = {dst for _src, dst in r2_upload.build_upload_plan()}
+        for _src, dst in r2_upload.REPORTS_INDEX_FILES:
+            self.assertNotIn(dst, keys)
 
     def test_resync_logger_prefix_preserved(self):
         """Importing r2_upload must not hijack r2_resync's log format."""

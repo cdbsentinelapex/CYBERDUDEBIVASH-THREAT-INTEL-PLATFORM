@@ -72,7 +72,13 @@ def test_ep_ss_is_exactly_30_day_and_not_an_assumed_one_week_forecast(monkeypatc
 
 def test_sector_risk_claims_are_questions_not_fake_ranked_exposure():
     html = ai.generate_ai_insight_premium(item())
-    assert "customer asset inventory" in html
+    # The fixture is a SQL-injection CVE, so agent/apex_intelligence_upgrade.py
+    # emits that branch's two exposure QUESTIONS (the "customer asset inventory"
+    # question belongs to the generic branch and is not asked here), and the
+    # report states that no customer-environment exposure is established.
+    assert "Are affected application endpoints reachable by untrusted users?" in html
+    assert "What database permissions and data access controls limit impact?" in html
+    assert "No customer-environment exposure" in html
     assert "Retail &amp; E-Commerce (HIGH)" not in html
     assert "Healthcare (HIGH)" not in html
     assert "Sector-specific exposure questions (hypotheses)" in html

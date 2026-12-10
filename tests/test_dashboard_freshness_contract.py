@@ -249,7 +249,15 @@ class TestAvgRiskScoreNaNGuard:
         # (neither NaN nor a fabricated 0), and no scores at all -> null
         # ("N/A"), never 0.0.
         snap = (REPO_ROOT / "js" / "apex-dashboard-snapshot.js").read_text(encoding="utf-8")
-        assert "if (isFinite(r)) { riskSum += r; riskN++; }" in snap
+        # The guard is now strict-decimal parsing + Number.isFinite + a 0..10
+        # range (shared with the Worker metric-truth layer), which is stricter
+        # than the earlier bare isFinite(r). Assert the guarantee, not the
+        # exact spelling: only a finite, in-range score reaches the average.
+        assert "var r = validRisk ? Number(rawRisk) : NaN;" in snap
+        assert re.search(
+            r"if \(Number\.isFinite\(r\) && r >= 0 && r <= 10\) \{ riskSum \+= r; riskN\+\+; \}",
+            snap), "only a finite, in-range risk score may contribute to the average"
+        assert "riskSum += r" not in snap.replace("if (Number.isFinite(r) && r >= 0 && r <= 10) { riskSum += r;", "")
         assert "avg_risk: riskN ? Math.round((riskSum / riskN) * 10) / 10 : null," in snap
         src = _index_html_source()
         assert "i.avg_risk != null ? i.avg_risk.toFixed(1) : 'N/A'" in src
