@@ -61,6 +61,31 @@ RESTRICTED_ROUTES = (
     ("/api/v1/news/feed", "news_feed"),
     ("/api/news/feed", "news_feed"),
     ("/api/watchdog/brief", "watchdog_brief"),
+    # Policy 1.2.0 (owner classification OD-1..OD-4). Same order and ids as the gateway.
+    ("/api/feed.json", "intel_feed"),
+    ("/api/feed", "intel_feed"),
+    ("/feed.json", "intel_feed"),
+    ("/latest.json", "intel_latest"),
+    ("/api/v1/intel/latest.json", "intel_latest"),
+    ("/api/preview", "intel_preview"),
+    ("/api/preview/", "intel_preview"),
+    ("/api/v1/intel/stats", "intel_stats"),
+    ("/api/v1/stats", "intel_stats"),
+    ("/api/v1/intel/apex.json", "intel_apex"),
+    ("/api/v1/intel/ai_summary.json", "intel_ai_summary"),
+    ("/api/v1/intel/defcon", "intel_defcon"),
+    ("/api/v1/intel/campaigns", "intel_campaigns"),
+    ("/api/v1/intel/ransomware", "intel_ransomware"),
+    ("/api/v1/intel/apt", "intel_apt"),
+    ("/api/v1/intel/epss", "intel_epss"),
+    ("/api/v1/intel/pulse", "intel_pulse"),
+    ("/api/v1/intel/darkweb", "intel_darkweb"),
+    ("/api/v1/intel/cybermap", "intel_cybermap"),
+    ("/api/v1/geo/cybermap", "intel_cybermap"),
+    ("/api/ai-feed/live", "ai_feed_live"),
+    ("/api/ai-feed/health", "ai_feed_health"),
+    ("/api/v1/cve/stats", "cve_stats"),
+    ("/api/v1/intel/detection_rules_manifest.json", "detection_rules_manifest"),
 )
 # A syntactically valid report path that cannot exist: the gate must refuse it exactly as it refuses a real one.
 NONEXISTENT_REPORT_PAGE = "/reports/2000/01/intel--00000000000000000000000000000000.html"
@@ -194,6 +219,56 @@ def _schema_ok(surface: str, body) -> tuple[bool, str]:
         return (fresh and tier in ("PRO", "ENTERPRISE", "MSSP") and isinstance(items, list) and len(items) > 0
                 and all(isinstance(i, dict) and i.get("id") and i.get("title") for i in items)), \
             f"freshness={body.get('freshness_status')!r} tier={tier!r} items={len(items) if isinstance(items, list) else 'missing'}"
+    return _schema_ok_od(surface, body)
+
+
+def _nonempty_items(body, key: str = "items", need=("id", "title")) -> tuple[bool, str]:
+    items = body.get(key)
+    ok = isinstance(items, list) and len(items) > 0 and all(isinstance(i, dict) and all(i.get(k) for k in need) for i in items)
+    return ok, f"{key}={len(items) if isinstance(items, list) else 'missing'}"
+
+
+def _schema_ok_od(surface: str, body: dict) -> tuple[bool, str]:
+    """Real-data acceptance for the policy 1.2.0 surfaces (OD-1..OD-4). Shapes are taken from the handlers' own responses (tests pin them); an error envelope,
+    an empty document or a stale/locked projection is never acceptance."""
+    if "error" in body:
+        return False, f"error envelope: {str(body.get('error'))[:60]!r}"
+    if surface in ("intel_feed", "intel_latest"):
+        ok, d = _nonempty_items(body)
+        return ok and isinstance(body.get("generated_at"), str), d
+    if surface == "intel_preview":
+        preview = body.get("preview")
+        if not isinstance(preview, dict):
+            return False, "preview missing"
+        ok, d = _nonempty_items(preview)
+        return ok, "preview." + d
+    if surface == "intel_stats":
+        total = body.get("total")
+        return isinstance(total, int) and not isinstance(total, bool) and total >= 1, f"total={total!r}"
+    if surface == "intel_apex":
+        total = body.get("total_advisories")
+        adv = body.get("top_advisories")
+        return (isinstance(total, int) and not isinstance(total, bool) and total >= 1 and isinstance(adv, list) and len(adv) > 0), \
+            f"total_advisories={total!r} top_advisories={len(adv) if isinstance(adv, list) else 'missing'}"
+    if surface == "intel_ai_summary":
+        return bool(body.get("executive_summary")) and bool(body.get("ai_engine")), f"executive_summary={'present' if body.get('executive_summary') else 'missing'}"
+    if surface in ("intel_defcon", "intel_campaigns", "intel_ransomware", "intel_apt", "intel_epss", "intel_pulse", "intel_darkweb", "intel_cybermap"):
+        # Derived products: require a non-trivial document with its own generation stamp. Field-level content differs per product and is not guessed here.
+        stamped = isinstance(body.get("generated_at"), str) and _instant(body.get("generated_at")) is not None
+        return stamped and len(body) >= 3, f"fields={len(body)} generated_at={'ok' if stamped else 'missing'}"
+    if surface == "ai_feed_live":
+        ok, d = _nonempty_items(body)
+        fresh = body.get("freshness_status") == "FRESH"
+        return ok and fresh and body.get("tier") in ("PRO", "ENTERPRISE", "MSSP") and body.get("locked") is not True, \
+            f"freshness={body.get('freshness_status')!r} tier={body.get('tier')!r} locked={body.get('locked')!r} {d}"
+    if surface == "ai_feed_health":
+        return body.get("freshness_status") == "FRESH", f"freshness={body.get('freshness_status')!r}"
+    if surface == "cve_stats":
+        total = body.get("total")
+        return isinstance(total, int) and not isinstance(total, bool) and total >= 1, f"total={total!r}"
+    if surface == "detection_rules_manifest":
+        rules = body.get("rules")
+        return isinstance(rules, list) and len(rules) > 0, f"rules={len(rules) if isinstance(rules, list) else 'missing'}"
     return False, "unknown surface"
 
 

@@ -43,11 +43,13 @@ test("the commercial plane's own limits are untouched by this change", () => {
 
 // --- admission ------------------------------------------------------------
 
+// Policy 1.2.0 (OD-1..OD-4): the feed family left this plane; the examples below
+// are the dashboard reads that remain anonymous web reads.
 test("isFirstPartyRead: anonymous GET of a dashboard read path is admitted", () => {
-  assert.equal(isFirstPartyRead({ path: "/api/feed.json", method: "GET", hasCredential: false }), true);
-  assert.equal(isFirstPartyRead({ path: "/api/v1/intel/latest.json", method: "GET", hasCredential: false }), true);
-  assert.equal(isFirstPartyRead({ path: "/api/v1/intel/stats", method: "HEAD", hasCredential: false }), true);
-  assert.equal(isFirstPartyRead({ path: "/api/feed.json", method: "get", hasCredential: false }), true,
+  assert.equal(isFirstPartyRead({ path: "/api/metrics", method: "GET", hasCredential: false }), true);
+  assert.equal(isFirstPartyRead({ path: "/api/platform/stats", method: "GET", hasCredential: false }), true);
+  assert.equal(isFirstPartyRead({ path: "/api/status.json", method: "HEAD", hasCredential: false }), true);
+  assert.equal(isFirstPartyRead({ path: "/api/metrics", method: "get", hasCredential: false }), true,
     "method comparison must be case-insensitive");
   assert.equal(isFirstPartyRead({ path: "/api/v1/demo/replay", method: "GET", hasCredential: false }), true,
     "the public synthetic demo is a first-party read, not commercial API consumption");
@@ -103,9 +105,12 @@ test("normalizePlanePath: one trailing slash is optional, bare / is preserved", 
   assert.equal(normalizePlanePath("/"), "/");
   assert.equal(normalizePlanePath(""), "");
   assert.equal(normalizePlanePath(null), "");
-  assert.equal(isFirstPartyRead({ path: "/api/preview/", method: "GET", hasCredential: false }), true,
-    "/api/preview/ is registered both ways and must match either");
-  assert.equal(isFirstPartyRead({ path: "/api/preview", method: "GET", hasCredential: false }), true);
+  // The trailing slash is optional on a still-public read path...
+  assert.equal(isFirstPartyRead({ path: "/api/platform/stats/", method: "GET", hasCredential: false }), true);
+  assert.equal(isFirstPartyRead({ path: "/api/platform/stats", method: "GET", hasCredential: false }), true);
+  // ...and /api/preview, registered both ways in the router, is restricted both ways (OD-1).
+  assert.equal(isFirstPartyRead({ path: "/api/preview/", method: "GET", hasCredential: false }), false);
+  assert.equal(isFirstPartyRead({ path: "/api/preview", method: "GET", hasCredential: false }), false);
 });
 
 // --- plane membership completeness ----------------------------------------
@@ -120,17 +125,16 @@ test("every still-public endpoint the production dashboard requests is in the pl
   // report statistics, live CVE feed and news feed were observed in that render
   // but are restricted intelligence delivery now. They are refused to
   // uncredentialed callers by restricted-surface-policy.js and are therefore
-  // deliberately NOT in this plane (asserted below), so 14 of the original 20
-  // observed endpoints remain anonymous web reads.
+  // deliberately NOT in this plane (asserted below). Policy 1.2.0 (owner
+  // classification OD-1..OD-4) moved the feed family and its derived products
+  // out as well (also asserted below), so 3 of the original observed endpoints
+  // remain anonymous web reads; /api/metrics, /api/platform/stats and
+  // /api/ai/tracker.json are residual owner-classification candidates, recorded
+  // in docs/ops/RESTRICTED_SURFACE_ACCESS_POLICY.md 18.3.
   const STILL_PUBLIC_IN_PRODUCTION_RENDER = [
-    "/api/feed.json",
     "/api/ai/tracker.json", "/api/platform/stats", "/api/metrics",
-    "/api/v1/intel/stats", "/api/v1/intel/latest.json", "/api/v1/intel/apex.json",
-    "/api/v1/intel/ai_summary.json", "/api/v1/intel/defcon", "/api/v1/intel/cybermap",
-    "/api/v1/intel/pulse", "/api/v1/intel/ransomware", "/api/v1/intel/apt",
-    "/api/v1/intel/epss", "/api/v1/intel/campaigns", "/api/v1/intel/darkweb",
   ];
-  assert.equal(STILL_PUBLIC_IN_PRODUCTION_RENDER.length, 16, "16 observed endpoints remain public");
+  assert.equal(STILL_PUBLIC_IN_PRODUCTION_RENDER.length, 3, "3 observed endpoints remain public");
   for (const p of STILL_PUBLIC_IN_PRODUCTION_RENDER) {
     assert.ok(FIRST_PARTY_READ_PATHS.has(p), `observed dashboard endpoint ${p} is missing from the plane`);
   }
@@ -140,6 +144,12 @@ test("restricted intelligence surfaces are NOT anonymous web reads", () => {
   const RESTRICTED = [
     "/api/reports/index.json", "/api/reports/latest.json", "/api/reports/stats.json",
     "/api/v1/cve/live", "/api/v1/news/feed", "/api/news/feed",
+    // 1.2.0 (OD-1..OD-4)
+    "/api/feed.json", "/api/preview", "/api/preview/", "/api/v1/intel/latest.json", "/api/v1/intel/stats",
+    "/api/v1/intel/apex.json", "/api/v1/intel/ai_summary.json", "/api/v1/intel/defcon", "/api/v1/intel/cybermap",
+    "/api/v1/intel/pulse", "/api/v1/intel/ransomware", "/api/v1/intel/apt", "/api/v1/intel/epss",
+    "/api/v1/intel/campaigns", "/api/v1/intel/darkweb", "/api/v1/intel/detection_rules_manifest.json",
+    "/api/ai-feed/live", "/api/ai-feed/health", "/api/v1/cve/stats",
   ];
   for (const p of RESTRICTED) {
     assert.equal(FIRST_PARTY_READ_PATHS.has(p), false, `${p} must not be in the anonymous web plane`);

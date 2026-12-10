@@ -36,6 +36,24 @@ DATA = {
     "/api/news/feed": {"items": [{"title": "headline"}]},
     "/api/watchdog/brief": {"items": [{"id": "intel--a", "title": "headline"}], "tier": "PRO", "freshness_status": "FRESH"},
 }
+
+# Policy 1.2.0 (owner classification OD-1..OD-4): bodies shaped like the handlers' real PAID responses (captured through the Worker test harness).
+_FEED = {"generated_at": "2026-12-09T00:00:00Z", "count": 1, "items": [{"id": "intel--a", "title": "headline"}]}
+_STAMPED = {"generated_at": "2026-12-09T00:00:00Z", "version": "1", "level": 3, "label": "ELEVATED"}
+OD_BODIES = {
+    "intel_feed": _FEED, "intel_latest": _FEED,
+    "intel_preview": {"status": "ok", "preview": {"items": _FEED["items"], "generated_at": "2026-12-09T00:00:00Z"}},
+    "intel_stats": {"total": 118, "critical": 13, "generated_at": "2026-12-09T00:00:00Z"},
+    "intel_apex": {"total_advisories": 118, "top_advisories": [{"id": "intel--a"}], "generated_at": "2026-12-09T00:00:00Z"},
+    "intel_ai_summary": {"ai_engine": "x", "executive_summary": "summary", "generated_at": "2026-12-09T00:00:00Z"},
+    "intel_defcon": _STAMPED, "intel_campaigns": _STAMPED, "intel_ransomware": _STAMPED, "intel_apt": _STAMPED,
+    "intel_epss": _STAMPED, "intel_pulse": _STAMPED, "intel_darkweb": _STAMPED, "intel_cybermap": _STAMPED,
+    "ai_feed_live": {"items": _FEED["items"], "tier": "PRO", "locked": False, "freshness_status": "FRESH"},
+    "ai_feed_health": {"freshness_status": "FRESH", "product": "x"},
+    "cve_stats": {"total": 5231, "critical": 40, "generated_at": "2026-12-09T00:00:00Z"},
+    "detection_rules_manifest": {"rules": [{"id": "r1"}], "generated_at": "2026-12-09T00:00:00Z"},
+}
+DATA.update({path: OD_BODIES[surface] for path, surface in rsv.RESTRICTED_ROUTES if surface in OD_BODIES})
 ANON_HEALTH = {"status": "ok", "service": "sentinel-apex", "version": "1", "platform_reachable": True, "intelligence_available": True,
                "intelligence": {"status": "fresh", "generated_at": "2026-12-09T00:00:00Z", "age_seconds": 60},
                "checks": {"gateway": "ok", "worker_runtime": "ok", "intelligence_available": "ok", "intelligence_freshness": "fresh"},
@@ -152,6 +170,39 @@ def test_paid_access_requires_real_data_not_just_a_200():
         return deployed_gateway(path, headers)
     r = rsv.run(empty, paid_key=PAID)
     assert r["verdict"] == "NOT_VERIFIED" and by_name(r)["paid access: /api/v1/cve/live"]["result"] == "FAIL"
+
+
+OD_SURFACES = sorted({s for _, s in rsv.RESTRICTED_ROUTES if s in OD_BODIES})
+
+
+@pytest.mark.parametrize("surface", OD_SURFACES)
+def test_every_od_surface_rejects_a_hollow_paid_200(surface):
+    """Policy 1.2.0: a 200 that is an error envelope, an empty document or a locked/stale projection is not paid acceptance, on each OD surface."""
+    paths = [p for p, s in rsv.RESTRICTED_ROUTES if s == surface]
+    assert paths, surface
+    for hollow in ({}, {"error": "verified_intelligence_unavailable"}):
+        def gateway(path, headers, hollow=hollow, paths=paths):
+            if headers.get("X-API-Key") == PAID and path in paths:
+                return _resp(200, hollow, {"cache-control": "private, no-store"})
+            return deployed_gateway(path, headers)
+        r = rsv.run(gateway, paid_key=PAID, now=NOW)
+        assert r["verdict"] == "NOT_VERIFIED", (surface, hollow)
+        assert by_name(r)[f"paid access: {paths[0]}"]["result"] == "FAIL", (surface, hollow)
+
+
+def test_a_locked_or_stale_ai_feed_is_not_paid_acceptance():
+    for body in (dict(OD_BODIES["ai_feed_live"], locked=True), dict(OD_BODIES["ai_feed_live"], freshness_status="STALE"), dict(OD_BODIES["ai_feed_live"], tier="FREE")):
+        def gateway(path, headers, body=body):
+            if headers.get("X-API-Key") == PAID and path == "/api/ai-feed/live":
+                return _resp(200, body, {"cache-control": "private, no-store"})
+            return deployed_gateway(path, headers)
+        assert by_name(rsv.run(gateway, paid_key=PAID, now=NOW))["paid access: /api/ai-feed/live"]["result"] == "FAIL", body
+
+
+def test_the_od_routes_are_all_in_the_verifier_table_and_nothing_else_changed():
+    od = {p for p, s in rsv.RESTRICTED_ROUTES if s in OD_BODIES}
+    assert len(od) == 24, sorted(od)
+    assert len(rsv.RESTRICTED_ROUTES) == 31
 
 
 def test_paid_responses_must_be_private():

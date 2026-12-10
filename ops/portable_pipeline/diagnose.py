@@ -31,6 +31,11 @@ SCHEMA = "cdb_gateway_diagnostic_receipt/1"
 OBS_SCHEMA = "cdb_gateway_observation/1"
 META_SCHEMA = "cdb_gateway_object_meta/1"
 ROUTES = ("/api/health", "/api/v1/intel/latest.json", "/api/feed.json", "/api/platform/stats", "/api/v1/intel/last-verified.json")
+# Routes the gateway answers 401/403 to an anonymous or unpaid caller since restricted-surface policy 1.2.0 (owner classification OD-1..OD-4: paid-only
+# intelligence; workers/intel-gateway/src/restricted-surface-policy.js). That refusal happens BEFORE the freshness predicate runs, so it neither confirms nor
+# contradicts the Worker's stale/unavailable verdict. It is classified REFUSED_BY_ACCESS_POLICY and excluded from the reproduction verdict; the public
+# /api/health route stays the anonymous evidence for the freshness predicate. (Before 1.2.0 these two routes answered 503 with the predicate's own reason.)
+ACCESS_POLICY_ROUTES = frozenset({"/api/v1/intel/latest.json", "/api/feed.json"})
 OBJECT_STATES = ("present", "missing", "empty", "fetch_failed", "not_supplied")
 CLOCK_TRUST_S = 120.0
 _TOKEN = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
@@ -166,6 +171,8 @@ def _predicted(row: Optional[Dict[str, Any]], route: str) -> Optional[Dict[str, 
 def _compare(obs: Dict[str, Any], predicted: Optional[Dict[str, Any]]) -> str:
     if obs.get("transport_error"):
         return "TRANSPORT_ERROR"                                   # no HTTP response was obtained: this route says nothing either way
+    if obs.get("route") in ACCESS_POLICY_ROUTES and obs.get("http_status") in (401, 403):
+        return "REFUSED_BY_ACCESS_POLICY"                          # paid-only route (policy 1.2.0): refused before the freshness predicate ran
     if predicted is None:
         return "NOT_EVALUATED"
     if obs["http_status"] != predicted["status"]:
@@ -185,7 +192,8 @@ def _reproduction(comparisons: List[Dict[str, Any]], refused: List[Dict[str, Any
     if unavailable_family:                                         # the object cannot be judged: the Worker's documented answer is feed_unavailable
         seen = {c["observed_reason"] for c in refused}
         return "PASS" if seen == {"feed_unavailable"} else ("FAIL" if seen - {None, "feed_unavailable"} else "UNKNOWN")
-    return "PASS" if all(c["match"] == "REPRODUCED" for c in comparisons) else "UNKNOWN"
+    judged = [c for c in comparisons if c["match"] != "REFUSED_BY_ACCESS_POLICY"]      # a policy refusal is not evidence about the predicate either way
+    return "PASS" if judged and all(c["match"] == "REPRODUCED" for c in judged) else "UNKNOWN"
 
 
 def diagnose(*, now: datetime, observations: Optional[Dict[str, Any]] = None, object_file: Optional[Path] = None, object_state: Optional[str] = None,

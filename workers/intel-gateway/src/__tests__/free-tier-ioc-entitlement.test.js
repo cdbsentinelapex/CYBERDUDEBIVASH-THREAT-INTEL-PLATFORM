@@ -74,9 +74,19 @@ test("negative control: paid tiers keep every IOC value", () => {
 
 test("router: no anonymous surface returns a withheld IOC value", async () => {
   const hx = harness({ feed: feedObject([item(), item({ id: "intel--f15-2", iocs: [] })]) });
-  for (const path of ["/api/v1/intel/latest.json", "/api/feed.json", "/api/preview/", "/api/v1/intel/apex.json", "/api/v1/intel/top10.json"]) {
+  // OD-1..OD-4 (restricted-surface-policy 1.2.0): the first four routes are paid-only and
+  // refuse an anonymous caller outright (401); /top10.json is not classified and keeps serving
+  // the FREE projection. In both cases no withheld IOC value may reach an anonymous caller.
+  const expected = {
+    "/api/v1/intel/latest.json": 401,
+    "/api/feed.json": 401,
+    "/api/preview/": 401,
+    "/api/v1/intel/apex.json": 401,
+    "/api/v1/intel/top10.json": 200,
+  };
+  for (const [path, status] of Object.entries(expected)) {
     const res = await hx.call("GET", path);
-    assert.equal(res.status, 200, `${path}: HTTP ${res.status} ${res.text.slice(0, 120)}`);
+    assert.equal(res.status, status, `${path}: HTTP ${res.status} ${res.text.slice(0, 120)}`);
     for (const v of ALL_VALUES) assert.ok(!res.text.includes(v), `${path} leaked ${v} to an anonymous caller`);
   }
 });

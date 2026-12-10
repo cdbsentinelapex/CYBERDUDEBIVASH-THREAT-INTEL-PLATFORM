@@ -73,6 +73,39 @@ def test_a_stale_object_reproduced_by_the_workers_own_predicates_on_every_route_
 
 
 @needs_node
+def test_paid_only_routes_that_refuse_an_anonymous_probe_neither_confirm_nor_contradict_the_predicate(tmp_path):
+    """Restricted-surface policy 1.2.0 (OD-1..OD-4): /api/feed.json and /api/v1/intel/latest.json answer 401 to an anonymous probe BEFORE the freshness predicate runs.
+
+    That refusal is the required answer, not a contradiction of the Worker's verdict; the public /api/health, /api/platform/stats and last-verified routes still carry the evidence.
+    """
+    w = stale_world()
+    for o in w["observations"]:
+        if o["route"] in D.ACCESS_POLICY_ROUTES:
+            o.update(http_status=401, body={"error": "authentication_required"})
+    rec = diag(tmp_path, STALE(), observations=w)
+    by = {c["route"]: c["match"] for c in rec["observed"]["routes"]}
+    assert by["/api/v1/intel/latest.json"] == by["/api/feed.json"] == "REFUSED_BY_ACCESS_POLICY"
+    assert by["/api/health"] == by["/api/platform/stats"] == by["/api/v1/intel/last-verified.json"] == "REPRODUCED"
+    assert rec["root_cause"]["status"] == "CONFIRMED" and rec["root_cause"]["basis"]["worker_predicates_reproduce_observed_reason"] == "PASS"
+    assert D.ACCESS_POLICY_ROUTES == {"/api/v1/intel/latest.json", "/api/feed.json"}
+
+
+@needs_node
+def test_a_401_on_a_public_route_or_a_policy_route_answering_a_different_status_is_still_a_contradiction(tmp_path):
+    w = stale_world()
+    w["observations"][0] = obs_row("/api/health", 401, None)                                    # /api/health is public: a 401 there is NOT an access-policy refusal
+    rec = diag(tmp_path, STALE(), observations=w)
+    assert rec["observed"]["routes"][0]["match"] == "STATUS_DIFFERS"
+    assert rec["root_cause"]["status"] == "NOT_CONFIRMED" and rec["root_cause"]["basis"]["worker_predicates_reproduce_observed_reason"] == "FAIL"
+    w2 = stale_world()
+    for o in w2["observations"]:
+        if o["route"] == "/api/feed.json":
+            o.update(http_status=200, body={})                                                  # a 200 where the Worker predicts a refusal still contradicts it
+    rec2 = diag(tmp_path, STALE(), observations=w2)
+    assert {c["route"]: c["match"] for c in rec2["observed"]["routes"]}["/api/feed.json"] == "STATUS_DIFFERS"
+
+
+@needs_node
 @pytest.mark.parametrize("name,d,family,reason", [
     ("future", lambda: doc(gen=NOW + timedelta(hours=3, seconds=1)), "OBJECT_FUTURE_DATED", "generated_at_in_future"),
     ("badstamp", lambda: doc(generated_at="yesterday"), "OBJECT_GENERATED_AT_INVALID", "generated_at_invalid"),

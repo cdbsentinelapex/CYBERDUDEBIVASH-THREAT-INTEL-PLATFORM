@@ -37,6 +37,7 @@ MATRIX: Dict[str, List[Tuple[str, str]]] = {
         ("free-tier-ioc-entitlement.test.js", "router: no anonymous surface returns a withheld IOC value"),
         ("ai-threat-feed.test.js", "VDP TI-03: Copilot router denies anonymous, spoofed, invalid, FREE; admits synthetic PRO without LLM calls"),
         ("watchdog-e2e.test.js", "P0 TLP gate: restricted and unlabeled R2 feeds deny anonymous AND paid access"),
+        ("restricted-surface-od1-od4.test.js", "every OD route refuses anonymous, unpaid, invalid, expired and admin-secret-only callers, with no content and no wildcard CORS"),
     ],
     "invalid and revoked credentials are rejected and reveal nothing": [
         ("subscription-lifecycle.test.js", "a revoked key is rejected even when the subscription record is active, past_due or legacy"),
@@ -45,7 +46,7 @@ MATRIX: Dict[str, List[Tuple[str, str]]] = {
         ("last-verified-snapshot.test.js", "[e2e] the response is identical for every caller: anonymous, PRO key, and a bogus key"),
         ("canonical-entitlement-tier.test.js", "rejects invalid entitlement tier __proto__"),
         ("auth-validity-vs-freshness.test.js", "invalid tier null must never grant a gateway entitlement"),
-        ("customer-cache-isolation.test.mjs", "P0 customer cache isolation: warmed FREE then PRO then invalid then FREE"),
+        ("customer-cache-isolation.test.mjs", "P0 customer cache isolation: refused anonymous, then PRO, then invalid, then anonymous again (paid-only latest.json)"),
     ],
     "expired and cancelled subscriptions lose paid access": [
         ("subscription-lifecycle.test.js", "expires_at check runs before subscription_status check (expired wins as the more specific reason)"),
@@ -59,7 +60,7 @@ MATRIX: Dict[str, List[Tuple[str, str]]] = {
         ("mssp-tenants.test.js", "signed generic JWT with forged MSSP tenant claims cannot bypass per-key grant enforcement"),
         ("mssp-tenants.test.js", "membership store unavailable: tenant access fails closed, nothing is created"),
         ("watchdog-e2e.test.js", "browser auth: expired, wrong audience, missing scope, revoked, CSRF, cross-customer"),
-        ("customer-cache-isolation.test.mjs", "P0 customer cache isolation: warmed FREE then PRO then invalid then FREE"),
+        ("customer-cache-isolation.test.mjs", "P0 customer cache isolation: refused anonymous, then PRO, then invalid, then anonymous again (paid-only latest.json)"),
     ],
     "internal diagnostics and credentials stay private": [
         ("api-extensions.paid-specialists.test.js", "R2 parser failures do not leak internal diagnostics or read anonymous source"),
@@ -68,15 +69,17 @@ MATRIX: Dict[str, List[Tuple[str, str]]] = {
         ("operator-plane-metering.test.js", "negative controls: missing or wrong operator secret is still metered as anonymous FREE traffic"),
         ("account-usage.test.js", "the raw credential never appears anywhere in the response"),
     ],
-    "the Community (FREE, keyless) contract is preserved": [
+    # OD-1..OD-4 (restricted-surface-policy 1.2.0): the keyless FREE *feed projection* is withdrawn by the owner's paid-only classification.
+    # What the Community contract still guarantees is the keyless FREE tier itself, the public commercial/onboarding surface and metering of anonymous callers.
+    "the Community (FREE, keyless) commercial contract is preserved; intelligence feeds are paid-only (OD-1..OD-4)": [
         ("commercial-contract-runtime.test.js", "anonymous callers still get the FREE tier without a key"),
         ("commercial-contract-runtime.test.js", "POST /api/keys/free answers 410 Gone and issues no API key"),
-        ("ai-threat-feed.test.js", "router: public offer and health, anonymous live is the FREE projection"),
-        ("feed-free-tier-memo.test.js", "[behavior] /api/feed.json: FREE response is byte-identical to the original composition (miss and repeat)"),
+        ("ai-threat-feed.test.js", "router: offer stays public; live and health are paid-only (OD-1..OD-4), PRO reads the full projection"),
+        ("restricted-surface-od1-od4.test.js", "commercial acquisition, onboarding and truthful status routes stay public"),
         ("operator-plane-metering.test.js", "negative control: an exhausted FREE daily quota still denies anonymous and wrong-secret calls"),
     ],
     "the gateway still fails closed on stale, restricted or unverified intelligence (no weakened freshness/TLP control)": [
-        ("feed-free-tier-memo.test.js", "[behavior] a stale feed is refused (503) and never served from any memo"),
+        ("feed-free-tier-memo.test.js", "[behavior] a stale feed is refused (503) for the paid caller and never served from any memo; anonymous learns nothing"),
         ("feed-free-tier-memo.test.js", "[behavior] a TLP-restricted document is refused and is not memoized"),
         ("p0-r2-readonly-feed-diagnostic.test.js", "nested RED under outer CLEAR never passes"),
         ("p0-r2-readonly-feed-diagnostic.test.js", "explicit denied label cannot be certified as public: TLP:AMBER"),

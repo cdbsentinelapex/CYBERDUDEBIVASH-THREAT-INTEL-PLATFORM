@@ -464,9 +464,20 @@ test("mssp: tenants A and B are isolated for reads, writes, ack, destinations an
 // Feed staleness contract (Phase 11) + operator observability (Phase 13)
 // ---------------------------------------------------------------------------
 
+// OD-1..OD-4 (restricted-surface-policy 1.2.0): the live feed routes below are PAID-ONLY.
+// Each contract is now asserted on the paid (PRO/ENT) leg that reaches the handler, and the
+// anonymous leg asserts the refusal (401, no-store, no body) so a regression in either direction fails.
+const assertAnonRefused = (res, label) => {
+  assert.equal(res.status, 401, label + ": anonymous must be refused");
+  assert.equal(res.body.error, "authentication_required", label);
+  assert.equal(res.headers.get("cache-control"), "no-store", label);
+  assert.equal("items" in res.body, false, label);
+};
+
 test("feed.json: stale is never represented as fresh, and a stale body is not edge-cached", async () => {
   const h = harness({ feed: feedObject(FEED_ITEMS, 7 * 24 * 3600) });
-  const stale = await h.call("GET", "/api/feed.json");
+  assertAnonRefused(await h.call("GET", "/api/feed.json"), "stale feed, anonymous");
+  const stale = await h.call("GET", "/api/feed.json", { key: PRO_KEY });
   assert.equal(stale.status, 503, "live stale feed is not available to customers");
   assert.equal(stale.body.error, "live_intelligence_unavailable");
   assert.equal(stale.body.freshness_status, "STALE");
@@ -477,11 +488,11 @@ test("feed.json: stale is never represented as fresh, and a stale body is not ed
   assert.match(stale.headers.get("cache-control"), /no-store/);
   assert.equal(stale.headers.get("x-sentinel-edge-ttl"), null, "internal TTL header stripped");
   h.state.feed = feedObject(FEED_ITEMS, 60);
-  const again = await h.call("GET", "/api/feed.json");
+  const again = await h.call("GET", "/api/feed.json", { key: PRO_KEY });
   assert.equal(again.body.freshness_status, "FRESH", "stale body was not served from the edge cache");
   assert.equal(again.headers.get("x-sentinel-freshness"), "FRESH");
   const missingTs = harness({ feed: { count: 3, items: FEED_ITEMS } });
-  const m = await missingTs.call("GET", "/api/feed.json");
+  const m = await missingTs.call("GET", "/api/feed.json", { key: PRO_KEY });
   assert.equal(m.status, 503);
   assert.equal(m.body.freshness_status, "INVALID");
   assert.equal(m.body.publication_state, "missing_timestamp");
@@ -491,7 +502,8 @@ test("feed.json: stale is never represented as fresh, and a stale body is not ed
 test("P0 R36: legacy static feed and latest paths are guarded live aliases, never stale snapshots", async () => {
   const h = harness({ feed: feedObject(FEED_ITEMS, 7 * 24 * 3600) });
   for (const route of ["/feed.json", "/latest.json"]) {
-    const stale = await h.call("GET", route);
+    assertAnonRefused(await h.call("GET", route), route);
+    const stale = await h.call("GET", route, { key: PRO_KEY });
     assert.equal(stale.status, 503, route + " must deny stale origin");
     assert.equal(stale.body.error, "live_intelligence_unavailable");
     assert.deepEqual(stale.body.items, []);
@@ -499,9 +511,10 @@ test("P0 R36: legacy static feed and latest paths are guarded live aliases, neve
   }
   h.state.feed = feedObject(FEED_ITEMS, 60);
   for (const route of ["/feed.json", "/latest.json"]) {
-    const fresh = await h.call("GET", route);
+    const fresh = await h.call("GET", route, { key: PRO_KEY });
     assert.equal(fresh.status, 200, route + " should recover with authentic fresh feed");
     assert.ok(Array.isArray(fresh.body.items) && fresh.body.items.length > 0);
+    assertAnonRefused(await h.call("GET", route), route + " (fresh)");
   }
 });
 
@@ -517,33 +530,42 @@ test("P0: expired cached feed responses cannot bypass publication denial or fres
           : expired);
       await globalThis.caches.default.put(new Request("https://intel.cyberdudebivash.com" + route),
         new Response(body, { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } }));
-      const denied = await h.call("GET", route);
+      // A pre-policy shared-cache entry must never be replayed to an anonymous caller.
+      const anon = await h.call("GET", route);
+      assertAnonRefused(anon, route + " " + shape);
+      assert.ok(!anon.text.includes("cached-expired-item"));
+      const denied = await h.call("GET", route, { key: PRO_KEY });
       assert.equal(denied.status, 503, route + " must not serve " + shape + " cached intelligence");
       assert.deepEqual(denied.body.items, []);
       assert.equal(denied.body.live_data_available, false);
       assert.ok(!denied.text.includes("cached-expired-item"));
       assert.match(denied.headers.get("cache-control"), /no-store/);
       h.state.feed = feedObject([{ ...FEED_ITEMS[0], id: "new-authoritative-item" }], 60);
-      const recovered = await h.call("GET", route);
+      const recovered = await h.call("GET", route, { key: PRO_KEY });
       assert.equal(recovered.status, 200, route + " recovers from fresh authority");
       assert.equal(recovered.body.items[0].id, "new-authoritative-item");
     }
   }
 });
 
-test("P0: valid fresh feed cache hits preserve the existing R2 read budget", async () => {
-  // These canonical routes already use the edge cache. Root aliases are
-  // uncached under the existing CORS classification; keep that policy intact.
+test("P0: paid-only feed routes keep the R2 read budget: refusals cost no read and nothing is shared-cached", async () => {
+  // Previously the canonical routes served anonymous callers from the shared edge cache.
+  // Under OD-1..OD-4 an anonymous caller is refused before any R2 access (a stronger budget),
+  // and a paid response is private and never stored, so there is no cache hit to preserve.
   for (const route of ["/api/feed", "/api/feed.json", "/api/v1/intel/latest.json"]) {
     const h = harness();
-    const first = await h.call("GET", route);
-    assert.equal(first.status, 200);
     const reads = h.state.r2Gets;
-    const cached = await h.call("GET", route);
-    assert.equal(cached.status, 200);
-    assert.ok(cached.body.items.length > 0);
-    assert.notEqual(cached.headers.get("X-Request-ID"), first.headers.get("X-Request-ID"), route);
-    assert.equal(h.state.r2Gets, reads, route + " must retain a valid cache hit");
+    for (let i = 0; i < 3; i++) assertAnonRefused(await h.call("GET", route), route);
+    assert.equal(h.state.r2Gets, reads, route + ": an anonymous refusal must not read R2");
+    const first = await h.call("GET", route, { key: PRO_KEY });
+    assert.equal(first.status, 200);
+    assert.ok(first.body.items.length > 0);
+    assert.match(first.headers.get("cache-control"), /no-store/);
+    assert.equal(await globalThis.caches.default.match(new Request("https://intel.cyberdudebivash.com" + route)), undefined,
+      route + ": a paid body must not be stored in the shared cache");
+    const second = await h.call("GET", route, { key: PRO_KEY });
+    assert.equal(second.status, 200);
+    assert.notEqual(second.headers.get("X-Request-ID"), first.headers.get("X-Request-ID"), route);
   }
 });
 
@@ -555,7 +577,8 @@ test("P0 TLP gate: restricted and unlabeled R2 feeds deny anonymous AND paid acc
     const h = harness({ feed: feedObject([item], 60) });
     for (const opts of [{}, { key: PRO_KEY }, { key: ENT_KEY }]) {
       const res = await h.call("GET", "/api/feed.json", opts);
-      assert.equal(res.status, 503, "restricted/unlabeled public intelligence must be withheld");
+      // Anonymous: refused by the router (401). Paid: the TLP gate withholds (503). Neither leaks.
+      assert.equal(res.status, opts.key ? 503 : 401, "restricted/unlabeled public intelligence must be withheld");
       assert.equal(res.headers.get("cache-control"), "no-store");
       assert.ok(!JSON.stringify(res.body).includes(item.id),
         "denied report identifiers must not leak in the response");
@@ -568,9 +591,12 @@ test("feed.json: a paid body is never stored in the shared edge cache", async ()
   const paid = await h.call("GET", "/api/feed.json", { key: PRO_KEY });
   assert.equal(paid.status, 200);
   assert.match(paid.headers.get("cache-control"), /private/);
+  assert.equal(await globalThis.caches.default.match(new Request("https://intel.cyberdudebivash.com/api/feed.json")), undefined,
+    "a paid response must not be written to the shared cache");
+  // The anonymous caller is refused (OD-1..OD-4) and therefore cannot be served a paid body.
   const anon = await h.call("GET", "/api/feed.json");
-  assert.equal(anon.status, 200);
-  assert.match(anon.headers.get("cache-control"), /public/);
+  assertAnonRefused(anon, "after a paid read");
+  assert.ok(!anon.text.includes(FEED_ITEMS[0].id));
 });
 
 test("ops: operator-only aggregates, nothing identifying", async () => {
