@@ -20,6 +20,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -293,14 +294,86 @@ def deployment_parity(repo: Path, expect_worker_commit: str, *, parity: Optional
 Runner = Callable[..., "subprocess.CompletedProcess[str]"]
 
 
-def _git(repo: Path, args: Sequence[str], *, run: Runner = subprocess.run, timeout: float = 120.0, extra: Sequence[str] = (), env: Optional[Dict[str, str]] = None) -> Tuple[int, str, str]:
+#: Bound for the cheap plumbing commands (rev-parse, config, cat-file, ls-tree, rev-list).
+GIT_TIMEOUT_SECONDS = 120.0
+#: ``git status`` stats every tracked path. On a Windows checkout reached through WSL (``/mnt/c``, DrvFs) with tens of thousands of tracked files it legitimately takes minutes, so it has
+#: its own, larger and still bounded, budget; a command that exceeds it is reported as a TIMEOUT, never as a generic failure.
+STATUS_TIMEOUT_SECONDS = 600.0
+MAX_TIMEOUT_SECONDS = 1800.0
+#: Diagnostics are bounded so a failing command can never put pages of native output, or a secret embedded in it, into a result file.
+DIAG_LINES = 3
+DIAG_LINE_CHARS = 160
+
+_CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+_SECRETS = re.compile(r"(?i)(://)[^/@\s]+(?::[^/@\s]*)?@|\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b|(authorization:\s*)\S+(?:\s+\S+)?|(bearer\s+)\S+")
+#: Ordered: the first match wins. Each class names ONE operator action; none of them is ever remediated by this module (it is read-only).
+_FAILURE_CLASSES: Tuple[Tuple[str, "re.Pattern[str]"], ...] = (
+    ("DUBIOUS_OWNERSHIP", re.compile(r"dubious ownership|safe\.directory", re.I)),
+    ("INDEX_LOCKED", re.compile(r"index\.lock|unable to create '.*\.lock'|another git process", re.I)),
+    ("NOT_A_REPOSITORY", re.compile(r"not a git repository|must be run in a work tree|cannot (?:change|chdir) to", re.I)),
+    ("INDEX_CORRUPT", re.compile(r"bad index file|index file (?:smaller|corrupt|open failed)|index uses .* extension|unknown index entry|index entry is a directory", re.I)),
+    ("NO_SPACE", re.compile(r"no space left on device|disk quota", re.I)),
+    ("FILESYSTEM_IO", re.compile(r"input/output error|stale file handle|too many open files|transport endpoint|no such device|i/o error|network (?:name|path)", re.I)),
+    ("PERMISSION_DENIED", re.compile(r"permission denied|operation not permitted|access is denied|read-only file system", re.I)),
+    ("REPOSITORY_CORRUPT", re.compile(r"corrupt|bad object|bad tree|broken (?:link|object)|unable to read|invalid object|packfile .*(?:error|not)|loose object", re.I)),
+    ("UNSUPPORTED_GIT", re.compile(r"unknown option|unrecognized (?:argument|option)|usage: git|is not a git command", re.I)),
+)
+
+
+def _bounded(text: Any, *, lines: int = DIAG_LINES, width: int = DIAG_LINE_CHARS) -> List[str]:
+    """First ``lines`` non-empty lines of native output, each cut to ``width``, control characters removed and URL credentials / token-shaped values replaced. Never raises."""
+    if isinstance(text, (bytes, bytearray)):
+        text = bytes(text).decode("utf-8", "replace")
+    if not isinstance(text, str):
+        return []
+    out: List[str] = []
+    for raw in text.splitlines():
+        line = _SECRETS.sub(lambda m: (m.group(1) + "<redacted>@") if m.group(1) else ((m.group(2) or m.group(3) or "") + "<redacted>"), _CTRL.sub(" ", raw)).strip()
+        if line:
+            out.append(line[:width])
+        if len(out) >= lines:
+            break
+    return out
+
+
+def classify_git_failure(code: int, stderr: str = "", *, timed_out: bool = False, exception: Optional[BaseException] = None) -> str:
+    """One stable, uppercase class for a failed native git command. ``TIMEOUT`` and ``OS_ERROR`` come from how the process ended; the rest from its stderr; anything else is ``GIT_EXIT_<code>``."""
+    if timed_out:
+        return "TIMEOUT"
+    if exception is not None:
+        return "GIT_EXECUTABLE_MISSING" if isinstance(exception, FileNotFoundError) else "OS_ERROR"
+    for name, pattern in _FAILURE_CLASSES:
+        if pattern.search(stderr or ""):
+            return name
+    return f"GIT_EXIT_{code}"
+
+
+def _git_ex(repo: Path, args: Sequence[str], *, run: Runner = subprocess.run, timeout: float = GIT_TIMEOUT_SECONDS, extra: Sequence[str] = (),
+            env: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    """Run one git command. Never raises. ``failure`` is ``None`` on exit 0, else a class from ``classify_git_failure``; ``detail`` is the bounded, redacted native message."""
     e = dict(os.environ if env is None else env)
     e["GIT_TERMINAL_PROMPT"] = "0"
+    timeout = max(1.0, min(float(timeout), MAX_TIMEOUT_SECONDS))
+    started = time.monotonic()
+    res: Dict[str, Any] = {"code": 127, "out": "", "err": "", "failure": None, "detail": [], "timeout_seconds": timeout, "elapsed_seconds": 0.0, "exception": None}
     try:
         r = run(["git", "-C", str(repo), *extra, *args], capture_output=True, text=True, timeout=timeout, env=e, check=False)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return 127, "", type(exc).__name__
-    return r.returncode, r.stdout, r.stderr
+    except subprocess.TimeoutExpired as exc:
+        res.update(err="TimeoutExpired", failure=classify_git_failure(127, timed_out=True), exception="TimeoutExpired", detail=_bounded(exc.stderr))
+    except OSError as exc:
+        res.update(err=type(exc).__name__, failure=classify_git_failure(127, exception=exc), exception=type(exc).__name__, detail=_bounded(str(exc)))
+    else:
+        res.update(code=r.returncode, out=r.stdout, err=r.stderr)
+        if r.returncode != 0:
+            res.update(failure=classify_git_failure(r.returncode, r.stderr or ""), detail=_bounded(r.stderr))
+    res["elapsed_seconds"] = round(time.monotonic() - started, 2)
+    return res
+
+
+def _git(repo: Path, args: Sequence[str], *, run: Runner = subprocess.run, timeout: float = GIT_TIMEOUT_SECONDS, extra: Sequence[str] = (), env: Optional[Dict[str, str]] = None) -> Tuple[int, str, str]:
+    """Unchanged contract: ``(exit code, stdout, stderr)``; a timeout or an OS error is ``(127, "", <exception class name>)``. Callers that need the cause use ``_git_ex``."""
+    r = _git_ex(repo, args, run=run, timeout=timeout, extra=extra, env=env)
+    return r["code"], r["out"], r["err"]
 
 
 def _tls(repo: Path, run: Runner, env: Dict[str, str]) -> Dict[str, Any]:
@@ -329,39 +402,64 @@ def _norm_rel(path: str) -> str:
 
 
 def git_readiness(repo: Path, commit: str, *, exclude: Sequence[str] = ("reports",), run: Runner = subprocess.run, env: Optional[Dict[str, str]] = None,
-                  timeout: float = 120.0, max_objects: int = 60000) -> Dict[str, Any]:
+                  timeout: float = GIT_TIMEOUT_SECONDS, max_objects: int = 60000, status_timeout: Optional[float] = None) -> Dict[str, Any]:
     """Read-only. The object question is the MINIMUM one: which blobs of THIS commit's tree (minus ``exclude`` prefixes) are not in the local object store. It uses ``rev-list --no-walk
-    --objects --missing=print`` (the commit's own tree, never its history, and never a lazy fetch) joined to ``ls-tree`` for names."""
+    --objects --missing=print`` (the commit's own tree, never its history, and never a lazy fetch) joined to ``ls-tree`` for names.
+
+    Read-only is enforced, not assumed: every command runs with ``GIT_OPTIONAL_LOCKS=0``, because a plain ``git status`` otherwise refreshes and REWRITES ``.git/index`` (and takes
+    ``index.lock``) when stat data is stale, which is a write to the repository and a race with any other git process on the same checkout. ``status_timeout`` (default: at least
+    ``STATUS_TIMEOUT_SECONDS``) bounds ``git status`` separately from the cheap commands. A failed ``status`` is reported as ``STATUS_UNREADABLE:<CLASS>`` (``TIMEOUT``, ``DUBIOUS_OWNERSHIP``,
+    ``INDEX_LOCKED``, ``INDEX_CORRUPT``, ``PERMISSION_DENIED``, ``FILESYSTEM_IO``, ``OS_ERROR``, ``GIT_EXIT_<n>`` ...) with a bounded, redacted native message under ``diagnostics``."""
     repo = Path(repo)
     e = dict(os.environ if env is None else env)
+    e["GIT_OPTIONAL_LOCKS"] = "0"
+    st_timeout = max(1.0, min(float(status_timeout if status_timeout is not None else max(timeout, STATUS_TIMEOUT_SECONDS)), MAX_TIMEOUT_SECONDS))
     reasons: List[str] = []
-    out: Dict[str, Any] = {"schema": SCHEMA_GIT, "read_only": True, "repo": str(repo), "commit": commit, "exclude_prefixes": list(exclude)}
+    failed: List[Dict[str, Any]] = []
+
+    def note(name: str, res: Dict[str, Any]) -> None:
+        if res["failure"] is not None:
+            failed.append({"command": name, "failure": res["failure"], "exit_code": res["code"], "elapsed_seconds": res["elapsed_seconds"],
+                           "timeout_seconds": res["timeout_seconds"], "exception": res["exception"], "detail": res["detail"]})
+
+    out: Dict[str, Any] = {"schema": SCHEMA_GIT, "read_only": True, "repo": str(repo), "commit": commit, "exclude_prefixes": list(exclude),
+                           "diagnostics": {"git_optional_locks": "0", "status_timeout_seconds": st_timeout, "timeout_seconds": min(float(timeout), MAX_TIMEOUT_SECONDS), "failed_commands": failed}}
     if not _HEX40.match(commit or ""):
         out.update(ok=False, reasons=["COMMIT_NOT_A_FULL_SHA"])
         return out
-    code, ver, _ = _git(repo, ["--version"], run=run, env=e)
-    if code != 0:
+    r_ver = _git_ex(repo, ["--version"], run=run, env=e)
+    note("--version", r_ver)
+    if r_ver["code"] != 0:
         out.update(ok=False, reasons=["GIT_UNAVAILABLE"])
         return out
-    out["git_version"] = ver.strip()
-    code, head, _ = _git(repo, ["rev-parse", "HEAD"], run=run, env=e)
-    head = head.strip()
+    out["git_version"] = r_ver["out"].strip()
+    r_head = _git_ex(repo, ["rev-parse", "HEAD"], run=run, env=e)
+    note("rev-parse HEAD", r_head)
+    head = r_head["out"].strip()
+    if r_head["failure"] is not None:
+        reasons.append(f"HEAD_UNREADABLE:{r_head['failure']}")                               # was silent: an unreadable HEAD left `ok` to the other checks
+        head = ""
     code_b, branch, _ = _git(repo, ["symbolic-ref", "-q", "--short", "HEAD"], run=run, env=e)
     out.update(head=head, branch=branch.strip() or None, head_is_requested_commit=head == commit, detached=code_b != 0)
-    code_s, status, _ = _git(repo, ["status", "--porcelain=v1", "--untracked-files=all", "--ignored=no"], run=run, env=e, timeout=timeout)
+    r_status = _git_ex(repo, ["status", "--porcelain=v1", "--untracked-files=all", "--ignored=no"], run=run, env=e, timeout=st_timeout)
+    note("status", r_status)
+    code_s, status = r_status["code"], r_status["out"]
+    out["diagnostics"]["status"] = {"ok": r_status["failure"] is None, "elapsed_seconds": r_status["elapsed_seconds"], "timeout_seconds": st_timeout, "failure": r_status["failure"]}
     rows = [ln for ln in status.splitlines() if ln]
     untracked = [ln[3:] for ln in rows if ln.startswith("??")]
     tracked = [ln for ln in rows if not ln.startswith("??")]
     out["worktree"] = {"tracked_changes": len(tracked), "untracked": len(untracked), "untracked_sample": untracked[:20], "tracked_sample": [t[3:] for t in tracked[:20]]}
-    if code_s != 0:
-        reasons.append("STATUS_UNREADABLE")
+    if code_s != 0 or r_status["failure"] is not None:
+        reasons.append(f"STATUS_UNREADABLE:{r_status['failure'] or 'UNKNOWN'}")                # fail closed, now naming WHY (the operator action differs per class)
     if tracked:
         reasons.append(f"TRACKED_CHANGES:{len(tracked)}")
     in_exec = [u for u in untracked if _norm_rel(u).startswith(EXECUTION_ROOTS)]
     out["worktree"].update(untracked_in_execution_paths=len(in_exec), untracked_in_execution_sample=in_exec[:20])
     if in_exec:
         reasons.append(f"UNTRACKED_IN_EXECUTION_PATHS:{len(in_exec)}")                   # could shadow or extend what the pipeline runs; every other untracked file is operator data: reported and preserved, never a blocker
-    code_w, wt, _ = _git(repo, ["worktree", "list", "--porcelain"], run=run, env=e)
+    r_wt = _git_ex(repo, ["worktree", "list", "--porcelain"], run=run, env=e)
+    note("worktree list", r_wt)
+    code_w, wt = r_wt["code"], r_wt["out"]
     worktrees = [ln[9:] for ln in wt.splitlines() if ln.startswith("worktree ")]
     out["worktrees"] = {"count": len(worktrees), "paths": worktrees[:10], "locked": sum(1 for ln in wt.splitlines() if ln.startswith("locked"))}
     tls = _tls(repo, run, e)
@@ -377,8 +475,11 @@ def git_readiness(repo: Path, commit: str, *, exclude: Sequence[str] = ("reports
         reasons.append("COMMIT_OBJECT_ABSENT")
         out.update(ok=False, reasons=reasons, objects={"checked": False})
         return out
-    code_l, tree, _ = _git(repo, ["ls-tree", "-r", "-z", "--full-tree", commit], run=run, env=e, timeout=timeout)
-    code_m, miss, _ = _git(repo, ["rev-list", "--no-walk", "--objects", "--missing=print", commit], run=run, env=e, timeout=timeout)
+    r_tree = _git_ex(repo, ["ls-tree", "-r", "-z", "--full-tree", commit], run=run, env=e, timeout=timeout)
+    r_miss = _git_ex(repo, ["rev-list", "--no-walk", "--objects", "--missing=print", commit], run=run, env=e, timeout=timeout)
+    note("ls-tree", r_tree)
+    note("rev-list", r_miss)
+    code_l, tree, code_m, miss = r_tree["code"], r_tree["out"], r_miss["code"], r_miss["out"]
     if code_l != 0 or code_m != 0:
         reasons.append("OBJECT_LISTING_FAILED")
         out.update(ok=False, reasons=reasons, objects={"checked": False})
