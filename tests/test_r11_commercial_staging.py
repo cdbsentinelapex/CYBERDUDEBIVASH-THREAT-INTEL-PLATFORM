@@ -29,7 +29,8 @@ sys.path.insert(0, str(REPO))
 from ops.portable_pipeline import commercial_baseline as CB  # noqa: E402
 
 DIST = REPO / "commercial" / "r11" / "staged"
-PATCHED = ["pricing.html", "login.html", "get-api-key.html", "contact-enterprise.html", "api-key-manager.html", "api-docs.html"]
+PATCHED = ["pricing.html", "login.html", "get-api-key.html", "contact-enterprise.html", "api-key-manager.html", "api-docs.html",
+           "upgrade.html"]   # upgrade.html joined on 2026-12-10 (owner decision B): telephone/WhatsApp withholding only, nothing else
 CONTRACT = json.loads((REPO / "config" / "commercial-contract.json").read_text(encoding="utf-8"))
 
 
@@ -254,6 +255,8 @@ def test_patched_page_changes_no_script_form_or_link_target(rel):
             expected = Counter({k: v for k, v in expected.items() if not (k.startswith("tel:") or k.startswith("https://wa.me/"))})
             if rel == "pricing.html":
                 expected = expected + Counter({"mailto:contact@cyberdudebivash.in?subject=SENTINEL%20APEX%20sales": 1})
+            if rel == "upgrade.html":                           # owner decision B: the side-column support card becomes an email link; the other two references simply lose the phone variant
+                expected = expected + Counter({"mailto:contact@cyberdudebivash.in?subject=SENTINEL%20APEX%20checkout%20support": 1})
         assert _attr_values(new, attr) == expected, f"{rel}: {attr} attribute values changed beyond the declared set"
 
 
@@ -288,6 +291,7 @@ def _visible_text(t: str) -> str:
 BRAND = "CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;"
 DECLARED_COPY_EDITS = {
     "pricing.html": [("CYBERDUDEBIVASH\u00ae SENTINEL APEX", "CYBERDUDEBIVASH\u00ae SENTINEL APEX&trade;")],                 # brand lockup
+    "upgrade.html": [("Checkout &mdash; CYBERDUDEBIVASH SENTINEL APEX", "Checkout &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;")],   # document title lockup only
     "get-api-key.html": [("\u26a1 SENTINEL APEX", BRAND), ("&mdash; SENTINEL APEX Threat", "&mdash; " + BRAND + " Threat")],
     "contact-enterprise.html": [("\u2b21 SENTINEL APEX", BRAND),
                                 ("Enterprise Contact &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX v201.0", "Enterprise Contact &mdash; " + BRAND + " v201.0")],
@@ -320,6 +324,9 @@ PHONE_COPY_EDITS = {
                                 ("contact@cyberdudebivash.in +91 8179881447 \u00b7 WhatsApp", "contact@cyberdudebivash.in")],
     "api-key-manager.html": [("&#128242; Sales &amp; checkout support ", ""), (" \u00b7 +91 8179881447", "")],
     "api-docs.html": [(" \u00b7 +91 8179881447", "")],
+    # owner decision B (2026-12-10): the checkout page's assisted-payment note, support line and support card keep the same email channel
+    "upgrade.html": [(" or +91 8179881447", ""), ("WhatsApp +91 8179881447 &middot; ", ""),
+                     ("Sales &amp; checkout support: +91 8179881447", "Sales &amp; checkout support: contact@cyberdudebivash.in")],
 }
 
 
@@ -352,6 +359,7 @@ DECLARED_COLOUR_SWAPS = {
     "get-api-key.html": ({"#64748b"}, {"#8b9ab0", "#a78bfa"}),
     "contact-enterprise.html": ({"#64748b"}, {"#8b9ab0", "#a78bfa"}),
     "api-key-manager.html": ({"#5c6b80"}, {"#8392a8", "#7cc4ff"}),
+    "upgrade.html": (set(), set()),   # no colour change at all
     "api-docs.html": ({"#546e7a", "#37474f"}, {"#7e97a3", "#7cc4ff", "#00d4aa"}),   # #00d4aa: the first sidebar link's existing inline colour, repeated in the compact TOC
 }
 
