@@ -108,3 +108,26 @@ Release SHA; `workers/intel-gateway` tree id; the section 1 blob ids as observed
 | Execute the deployment | protected authority, under a named authorization | sections 5.1-5.4 pass |
 | Advance the Worker-parity pins | protected operator | reviewed follow-up edit after 5.1-5.4 |
 | Repository channel (audit F1-F4) | owner | decisions PB-1..PB-6 |
+
+## 10. Live pre-release baseline (anonymous, read-only, 2026-12-10T09:01Z)
+
+Recorded so the before-state exists in the repository before anything changes. These are observations of public responses, not provenance. Nothing was written to production.
+
+| Probe (anonymous GET) | Observed |
+|---|---|
+| `/api/health/live` | 200, `deploy_commit_sha` = `development`, `deploy_run_id` = `local` (the unstamped repository default) |
+| `/api/health` | 503, `reason` = `intelligence_stale`, `intelligence.generated_at` = `2026-12-07T02:19:14Z`, `age_seconds` = 283,318 (about 78.7 hours against the 21,600-second limit), `view` = `public` |
+| `/feed.json`, `/latest.json` | 503 `live_intelligence_unavailable`, `items: []`, `no-store` |
+| `/reports/index.json` | 401 `restricted_intelligence`, `no-store`, `WWW-Authenticate: Bearer realm="sentinel-apex"` |
+| `/api/watchdog/brief` | 503 `intelligence_degraded`, `tier` = `FREE`, `last_authoritative` = `null`: the brief answers an anonymous caller with its degraded body instead of refusing it |
+| `/version.json` | 200 static Pages file, `generated_at` = `2026-12-07T01:59:53Z`, `max-age=600` (unrelated to the gateway release) |
+
+**Behavioural fingerprint (an inference, not an identity).** The 401 `restricted_intelligence` body and the tiered `/api/health` view first appear in the source at `659cd79196a`; the `watchdog_brief` restricted route first appears at `b8ab68c9048`. The live responses are consistent with a build from source at or after `659cd79196a` and before `b8ab68c9048`, which matches the operator's account. A build from a modified tree would also match, and this says nothing about the Cloudflare version id. Section 1 still governs: the live version and its source are recorded by the protected operator, read-only, before anything changes.
+
+**What changes when this release is verified** (each is a post-deployment check, not a prediction of success):
+
+- `/api/health/live` reports the release SHA and the transaction id instead of `development` / `local` (5.1).
+- `/api/watchdog/brief` anonymous becomes 401 `restricted_intelligence` instead of 503 with a FREE-tier degraded body (5.2). It is the only anonymous verifier failure today.
+- The stale state does **not** change. `/api/health`, `/feed.json`, `/latest.json` and the paid Watchdog brief stay fail-closed 503 until a fresh generation is published and verified (5.6); that is the freshness contract working, not a defect of this release.
+
+**Read-only inspection by Claude was limited.** The read-only Cloudflare inspection credential available to the repository-side session returned HTTP 400 `Invalid format for Authorization header` (code 6111) on `user/tokens/verify`, with the proxy overwriting any client-supplied header. The credential is stored in a form Cloudflare rejects, so the version id, deployment history and bindings were **not** read from the Cloudflare API by this side. Section 3 steps 2 and 3 (live version id, binding-parity capture) remain with the protected operator.
