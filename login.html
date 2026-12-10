@@ -5,13 +5,13 @@
 <!-- Clickjacking guard; see js/frame-guard.js -->
 <script src="/js/frame-guard.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SENTINEL APEX — Secure Access Portal | CYBERDUDEBIVASH®</title>
+<title>Secure Access Portal — CYBERDUDEBIVASH® SENTINEL APEX&trade;</title>
 <meta name="description" content="Sign in or create your CYBERDUDEBIVASH SENTINEL APEX account. Access enterprise-grade threat intelligence, STIX 2.1 feeds, and AI-powered SOC tools.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.ico" type="image/x-icon">
 <style>
 /* ============================================================
-   CYBERDUDEBIVASH® SENTINEL APEX — Auth Portal v184.0
+   CYBERDUDEBIVASH® SENTINEL APEX — Auth Portal
    Production-grade enterprise SaaS authentication UI
    ============================================================ */
 :root {
@@ -25,7 +25,7 @@
   --green:     #10b981;
   --red:       #ef4444;
   --text:      #e2e8f0;
-  --muted:     #64748b;
+  --muted:     #8b9ab0;
   --radius:    12px;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -154,14 +154,15 @@ body{min-height:100vh;display:flex;flex-direction:column;background:radial-gradi
 .pw-strength{margin-top:6px;height:3px;border-radius:2px;background:var(--border);overflow:hidden;transition:all .3s}
 .pw-strength-bar{height:100%;width:0;border-radius:2px;transition:width .3s,background .3s}
 </style>
+<style id="cdb-r11">.auth-footer a{text-decoration:underline}[role=contentinfo] a{color:#7cc4ff;text-decoration:underline}@media(max-width:640px){.topbar{padding:12px 16px;flex-wrap:wrap;gap:8px 16px}.topbar-links{flex-wrap:wrap;gap:6px 16px}}</style>
 </head>
 <body>
 
 <!-- Top Navigation -->
-<div class="topbar">
+<div class="topbar" role="banner">
   <a href="/" class="topbar-logo">
-    <span class="badge">SENTINEL APEX</span>
     <span class="name">CYBERDUDEBIVASH®</span>
+    <span class="badge">SENTINEL APEX&trade;</span>
   </a>
   <div class="topbar-links">
     <a href="/">Dashboard</a>
@@ -171,11 +172,11 @@ body{min-height:100vh;display:flex;flex-direction:column;background:radial-gradi
   </div>
 </div>
 
-<div class="main">
+<div class="main" role="main" id="main-content">
   <!-- Side Panel (desktop) -->
   <div class="side-panel">
     <h2>Enterprise Threat Intelligence</h2>
-    <p>Join 22,433 published intelligence reports getting real-time threat intelligence powered by SENTINEL APEX AI.</p>
+    <p>Real-time threat intelligence for security teams, powered by SENTINEL APEX AI.</p>
     <div class="plan-cards">
       <div class="plan-card">
         <div class="pname">⬡ FREE</div>
@@ -214,7 +215,7 @@ body{min-height:100vh;display:flex;flex-direction:column;background:radial-gradi
   <div class="auth-card">
     <!-- Hero -->
     <div class="auth-hero">
-      <div class="auth-hero-badge">● SENTINEL APEX v201.0 — LIVE</div>
+      <div class="auth-hero-badge">● SENTINEL APEX&trade; v201.0</div>
       <h1>Access Threat Intelligence</h1>
       <p>Sign in with your API key to access real-time CVE intelligence, STIX 2.1 feeds, and AI-powered SOC automation. The Free tier needs no account.</p>
     </div>
@@ -328,7 +329,7 @@ body{min-height:100vh;display:flex;flex-direction:column;background:radial-gradi
 
 <script>
 // ============================================================
-// SENTINEL APEX Auth Portal — Production JavaScript v185.0
+// SENTINEL APEX Auth Portal — Production JavaScript
 // Calls: POST /auth/login  |  GET /auth/sso/:provider/start
 // ============================================================
 
@@ -553,6 +554,6 @@ async function handleSsoReturn() {
   } catch(e) {}
 })();
 </script>
-<p style="text-align:center;padding:12px;overflow-wrap:anywhere">Customer support: <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> · <a href="tel:+918179881447">+91 8179881447</a></p>
+<div role="contentinfo"><p style="text-align:center;padding:12px;overflow-wrap:anywhere">Customer support: <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a></p></div>
 </body>
 </html>
