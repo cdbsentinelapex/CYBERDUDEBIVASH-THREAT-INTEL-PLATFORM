@@ -31,6 +31,7 @@ DATA = {
     "/api/v1/cve/live": {"cves": [{"id": "CVE-2026-0001"}], "stats": {}},
     "/api/v1/news/feed": {"items": [{"title": "headline"}]},
     "/api/news/feed": {"items": [{"title": "headline"}]},
+    "/api/watchdog/brief": {"items": [{"id": "intel--a", "title": "headline"}], "tier": "PRO", "freshness_status": "FRESH"},
 }
 ANON_HEALTH = {"status": "ok", "service": "sentinel-apex", "version": "1", "platform_reachable": True, "intelligence_available": True,
                "intelligence": {"status": "fresh", "generated_at": "2026-12-09T00:00:00Z", "age_seconds": 60},

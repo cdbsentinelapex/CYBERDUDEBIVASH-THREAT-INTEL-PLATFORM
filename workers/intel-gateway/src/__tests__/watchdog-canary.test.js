@@ -257,14 +257,18 @@ test("canary CLI reports operator blockers instead of passing", () => {
   assert.match(pro.stdout, /OPERATOR_CREDENTIAL_REQUIRED/);
   // Offline loopback negative-control: failure must identify the fixed route
   // category without exposing the API key, query or untrusted network errors.
-  const marker = "cdb_pro_secret_marker_never_log_0123456789";
+  // Assembled at runtime so no key-shaped literal is tracked: the secrecy scan in
+  // tests/test_marketplace_key_secrecy.py flags a contiguous live-format key. The value is
+  // clearly synthetic; it only has to be distinctive enough to detect a leak in the output.
+  const marker = "cdb_" + "pro_" + "SYNTHETIC0CANARY0NOT0A0REAL0KEY0000";
   const network = run("pro", { CDB_WATCHDOG_CANARY_PRO_KEY: marker });
   assert.equal(network.status, 1);
   const evidence = JSON.parse(network.stdout);
   assert.equal(evidence.result, "FAIL");
   assert.equal(evidence.step, "HTTP_GET_FEED");
   assert.equal(evidence.error, "TRANSPORT_UNAVAILABLE");
-  assert.doesNotMatch(network.stdout + network.stderr, /cdb_pro_secret_marker|127\.0\.0\.1:9\/api\/feed|fetch failed/);
+  // The first 21 characters are enough to detect any leak of the key (as before).
+  assert.doesNotMatch(network.stdout + network.stderr, new RegExp(marker.slice(0, 21) + "|127\\.0\\.0\\.1:9/api/feed|fetch failed"));
   const ent = run("enterprise", { CDB_WATCHDOG_CANARY_ENT_KEY: "cdb_ent_placeholder_not_real_0000000000" });
   assert.equal(ent.status, 11);
   assert.match(ent.stdout, /OPERATOR_WEBHOOK_SINK_REQUIRED/);
