@@ -183,18 +183,21 @@ attempt a network call exercise their offline fallback.
 | A. Pristine `origin/main` (`390dc5914fa`), plain `pytest tests` after the collection fix | main | 9,250 | — | — | — | 0 (before the fix: 3 sibling-import errors; whole-suite abort on missing `boto3`) |
 | B. Integrated candidate before this session's test corrections (`dfe47f89c57`) | rc | 9,410 | 9,350 | **43** | 17 | 0 |
 | C. Integrated candidate with corrections, before the containment merge (`3c28e45a991`) | rc | 9,412 | 9,390 | **5** | 17 | 0 |
-| D. **Final integrated candidate** `6553c576d87` | rc | 9,412 | 9,391 | **4** | 17 | 0 |
+| D. Earlier integrated candidate `6553c576d87` | rc | 9,412 | 9,391 | **4** | 17 | 0 |
+| E. **Final integrated candidate** `68a3158bbfa6eca5805d3ca2310a2ea9e3fd3595` (rebuilt from the final branch tips; 218 subtests passed; 727 s; 0 collection errors) | rc | 9,412 | 9,391 | **4** | 17 | 0 |
 
-All 43 failures of run B also fail on pristine main with the same environment, so **the merged work introduced 0 failures**. Run D's
-failure list is the residual in §4.3.
+All 43 failures of run B also fail on pristine main with the same environment, so **the merged work introduced 0 failures**. Run E's
+failure list (identical to run D's) is the residual in §4.3. Two earlier attempts to run this tree were stopped by me and are **not counted**: one overlapped a disk-full condition caused by creating a second checkout, the other was superseded by a docs-only rebuild. Run E is a clean, complete run. The release-candidate HEAD recorded in the hand-off message is run E's tree plus later documentation-only merges (its diff against `68a3158bbfa` touches `docs/ops/` files only).
 
 Other suites on the final tree:
 
 | Suite | Result |
 |---|---|
-| Worker node suite (`cd workers/intel-gateway && node --test src/__tests__/*.test.js src/__tests__/*.test.mjs`) | 1,286 tests, 1,286 pass, 0 fail, 0 skipped (run from `workers/intel-gateway`; run from the repository root three tests report ENOENT because they open `src/index.js` relative to the working directory, which is a harness artefact, not a defect) |
+| Worker node suite (`cd workers/intel-gateway && node --test src/__tests__/*.test.js src/__tests__/*.test.mjs`), re-run on `68a3158bbfa` | 1,286 tests, 1,286 pass, 0 fail, 0 skipped (run from `workers/intel-gateway`; run from the repository root three tests report ENOENT because they open `src/index.js` relative to the working directory, which is a harness artefact, not a defect) |
 | `scripts/regression_tests.py` | 41 PASS, 0 FAIL of 41 (the "21/21" in `CLAUDE.md` is stale; the suite has 41 tests) |
 | `scripts/p33_production_certification.py` (offline) | `WORLDWIDE_RELEASE`, 21/26 gates passed, 5 warnings, **0 blockers** (warnings: confidence range on 30 items, MITRE coverage 43.1 %, IOC coverage 4.6 %, detection-bundle coverage 0.0 %, TTP coverage 43.1 %). Offline certification of the committed data; **not** a production decision |
+| Per-suite groups on `68a3158bbfa` (second checkout) | R11 staging `test_r11_commercial_staging.py` **83 pass**; `test_checkout_experience` + `test_public_brand_identity` **18 pass**; `test_portable_commercial_baseline` **12 pass**; recovery v3 + identity + procedure (`test_portable_recovery_v3*.py`, `test_portable_verify_identity.py`, `test_portable_recovery_procedure.py`) **124 pass**; restricted-surface (`test_restricted_surface_verify.py`, `test_marketplace_key_secrecy.py`) **56 pass, 1 skipped** (no local marketplace state); all 36 `test_portable_*.py` files **1,173 pass, 3 fail (the §4.3 Worker-parity pins), 2 skipped (PowerShell 7 absent)**; factory (`tests/*factory*.py`) **151 pass**; report renderer + dossier (`test_generate_intel_reports*.py`, `test_p0_ai_insight_evidence_boundaries.py`, `test_dossier_integrity_p0_721.py`) **243 pass, 2 skipped** (TLP-restricted fixtures). No pytest file is named for dependencies; the dependency change is validated by the frozen installs and builds below and by the three Worker-parity pins in §4.3 |
+| Commercial contract verifier (`python3 scripts/verify_commercial_contract.py`) on `68a3158bbfa` | **5,782 checks, 0 failed** |
 | `platform/frontend` (`pnpm install --frozen-lockfile --ignore-scripts`, `next build`) | OK; 112 static pages (measured on the dependency branch) |
 | `web3-api` (`npm ci --ignore-scripts`, `node --check server.js`) | OK; jest finds no tests (exit 0) |
 
@@ -226,7 +229,7 @@ Also failing on pristine main, fixed earlier in PR #1165's commit `a99fd6dfe2b` 
 Collection: three NVD/CISA tests imported a sibling test module by bare name, which broke plain `pytest` collection; each now inserts its own
 directory into `sys.path` before the import (plain: 21 pass, with the sibling modules in one session: 51).
 
-### 4.3 Residual failures on the final tree (not edited, by instruction)
+### 4.3 Residual failures on the final tree (not edited, by instruction; unchanged in run E)
 
 | Test | Cause | Why it is left |
 |---|---|---|
