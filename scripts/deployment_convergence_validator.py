@@ -141,6 +141,11 @@ class ProbeResult:
     # 404 served on purpose: the report exists but the publication gate
     # rejected it (customer_ready false). Correct deployment behaviour.
     gate_rejected: bool = False
+    # 401/403 from the access boundary (restricted-surface policy). A refusal is NOT delivery: it
+    # proves the boundary answered, never that a paying customer received the report.
+    auth_refused: bool = False
+    # An entitled credential was attached to this request (never stored, never logged).
+    authenticated: bool = False
 
 
 @dataclass
@@ -203,6 +208,35 @@ def _bounded_wait(seconds):
     time.sleep(min(seconds, remaining))
 
 
+# Delivery verdict vocabulary shared with scripts/customer_report_fetchback_probe.mjs (same names, same meaning).
+VERDICT_DELIVERED_AUTHENTICATED = "DELIVERED_AUTHENTICATED"
+VERDICT_DELIVERED_ANONYMOUS = "DELIVERED_ANONYMOUS"
+VERDICT_CREDENTIAL_REQUIRED = "RESTRICTED_CREDENTIAL_REQUIRED"
+VERDICT_CREDENTIAL_REJECTED = "ENTITLED_CREDENTIAL_REJECTED"
+VERDICT_GATE_DENIED = "NO_CUSTOMER_READY_REPORT_DELIVERED"
+VERDICT_UNVERIFIED = "DELIVERY_UNVERIFIED"
+
+CREDENTIAL_ENV = "CDB_REPORT_PROBE_API_KEY"
+_CREDENTIAL_RE = re.compile(r"[\x21-\x7e]{8,256}")      # same shape the Node probe accepts: printable ASCII, no whitespace or CR/LF
+_CREDENTIAL_PATHS = ("/api/feed.json", "/api/reports/index.json")
+
+
+def _probe_credential() -> Optional[str]:
+    """An approved PAID key from the environment (protected custody), or None.
+
+    The value is only ever placed in the X-API-Key header by _platform_open, after its origin/path
+    allowlist and with redirects disabled. It is never logged, stored, or put in a result.
+    A malformed value is treated as absent (it could otherwise be a header-injection vector).
+    """
+    raw = os.environ.get(CREDENTIAL_ENV, "").strip()
+    return raw if _CREDENTIAL_RE.fullmatch(raw) else None
+
+
+def _credential_applies(path: str) -> bool:
+    """Only restricted routes receive the key; the public homepage and publication-status never do."""
+    return path in _CREDENTIAL_PATHS or (path.startswith("/reports/") and path.endswith(".html"))
+
+
 class _ConvergenceNoRedirects(urllib.request.HTTPRedirectHandler):
     """A convergence probe must not follow redirects to external sites."""
 
@@ -236,6 +270,9 @@ def _platform_open(req, *, timeout):
             or parsed.fragment
             or not (path in ("/", "/api/feed.json", "/api/reports/index.json") or is_report or is_status)):
         raise ValueError("CONVERGENCE_UNTRUSTED_PLATFORM_ORIGIN_OR_PATH")
+    key = _probe_credential()
+    if key and _credential_applies(path):
+        req.add_header("X-API-Key", key)
     return urllib.request.build_opener(_ConvergenceNoRedirects).open(req, timeout=timeout)
 
 
@@ -248,6 +285,7 @@ def _http_probe(url: str, timeout: int = HTTP_TIMEOUT) -> ProbeResult:
                            is_transient=True, error="NOT_PROBED: shared request/time budget exhausted")
     try:
         req = urllib.request.Request(url, method="HEAD")
+        authenticated = bool(_probe_credential()) and _credential_applies(urllib.parse.urlsplit(url).path)
         req.add_header("User-Agent", "CDB-Sentinel-Convergence/184.0")
         req.add_header("Cache-Control", "no-cache")
         remaining = MAX_PROTOCOL_SECONDS - (time.monotonic() - _PROTOCOL_STARTED)
@@ -259,6 +297,7 @@ def _http_probe(url: str, timeout: int = HTTP_TIMEOUT) -> ProbeResult:
                 latency_ms=round(elapsed, 1),
                 success=(resp.status == 200),
                 etag=resp.headers.get("ETag"),
+                authenticated=authenticated,
             )
     except urllib.error.HTTPError as exc:
         elapsed = (time.monotonic() - t0) * 1000
@@ -276,6 +315,8 @@ def _http_probe(url: str, timeout: int = HTTP_TIMEOUT) -> ProbeResult:
                 is_transient=False,
                 etag=None,
                 error=None,
+                auth_refused=True,
+                authenticated=authenticated,
             )
         # 404 = structural failure (file not in dist/); 5xx/timeout = transient CDN issue.
         # 429 = rate limited: the page is served, the probe was too fast -- transient.
@@ -300,6 +341,8 @@ def _http_probe(url: str, timeout: int = HTTP_TIMEOUT) -> ProbeResult:
             success=False,
             is_transient=is_transient,
             error=f"HTTPError {exc.code}",
+            auth_refused=(exc.code == 403),
+            authenticated=authenticated,
         )
     except ValueError as exc:
         # Invalid configured destinations are hard failures; never retry or
@@ -321,6 +364,30 @@ def _http_probe(url: str, timeout: int = HTTP_TIMEOUT) -> ProbeResult:
 
 
 _GATE_VERDICTS: Dict[str, bool] = {}
+_SELECTION_BLOCK_REASON: Optional[str] = None
+# Why the gate withheld a report (state + reason codes from the SAME public publication-status verdict the
+# gate decision already used). Run 47729891725 proved a bare "denied" is not diagnosable.
+_GATE_DETAIL: Dict[str, dict] = {}
+_REASON_RE = re.compile(r"[A-Za-z0-9_.:\-]{1,64}")
+
+
+def _bounded_gate_detail(data: dict) -> dict:
+    """Bounded, allowlisted view of a publication-status verdict (state + up to 8 reason codes)."""
+    reasons = data.get("reason_codes")
+    state = data.get("state")
+    return {
+        "state": state if isinstance(state, str) and _REASON_RE.fullmatch(state) else "UNKNOWN",
+        "reasons": [x for x in (reasons[:8] if isinstance(reasons, list) else []) if isinstance(x, str) and _REASON_RE.fullmatch(x)],
+    }
+
+
+def gate_reason_summary(limit: int = 5) -> str:
+    """Most common withholding reasons across this run's gate-denied reports, e.g. ``P26_REJECTEDx11,P21_BELOW_MINIMUMx9``."""
+    counts: Dict[str, int] = {}
+    for d in _GATE_DETAIL.values():
+        for r in d.get("reasons") or ["NO_REASON_REPORTED"]:
+            counts[r] = counts.get(r, 0) + 1
+    return ",".join(f"{k}x{v}" for k, v in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit])
 
 
 def _gate_rejected(url: str) -> bool:
@@ -353,7 +420,9 @@ def _probe_batch(urls: List[str], label: str = "") -> Tuple[List[ProbeResult], i
             r.success = True
             r.gate_rejected = True
             r.error = None
-            log.info("  ℹ️  [%s] %s  -  HTTP 404 is an expected publication-gate rejection (delivered)", label, url)
+            detail = _GATE_DETAIL.get(url)
+            log.info("  ℹ️  [%s] %s  -  HTTP 404 is an expected publication-gate rejection (delivered)%s", label, url,
+                     f" [gate state={detail['state']} reasons={','.join(detail['reasons']) or 'NONE'}]" if detail else "")
             results.append(r)
             ok += 1
             continue
@@ -378,6 +447,37 @@ def _has_delivered_report_200(results: List[ProbeResult]) -> bool:
         and r.url.startswith(PAGES_BASE_URL + "/reports/")
         for r in results
     )
+
+
+def classify_report_delivery(results: List[ProbeResult]) -> str:
+    """Name WHY report delivery was or was not proven, from the report probes alone.
+
+    Under the paid-only access policy an anonymous 401/403 on /reports/** is the boundary working,
+    not a delivery failure and not delivery either. The four non-delivered outcomes call for
+    different operators and must never be conflated:
+
+      RESTRICTED_CREDENTIAL_REQUIRED       refused anonymously, no entitled key supplied: delivery
+                                           UNVERIFIED (boundary confirmed); supply a paid key
+      ENTITLED_CREDENTIAL_REJECTED         refused although an entitled key was sent: a genuine
+                                           failure (key invalid/unpaid, or a gateway defect)
+      NO_CUSTOMER_READY_REPORT_DELIVERED   publication gate denied every sampled report: the
+                                           generation/publication failure (the 2026-12-07 mode)
+      DELIVERY_UNVERIFIED                  nothing conclusive (transient, unprobed, no sample)
+
+    Only a 200 counts as delivery, and only an authenticated 200 is delivery to a paying customer.
+    """
+    reports = [r for r in results if r.url.startswith(PAGES_BASE_URL + "/reports/")]
+    ok = [r for r in reports if r.success and not r.gate_rejected and r.status_code == 200]
+    if ok:
+        return VERDICT_DELIVERED_AUTHENTICATED if any(r.authenticated for r in ok) else VERDICT_DELIVERED_ANONYMOUS
+    refused = [r for r in reports if r.auth_refused]
+    if any(r.authenticated for r in refused):
+        return VERDICT_CREDENTIAL_REJECTED
+    if refused:
+        return VERDICT_CREDENTIAL_REQUIRED
+    if any(r.gate_rejected for r in reports):
+        return VERDICT_GATE_DENIED
+    return VERDICT_UNVERIFIED
 
 
 # ---------------------------------------------------------------------------
@@ -668,7 +768,8 @@ def phase3_incremental_retry(feed: List[dict], manifest: dict, selected_ready_ur
         return PhaseResult(
             phase=3, name="Incremental Retry", success=False,
             probes=[], duration_s=0,
-            message="NO_CANONICAL_LATEST_REPORT_EVIDENCE; customer report delivery unverified.",
+            message="NO_CANONICAL_LATEST_REPORT_EVIDENCE; customer report delivery unverified."
+                    + (f" selection_blocked={_SELECTION_BLOCK_REASON}" if _SELECTION_BLOCK_REASON else ""),
         )
 
     # Track per-URL success
@@ -737,9 +838,19 @@ def phase3_incremental_retry(feed: List[dict], manifest: dict, selected_ready_ur
     # Expected publication-gate denials remain non-retryable, but never
     # authorize a release when every sampled report was actually withheld.
     phase_success = confirmed == total and total > 0 and delivered
+    delivery_class = classify_report_delivery(all_results)
     if confirmed == total and not delivered:
-        log.error("Phase 3: P0 NO_CUSTOMER_READY_REPORT_DELIVERED: "
-                  "all report confirmations were publication-gate denials")
+        if delivery_class == VERDICT_CREDENTIAL_REQUIRED:
+            log.error("Phase 3: P0 RESTRICTED_CREDENTIAL_REQUIRED: the access boundary refused anonymous reads (HTTP 401/403) "
+                      "as designed; delivery to a paying customer is NOT verified. Supply an approved paid key in %s "
+                      "from protected custody.", CREDENTIAL_ENV)
+        elif delivery_class == VERDICT_CREDENTIAL_REJECTED:
+            log.error("Phase 3: P0 ENTITLED_CREDENTIAL_REJECTED: the gateway refused an entitled credential on report "
+                      "routes; this is a customer-delivery failure (key invalid/unpaid or gateway defect).")
+        else:
+            log.error("Phase 3: P0 NO_CUSTOMER_READY_REPORT_DELIVERED: "
+                      "all report confirmations were publication-gate denials%s",
+                      f" (gate reasons: {gate_reason_summary()})" if gate_reason_summary() else "")
 
     duration = time.monotonic() - t0
     return PhaseResult(
@@ -749,7 +860,9 @@ def phase3_incremental_retry(feed: List[dict], manifest: dict, selected_ready_ur
         probes=all_results,
         duration_s=round(duration, 1),
         message=f"{confirmed}/{total} report URLs confirmed ({success_rate:.0%}); "
-                f"positive_report_200={delivered}. "
+                f"positive_report_200={delivered} delivery_class={delivery_class}"
+                + (f" gate_reasons={gate_reason_summary()}" if delivery_class == VERDICT_GATE_DENIED and gate_reason_summary() else "")
+                + ". "
                 f"{'PASS' if phase_success else 'FAIL - customer report delivery unverified'}",
     )
 
@@ -960,7 +1073,10 @@ def _is_expected_publication_rejection(url: str) -> bool:
     data = query_publication_status(m.group(1))
     if data is None:
         return False
-    return data.get("customer_ready") is False
+    denied = data.get("customer_ready") is False
+    if denied:
+        _GATE_DETAIL[url] = _bounded_gate_detail(data)
+    return denied
 
 
 def _historical_evidence_missing_reason() -> str:
@@ -1006,7 +1122,16 @@ def _fetch_live_customer_ready_catalog() -> dict:
         headers={"User-Agent": "CDB-Sentinel-Convergence/184.0",
                  "Cache-Control": "no-cache", "Accept": "application/json"},
     )
-    with _platform_open(req, timeout=max(0.1, min(HTTP_TIMEOUT, remaining))) as response:
+    try:
+        response_cm = _platform_open(req, timeout=max(0.1, min(HTTP_TIMEOUT, remaining)))
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            # The report catalog is a paid surface. A refusal is the boundary working: name the cause
+            # instead of failing as a generic transport error (the verdicts match the Node probe's).
+            verdict = VERDICT_CREDENTIAL_REJECTED if _probe_credential() else VERDICT_CREDENTIAL_REQUIRED
+            raise RuntimeError(f"{verdict}: HTTP {exc.code} from the live report catalog") from None
+        raise
+    with response_cm as response:
         if response.status != 200:
             raise RuntimeError("Live ready-only catalog did not return HTTP 200")
         # The expected customer-ready catalog is ~16KB. A hard 1 MB ceiling
@@ -1040,6 +1165,8 @@ def _select_customer_ready_cohorts(
         )
         latest = select_authorized_latest_probes(local, ready, **selection_args)
     except (OSError, UnicodeError, ValueError, RuntimeError, TypeError) as exc:
+        global _SELECTION_BLOCK_REASON
+        _SELECTION_BLOCK_REASON = str(exc)[:160]
         log.error("P0 CURRENT_READY_SELECTION_BLOCKED: %s", str(exc)[:240])
         return [], []
     try:
