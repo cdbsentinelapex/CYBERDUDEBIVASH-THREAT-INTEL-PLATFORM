@@ -130,8 +130,12 @@ class TestDashboardSingleSource(unittest.TestCase):
         cls.snapshot_code  = _snapshot_code(cls.snapshot_src)
 
     def _assert_eicc_uses_snapshot(self):
-        self.assertIn('<script src="/js/apex-dashboard-snapshot.js"></script>', self.content,
-                      "index.html must load the EICC snapshot module")
+        # The homepage loads extracted assets as /js/<name>.js?v=<sha256[:12]>
+        # (scripts/homepage_source.py); the query token is cache-busting only, so
+        # the guarantee - that index.html loads the snapshot module - is the path.
+        self.assertRegex(self.content,
+                         r'<script src="/js/apex-dashboard-snapshot\.js(?:\?v=[0-9a-f]{6,})?"></script>',
+                         "index.html must load the EICC snapshot module")
         self.assertIn('var SNAP = window.ApexDashboardSnapshot;', self.content,
                       "the EICC engine must render from ApexDashboardSnapshot")
         self.assertIsNone(self.eicc_block,

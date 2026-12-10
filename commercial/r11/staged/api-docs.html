@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>API Reference v201.0 — CYBERDUDEBIVASH® SENTINEL APEX | STIX 2.1 · TAXII · IOC · Threat Intelligence API</title>
+<title>API Reference v201.0 — CYBERDUDEBIVASH® SENTINEL APEX&trade; | STIX 2.1 · TAXII · IOC · Threat Intelligence API</title>
 <meta name="description" content="SENTINEL APEX API v201.0 — Real-time threat intelligence API. STIX 2.1 bundles, TAXII 2.1, IOC lookup, CVE enrichment, MITRE ATT&CK mapping, SIEM dispatch. From $49/mo. Free tier available.">
 <meta property="og:title" content="SENTINEL APEX API v201.0 — Threat Intelligence API">
 <meta property="og:description" content="Real-time threat intelligence API. STIX 2.1 bundles, TAXII 2.1, IOC lookup, CVE enrichment, MITRE ATT&CK mapping, SIEM dispatch. From $49/mo. Free tier available.">
@@ -80,11 +80,11 @@ li{margin-bottom:6px}
   "mentions": ["STIX 2.1", "TAXII 2.1", "MITRE ATT&CK", "CVE", "IOC", "Threat Intelligence"]
 }
 </script>
-<style id="cdb-r11">.content{min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:visible}.endpoint,code{overflow-wrap:anywhere}.cta-banner{flex-wrap:wrap;gap:12px}.content table{width:100%}.content th,.content td{overflow-wrap:anywhere}.content :is(p,li,td,small) a:not([class]),[role=contentinfo] a{color:#7cc4ff;text-decoration:underline}@media(max-width:640px){header{padding:14px 16px}nav a{margin-left:0;margin-right:14px}.get-key-btn{margin-left:0}.content{padding:20px 14px}.qs-panel{padding-top:38px}}</style>
+<style id="cdb-r11">.r11-toc{display:none}.content{min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:visible}.endpoint,code{overflow-wrap:anywhere}.cta-banner{flex-wrap:wrap;gap:12px}.content table{width:100%}.content th,.content td{overflow-wrap:anywhere}.content :is(p,li,td,small) a:not([class]),[role=contentinfo] a{color:#7cc4ff;text-decoration:underline}@media(max-width:768px){.r11-toc{display:block;margin:0 0 20px;border:1px solid #1e3a5f;border-radius:8px;background:#060d18}.r11-toc summary{cursor:pointer;padding:12px 16px;min-height:44px;box-sizing:border-box;color:#fff;font-weight:700}.r11-toc summary:focus-visible,.r11-toc a:focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}.r11-toc a{display:block;padding:11px 16px;min-height:44px;box-sizing:border-box;color:#90caf9;text-decoration:none;border-left:2px solid transparent}.r11-toc .sidebar-section{padding:8px 16px;margin-top:8px}}@media(max-width:640px){header{padding:14px 16px}nav a{margin-left:0;margin-right:14px}.get-key-btn{margin-left:0}.content{padding:20px 14px}.qs-panel{padding-top:38px}}</style>
 </head>
 <body>
 <header>
-  <div class="logo">CYBERDUDEBIVASH® SENTINEL APEX<span>API Reference v201.0 · STIX 2.1 · TAXII 2.1</span></div>
+  <div class="logo">CYBERDUDEBIVASH® SENTINEL APEX&trade;<span>API Reference v201.0 · STIX 2.1 · TAXII 2.1</span></div>
   <nav aria-label="Site">
     <a href="/">Dashboard</a>
     <a href="/pricing.html">Pricing</a>
@@ -130,11 +130,45 @@ li{margin-bottom:6px}
     <a href="#sentinel">Microsoft Sentinel</a>
     <a href="#qradar">IBM QRadar</a>
   </nav>
-  <div class="content" role="main" id="main-content">
+  <div class="content" role="main" id="main-content"><details class="r11-toc"><summary>On this page</summary><nav aria-label="API reference sections (compact)">
+    <div class="sidebar-section">Getting Started</div>
+    <a href="#quickstart" style="color:#00d4aa;font-weight:700;">Quick Start ⚡</a>
+    <a href="#overview">Overview</a>
+    <a href="#authentication">Authentication</a>
+    <a href="#rate-limits">Rate Limits</a>
+    <a href="#errors">Error Codes</a>
+    <div class="sidebar-section">Endpoints</div>
+    <a href="#feed">Intelligence Feed</a>
+    <a href="#advisory">Advisory Detail</a>
+    <a href="#stix">STIX Bundle</a>
+    <a href="#taxii">TAXII Feed</a>
+    <a href="#dossier">Analyst Dossier</a>
+    <a href="#iocs">IOC Lookup</a>
+    <div class="sidebar-section">Export (PRO+)</div>
+    <a href="#export-csv">CSV Bulk IOC Export</a>
+    <a href="#export-sigma">Sigma Rules</a>
+    <a href="#export-yara">YARA Rules</a>
+    <div class="sidebar-section">Enterprise</div>
+    <a href="#export-misp">MISP Export</a>
+    <a href="#siem-dispatch">SIEM Dispatch</a>
+    <a href="#intel-graph">Intel Graph</a>
+    <a href="#investigation-workbench">Investigation Workbench</a>
+    <a href="#sla-cert">SLA Certificate</a>
+    <a href="#invoices">Invoices</a>
+    <div class="sidebar-section">MSSP</div>
+    <a href="#mssp-tenants">Sub-Tenant Portal</a>
+    <a href="#whitelabel">White-Label Config</a>
+    <div class="sidebar-section">Compliance</div>
+    <a href="#gdpr">GDPR / Data Rights</a>
+    <div class="sidebar-section">Integration</div>
+    <a href="#splunk">Splunk</a>
+    <a href="#sentinel">Microsoft Sentinel</a>
+    <a href="#qradar">IBM QRadar</a>
+  </nav></details>
     <div class="cta-banner">
       <div>
         <h3>⚡ Ready to integrate SENTINEL APEX intelligence?</h3>
-        <p>74 live intel feeds · STIX 2.1 · TAXII 2.1 · MITRE ATT&CK · IOC Lookup · SIEM Dispatch · 2,600+ reports</p>
+        <p>Live intelligence feeds · STIX 2.1 · TAXII 2.1 · MITRE ATT&CK · IOC Lookup · SIEM Dispatch</p>
       </div>
       <a href="/pricing.html">Get API Key &rarr;</a>
     </div>
@@ -145,7 +179,7 @@ li{margin-bottom:6px}
       <p>📘 All API responses are JSON. STIX endpoints return STIX 2.1-compliant bundles. Tiered endpoints authenticate with <code>X-API-Key</code> (or the documented Bearer-session flow). Public read-only routes such as health, feed previews and the synthetic investigation replay are keyless; each endpoint below states its own access boundary. The commercial Free API budget is 50 requests/day per network.</p>
     </div>
 
-    <!-- R-04: QUICK START v185.0 -->
+    <!-- R-04: QUICK START -->
     <h2 id="quickstart">Quick Start — First API Call in 60 Seconds</h2>
     <p>Get live threat intelligence in your first call. Pick your language:</p>
     <div style="display:flex;gap:4px;margin-bottom:-1px;flex-wrap:wrap;">
@@ -593,6 +627,6 @@ token = YOUR_API_KEY</pre>
 
   </div>
 </div>
-<div role="contentinfo"><p style="text-align:center;padding:12px;overflow-wrap:anywhere">API support: <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> · <a href="tel:+918179881447">+91 8179881447</a></p></div>
+<div role="contentinfo"><p style="text-align:center;padding:12px;overflow-wrap:anywhere">API support: <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a></p></div>
 </body>
 </html>

@@ -162,3 +162,139 @@ Nothing below has been done. The owner's directive of 8 Dec protects the R10 com
 | New engines | 1 builder (`scripts/build_r11_commercial.py`) — no existing generator produces the staged pages |
 | Duplicate engines / duplicate routes | 0 / 0 |
 | Backward compatibility | PASS (no existing file modified; R10 blobs asserted) |
+
+## 8. Final reconciliation — CDB-SAP-P0-R11-FINAL-EXECUTION (2026-12-09)
+
+**Status: STAGED, NOT DEPLOYED.** Nothing in this section is live. The live origin was re-audited anonymously on 2026-12-09T14:42:26Z (20:12:26 IST): all eight
+commercial pages still serve the R10 blobs (`public.html` 40ab253e…, `pricing.html` 94a81add…, `get-api-key.html` a81a9934…, `contact-enterprise.html` 1f438bf1…,
+`upgrade.html` cacaf6ec…, `login.html` 5cae8d2e…, `api-key-manager.html` 883395e0…, `api-docs.html` 6d2e76f2…) and `commercial/r11/staged/*` answers 404 on the origin.
+
+### 8.1 Proof Before Change (this reconciliation)
+
+| Field | Entry |
+|---|---|
+| Objective | Apply the owner's article-4 commercial policy to the staged R11 set; close the residual functional findings F1 and F2; resolve the contact, claims, branding and test findings through one reviewed change. |
+| Affected files | `config/commercial-contract.json` (additive `contact` block), `scripts/build_r11_commercial.py`, `commercial/r11/src/public.tmpl.html`, `commercial/r11/staged/*` (regenerated), tests: `test_r11_commercial_staging.py`, `test_checkout_experience.py`, `test_dossier_integrity_p0_721.py`, `test_public_brand_identity.py`, `test_v201_surface_convergence.py`, `test_portable_commercial_security.py` (allow-list only). |
+| Existing engine reused | `commercial_baseline.APPROVED/matches`, the contract verifier, the R11 deterministic builder and its drift gate. No second generator. |
+| Evidence modification is required | Owner policy article 4 (contact, counters, branding, version, GOD-MODE), article 5 (F1, F2), article 10 (obsolete expectations), finding F8. |
+| Risk classification | LOW. No R10 root asset, Worker, route, auth, payment, D1/KV/R2 or CSP change. The only executable-code delta is one `aria-current` attribute set inside the existing `showPage()` (declared and asserted in the tests). |
+| Rollback plan | `git revert` this commit; R10 is untouched and remains the served and pinned baseline. |
+
+### 8.2 Findings F1–F8 — disposition
+
+| # | Finding | Owner decision applied | Change (staged) | Status |
+|---|---|---|---|---|
+| F1 | `api-key-manager` sidebar was `div[onclick]` — not focusable, no role | accessible navigation using the existing components | 12 `<button type="button">` with the *same* handlers, labels and order; visible `:focus-visible` ring; `aria-current="page"` moves with the active section; decorative icons `aria-hidden`; sidebar stays reachable ≤768 px as a wrapping 44 px-target strip (R10 hid it) | **FIXED + browser-verified (Chromium)** |
+| F2 | `api-docs` sidebar hidden ≤768 px, no mobile table of contents | accessible mobile navigation, no uncontrolled JS | native `<details><summary>On this page</summary>` carrying exactly the sidebar's 26 links, shown ≤768 px only; no script | **FIXED + browser-verified (Chromium)** |
+| F3 | homepage CSP blocks the Cloudflare Web Analytics beacon | do not weaken the no-script CSP; disable the nonessential beacon | none in the repo (the beacon is injected by Cloudflare, not by the page). **Operator action:** disable Web Analytics auto-injection for `intel.cyberdudebivash.com` in the Cloudflare dashboard (no cost). The CSP is unchanged and asserted by test. | **OWNER/OPERATOR ACTION** |
+| F4 | `no-store` on public pages; no Permissions-Policy | optimise public immutable assets only; never shared-cache private content | `no-store` is correct for authenticated pages and conservative for public ones. A public-asset cache policy and a `Permissions-Policy` header are **headers of the public commercial site's Worker** (its source is not in this repository) — not expressible in static HTML. Recorded for the protected authority. | **BLOCKED ON WORKER SOURCE** |
+| F5 | unsupported counters, "GOD-MODE", inconsistent versions, brand variants | remove/replace with truthful capability statements; one brand; coherent version | login "22,433 published intelligence reports" → "Real-time threat intelligence for security teams, powered by SENTINEL APEX AI."; api-docs "74 live intel feeds … 2,600+ reports" → "Live intelligence feeds …"; api-key-manager `GOD-MODE` badge removed and the `v184.0` badge now `v201.0` (matches `/api/health` `version`); login's static "— LIVE" status badge removed (not verifiable while the feed is stale); developer-comment revision labels (`v184.0/v185.0`) removed; every page carries `CYBERDUDEBIVASH® SENTINEL APEX™` in its title and primary brand mark | **FIXED** |
+| F6 | `get-api-key` links `/dashboard` | inspect the real route; require auth and entitlement at the destination | `/dashboard` **is a real route**: the Pages-origin account console (`dashboard.html`) behind the Worker. The HTML is a static shell with **no customer data**; it authenticates through `POST /auth/login` and manages keys through `GET/POST/DELETE /auth/keys` with a Bearer JWT, so entitlement is enforced at the API, where an anonymous `GET /api/account/usage` answers 401. It is an account console for any registered key (free included), **not** the paid intelligence dashboard. No duplicate dashboard was created; the link is correct. One unlisted surface to decide: the shell calls `GET /api/watchdog/brief?limit=1` anonymously (503 while stale; would answer 200 when fresh) — owner decision recorded in the restricted-surface record §16. | **VERIFIED, NO CHANGE** |
+| F7 | `sitemap.xml` `lastmod` stale | — | not an R11 asset (generated, Pages origin); refresh happens with the next sitemap build after promotion | **DEFERRED (not blocking)** |
+| F8 | guard allow-list lacks `commercial/r11/**` | owner-approved additions only | `commercial/r11/` and `scripts/build_r11_commercial.py` added to the allow-list with an owner-directed comment; the `protected` assertion is unchanged | **FIXED** |
+
+**Contact policy (one reviewed source of truth).** `config/commercial-contract.json` has an additive `contact` block: canonical email `contact@cyberdudebivash.in`; the
+legacy personal address is listed as `non_authoritative_channels` and appears on no staged page and no R10 page. **Superseded 9 Dec (owner decision C, see §9): the phone
+`+91 8179881447` is now `unverified_owner_confirmation_required` and `publish_phone: false`, and is withheld from every staged asset.** The R11 tests derive the allowed
+channels from the contract; `test_checkout_experience` reads the same block. The block is Intel-local: `verify_commercial_contract.py --sync` must preserve it (noted inside the block).
+
+### 8.3 Verification (this reconciliation)
+
+| Check | Result |
+|---|---|
+| `tests/test_r11_commercial_staging.py` | 76 passed (47 before; +29 for contact policy, claims, branding, F1, F2, declared script/attribute/copy deltas) |
+| Builder drift gate `build_r11_commercial.py --check` | `{"drift": []}` |
+| `verify_commercial_contract.py` (staged pages present) | 5,782 checks, 0 failed |
+| Browser audit, 7 staged pages × 12 widths (320–1920), Chromium 158 | no horizontal scroll at any width; axe-core 4.14.1 = 0 violations on every page, desktop |
+| F1 keyboard (1280 and 390 px) | 12/12 items are `BUTTON`; Tab reaches the sidebar (4th stop); 3 px focus outline; Enter and Space activate; exactly one `aria-current`; focus retained; targets 40 px desktop / 54 px mobile |
+| F2 (1280, 820, 768, 390, 320 px) | TOC hidden ≥ 820, shown ≤ 768; `summary` focusable (2 px outline); Enter opens; first link reached and followed to `#quickstart`; 26 links = sidebar's 26; no overflow |
+| `scripts/regression_tests.py` | **41 PASS, 0 FAIL of 41** (the "21/21" in `CLAUDE.md` is stale: the suite has 41 tests) |
+| `scripts/p33_production_certification.py` / `ci_stats_extract.py p33` | WORLDWIDE_RELEASE, 0 blockers / `WORLDWIDE_RELEASE 0 5 21 26` |
+
+**Not established:** Firefox and WebKit rendering (unavailable in the build sandbox; Chromium only, and no claim about Safari/iOS is made), field Core Web Vitals,
+WCAG 2.2 AA *conformance* (automated rules plus the keyboard checks above cover a subset), screen-reader output, and anything about the deployed origin.
+
+### 8.4 Pre-existing failures — classification
+
+| Group | Failing before | Now | Classification | Evidence / action |
+|---|---|---|---|---|
+| `test_checkout_experience` | 1 | 0 | **obsolete expectation** | The R10 page already follows the owner policy (canonical email + business phone); the test still demanded the retired personal address. Test now reads the contract's `contact` block and asserts the legacy address is absent. |
+| `test_public_brand_identity` | 2 | 0 | **obsolete expectation** (both) | (a) `scripts/sentinel-branding.test.cjs` names the retired identity only inside a negative assertion → allow-listed as the sanitizer's own fixture; (b) the visible footer identity and builder attribution are injected at the edge (`data-sentinel-attribution`, observed on the live origin), so the source carries the two JSON-LD identities. |
+| `test_dossier_integrity_p0_721` | 4 | 0 | **obsolete expectation** (copy drift) — safety semantics re-verified by rendering | Renderer says "priority not determined …" (sentence case), "PATCH IMMEDIATELY — CISA KEV listing confirmed", "KEV: Not verified in this record" and "No KEV listing found (absence does not prove no exploitation)". Each assertion now checks the safety property (never a routine/all-clear reading; every no-listing statement carries the caveat). The TLP policy now ships two *reviewed* first-party sources (#1159); the test asserts exactly those, default-deny and fail-closed loading unchanged. |
+| `test_v201_surface_convergence` | 2 | 1 | 1 fixed; 1 **unrelated historical** | The snapshot `<script>` carries a cache-busting `?v=…` (fixed). Three workflows added in #1159 lack `v201.0` in their `name:` (`p0-eicc-premerge-gate`, `p0-r19-live-intel-release-truth`, `sentinel-branding-check`). Renaming a workflow changes its status-check name, so it is **left to the owner**; the repository is leaving Actions. Not a release blocker. |
+| `test_portable_commercial_security` | 2 | 2 | **intentional undeployed drift** | `index.js` and the restricted-surface files differ from the R10 pin because the access-control Worker change is committed but **not deployed**. Passing them requires the protected deployment and then the protected operator advancing `R10_MAIN` — not done here, by design. |
+| Collection | 6 of 409 files do not collect individually | unchanged | **environment limitation (3) + invocation-dependent test layout (3)** | `boto3` ×2 and `httpx` ×1 are not installed in this sandbox. Three NVD/CISA test files import a sibling test module by bare name and collect only with `tests/` on the path: with `PYTHONPATH=tests` all 21 pass. A whole-suite `pytest tests` therefore aborts in an environment without those packages; per-file runs are the reliable gate. |
+
+### 8.5 Promotion changeset (prepared, not applied)
+
+Promotion is a separate reviewed commit by the owner's instruction, executed only through the protected deployment authority. **Nothing below was applied.**
+
+1. Owner approves the staged copy. The telephone is **withheld** (§9); the owner may confirm it later with the one-switch procedure in §9.2.
+2. One reviewed commit: copy `commercial/r11/staged/*` over the seven root pages and replace those seven `commercial_baseline.APPROVED` values with the staged blobs; keep `upgrade.html` (unchanged, `cacaf6ec…`). Set `RELEASE = "R11"` and record the R10 values in a `PREVIOUS_RELEASE` table so R10 stays recoverable. No digest is forced; `tests/test_r11_commercial_staging.py::test_r10_root_assets_are_still_the_approved_blobs` is re-pointed in the same commit.
+
+   | Page | R11 git blob (`MANIFEST.json`) |
+   |---|---|
+   | `public.html` | `92f5551624729f79fa45a2ab6fb85f39958b276a` |
+   | `pricing.html` | `141bcd7b479b01d7cb89476e571778aa55f3b13d` |
+   | `get-api-key.html` | `a4283d67778fb4837149082e9bca0f41e322fb17` |
+   | `contact-enterprise.html` | `b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e` |
+   | `login.html` | `08a3758211d245b6ae4b74a91975d97a0ad830a3` |
+   | `api-key-manager.html` | `9fc78f0ee0d32069b45b714c5e1c8b0c05cf4d12` |
+   | `api-docs.html` | `be8c8c41cc45d983e9e2acdd2832cc3bdaee675b` |
+
+3. The protected deployment authority identifies the *actual* Worker, static-asset target and route bindings (they are not recorded in this repository and are not assumed), deploys from that commit, and supplies the new Worker version id.
+4. Verification on the live origin: for each of the eight pages the served bytes' git blob id equals the table above; `upgrade.html` still equals `cacaf6ec…`; anonymous 200 on each; CSP header unchanged; then the Art. 7/8 browser and journey checks against the live host.
+5. Rollback: redeploy the previous Worker version through the existing rollback authority (R10), or `git revert` the promotion commit and redeploy. R10 blobs remain in `PREVIOUS_RELEASE`.
+6. **Coordination with the intelligence publication.** The commercial pages are served by a different Worker from the intelligence gateway, and the publication candidate's payload does not carry them (`commercial_baseline.check_tree` treats an absent asset as fine for a candidate), so neither release unit invalidates the other's parity **provided the promotion commit does not touch the seven pinned gateway sources** (`workers/intel-gateway/src/...`). Keep the two commits independent.
+
+### 8.6 Reuse report (this reconciliation)
+
+| Metric | Result |
+|---|---|
+| Existing engines reused | `commercial_baseline`, the contract verifier, the R11 builder (extended, not duplicated) |
+| New engines / duplicate engines / duplicate routes | 0 / 0 / 0 |
+| Backward compatibility | PASS — no R10 root asset, route, Worker, auth, payment or storage change |
+| Deprecated, not deleted | none |
+| Regression suite | 41/41 PASS; P33 WORLDWIDE_RELEASE, 0 blockers |
+
+## 9. Owner decision C (9 Dec 2026): email-first contact, telephone withheld
+
+### 9.1 What changed
+
+| Item | Result |
+|---|---|
+| Contract | `contact.phone_status` = `unverified_owner_confirmation_required`; new `contact.publish_phone` = `false`; the stored number and the `tel:`/WhatsApp URIs are kept so confirmation is one edit |
+| Builder | `PHONE_WITHHOLD` rules run after the page patches **only while `publish_phone` is not `true`**; each rule asserts its match count and the build fails if any `8179881447`, `tel:` or `wa.me` survives; the homepage JSON-LD omits `telephone` |
+| Staged assets | 0 telephone, `tel:` or WhatsApp references in all seven pages (was 49). The homepage contact list, "Call support" button, legal line and structured data are email-only; pricing's "Talk to Sales" WhatsApp button became an email CTA; the key manager's WhatsApp button was removed (its Email Support button remains); the checkout-help line in `get-api-key` names the email only |
+| Determinism | with `publish_phone` forced to `true` the builder reproduces the previous staged bytes (`a99fd6dfe2b`) exactly — verified |
+| Not touched | `upgrade.html` (R10, not in the R11 set): its assisted-payment note still names the number. That is an **existing operational support channel**; it is unchanged and a dependency check (who answers it, which assisted-payment flows rely on it) is required before anyone changes it. Also untouched: `agent/config.py`, `CUSTOMER_SUCCESS_FRAMEWORK.md`, any Worker/checkout code |
+
+### 9.2 If the owner confirms the number
+
+1. In `config/commercial-contract.json` set `contact.publish_phone` to `true` and `contact.phone_status` to `owner_confirmed`.
+2. `python3 scripts/build_r11_commercial.py` then `python3 -m pytest tests/test_r11_commercial_staging.py`.
+3. Review the diff; the staged set then carries the phone exactly as in the earlier reviewed build.
+
+### 9.3 Consequence at promotion
+
+R10 pages currently show the number and a WhatsApp CTA on pricing, get-api-key, the key manager and the enterprise page. Promoting R11 removes those CTAs from those pages. The owner (or the support owner) must confirm that nothing operational depends on those links before the promotion commit is approved.
+
+### 9.4 Verification
+
+R11 staging tests 83/83 (new: every staged asset free of telephone/WhatsApp while unconfirmed; declared copy, link, script and colour deltas), builder drift gate clean, contract verifier 5,782 checks / 0 failed, `test_checkout_experience` pass.
+
+### 9.5 New staged blobs
+
+| Page | Git blob |
+|---|---|
+| `public.html` | `92f5551624729f79fa45a2ab6fb85f39958b276a` |
+| `pricing.html` | `141bcd7b479b01d7cb89476e571778aa55f3b13d` |
+| `get-api-key.html` | `a4283d67778fb4837149082e9bca0f41e322fb17` |
+| `contact-enterprise.html` | `b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e` |
+| `login.html` | `08a3758211d245b6ae4b74a91975d97a0ad830a3` |
+| `api-key-manager.html` | `9fc78f0ee0d32069b45b714c5e1c8b0c05cf4d12` |
+| `api-docs.html` | `be8c8c41cc45d983e9e2acdd2832cc3bdaee675b` |
+
+### 9.6 Reuse Report
+
+0 new engines, 0 duplicate engines, 0 duplicate routes; no R10 asset, Worker, auth, payment or storage change; additive contract key; R10 pins untouched.

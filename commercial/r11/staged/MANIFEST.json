@@ -1,47 +1,47 @@
 {
-  "contract_sha256": "5d5869d04b42a7da3b6375c6ecfd23d9e01113540f2ab6427a4a098acd3a444c",
+  "contract_sha256": "62490d38400b023d4792c756cfce26fd4bfa9de0476e6f3b06bc550001faebb2",
   "files": {
     "api-docs.html": {
-      "bytes": 44107,
-      "git_blob_sha1": "5ccbeabaf30250913a525f88bcc8b0460ec90d1e",
+      "bytes": 46264,
+      "git_blob_sha1": "be8c8c41cc45d983e9e2acdd2832cc3bdaee675b",
       "r10_blob_sha1": "6d2e76f2ea9ef2b30908999b04643b14ee937857",
-      "sha256": "e74a607354866345c38a88bd01d2ab1537965c792f59c186082d96f7d98cc691"
+      "sha256": "099c960d27d2f0c3db8cd02cb0192e8fd33bea7f7cda3aa83c0a00110271e375"
     },
     "api-key-manager.html": {
-      "bytes": 82394,
-      "git_blob_sha1": "4a8fb6dc10f23deb64976d523515021dc1d48002",
+      "bytes": 82985,
+      "git_blob_sha1": "9fc78f0ee0d32069b45b714c5e1c8b0c05cf4d12",
       "r10_blob_sha1": "883395e01b3612cd85e09b6f29b68f7ac10bb6c9",
-      "sha256": "6bfc7045d37626ca34905ddce25e592181776bf48ef93a0c1d6de9820d4649db"
+      "sha256": "97c48645a162a3705b6a5b1deb426c0641f9f8674306e47a92a04eef2e13313c"
     },
     "contact-enterprise.html": {
-      "bytes": 35673,
-      "git_blob_sha1": "f37cc63902259a20f60e422800bc8e6a1379ac34",
+      "bytes": 35551,
+      "git_blob_sha1": "b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e",
       "r10_blob_sha1": "1f438bf1693ea065482482f1ff5f6ae78f917e38",
-      "sha256": "15151bbf1fb29f93ba024f1e0758b36f72f0e353a79d6a9d9d62237613d6a7a0"
+      "sha256": "10e37494b860275a7fb05f91771c118fd5b45980c5bd74b13ecdc834f2284044"
     },
     "get-api-key.html": {
-      "bytes": 38982,
-      "git_blob_sha1": "023d8e9108a82c2192d552d2cfc25a5ea11c32ca",
+      "bytes": 38856,
+      "git_blob_sha1": "a4283d67778fb4837149082e9bca0f41e322fb17",
       "r10_blob_sha1": "a81a993498bba656766187f5ab004da48b1049bc",
-      "sha256": "4c7fe1919fa44874a8934c4fa2eaa1f8ea6f9ff7b33ef3c76a79abf9dd2dfd66"
+      "sha256": "47b522a56400ce7c4eef96aa790dd97d2c3a8ac0a0df39f8ed8dd3c15cc9df2e"
     },
     "login.html": {
-      "bytes": 30018,
-      "git_blob_sha1": "7ec8797eb947fd6c815a83510bb45583ae3086a7",
+      "bytes": 29933,
+      "git_blob_sha1": "08a3758211d245b6ae4b74a91975d97a0ad830a3",
       "r10_blob_sha1": "5cae8d2e7e94e83ec537a94db8aeb27ef5c2f3c8",
-      "sha256": "30f19f0a3c1fc45d259e95ad507d96ce0456693b2a1ce03810399b6e5a8d1390"
+      "sha256": "ded3f31aa8f76d031996ec9133a9f3db7589e79ef1c9d0594e2ce0ce41310b30"
     },
     "pricing.html": {
-      "bytes": 43521,
-      "git_blob_sha1": "f6091aa1d194e0aadc41fa410daf4e3ee87d747c",
+      "bytes": 43465,
+      "git_blob_sha1": "141bcd7b479b01d7cb89476e571778aa55f3b13d",
       "r10_blob_sha1": "94a81add407b2bcd9cd214fdf179661395ef6c53",
-      "sha256": "b0f9987c8b1fa77fc6f98a597dc4850deb956f20ed84b54b4ab7c7df04c05094"
+      "sha256": "72585a91a6fb4d1e3f15a734ca6a23bb27d7e20b12d05122f624f0f61a1ed02a"
     },
     "public.html": {
-      "bytes": 31770,
-      "git_blob_sha1": "eb7b80014d01c8152ff5171bef57cc3d3b054849",
+      "bytes": 31403,
+      "git_blob_sha1": "92f5551624729f79fa45a2ab6fb85f39958b276a",
       "r10_blob_sha1": "40ab253e8d637201d639665bddfd0dd9272363b9",
-      "sha256": "51269bd481910ae68d5ed66c98b91c11747111a2cd607e8e9f2699338b5efc7b"
+      "sha256": "e2073bf3413945e4af760dae4bb4bc3143e7ab17ccf166c65ede1fd1217060cb"
     }
   },
   "note": "Candidates only. Promotion needs the owner's approval, a reviewed edit of ops/portable_pipeline/commercial_baseline.APPROVED and the protected deployment authority.",

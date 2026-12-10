@@ -14,6 +14,17 @@
   "seller_legal": "BIVASHA KUMAR NAYAK",
   "seller_trade_name": "CYBERDUDEBIVASH(R)",
   "seller_display_name": "CYBERDUDEBIVASH ECOSYSTEM®",
+  "contact": {
+    "_authority": "Owner commercial policy, CDB-SAP-P0-R11-FINAL-EXECUTION article 4 (2026-12-09): one canonical customer contact; the legacy personal address is not authoritative. This block is Intel-local: scripts/verify_commercial_contract.py --sync must preserve it.",
+    "email": "contact@cyberdudebivash.in",
+    "phone": "+91 8179881447",
+    "phone_tel_uri": "tel:+918179881447",
+    "whatsapp_url": "https://wa.me/918179881447",
+    "phone_status": "unverified_owner_confirmation_required",
+    "publish_phone": false,
+    "phone_attestation": "NOT independently verified (owner decision C, 2026-12-09: email-first). The number appears as BRAND.phone in agent/config.py, as the WhatsApp Business number in CUSTOMER_SUCCESS_FRAMEWORK.md and in the assisted-payment note of the R10 upgrade.html (an existing operational channel that R11 does not change; a dependency check is required before anyone changes it). While publish_phone is false the R11 builder withholds the number, the tel: and WhatsApp links and the structured-data telephone from every staged asset. When the owner confirms the number: set publish_phone to true, set phone_status to owner_confirmed, rebuild (scripts/build_r11_commercial.py), review the diff.",
+    "non_authoritative_channels": ["bivash@cyberdudebivash.com"]
+  },
 
   "_inr_rate": 83.3667,
   "_inr_rate_basis": "Implied by the live ENTERPRISE monthly charge the gateway already makes: INR 41,600 / $499 = 83.3667 INR per USD. USD figures are the contract; INR figures are what Razorpay charges. The two must stay consistent at this rate (rounded to whole hundreds of rupees, matching the existing PRO/ENTERPRISE rows).",

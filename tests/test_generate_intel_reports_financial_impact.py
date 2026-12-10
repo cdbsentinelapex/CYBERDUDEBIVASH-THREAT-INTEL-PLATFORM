@@ -19,6 +19,7 @@ MANDATE: These tests are the permanent regression guard for both defects. If
 
 # P0 #721: fixtures carry an explicit TLP:CLEAR label -- unlabelled items are (correctly) refused publication
 import os
+import re
 import sys
 
 import pytest
@@ -83,6 +84,12 @@ def test_fixture_a1_variant_kev_false_like_never_shows_confirmed_language(false_
     item["kev"] = false_like_kev
     item.pop("kev_present", None)
     html = gir.build_report_sections(item)
+    # The renderer's KEV directive is "PATCH IMMEDIATELY — CISA KEV listing
+    # confirmed" (_public_report_action_contract). The earlier wording
+    # "IMMEDIATE PATCH REQUIRED" no longer exists, so asserting only its
+    # absence would pass vacuously; assert the live directive is absent.
+    assert "PATCH IMMEDIATELY" not in html
+    assert "CISA KEV listing confirmed" not in html
     assert "IMMEDIATE PATCH REQUIRED" not in html
 
 
@@ -102,10 +109,17 @@ def test_genuine_cve_item_keeps_its_patch_directive():
         "cvss_score": 8.1,
     }
     html = gir.build_report_sections(item)
-    assert "PATCH WITHIN 14 DAYS" in html, (
+    # P0 audit: the renderer no longer asserts a universal deadline
+    # ("PATCH WITHIN 14 DAYS"); a CVSS-backed HIGH CVE keeps a remediation
+    # directive from _public_report_action_contract instead.
+    assert re.search(
+        r"HIGH PRIORITY\s*(?:\u2014|&mdash;)\s*assess affected versions and exposure, "
+        r"then schedule the vendor fix", html), (
         "A genuine CVE/vulnerability record must keep its patch-remediation "
         "directive — the A-1 fix must not over-suppress legitimate guidance."
     )
+    assert "no universal patch deadline asserted" in html
+    assert "PATCH WITHIN" not in html and "TRIAGE REQUIRED" not in html
 
 
 def test_cve_without_cvss_or_kev_gets_triage_not_a_fabricated_patch_deadline():
@@ -125,7 +139,8 @@ def test_cve_without_cvss_or_kev_gets_triage_not_a_fabricated_patch_deadline():
     }
     html = gir.build_report_sections(item)
     assert "PATCH WITHIN" not in html and "routine cycle" not in html
-    assert "PRIORITY NOT DETERMINED" in html and "UNRATED" in html
+    assert "priority not determined from authoritative CVSS or CISA KEV evidence" in html
+    assert "TRIAGE REQUIRED" in html and "UNRATED" in html
 
 
 def test_genuine_kev_confirmed_cve_shows_immediate_patch_language():
@@ -142,7 +157,9 @@ def test_genuine_kev_confirmed_cve_shows_immediate_patch_language():
         "kev_present": True,
     }
     html = gir.build_report_sections(item)
-    assert "IMMEDIATE PATCH REQUIRED" in html
+    # Renderer wording (_public_report_action_contract, KEV branch).
+    assert "PATCH IMMEDIATELY" in html
+    assert "CISA KEV listing confirmed" in html
 
 
 if __name__ == "__main__":

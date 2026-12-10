@@ -20,8 +20,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 UPGRADE = (REPO / "upgrade.html").read_text(encoding="utf-8")
 CONTRACT = json.loads((REPO / "config/commercial-contract.json").read_text(encoding="utf-8"))["tiers"]
+# Owner commercial policy (2026-12-09): ONE canonical email, the approved business phone, and the legacy personal address is retired.
+# The channels come from the contract (config/commercial-contract.json "contact"), the single source of truth, not from this file.
+CONTACT = json.loads((REPO / "config/commercial-contract.json").read_text(encoding="utf-8"))["contact"]
 ASSISTED = ("Need an alternative payment method? Assisted payments via crypto, Paytm, PayPal, UPI, Amazon Pay or bank NEFT "
-            "may be arranged by contacting contact@cyberdudebivash.in or bivash@cyberdudebivash.com. "
+            f"may be arranged by contacting {CONTACT['email']} or {CONTACT['phone']}. "
             "Access is provisioned only after payment verification.")
 
 CREDENTIALS = re.compile(
@@ -66,11 +69,12 @@ def _shipped_pages():
 
 # ── the assisted note ──────────────────────────────────────────────────────
 
-def test_assisted_note_is_verbatim_with_both_contacts_and_no_controls():
+def test_assisted_note_is_verbatim_with_the_canonical_contacts_and_no_controls():
     note = _element(UPGRADE, "assisted-payments")
     first_paragraph = re.search(r"<p>([\s\S]*?)</p>", note).group(1)
     assert _visible(first_paragraph) == ASSISTED
-    assert re.findall(r'href="(mailto:[^"]+)"', note) == ["mailto:contact@cyberdudebivash.in", "mailto:bivash@cyberdudebivash.com"]
+    assert re.findall(r'href="((?:mailto|tel):[^"]+)"', note) == ["mailto:" + CONTACT["email"], CONTACT["phone_tel_uri"]]
+    assert "bivash@cyberdudebivash.com" not in note.lower(), "the legacy personal address is not an authoritative channel"
     assert "not part of the automated checkout" in note
     assert not re.search(r"<(button|input|form|select|textarea)\b", note), "the note is information, not a checkout"
 

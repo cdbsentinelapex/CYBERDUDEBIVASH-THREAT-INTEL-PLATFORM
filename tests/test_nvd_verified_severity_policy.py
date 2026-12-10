@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import generate_dashboard_feeds as feeds  # noqa: E402
 import severity_epss_truth as truth  # noqa: E402
 import tlp_policy as policy  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling test module: collect under any invocation, not only PYTHONPATH=tests
 from test_nvd_scoped_publication_policy import APPROVED, projection  # noqa: E402
 
 VECTORS = (  # (vector) -- score and band come from the platform's own implementation
