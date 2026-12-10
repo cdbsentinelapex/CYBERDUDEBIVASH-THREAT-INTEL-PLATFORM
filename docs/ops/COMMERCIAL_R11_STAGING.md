@@ -193,12 +193,10 @@ commercial pages still serve the R10 blobs (`public.html` 40ab253e…, `pricing.
 | F7 | `sitemap.xml` `lastmod` stale | — | not an R11 asset (generated, Pages origin); refresh happens with the next sitemap build after promotion | **DEFERRED (not blocking)** |
 | F8 | guard allow-list lacks `commercial/r11/**` | owner-approved additions only | `commercial/r11/` and `scripts/build_r11_commercial.py` added to the allow-list with an owner-directed comment; the `protected` assertion is unchanged | **FIXED** |
 
-**Contact policy (one reviewed source of truth).** `config/commercial-contract.json` gained an additive `contact` block: canonical email `contact@cyberdudebivash.in`;
-phone `+91 8179881447` retained with `phone_status: repo_attested_owner_confirmation_required` (it is the `BRAND.phone` business contact in `agent/config.py` and the
-WhatsApp Business number in `CUSTOMER_SUCCESS_FRAMEWORK.md`; it is **not independently verified** and the owner confirms it once at promotion — removal is a one-line
-edit plus a rebuild); the legacy personal address is listed as `non_authoritative_channels` and appears on no staged page and no R10 page. The R11 tests derive the
-allowed `mailto:`/`tel:`/`wa.me` set from the contract; `test_checkout_experience` now reads the same block. The block is Intel-local: `verify_commercial_contract.py --sync`
-must preserve it (noted inside the block).
+**Contact policy (one reviewed source of truth).** `config/commercial-contract.json` has an additive `contact` block: canonical email `contact@cyberdudebivash.in`; the
+legacy personal address is listed as `non_authoritative_channels` and appears on no staged page and no R10 page. **Superseded 9 Dec (owner decision C, see §9): the phone
+`+91 8179881447` is now `unverified_owner_confirmation_required` and `publish_phone: false`, and is withheld from every staged asset.** The R11 tests derive the allowed
+channels from the contract; `test_checkout_experience` reads the same block. The block is Intel-local: `verify_commercial_contract.py --sync` must preserve it (noted inside the block).
 
 ### 8.3 Verification (this reconciliation)
 
@@ -231,18 +229,18 @@ WCAG 2.2 AA *conformance* (automated rules plus the keyboard checks above cover 
 
 Promotion is a separate reviewed commit by the owner's instruction, executed only through the protected deployment authority. **Nothing below was applied.**
 
-1. Owner confirms the business phone (§8.2) and approves the staged copy.
+1. Owner approves the staged copy. The telephone is **withheld** (§9); the owner may confirm it later with the one-switch procedure in §9.2.
 2. One reviewed commit: copy `commercial/r11/staged/*` over the seven root pages and replace those seven `commercial_baseline.APPROVED` values with the staged blobs; keep `upgrade.html` (unchanged, `cacaf6ec…`). Set `RELEASE = "R11"` and record the R10 values in a `PREVIOUS_RELEASE` table so R10 stays recoverable. No digest is forced; `tests/test_r11_commercial_staging.py::test_r10_root_assets_are_still_the_approved_blobs` is re-pointed in the same commit.
 
    | Page | R11 git blob (`MANIFEST.json`) |
    |---|---|
-   | `public.html` | `38d8a15995d694dc0a72488f782c08c2f247fa7c` |
-   | `pricing.html` | `dbbe098e0cdde990a65236272e39663e7b063060` |
-   | `get-api-key.html` | `605cfa573e9259c30b2162cc123b0e35abf17f1d` |
-   | `contact-enterprise.html` | `484acf31f51b617136ccfddde66ce1e8845257c5` |
-   | `login.html` | `d327bd34848f0b34ecbda642598ee91f5cc5f9d3` |
-   | `api-key-manager.html` | `0b629e8731754a9edc1f5200bcc16f14620c8c23` |
-   | `api-docs.html` | `e04dee095ec0a1a624a246b5a8578ec1dfd17a55` |
+   | `public.html` | `92f5551624729f79fa45a2ab6fb85f39958b276a` |
+   | `pricing.html` | `141bcd7b479b01d7cb89476e571778aa55f3b13d` |
+   | `get-api-key.html` | `a4283d67778fb4837149082e9bca0f41e322fb17` |
+   | `contact-enterprise.html` | `b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e` |
+   | `login.html` | `08a3758211d245b6ae4b74a91975d97a0ad830a3` |
+   | `api-key-manager.html` | `9fc78f0ee0d32069b45b714c5e1c8b0c05cf4d12` |
+   | `api-docs.html` | `be8c8c41cc45d983e9e2acdd2832cc3bdaee675b` |
 
 3. The protected deployment authority identifies the *actual* Worker, static-asset target and route bindings (they are not recorded in this repository and are not assumed), deploys from that commit, and supplies the new Worker version id.
 4. Verification on the live origin: for each of the eight pages the served bytes' git blob id equals the table above; `upgrade.html` still equals `cacaf6ec…`; anonymous 200 on each; CSP header unchanged; then the Art. 7/8 browser and journey checks against the live host.
@@ -258,3 +256,45 @@ Promotion is a separate reviewed commit by the owner's instruction, executed onl
 | Backward compatibility | PASS — no R10 root asset, route, Worker, auth, payment or storage change |
 | Deprecated, not deleted | none |
 | Regression suite | 41/41 PASS; P33 WORLDWIDE_RELEASE, 0 blockers |
+
+## 9. Owner decision C (9 Dec 2026): email-first contact, telephone withheld
+
+### 9.1 What changed
+
+| Item | Result |
+|---|---|
+| Contract | `contact.phone_status` = `unverified_owner_confirmation_required`; new `contact.publish_phone` = `false`; the stored number and the `tel:`/WhatsApp URIs are kept so confirmation is one edit |
+| Builder | `PHONE_WITHHOLD` rules run after the page patches **only while `publish_phone` is not `true`**; each rule asserts its match count and the build fails if any `8179881447`, `tel:` or `wa.me` survives; the homepage JSON-LD omits `telephone` |
+| Staged assets | 0 telephone, `tel:` or WhatsApp references in all seven pages (was 49). The homepage contact list, "Call support" button, legal line and structured data are email-only; pricing's "Talk to Sales" WhatsApp button became an email CTA; the key manager's WhatsApp button was removed (its Email Support button remains); the checkout-help line in `get-api-key` names the email only |
+| Determinism | with `publish_phone` forced to `true` the builder reproduces the previous staged bytes (`a99fd6dfe2b`) exactly — verified |
+| Not touched | `upgrade.html` (R10, not in the R11 set): its assisted-payment note still names the number. That is an **existing operational support channel**; it is unchanged and a dependency check (who answers it, which assisted-payment flows rely on it) is required before anyone changes it. Also untouched: `agent/config.py`, `CUSTOMER_SUCCESS_FRAMEWORK.md`, any Worker/checkout code |
+
+### 9.2 If the owner confirms the number
+
+1. In `config/commercial-contract.json` set `contact.publish_phone` to `true` and `contact.phone_status` to `owner_confirmed`.
+2. `python3 scripts/build_r11_commercial.py` then `python3 -m pytest tests/test_r11_commercial_staging.py`.
+3. Review the diff; the staged set then carries the phone exactly as in the earlier reviewed build.
+
+### 9.3 Consequence at promotion
+
+R10 pages currently show the number and a WhatsApp CTA on pricing, get-api-key, the key manager and the enterprise page. Promoting R11 removes those CTAs from those pages. The owner (or the support owner) must confirm that nothing operational depends on those links before the promotion commit is approved.
+
+### 9.4 Verification
+
+R11 staging tests 83/83 (new: every staged asset free of telephone/WhatsApp while unconfirmed; declared copy, link, script and colour deltas), builder drift gate clean, contract verifier 5,782 checks / 0 failed, `test_checkout_experience` pass.
+
+### 9.5 New staged blobs
+
+| Page | Git blob |
+|---|---|
+| `public.html` | `92f5551624729f79fa45a2ab6fb85f39958b276a` |
+| `pricing.html` | `141bcd7b479b01d7cb89476e571778aa55f3b13d` |
+| `get-api-key.html` | `a4283d67778fb4837149082e9bca0f41e322fb17` |
+| `contact-enterprise.html` | `b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e` |
+| `login.html` | `08a3758211d245b6ae4b74a91975d97a0ad830a3` |
+| `api-key-manager.html` | `9fc78f0ee0d32069b45b714c5e1c8b0c05cf4d12` |
+| `api-docs.html` | `be8c8c41cc45d983e9e2acdd2832cc3bdaee675b` |
+
+### 9.6 Reuse Report
+
+0 new engines, 0 duplicate engines, 0 duplicate routes; no R10 asset, Worker, auth, payment or storage change; additive contract key; R10 pins untouched.

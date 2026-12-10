@@ -115,6 +115,11 @@ def faq_html(tiers: Dict[str, dict]) -> str:
     return "\n".join(blocks)
 
 
+def publish_phone() -> bool:
+    """Owner decision C (2026-12-09): the telephone number is withheld from promoted assets unless the contract says it is published."""
+    return json.loads(CONTRACT.read_text(encoding="utf-8"))["contact"].get("publish_phone") is True
+
+
 def jsonld() -> str:
     org = {
         "@context": "https://schema.org",
@@ -126,6 +131,10 @@ def jsonld() -> str:
              "publisher": {"@id": "https://intel.cyberdudebivash.com/#org"}},
         ],
     }
+    if not publish_phone():
+        node = org["@graph"][0]
+        node.pop("telephone", None)
+        node["contactPoint"].pop("telephone", None)
     return json.dumps(org, separators=(",", ":"), ensure_ascii=True)
 
 
@@ -340,6 +349,45 @@ PATCHES: Dict[str, List[Patch]] = {
 }
 
 
+# ---------------------------------------------------------------------------------------------------------------- telephone withholding (owner decision C)
+# Applied AFTER the page patches, only while the contract says publish_phone is false. Every rule asserts its match count, so an upstream
+# edit cannot slip a telephone claim back in unnoticed. R10's upgrade.html (assisted-payment note) is not part of the R11 set and is not touched.
+_TEL = r'<a href="tel:\+918179881447"[^>]*>\+91 8179881447</a>'
+_WA = r'<a href="https://wa\.me/918179881447[^"]*"[^>]*>[^<]*</a>'
+_EMAIL = '<a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a>'
+
+PHONE_WITHHOLD: Dict[str, List[Patch]] = {
+    "public.html": [
+        subn(r'<li>' + _TEL + r'</li><li>' + _WA.replace('"https://wa', '"https://wa') + r'</li>', "", 1),
+        subn(r'<a class="btn btn-quiet" href="tel:\+918179881447">Call support</a>', "", 1),
+        subn(r' &middot; ' + _TEL + r' &middot; ' + _WA, "", 1),
+    ],
+    "api-docs.html": [subn(r' · ' + _TEL, "", 1)],
+    "login.html": [subn(r' · ' + _TEL, "", 1)],
+    "api-key-manager.html": [
+        subn(r'\n\s*' + _WA.replace(r'[^<]*', r'&#128242; Sales &amp; checkout support'), "", 1),
+        sub1("Contact sales &amp; checkout support at +91 8179881447 or contact@cyberdudebivash.in.", "Contact sales &amp; checkout support at contact@cyberdudebivash.in."),
+        subn(r' · ' + _TEL, "", 1),
+    ],
+    "contact-enterprise.html": [
+        subn(r'<br>' + _TEL + r' · ' + _WA.replace(r'[^<]*', 'WhatsApp'), "", 1),
+        subn(r' · ' + _TEL, "", 1),
+    ],
+    "get-api-key.html": [
+        sub1('Sales &amp; checkout support on WhatsApp <a href="tel:+918179881447" style="color:var(--text);">+91 8179881447</a> · '
+             '<a href="https://wa.me/918179881447">WhatsApp</a> · <a href="mailto:contact@cyberdudebivash.in">Email</a>',
+             "Sales &amp; checkout support: " + _EMAIL),
+        subn(r' · ' + _TEL, "", 1),
+    ],
+    "pricing.html": [
+        sub1('Contact us via <a href="https://wa.me/918179881447">WhatsApp</a>, ' + _EMAIL + ' · <a href="tel:+918179881447">+91 8179881447</a> for partner pricing.',
+             "Contact us at " + _EMAIL + " for partner pricing."),
+        sub1('<a href="https://wa.me/918179881447" class="btn-lg btn-outline">Talk to Sales 💬</a>',
+             '<a href="mailto:contact@cyberdudebivash.in?subject=SENTINEL%20APEX%20sales" class="btn-lg btn-outline">Email Sales ✉️</a>'),
+    ],
+}
+
+
 def sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
@@ -356,13 +404,23 @@ def load_r10(rel: str) -> str:
     return data.decode("utf-8")
 
 
+def withhold_phone(rel: str, text: str) -> str:
+    if publish_phone():
+        return text
+    for p in PHONE_WITHHOLD.get(rel, []):
+        text = p(text)
+    if re.search(r"8179881447|tel:|wa\.me", text):
+        raise SystemExit(f"{rel}: a telephone or WhatsApp reference survived the withholding rules")
+    return text
+
+
 def build_all() -> Dict[str, bytes]:
-    out: Dict[str, bytes] = {"public.html": build_homepage().encode("utf-8")}
+    out: Dict[str, bytes] = {"public.html": withhold_phone("public.html", build_homepage()).encode("utf-8")}
     for rel, patches in PATCHES.items():
         text = load_r10(rel)
         for p in patches:
             text = p(text)
-        out[rel] = text.encode("utf-8")
+        out[rel] = withhold_phone(rel, text).encode("utf-8")
     return out
 
 

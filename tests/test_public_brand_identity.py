@@ -1,3 +1,6 @@
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,9 +76,24 @@ def test_homepage_public_identity_is_canonical_everywhere():
     assert _PERSONAL.casefold() not in folded
     assert _PERSONAL_MIXED.casefold() not in folded
     assert "trading as cyberdudebivash" not in folded
-    # Two JSON-LD identities are in the source. The visible footer identity and builder attribution are injected at the edge by the branding layer
-    # (`data-sentinel-attribution`, observed on the live origin), so the source file carries exactly the two structured-data identities.
+    # The SOURCE file carries the two JSON-LD identities. The visible footer identity and the builder attribution are added at BUILD time by
+    # scripts/sentinel-branding.cjs (run by scripts/build_dist_artifact.py), not in index.html; the next test asserts the built result.
     assert homepage.count("CYBERDUDEBIVASH ECOSYSTEM&reg;") >= 2
+
+
+def test_built_homepage_carries_the_visible_identity_and_builder_attribution():
+    """The original guarantee (identity visible beyond the structured data) is checked on the BUILT page, where it is actually produced."""
+    node = shutil.which("node")
+    assert node, "node is required: the dist build runs scripts/sentinel-branding.cjs"
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copy(ROOT / "index.html", Path(tmp) / "index.html")
+        subprocess.run([node, str(ROOT / "scripts" / "sentinel-branding.cjs"), tmp, "SENTINEL APEX Threat Intel Platform"],
+                       check=True, capture_output=True, timeout=60)
+        built = (Path(tmp) / "index.html").read_text(encoding="utf-8")
+    assert 'data-sentinel-attribution="true"' in built, "the builder attribution block must be present in the built page"
+    assert built.count("CYBERDUDEBIVASH ECOSYSTEM&reg;") >= 3, "two structured-data identities plus the visible identity"
+    folded = built.casefold()
+    assert _PERSONAL.casefold() not in folded and _PERSONAL_MIXED.casefold() not in folded
 
 
 def test_homepage_structured_data_uses_canonical_organization_entity():

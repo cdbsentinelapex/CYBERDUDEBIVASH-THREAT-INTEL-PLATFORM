@@ -20,8 +20,9 @@
     "phone": "+91 8179881447",
     "phone_tel_uri": "tel:+918179881447",
     "whatsapp_url": "https://wa.me/918179881447",
-    "phone_status": "repo_attested_owner_confirmation_required",
-    "phone_attestation": "The same number is the BRAND.phone business contact in agent/config.py and the WhatsApp Business number in CUSTOMER_SUCCESS_FRAMEWORK.md. It is retained on the owner's instruction (kept only if verified as an approved business contact); the owner confirms it once, at promotion, and removing it is a one-line edit here plus a rebuild.",
+    "phone_status": "unverified_owner_confirmation_required",
+    "publish_phone": false,
+    "phone_attestation": "NOT independently verified (owner decision C, 2026-12-09: email-first). The number appears as BRAND.phone in agent/config.py, as the WhatsApp Business number in CUSTOMER_SUCCESS_FRAMEWORK.md and in the assisted-payment note of the R10 upgrade.html (an existing operational channel that R11 does not change; a dependency check is required before anyone changes it). While publish_phone is false the R11 builder withholds the number, the tel: and WhatsApp links and the structured-data telephone from every staged asset. When the owner confirms the number: set publish_phone to true, set phone_status to owner_confirmed, rebuild (scripts/build_r11_commercial.py), review the diff.",
     "non_authoritative_channels": ["bivash@cyberdudebivash.com"]
   },
 
