@@ -154,10 +154,13 @@ export const FIRST_PARTY_READ_PATHS = Object.freeze(new Set([
   "/api/ai/tracker.json",
   // --- capability discovery (js/capability-discovery.js) ---
   "/api/capabilities",
-  // Cyber Watchdog public read. Anonymous brief is redacted. A credentialed
-  // caller is not on this plane (isFirstPartyRead requires no credential).
+  // Cyber Watchdog public reads: the commercial offer and the freshness
+  // status only. /api/watchdog/brief was removed (owner decision D, 9 Dec
+  // 2026): it is restricted intelligence delivery, refused to uncredentialed
+  // callers by restricted-surface-policy.js before any metering, and a
+  // credentialed caller is never on this plane (isFirstPartyRead requires no
+  // credential), so paid Watchdog clients are unaffected.
   "/api/watchdog/offer",
-  "/api/watchdog/brief",
   "/api/watchdog/health",
   // SENTINEL APEX AI Threat Feed panel (under Cyber Watchdog). Anonymous
   // live is the FREE projection: locked cards, no summary, source URL or

@@ -26,7 +26,10 @@ def test_deploy_workflow_injects_full_github_sha_before_worker_validation():
     inject = src.index('name: "Inject immutable deploy provenance"')
     preflight = src.index('name: " Pre-flight: Validate Worker source"')
     assert inject < preflight
-    assert 'SHA="\${GITHUB_SHA}"' in src
+    # (A backslash before $ would assign the literal text ${GITHUB_SHA} and the
+    # 40-hex check below would then always fail, so the assertion pinned a
+    # broken script; the workflow's unescaped form is the correct one.)
+    assert 'SHA="${GITHUB_SHA}"' in src
     assert '^[0-9a-f]{40}$' in src
     assert 'export const DEPLOY_COMMIT_SHA = "$SHA";' in src
     assert 'export const DEPLOY_RUN_ID = "$RUN_ID";' in src

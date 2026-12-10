@@ -14,6 +14,7 @@ timeout/network failure, and auth failure (401).
 import json
 import os
 import sys
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -328,8 +329,20 @@ class TestIngestNvdCves:
         feed_state = tii.FeedState()
         feed_state._state = {"sources": {}}
 
+        # Timestamps are derived from the clock, not hard-coded: the ingestor
+        # refuses a publication window older than 120 days
+        # (NVD_RECONCILIATION_REQUIRED, scripts/true_intel_ingestor.py), so
+        # fixed 2026-08 dates made this test fail from 2026-12-04 onward
+        # although the product behaved correctly.
+        def _nvd_ts(dt):
+            return dt.strftime("%Y-%m-%dT%H:%M:%S.") + f"{dt.microsecond // 1000:03d}"
+
+        now = datetime.now(timezone.utc)
+        first_published = _nvd_ts((now - timedelta(days=10)).replace(microsecond=20000))
+        later_published = _nvd_ts((now - timedelta(days=2)).replace(microsecond=0))
+
         monkeypatch.setattr(tii, "_get_json", lambda *a, **k: self._fake_response(
-            [("CVE-2024-0001", "2026-08-06T22:16:40.020")]
+            [("CVE-2024-0001", first_published)]
         ))
         tii.ingest_nvd_cves(feed_state)
         assert feed_state.get_last_seen("nvd_cve") is not None
@@ -339,7 +352,7 @@ class TestIngestNvdCves:
         # whole-second persistence precision (already safety-netted at the
         # manifest merge stage by the fingerprint-based DedupState).
         monkeypatch.setattr(tii, "_get_json", lambda *a, **k: self._fake_response(
-            [("CVE-2024-0003", "2026-08-08T01:00:00.000")]
+            [("CVE-2024-0003", later_published)]
         ))
         items = tii.ingest_nvd_cves(feed_state)
         assert [i["cves"][0] for i in items] == ["CVE-2024-0003"]

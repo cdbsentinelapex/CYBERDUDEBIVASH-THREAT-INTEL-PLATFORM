@@ -302,7 +302,7 @@ R11 staging tests 83/83 (new: every staged asset free of telephone/WhatsApp whil
 ## 10. Promotion rehearsal and protected deployment procedure (2026-12-10)
 
 **Status: PREPARED, NOT APPLIED, NOT DEPLOYED.** Section 8.5 listed the steps. This section records the rehearsal that was run to make them exact, and the verification the protected deployment authority performs.
-The reviewed promotion commit exists as a patch (below) and is **not** on any pushed branch: it needs the owner's approval and must come after decision C (this branch, PR 1168) has merged.
+The reviewed promotion commit exists as a patch (below) and is **not** on any pushed branch: it needs the owner's approval. Decision C is already on `main` (PR 1168, squash commit `7e84853c40b`), and `git apply --check` of the patch passes on `main` at `081064f4319` (checked 2026-12-10).
 
 ### 10.1 Rehearsal (throwaway worktree on the decision-C tip `49fcfa06fe8`; nothing pushed)
 
@@ -320,7 +320,7 @@ They are resolved only when the protected operator advances the Worker reference
 ### 10.2 The exact promotion commit (11 files, +526/-182)
 
 Patch: `git format-patch` of local commit `f1962fd34640be64d7ef805ea7246b41d56690d9`; patch SHA-256 `5b5ae477db4dfb5f721c03ba174dbda80a7db1972b3d1a469577bf82c2c2bb0e`; `git apply --check` passes on the decision-C tip.
-Apply after decision C is on `main`: `git switch -c cdb-r11-promotion origin/main && git am r11-promotion-prepared.patch` (it was authored against `49fcfa06fe8`; if the merge rewrites commits, `git am --3way` applies it because the content is identical).
+Decision C is on `main`, so after the owner's approval: `git switch -c cdb-r11-promotion origin/main && git am r11-promotion-prepared.patch` (authored against `49fcfa06fe8`, whose content equals the squashed `7e84853c40b`; use `git am --3way` if `main` has moved).
 
 | File | Change |
 |---|---|

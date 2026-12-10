@@ -9,19 +9,35 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def test_customer_certification_runs_automatically_on_release_surfaces():
+def test_customer_certification_is_manual_only_with_a_recorded_host_migration():
+    """Replaces test_customer_certification_runs_automatically_on_release_surfaces.
+
+    Owner decision 2026-12-02 (Actions strict profile v2, see
+    docs/ops/ACTIONS_STRICT_PROFILE_V2.md and tests/test_actions_lean_profile.py):
+    the push and daily-schedule triggers of this workflow were retired, so the
+    old assertion (push on main, cron 17 2, path filters) contradicts the
+    owner's policy and a passing test. What must still hold is that the
+    certification is not silently dropped: the workflow stays runnable on
+    demand, no automatic trigger is re-added, and its migration target (the
+    owner host, blocked on ADMIN_SECRET custody) is recorded in the registry.
+    """
+    import json
+
+    import yaml
+
     text = _read(WORKFLOW)
-    assert "push:" in text
-    assert "branches: [main]" in text
-    assert 'cron: "17 2 * * *"' in text
-    for required_path in (
-        "workers/intel-gateway/src/**",
-        "workers/revenue-engine/src/**",
-        "deploy/cyber-watchdog/**",
-        "ai-threat-tracker.html",
-        "config/**",
-    ):
-        assert required_path in text
+    doc = yaml.safe_load(text)
+    triggers = doc.get("on", doc.get(True))  # PyYAML (YAML 1.1) reads the key `on` as True
+    assert set(triggers) == {"workflow_dispatch"}, f"automatic trigger re-added: {sorted(triggers)}"
+    assert "Do not re-add schedule/push triggers here" in text
+
+    registry = json.loads(_read(ROOT / "config" / "workflow_execution_registry.json"))
+    entry = registry["workflows"]["commercial-customer-ops-certification.yml"]
+    assert entry["class"] == "release_certification"
+    assert entry["runs_on"] == "owner_host"
+    assert entry["status"] in {"BLOCKED_ON_OWNER", "MIGRATED", "READY"}
+    assert entry["ledger"] == "commercial-customer-ops-certification"
+    assert "commercial-customer-ops-certification" in _read(ROOT / "docs" / "ops" / "ACTIONS_MIGRATION_LEDGER.md")
 
 
 def test_watchdog_delivery_proof_is_mandatory_and_has_first_party_fallback():

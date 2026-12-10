@@ -40,6 +40,8 @@ const RESTRICTED_ROUTES = [
   "/api/v1/cve/live?limit=5&severity=CRITICAL",
   "/api/v1/news/feed",
   "/api/news/feed",
+  "/api/watchdog/brief",
+  "/api/watchdog/brief?limit=5&lens=cybersecurity",
   `/reports/2026/11/${ID}.html`,
   `/reports/${ID}.html`,
   `/reports/${ID}/`,
@@ -366,4 +368,74 @@ test("restricted routes ignore a spoofed first-party marker: no header or query 
     assert.equal((await hx.call("GET", route, spoof)).status, 401, route);
     assert.equal((await hx.call("GET", route + (route.includes("?") ? "&" : "?") + "tier=ENTERPRISE&is_admin=1&plan=PRO", {})).status, 401, route);
   }
+});
+
+// ── Cyber Watchdog brief (policy 1.1.0, owner decision D) ──────────────────────
+
+test("watchdog brief: anonymous 401, registered-unpaid 403, invalid/expired 401, admin secret alone is not an entitlement", async () => {
+  const { hx } = world();
+  const route = "/api/watchdog/brief";
+  assert.equal((await hx.call("GET", route)).status, 401);
+  assert.equal((await hx.call("GET", route, { key: FREE_KEY })).status, 403);
+  assert.equal((await hx.call("GET", route, { key: BAD_KEY })).status, 401);
+  assert.equal((await hx.call("GET", route, { key: EXPIRED_KEY })).status, 401);
+  assert.equal((await hx.call("GET", route, { admin: "admin-test-secret" })).status, 401);
+  assert.equal((await hx.call("HEAD", route)).status, 401, "HEAD is refused exactly like GET");
+  const anon = await hx.call("GET", route);
+  assert.ok(!anon.text.includes("CVE-2026-99999"), "a refusal never carries feed content");
+  assert.ok(!anon.text.includes('"freshness_status"') && !anon.text.includes('"feed_item_count"'),
+    "a refusal never carries feed inventory or freshness: that is /api/watchdog/health's public job");
+});
+
+test("watchdog brief: a refused request reads no feed object and writes no ledger, scheduler or quota state", async () => {
+  const { hx } = world();
+  const kv = hx.env.RATE_LIMIT_KV.map;
+  const before = kv.size;
+  // An INVALID key is deliberately excluded: resolveAuth() records a brute-force
+  // failure for it (pre-existing behavior, unchanged by this policy).
+  for (const opts of [{}, { key: FREE_KEY }]) {
+    await hx.call("GET", "/api/watchdog/brief", opts);
+  }
+  assert.equal(hx.env.WATCHDOG_SCHEDULER.requests, 0);
+  assert.equal(hx.env.WATCHDOG_LEDGER.requests, 0);
+  assert.equal(kv.size, before);
+});
+
+test("watchdog brief: PRO, ENTERPRISE and MSSP keep real, tier-shaped, private delivery", async () => {
+  const { hx } = world();
+  for (const [tier, key] of Object.entries(PAID)) {
+    const res = await hx.call("GET", "/api/watchdog/brief?limit=5", { key });
+    assert.equal(res.status, 200, `${tier} -> ${res.status} ${res.text.slice(0, 160)}`);
+    assert.equal(res.body.tier, tier);
+    assert.equal(res.body.freshness_status, "FRESH");
+    assert.ok(Array.isArray(res.body.items) && res.body.items.length >= 1, `${tier} must receive real items`);
+    assert.ok(res.body.items.some((i) => Array.isArray(i.cve_ids) && i.cve_ids.includes("CVE-2026-99999")), `${tier} receives entitled CVE ids`);
+    assert.match(res.headers.get("cache-control") || "", /no-store/, `${tier}: Watchdog responses are never shared-cacheable`);
+  }
+});
+
+test("watchdog brief: a paid Cyber Watchdog session token (audience-bound) is accepted on the brief and nowhere else", async () => {
+  const { hx } = world();
+  const t = await hx.call("POST", "/api/watchdog/session", { key: PRO_KEY });
+  assert.equal(t.status, 200, t.text);
+  const ok = await hx.call("GET", "/api/watchdog/brief", { bearer: t.body.token });
+  assert.equal(ok.status, 200);
+  assert.ok(ok.body.items.length >= 1);
+  // The audience restriction is unchanged: the same token is refused on a restricted non-Watchdog route.
+  const other = await hx.call("GET", "/api/reports/index.json", { bearer: t.body.token });
+  assert.equal(other.status, 401);
+});
+
+test("watchdog: the public commercial offer and the freshness status stay public; the brief is not on the anonymous web plane", async () => {
+  const { hx } = world();
+  assert.equal((await hx.call("GET", "/api/watchdog/offer")).status, 200);
+  const health = await hx.call("GET", "/api/watchdog/health");
+  assert.ok([200, 503].includes(health.status), "freshness status keeps truthful 200/503 semantics");
+  assert.ok(health.body && health.body.freshness_status, "freshness status remains readable anonymously");
+  assert.equal(FIRST_PARTY_READ_PATHS.has("/api/watchdog/brief"), false);
+  assert.equal(FIRST_PARTY_READ_PATHS.has("/api/watchdog/offer"), true);
+  assert.equal(FIRST_PARTY_READ_PATHS.has("/api/watchdog/health"), true);
+  assert.deepEqual(classifySurface("/api/watchdog/brief"), { id: "watchdog_brief", class: SURFACE_CLASS.RESTRICTED_INTELLIGENCE });
+  assert.equal(classifySurface("/api/watchdog/offer").class, SURFACE_CLASS.PUBLIC_COMMERCIAL);
+  assert.equal(classifySurface("/api/watchdog/briefs"), null, "exact match only: neighbours are not silently enrolled");
 });

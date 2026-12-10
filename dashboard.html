@@ -1190,10 +1190,23 @@ input::placeholder{color:var(--muted)}
   (function () {
     var status = document.getElementById('account-cwd-status');
     if (!status) return;
-    fetch('/api/watchdog/brief?limit=1', { headers: { Accept: 'application/json' } })
-      .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+    // The brief is restricted intelligence delivery (policy 1.1.0): send the
+    // signed-in customer's session token. It is read straight from sessionStorage
+    // because getToken() is declared in a later script block.
+    var headers = { Accept: 'application/json' };
+    var token = null;
+    try { token = sessionStorage.getItem('cdb_token'); } catch (e) { token = null; }
+    if (token) headers.Authorization = 'Bearer ' + token;
+    fetch('/api/watchdog/brief?limit=1', { headers: headers, cache: 'no-store' })
+      .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; }); })
       .then(function (out) {
         var data = out.data || {};
+        if (out.status === 401 || out.status === 403) {
+          status.textContent = out.status === 403
+            ? 'The live Watchdog brief is included with paid plans.'
+            : 'Sign in with a paid plan to see the live Watchdog brief.';
+          return;
+        }
         if (!out.ok) {
           status.textContent = data.message || 'INTELLIGENCE DEGRADED';
           return;
