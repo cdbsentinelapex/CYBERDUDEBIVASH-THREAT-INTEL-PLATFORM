@@ -281,3 +281,54 @@ def test_the_receipt_never_contains_a_credential_value():
     r = rsv.run(deployed_gateway, paid_key=PAID, unpaid_key=UNPAID, now=NOW)
     text = json.dumps(r)
     assert PAID not in text and UNPAID not in text
+
+
+# ---------------------------------------------------------------------------------------------------------------- cache confidentiality (cross-identity replay)
+def test_cache_confidentiality_is_skipped_without_a_paid_identity_and_never_claimed():
+    r = rsv.run(deployed_gateway)
+    checks = [c for c in r["checks"] if c["check"].startswith("cache confidentiality after a paid request")]
+    assert len(checks) == len(rsv.RESTRICTED_ROUTES) and {c["result"] for c in checks} == {"SKIPPED"}
+    assert r["verdict"] == "ANONYMOUS_BOUNDARY_VERIFIED_ONLY"
+
+
+def test_a_correct_gateway_passes_the_cross_identity_replay_for_every_restricted_route():
+    r = rsv.run(deployed_gateway, paid_key=PAID, now=NOW)
+    checks = [c for c in r["checks"] if c["check"].startswith("cache confidentiality after a paid request")]
+    assert len(checks) == len(rsv.RESTRICTED_ROUTES) and {c["result"] for c in checks} == {"PASS"}
+    assert r["verdict"] == "BOUNDARY_AND_PAID_ACCESS_VERIFIED" and r["failed"] == 0
+
+
+def _poisoned_gateway(path, headers):
+    """A shared cache that stored the paid response and replays it to the next caller of the same URL."""
+    if path in DATA and headers.get("X-API-Key") != UNPAID:
+        return _resp(200, DATA[path], {"cache-control": "private, no-store"} if headers.get("X-API-Key") == PAID else {"cache-control": "private, no-store", "cf-cache-status": "HIT", "age": "12"})
+    return deployed_gateway(path, headers)
+
+
+def test_a_paid_response_replayed_to_an_anonymous_caller_is_a_failure():
+    r = rsv.run(_poisoned_gateway, paid_key=PAID)
+    failed = [c for c in r["checks"] if c["check"].startswith("cache confidentiality after a paid request") and c["result"] == "FAIL"]
+    assert len(failed) == len(DATA) and r["verdict"] == "NOT_VERIFIED"
+
+
+def test_a_shared_cache_hit_on_an_anonymous_refusal_is_a_failure_even_when_the_status_is_401():
+    def hit(path, headers):
+        status, h, raw, err = deployed_gateway(path, headers)
+        if path in RESTRICTED and not headers:
+            h = {**h, "cf-cache-status": "HIT"}
+        return status, h, raw, err
+    r = rsv.run(hit)
+    c = by_name(r)["anonymous refusal not served by a shared cache: /api/reports/index.json"]
+    assert c["result"] == "FAIL" and "HIT" in c["detail"] and r["verdict"] == "NOT_VERIFIED"
+
+
+@pytest.mark.parametrize("hdrs, expected", [({}, True), ({"cf-cache-status": "DYNAMIC"}, True), ({"cf-cache-status": "BYPASS"}, True), ({"cf-cache-status": "MISS"}, True),
+                                            ({"cf-cache-status": "hit"}, False), ({"cf-cache-status": "STALE"}, False), ({"cf-cache-status": "REVALIDATED"}, False),
+                                            ({"age": "0"}, True), ({"age": "30"}, False)])
+def test_shared_cache_state_classification(hdrs, expected):
+    assert rsv._not_shared_cache_served(hdrs) is expected
+
+
+def test_the_replay_check_never_puts_the_credential_in_the_receipt():
+    text = json.dumps(rsv.run(deployed_gateway, paid_key=PAID, unpaid_key=UNPAID))
+    assert PAID not in text and UNPAID not in text

@@ -1,5 +1,5 @@
 {
-  "contract_sha256": "62490d38400b023d4792c756cfce26fd4bfa9de0476e6f3b06bc550001faebb2",
+  "contract_sha256": "46a470e5b39beeffa793741220480daaca645af3e6281b58acb98c814a0795cc",
   "files": {
     "api-docs.html": {
       "bytes": 46264,
@@ -42,6 +42,12 @@
       "git_blob_sha1": "92f5551624729f79fa45a2ab6fb85f39958b276a",
       "r10_blob_sha1": "40ab253e8d637201d639665bddfd0dd9272363b9",
       "sha256": "e2073bf3413945e4af760dae4bb4bc3143e7ab17ccf166c65ede1fd1217060cb"
+    },
+    "upgrade.html": {
+      "bytes": 77483,
+      "git_blob_sha1": "5c99aaf3f84251a48e83bb0f86fc285f57b923ac",
+      "r10_blob_sha1": "cacaf6ec5e6d86ac2fd6c3175a4e7990db5007c3",
+      "sha256": "b9a35a2ee2cf75e7e2e5f61fe013432818704bb266ffb45d09dcf033a55c30e9"
     }
   },
   "note": "Candidates only. Promotion needs the owner's approval, a reviewed edit of ops/portable_pipeline/commercial_baseline.APPROVED and the protected deployment authority.",

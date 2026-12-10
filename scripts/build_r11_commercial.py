@@ -217,6 +217,11 @@ LINK = "#7cc4ff"       # replaces the UA default blue (#0000ee) on dark pages
 SR_ONLY = ".r11-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}"
 
 PATCHES: Dict[str, List[Patch]] = {
+    # ---- upgrade (checkout): clean at baseline (0 axe nodes, no overflow, one <main>); the title lockup and the telephone withholding below are the only edits
+    "upgrade.html": [
+        # one declared edit outside the telephone withholding: the document title carries the canonical lockup like every other R11 page (owner policy article 4)
+        sub1("<title>Checkout &mdash; CYBERDUDEBIVASH SENTINEL APEX</title>", "<title>Checkout &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;</title>"),
+    ],
     # ---- pricing: contrast literals, landmark, in-text link affordance (no script/form/price/entitlement change)
     "pricing.html": [
         recolor("#334155", DIM, 21),
@@ -351,7 +356,8 @@ PATCHES: Dict[str, List[Patch]] = {
 
 # ---------------------------------------------------------------------------------------------------------------- telephone withholding (owner decision C)
 # Applied AFTER the page patches, only while the contract says publish_phone is false. Every rule asserts its match count, so an upstream
-# edit cannot slip a telephone claim back in unnoticed. R10's upgrade.html (assisted-payment note) is not part of the R11 set and is not touched.
+# edit cannot slip a telephone claim back in unnoticed. upgrade.html (the checkout page) joined the R11 set on 2026-12-10 (owner decision B) for this
+# withholding ONLY: its three telephone/WhatsApp references become the canonical email; no script, form, price, Razorpay or Gumroad element is touched.
 _TEL = r'<a href="tel:\+918179881447"[^>]*>\+91 8179881447</a>'
 _WA = r'<a href="https://wa\.me/918179881447[^"]*"[^>]*>[^<]*</a>'
 _EMAIL = '<a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a>'
@@ -385,6 +391,16 @@ PHONE_WITHHOLD: Dict[str, List[Patch]] = {
         sub1('<a href="https://wa.me/918179881447" class="btn-lg btn-outline">Talk to Sales 💬</a>',
              '<a href="mailto:contact@cyberdudebivash.in?subject=SENTINEL%20APEX%20sales" class="btn-lg btn-outline">Email Sales ✉️</a>'),
     ],
+    # checkout page (owner decision B, 2026-12-10): the assisted-payment note, the support line and the side-column support card keep the SAME email
+    # channel they already carried; only the unverified telephone / WhatsApp variants are withheld. Assisted payments stay a contact note (no flow change).
+    "upgrade.html": [
+        subn(r' or ' + _TEL, "", 1),
+        subn(_WA.replace(r'[^<]*', r'WhatsApp \+91 8179881447') + r' &middot; ', "", 1),
+        sub1('<a href="https://wa.me/918179881447?text=Hi%2C%20I%20need%20help%20with%20SENTINEL%20APEX%20subscription%20checkout" target="_blank" rel="noopener" class="wa-cta">\n'
+             '      <span class="wa-text">Sales &amp; checkout support: +91 8179881447</span>',
+             '<a href="mailto:contact@cyberdudebivash.in?subject=SENTINEL%20APEX%20checkout%20support" class="wa-cta">\n'
+             '      <span class="wa-text">Sales &amp; checkout support: contact@cyberdudebivash.in</span>'),
+    ],
 }
 
 
@@ -396,11 +412,24 @@ def blob_sha1(b: bytes) -> str:
     return hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest()
 
 
-def load_r10(rel: str) -> str:
+def r10_pin(rel: str) -> str:
+    """The R10 git blob id the staged page derives from: the superseded release's table once R11 is promoted (``PREVIOUS_RELEASE``), the current table before."""
     from ops.portable_pipeline import commercial_baseline as CB
+    return CB.PREVIOUS_RELEASE["approved"][rel] if hasattr(CB, "PREVIOUS_RELEASE") else CB.APPROVED[rel]
+
+
+def load_r10(rel: str) -> str:
+    """The approved R10 bytes of ``rel``: the root file while R10 is still served from the root, otherwise the pinned R10 blob read from git (after promotion)."""
+    import subprocess
+    from ops.portable_pipeline import commercial_baseline as CB
+    want = r10_pin(rel)
     data = (REPO / rel).read_bytes()
-    if not CB.matches(data, CB.APPROVED[rel]):
-        raise SystemExit(f"{rel} is not the approved R10 asset (blob {blob_sha1(data)}): refusing to derive R11 from an unapproved source")
+    if not CB.matches(data, want):
+        got = subprocess.run(["git", "-C", str(REPO), "cat-file", "blob", want], capture_output=True, timeout=60)
+        if got.returncode != 0 or not CB.matches(got.stdout, want):
+            raise SystemExit(f"{rel} is not the approved R10 asset (blob {blob_sha1(data)}) and the pinned R10 blob {want} is not readable from git: "
+                             "refusing to derive R11 from an unapproved source")
+        data = got.stdout
     return data.decode("utf-8")
 
 
@@ -428,7 +457,7 @@ def manifest(files: Dict[str, bytes]) -> bytes:
     from ops.portable_pipeline import commercial_baseline as CB
     rows = {}
     for rel in sorted(files):
-        rows[rel] = {"sha256": sha(files[rel]), "git_blob_sha1": blob_sha1(files[rel]), "bytes": len(files[rel]), "r10_blob_sha1": CB.APPROVED[rel]}
+        rows[rel] = {"sha256": sha(files[rel]), "git_blob_sha1": blob_sha1(files[rel]), "bytes": len(files[rel]), "r10_blob_sha1": r10_pin(rel)}
     doc = {"schema": "cdb_commercial_r11_staging/1", "status": "STAGED_NOT_DEPLOYED",
            "contract_sha256": sha(CONTRACT.read_bytes()),
            "note": "Candidates only. Promotion needs the owner's approval, a reviewed edit of ops/portable_pipeline/commercial_baseline.APPROVED and the protected deployment authority.",
