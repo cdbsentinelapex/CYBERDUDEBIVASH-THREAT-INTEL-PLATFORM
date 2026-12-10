@@ -1,0 +1,232 @@
+# V3 release evidence matrix (CDB-SAP-P0-R11-EMERGENCY-FINAL-V3, Art. 19 and Art. 25)
+
+Prepared 2026-12-10 from the sandbox only. **No production write, deployment, publication, credential use or Cloudflare call was made.**
+Classifications are the mandate's: IMPLEMENTED, TESTED OFFLINE, INTEGRATED, NATIVE VERIFIED, ADMITTED, DEPLOYED, PUBLISHED, LIVE VERIFIED,
+CUSTOMER ACCEPTED, AUTONOMOUSLY CERTIFIED, BLOCKED. A gate carries the *highest* classification the evidence supports; "prepared" is never "executed".
+Offline P33 `WORLDWIDE_RELEASE` is reported in §4 and is **not** used as a substitute for any gate or decision below (Art. 25).
+
+## 0. Proof Before Change (this document)
+
+| Field | Entry |
+|---|---|
+| Objective | One auditable record of every Art. 25 gate, the five distinct release decisions, and the Art. 19 regression/collection results |
+| Affected files | `docs/ops/V3_RELEASE_EVIDENCE_MATRIX_20261210.md` (new, documentation only) |
+| Existing engine reused | None changed; cites existing reports and tests |
+| Evidence modification is required | Mandate Art. 19 (precise counts, assertion-change review), Art. 25 (G01–G36), Art. 26 (item 29) |
+| Risk | LOW — documentation; no code, route, schema, auth, payment, Worker or workflow touched |
+| Regression risk | None (not imported by any code or test) |
+| Rollback | `git revert` the commit |
+
+## 1. The five release decisions (kept distinct)
+
+| Decision | Disposition | Evidence | What moves it |
+|---|---|---|---|
+| **Security containment** | **NOT RELEASED** — IMPLEMENTED, TESTED OFFLINE, not DEPLOYED | Live 2026-12-10T04:03Z: `/api/reports/index.json`, `latest.json`, `stats.json` and `/reports/sitemap.xml` still answer **200 anonymously**; `/api/watchdog/brief` is 503 `intelligence_degraded`, i.e. the Watchdog gate (policy 1.1.0) is not deployed | Protected authority deploys the containment commit, then the identity-aware check (`Invoke-CdbRecovery.ps1 -Mode Verify`, J1–J4) |
+| **Commercial R11** | **NOT RELEASED** — IMPLEMENTED, TESTED OFFLINE, INTEGRATED (local only) | `GET /` is 9,112 bytes, git blob `40ab253e…`, **byte-identical to the approved R10 baseline**; R11 staged blob `92f55516…` is not live; `/r11/staged/public.html` is 404. PR #1165 is a draft, mergeable, 0 comments, 0 checks (Actions disabled) | Owner review/merge of the PR; protected authority admits and deploys; read-back of the eight pages |
+| **Intelligence restoration** | **NOT RESTORED** | `/api/health` 503 `intelligence_stale`; `age_seconds` 265,502 (≈ 73.7 h against a 21,600 s limit); served generation `2026-12-07T02:19:14Z`; `/api/feed.json`, `/api/v1/intel/latest.json`, `/api/preview` 503 | Genuine acquisition → candidate → protected admission → authorised publication → authenticated read-back |
+| **Paid-customer acceptance** | **NOT VERIFIED** | No approved paid/unpaid probe identity is available to this session | Operator supplies `CDB_VERIFY_PAID_KEY` / `CDB_VERIFY_UNPAID_KEY` through protected custody; Verify mode J3/J4 |
+| **Sustained autonomous continuity** | **NOT CERTIFIED** | 0 unattended production cycles; the factory has not been activated on the host | Host activation; three consecutive eligible unattended cycles (G35) |
+
+Re-observed read-only at 2026-12-10T04:41:41Z (`v3/audit_final_20261210.txt`): unchanged. `/api/health` 503 `intelligence_stale`, `age_seconds` 267,754 (≈ 74.4 h),
+generation `2026-12-07T02:19:14Z`; `/api/feed.json` 503; `/api/watchdog/brief` 503; `/api/reports/index.json`, `/api/reports/stats.json`, `/reports/sitemap.xml` 200;
+`GET /` 9,112 bytes, git blob `40ab253e…` (R10).
+
+**Final production disposition (G36): NOT RELEASED WORLDWIDE.** The outage persists, R10 is serving, restricted catalog routes are still anonymous.
+
+## 2. Gate matrix G01–G36
+
+| Gate | Classification | Evidence (file / observation) | Missing / owner |
+|---|---|---|---|
+| G01 Actual production identity | **BLOCKED** (partial) | Anonymous probes `v3/audit_20261210.txt`: `/api/health/live` reports `deploy_commit_sha:"development"`, `deploy_run_id:"local"`, so the deployed bundle cannot be tied to a commit from outside; `GET /` equals R10 blob `40ab253e…` | Cloudflare account/Worker/version identity: protected authority |
+| G02 Restricted route inventory | **IMPLEMENTED, TESTED OFFLINE** | `docs/ops/RESTRICTED_SURFACE_ACCESS_POLICY.md` §4 (policy 1.1.0 adds the Watchdog brief), `scripts/restricted_surface_verify.py`, `tests/test_restricted_surface_verify.py`, `restricted-surface-policy.test.js` | Live confirmation after deployment |
+| G03 Containment deployed | **BLOCKED** | Implemented on `cdb-containment-watchdog`; live gate absent (see §1) | Protected authority |
+| G04 Anonymous exposure resolved | **BLOCKED** | Live: catalog routes 200 anonymous (`cache-control: private, no-store`) | Deploy G03; owner decisions OD-1..OD-4 (below) |
+| G05 Direct-origin bypass | **BLOCKED** | Policy §11: static report pages on the Pages origin are **not** closed by the Worker patch; 22,433 committed reports are in a public repository | Owner decision on origin/repository exposure |
+| G06 Cache confidentiality | **TESTED OFFLINE** (live BLOCKED) | Restricted responses assert `private, no-store`/`Vary` in the Worker suite; live restricted routes observed `private, no-store`. Shared-cache behaviour with two identities not verified | Deploy; Verify mode J1–J4 |
+| G07 Paid entitlement | **BLOCKED** (offline suites pass) | Worker auth/entitlement suites pass (§4); no live identity | Operator-supplied probe identities |
+| G08 R11 final PR reviewed and integrated | **INTEGRATED** (local integration only; PR not merged) | PR #1165 draft, head `a99fd6dfe2b`, clean; proposed fast-forward tip `f5a56400002`; integrated in the local release candidate with all other tips, no conflict markers | Owner review and merge |
+| G09 Commercial regression tests | **TESTED OFFLINE** | `test_r11_commercial_staging`, `test_portable_commercial_baseline`, `test_checkout_experience`, `test_public_brand_identity` etc. pass in the final run (§4); the 2 commercial *Worker-parity* pins fail by design until deployment (§4.3) | — |
+| G10 Browser/responsive acceptance | **NATIVE VERIFIED for Chromium 158 only** | `docs/ops/COMMERCIAL_R11_STAGING.md` §3/§evidence: 7 staged pages × 12 widths (320–1920), no horizontal scroll, axe-core 4.14.1 = 0 violations (desktop and homepage menu-open), F1 keyboard and F2 TOC checks. **Firefox, WebKit/Safari, iOS, Android, live flows: BLOCKED** (`V3_COMMERCIAL_HANDOFFS_20261210.md` §5) | Cross-browser runs on a host that has them; no WCAG conformance claim |
+| G11 Contact policy | **IMPLEMENTED, TESTED OFFLINE** | Decision C: canonical `contact@cyberdudebivash.in`; telephone withheld from newly promoted assets (0 `tel:`/WhatsApp in the seven staged pages, was 49); no existing operational channel changed or invented | Owner to confirm or decline the phone |
+| G12 Commercial functionality | **TESTED OFFLINE** (live BLOCKED) | `verify_commercial_contract.py` 5,782 checks, 0 failed on the staged pages; scripts, forms, link targets, ids and every price asserted identical to R10. Checkout/login/API-key flows on the live origin not exercised | Live functional acceptance after promotion |
+| G13 R11 promotion admitted | **BLOCKED** | No admission exists | Protected authority |
+| G14 R11 deployment verified | **BLOCKED** | Live `GET /` is the R10 blob | Protected authority + read-back of eight pages |
+| G15 R10 rollback readiness | **TESTED OFFLINE** | R10 blobs pinned in `commercial_baseline.APPROVED` and asserted byte-identical; promotion procedure §rollback; R10 is what is serving | — |
+| G16 Critical/High alerts triaged | **IMPLEMENTED** | `docs/ops/DEPENDABOT_TRIAGE_20261209.md`: 79 open alerts reconciled to the mandate (8/26/37/8); per-advisory 12-field table for the Critical/High set; reachability analysed manually because GitHub's `reachability.verdict` is `disabled` on every alert | — |
+| G17 Release-blocking vulnerabilities resolved | **IMPLEMENTED** (closure on GitHub unverified) | `ad08e401ea9`: `next` 16.3.3→16.4.5, `ws` override 8.23.0, lock-only updates (sharp, follow-redirects, source-map-js, cross-spawn), web3-api `cross-spawn` 7.1.2; `next build` 112 static pages. Expected to close 46 alerts on re-scan (8 Critical, 14 High, 22 Moderate, 2 Low); 33 remain (12 High undici/sharp pinned exactly by `miniflare` via `wrangler`, deferred D-1..D-3), none judged release-blocking | Push, GitHub re-scan; gated wrangler bump |
+| G18 PowerShell corrected, parsed natively | **IMPLEMENTED, TESTED OFFLINE** (native parse BLOCKED) | `Invoke-CdbRecovery.ps1` v3.0.0, SHA-256 `6b1e2421c6d0c411546a907aacb7a9b8cf0e3e6e158d38c8d19e9bbf36cab932`; `tests/test_portable_recovery_procedure.py`. No `pwsh` in the sandbox (download denied; not retried) | Operator one-liner below |
+| G19 Windows and WSL runtime | **BLOCKED** | Host-dependent; earlier host observations are in `GATEWAY_RECOVERY_EVIDENCE_MATRIX.md`; WSL ext4 StageRoot deliberately **not** activated (owner decision F) | Operator runs Audit mode |
+| G20 Protected authority readiness | **BLOCKED** | Codex-owned; verifiable only from its receipts (Art. 11) | Protected authority |
+| G21 Genuine current intelligence | **BLOCKED** | No acquisition has run since the outage; sandbox egress denies feed hosts (e.g. `www.cisa.gov` 403 from the proxy) | Host cycle |
+| G22 Provenance and diversity | **IMPLEMENTED, TESTED OFFLINE** | Source-native provenance, eligibility funnel, diversity checks and their tests; nothing live to evaluate | Genuine cycle |
+| G23 Current feed and report catalog | **BLOCKED** | Live catalog `generated_at` 2026-12-07T02:21:12Z | Publication |
+| G24 Mandatory governance | **TESTED OFFLINE** | §4: regression suite and offline P33; explicitly not a production decision | — |
+| G25 Fresh complete candidate | **BLOCKED** | None prepared (needs G21–G24 on live data) | Host cycle |
+| G26 Protected admission | **BLOCKED** | — | Protected authority |
+| G27 Authorised publication | **BLOCKED** | — | Protected authority |
+| G28 Read-back and pointer verification | **BLOCKED** | — | Authorised read-back |
+| G29 Authenticated freshness | **BLOCKED** | Live age ≈ 73.7 h | G27/G28 |
+| G30 HTTP 503 resolved | **BLOCKED** | Live 503 `intelligence_stale` | G27–G29 |
+| G31 Paid-customer operations | **BLOCKED** | — | Probe identities |
+| G32 Customer security and tenant isolation | **TESTED OFFLINE** (live BLOCKED) | Worker suite (auth, entitlement, tenant isolation) passes | Live J1–J4 |
+| G33 Factory installed and active | **IMPLEMENTED** (not active) | Portable ingest job registered in the existing factory registry, disabled until the owner enables it | Host activation |
+| G34 Automatic operational recovery | **TESTED OFFLINE** | 38-scenario failure-injection matrix mapped to real tests | Live observation |
+| G35 Three unattended cycles | **BLOCKED** | 0 cycles | Time and G33 |
+| G36 Final disposition | **Recorded: NOT RELEASED WORLDWIDE** | §1 | — |
+
+Operator native parse (G18), run from the repository root in PowerShell 7 or Windows PowerShell:
+
+```powershell
+$t=$null;$e=$null;[System.Management.Automation.Language.Parser]::ParseFile("$PWD\ops\portable_pipeline\windows\Invoke-CdbRecovery.ps1",[ref]$t,[ref]$e)|Out-Null;"{0} parse errors" -f $e.Count
+(Get-FileHash .\ops\portable_pipeline\windows\Invoke-CdbRecovery.ps1 -Algorithm SHA256).Hash
+```
+
+Expected: `0 parse errors` and the SHA-256 above. Only then may G18 be called NATIVE VERIFIED.
+
+## 3. Open owner decisions that gate the matrix
+
+| ID | Decision | Gates |
+|---|---|---|
+| OD-1 | Anonymous classification of the FREE feed projections | G04 |
+| OD-2 | The `ai-feed` teaser | G04 |
+| OD-3 | `/api/v1/cve/stats` | G04 |
+| OD-4 | Detection-rules manifest | G04 |
+| OD-5 | `test_every_workflow_display_name_is_v201`: three newer manual/disabled workflows do not carry `v201.0` in `name:` (`p0-eicc-premerge-gate.yml`, `p0-r19-live-intel-release-truth.yml`, `sentinel-branding-check.yml`). The mandate forbids renaming disabled workflows to satisfy obsolete naming assertions, so the test is left failing; retire the convention or rename (owner) | G09/G24 |
+| OD-6 | Public-repository exposure of 22,433 committed report files | G05 |
+| OD-7 | Phone number (decision C): confirm or decline | G11 |
+| OD-8 | If the former literal in `watchdog-canary.test.js` was ever a real key it is in git history; treat as exposed and rotate (protected custody) | G04 hygiene |
+
+## 4. Art. 19 regression and collection results
+
+Environment: sandbox, scratch venv with **only repo-declared pins** installed (boto3 1.35.99, botocore 1.35.99, httpx, fastapi 0.141.1,
+starlette, pydantic 2.13.4, python-multipart, stripe 7.11.0, structlog, opentelemetry-*, prometheus-fastapi-instrumentator,
+pydantic-settings, pytest-asyncio, networkx). No arbitrary dependency was installed. `www.cisa.gov` is proxy-denied, so a few tests that
+attempt a network call exercise their offline fallback.
+
+### 4.1 Counts
+
+| Run | Tree | Collected | Passed | Failed | Skipped | Collection errors |
+|---|---|---|---|---|---|---|
+| A. Pristine `origin/main` (`390dc5914fa`), plain `pytest tests` after the collection fix | main | 9,250 | — | — | — | 0 (before the fix: 3 sibling-import errors; whole-suite abort on missing `boto3`) |
+| B. Integrated candidate before this session's test corrections (`dfe47f89c57`) | rc | 9,410 | 9,350 | **43** | 17 | 0 |
+| C. Integrated candidate with corrections, before the containment merge (`3c28e45a991`) | rc | 9,412 | 9,390 | **5** | 17 | 0 |
+| D. **Final integrated candidate** `6553c576d87` | rc | 9,412 | 9,391 | **4** | 17 | 0 |
+
+All 43 failures of run B also fail on pristine main with the same environment, so **the merged work introduced 0 failures**. Run D's
+failure list is the residual in §4.3.
+
+Other suites on the final tree:
+
+| Suite | Result |
+|---|---|
+| Worker node suite (`cd workers/intel-gateway && node --test src/__tests__/*.test.js src/__tests__/*.test.mjs`) | 1,286 tests, 1,286 pass, 0 fail, 0 skipped (run from `workers/intel-gateway`; run from the repository root three tests report ENOENT because they open `src/index.js` relative to the working directory, which is a harness artefact, not a defect) |
+| `scripts/regression_tests.py` | 41 PASS, 0 FAIL of 41 (the "21/21" in `CLAUDE.md` is stale; the suite has 41 tests) |
+| `scripts/p33_production_certification.py` (offline) | `WORLDWIDE_RELEASE`, 21/26 gates passed, 5 warnings, **0 blockers** (warnings: confidence range on 30 items, MITRE coverage 43.1 %, IOC coverage 4.6 %, detection-bundle coverage 0.0 %, TTP coverage 43.1 %). Offline certification of the committed data; **not** a production decision |
+| `platform/frontend` (`pnpm install --frozen-lockfile --ignore-scripts`, `next build`) | OK; 112 static pages (measured on the dependency branch) |
+| `web3-api` (`npm ci --ignore-scripts`, `node --check server.js`) | OK; jest finds no tests (exit 0) |
+
+### 4.2 How the 43 were resolved (root cause verified against the product code for each)
+
+| Count | Family | Root cause | Resolution |
+|---|---|---|---|
+| 13 | `test_v27_modules` ×6, `test_v29_modules` ×7 | Repo-declared `pytest-asyncio` / `networkx` not installed | Environment only; installed from `requirements_v25/v27/v29`; both files pass (57) |
+| 9 | `test_r2_state_migration_wiring` | Tests took the **first** job of `sentinel-apex.yml`; a 2-step `capture-prior-receipt` job now precedes the 195-step orchestrator `generate-and-sync` | Select the orchestrator by step count; one assertion also accepts `!cancelled()` and requires `continue-on-error`. **No workflow edited** |
+| 2 | `test_frontend_api_coverage_gate` | Same first-job assumption | Same fix |
+| 3 | `test_generate_intel_reports_financial_impact` | The report builder's severity-derived deadline wording was replaced by `_public_report_action_contract` (P0 #721) | Assertions repointed to the live directives; the false-like-KEV negative test had become vacuous and now asserts the live KEV directive is absent (positive control verified) |
+| 4 | `test_dashboard_single_source` ×3, `test_customer_metric_integrity` ×1 | R10 loads `/js/<n>.js?v=<sha256[:12]>`; tests pinned the bare tag | Regex with optional `?v=<hex>`; removal, wrong path or non-hex token still fails (verified) |
+| 1 | `test_p0_publish_window_race_and_stale_manifest_guard` | `build_upload_plan()` publishes the three report-catalog keys as one coherent generation and withholds all three unless the precheck passes (intended, fail-closed); the test supplied only `index.json` | Test isolates the stale-manifest filter; a new test asserts the fail-closed behaviour; the precheck keeps `test_r2_report_catalog_contract_gate.py` |
+| 1 | `test_p0_ai_insight_evidence_boundaries` | Fixture is a SQL-injection CVE; "customer asset inventory" belongs to the generic branch | Asserts the two real questions plus the "No customer-environment exposure" disclaimer |
+| 1 | `test_dashboard_freshness_contract` | The snapshot's guard is now strict decimal parse + `Number.isFinite` + range 0..10 (stricter than `isFinite`) | Asserts that guard and that no other path adds to the sum |
+| 1 | `test_customer_onboard_control_plane` | The package text is hard-wrapped; "data-residency guarantee" split across a newline | Compare on normalised whitespace; asserts the full disclaimer |
+| 1 | `test_true_intel_ingestor_p40` | Hard-coded 2026-08 timestamps fell outside the ingestor's 120-day window from 2026-12-04 (`NVD_RECONCILIATION_REQUIRED`, correct product behaviour) | Timestamps derived from the clock |
+| 1 | `test_deploy_provenance_contract` | Pinned `SHA="\${GITHUB_SHA}"`; with the backslash the script assigns literal text and its own 40-hex check always fails | Pins the correct unescaped form; all other assertions unchanged |
+| 1 | `test_global_release_hardening` | Asserted the push/cron triggers the owner retired on 2026-12-02 (strict profile v2), contradicting the passing `test_actions_lean_profile` | Replaced by: manual-only, no automatic trigger re-added, migration target recorded in the registry and ledger |
+| 1 | `test_marketplace_key_secrecy` | `watchdog-canary.test.js` tracked a key-shaped literal (never printed here) | Marker assembled at runtime from a clearly synthetic value; leak regex derived from it (full and partial leaks still detected, verified); scan unweakened |
+| 3 | Worker-parity pins: `test_portable_admission_evidence::…worker_sources_equal_the_r10_main_commit…`, `test_portable_commercial_security::…gateway_worker_source…unmodified_r10_source` and `…touches_no_worker_commercial_asset_or_route_configuration` | They pin the Worker sources and branch scope to the R10 main commit; main itself has moved past it, and the containment commit changes Worker source | **Left failing by instruction** ("reconcile Worker pins only after actual protected deployment"); not edited |
+| 1 | `test_v201_surface_convergence::test_every_workflow_display_name_is_v201` | Three newer manual/disabled workflows do not carry `v201.0` in `name:` | **Left failing by instruction** (do not rename disabled workflows to satisfy an obsolete naming assertion); OD-5 |
+
+Sum: 13+9+2+3+4+1+1+1+1+1+1+1+1+3+1 = 43. Of these, 39 are resolved and 4 remain (§4.3).
+
+Also failing on pristine main, fixed earlier in PR #1165's commit `a99fd6dfe2b` (not among the 43 because the candidate already contains it):
+`test_dossier_integrity_p0_721` (4 on main), `test_v201_surface_convergence::test_feed_panels_accept_a_raw_array…` (the `?v=` class),
+`test_public_brand_identity` (2 on main; the original `>= 4` was never satisfiable on source and branding is applied at **build** time, not at the edge).
+Collection: three NVD/CISA tests imported a sibling test module by bare name, which broke plain `pytest` collection; each now inserts its own
+directory into `sys.path` before the import (plain: 21 pass, with the sibling modules in one session: 51).
+
+### 4.3 Residual failures on the final tree (not edited, by instruction)
+
+| Test | Cause | Why it is left |
+|---|---|---|
+| `test_portable_admission_evidence::test_this_branchs_worker_sources_equal_the_r10_main_commit_when_the_clone_holds_it` | Pins the Worker sources to the R10 main commit. Main has already moved past it, and the containment commit changes Worker source on purpose | Mandate Art. 19: reconcile Worker pins **only after actual protected deployment**; editing the pin would hide the fact that no deployment has happened |
+| `test_portable_commercial_security::test_the_gateway_worker_source_used_by_the_gate_is_the_unmodified_r10_source` | Same pin, gate variant | Same |
+| `test_portable_commercial_security::test_this_branch_touches_no_worker_commercial_asset_or_route_configuration` | Branch-scope guard: any change under `workers/` or outside its allow-list fails. The candidate intentionally includes the containment Worker change, the R11 pages (their own allow-list entry is the F8 one) and the Art. 18 dependency files | Guard describes the earlier recovery branch; it must be re-scoped by the owner when the work is admitted |
+| `test_v201_surface_convergence::test_every_workflow_display_name_is_v201` | `p0-eicc-premerge-gate.yml`, `p0-r19-live-intel-release-truth.yml`, `sentinel-branding-check.yml` carry no `v201.0` in `name:` | Mandate: do not change disabled workflow identities merely to satisfy obsolete naming assertions; OD-5 |
+
+None of the four is a customer-facing defect and none was introduced by the work in this candidate (all four fail on pristine main). They are reported, not excluded or edited.
+
+### 4.4 Skipped tests (17)
+
+17 skipped, none introduced by this work; each is a precondition, not a hidden failure:
+
+| Count | Test | Reason |
+|---|---|---|
+| 6 | `test_stix_schema.py:210` | `data/stix/feed_manifest.json` is generated at runtime and not in VCS |
+| 2 | `test_stix_schema.py:173,183` | `stix2` library not installed (not installed here; not a repo-pinned dependency of the tested path) |
+| 1 | `test_bounded_rss_fetch.py:120` | `feedparser` not installed |
+| 1 | `test_ci_consolidation.py:149` | `actionlint` not installed |
+| 2 | `test_portable_handoff.py:316`, `test_portable_holds.py:827` | **PowerShell 7 not available in the sandbox**: the two native-adapter tests are not run here (same gap as G18) |
+| 2 | `test_dossier_integrity_p0_721.py:923,934` | The eight dossier source records are TLP-restricted and deliberately not in this public repository; golden fixtures absent |
+| 1 | `test_dashboard_single_source.py:246` | `EICC_DATA_URLS` no longer in `index.html` (regression simulation target removed by design) |
+| 1 | `test_cdb_safe_http.py:94` | The helper itself is the single audited call |
+| 1 | `test_marketplace_key_secrecy.py:149` | No local marketplace state (expected on a fresh clone) |
+
+### 4.5 Assertion-change review (mandate: dossier integrity, branding, and every other change)
+
+A change is accepted only if (1) the old assertion is shown to be stale against the product source, (2) the new assertion checks the same guarantee
+or a stricter one, and (3) a negative control shows it still fails when the guarantee is broken.
+
+| Test | Old assertion | Why stale (source) | New assertion | Guarantee |
+|---|---|---|---|---|
+| dossier TLP policy | `first_party_public_sources == []` | #1159 added exactly two reviewed first-party public sources through the documented migration mechanism | pins exactly (`nist nvd`, `nvd_metadata_v1`) and (`cisa kev`, `cisa_kev_v1`), hosts non-empty, `legacy_white_treated_as_clear` False; the default-deny/fail-closed assertions are unchanged | **Stricter** (any third source fails) |
+| dossier KEV/priority ×3 | "IMMEDIATE PATCH REQUIRED", "PRIORITY NOT DETERMINED" | `generate_intel_reports.py` / `report_enhancer.py` emit "PATCH IMMEDIATELY", "priority not determined", "KEV status not verified", "(absence does not prove no exploitation)" | those real strings | Same: no fabricated deadline; KEV directive only on KEV evidence |
+| brand identity | `>= 4` on source | Unsatisfiable; branding is a build step | source `>= 2` + built-page test | **Stricter** (tests the artefact customers receive) |
+| checkout contacts | two hard-coded addresses (one the retired personal address) | Owner policy: one canonical channel set, held in `config/commercial-contract.json` (`contact`) | read from the SSOT; additionally asserts the legacy personal address is absent | **Stricter**; no duplicated constant |
+| script-tag assertions ×5 tests | bare `<script src="/js/x.js"></script>` | R10 cache-busting `?v=<sha256[:12]>` (`scripts/homepage_source.py`) | optional `?v=<hex>` regex | Same (path is the guarantee); negative control verified |
+| financial impact ×3 + false-like KEV | retired strings | `_public_report_action_contract` | live strings; vacuous negative made real | Same / **stricter** |
+| NaN guard | exact JS spelling | strict-decimal + range guard | structural regex | **Stricter** |
+| R2 wiring ×9, coverage gate ×2 | first job | orchestrator is the 195-step job | job by step count | Same (step ordering still asserted) |
+| deploy provenance | `\${GITHUB_SHA}` | broken shell | `${GITHUB_SHA}` | **Stricter** (pins a working script) |
+| customer certification | push + cron | owner retired both (2026-12-02) | manual-only + registry/ledger record | Different, owner-aligned; tracks the migration instead of the retired trigger |
+| key secrecy canary | literal | tracked key-shaped value | runtime-assembled synthetic | Same; scan unweakened |
+| `test_portable_commercial_security` allow-list | n/a | R11 adds `commercial/r11/` and its builder (F8) | allow-list entry | `protected` assertion unchanged |
+| key-manager `metric-truth-boundary.test.js` | `doesNotMatch sessionStorage.(set\|get)Item('sentinel_token…')` and the old failure wording | R10 (#1163) restores a session from the login JWT that `login.html` keeps in sessionStorage (tab-scoped) | no `localStorage`, no `sessionStorage.setItem`, the restore path goes only through `authenticateCredential(token, true)` with a server-verified JWT (`requireJwt && verdict.jwt !== true`), and on any failure the token is cleared and the gate is shown again | **Stricter** (states the property instead of a string) |
+
+## 5. Push set (nothing has been pushed; each push needs your explicit `push <sha>`)
+
+| Branch | Tip | Contents | Note |
+|---|---|---|---|
+| `cdb-containment-watchdog` | `25fb7b82db8` | Watchdog brief gate, policy 1.1.0, key-manager and canary test corrections | Worker change: deploy only via the protected authority |
+| `cdb-r11-final` | `f5a56400002` | Fast-forward of PR #1165 head `a99fd6dfe2b` (decision C + brand test) | Supersedes `c36c26d7d10` |
+| `cdb-procedure-v3` | `c7a0e285ee4` | `Invoke-CdbRecovery.ps1` v3.0.0 + procedure doc | Not natively parsed |
+| `cdb-deps-triage` | `ad08e401ea9` | Dependabot triage + minimal dependency corrections | `test_portable_commercial_security` branch-scope guard lists allowed paths; the dependency files are owner-authorised by Art. 18 and fall outside that old allow-list |
+| `cdb-v3-closeout` | the branch tip (its SHA is given in the hand-off message; a document cannot contain its own commit id) | Test corrections, collection fix, handoffs, this matrix | Tests and docs only |
+
+`cdb-release-candidate` (`6553c576d87`) is a local integration used to measure the combined result; **it is not for push.**
+
+## 6. Rollback
+
+Every change is additive to tests, docs, or a single reviewed dependency/Worker policy commit. Revert by branch: `git revert <sha>`; for the dependency
+branch restore `platform/frontend/{package.json,pnpm-lock.yaml}` and `web3-api/package-lock.json` from `origin/main`. R10 remains the serving
+baseline throughout; the Worker and commercial pages are changed only by the protected authority.
+
+## 7. Reuse Report
+
+| Metric | Result |
+|---|---|
+| Existing P-layer engines reused (called, not re-implemented) | All (no engine changed) |
+| Existing API routes extended | 0 new; policy 1.1.0 extends the existing restricted-surface table |
+| New engines introduced | 0 in this document's branch |
+| Duplicate engines / routes introduced | **0 / 0** |
+| Backward compatibility preserved | PASS (tests, docs and reviewed dependency lock changes only on this branch) |
+| Certification chain intact | PASS (P33 `WORLDWIDE_RELEASE`, 0 blockers; `ci_stats_extract.py p33` returns `WORLDWIDE_RELEASE 0 5 21 26`) |
+| Regression suite | 41 PASS, 0 FAIL of 41 |
