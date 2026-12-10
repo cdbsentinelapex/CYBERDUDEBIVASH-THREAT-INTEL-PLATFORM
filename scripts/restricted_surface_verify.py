@@ -12,6 +12,7 @@ What it proves, bounded to GETs of fixed paths on one HTTPS origin (no redirects
     * every restricted route is refused with 401 (never 200, never a body that carries catalog/feed data),
     * the refusal is private (Cache-Control no-store) and not wildcard-CORS, so a shared cache cannot hold or replay it,
     * a report page that does not exist is refused exactly like one that does (no existence oracle),
+    * no restricted refusal was served by a shared cache (no HIT-like cf-cache-status, no positive Age),
     * the retired report sitemap answers 410 and lists no URL,
     * /api/health answers the anonymous projection (view "public") with no inventory/policy fields, and its HTTP status agrees with its status
       (200 <=> ok; 503 otherwise): an outage is never hidden behind a 200,
@@ -20,6 +21,8 @@ What it proves, bounded to GETs of fixed paths on one HTTPS origin (no redirects
   ENTITLED / UNENTITLED (only when a credential is supplied in the environment -- never on the command line, never echoed)
     * CDB_VERIFY_PAID_KEY   : an independently approved PAID customer key. Every restricted route must answer 200 with the real schema
                               (non-trivial data, not just a status code) and a private response (Cache-Control private/no-store).
+                              Cache confidentiality (cross-identity replay): after each paid request the SAME URL is requested anonymously and must still be the 401
+                              refusal, `no-store`, free of restricted keys and not served by a shared cache.
     * CDB_VERIFY_UNPAID_KEY : a registered-but-unpaid key. Every restricted route must answer 403 entitlement_required.
     * authenticated freshness (v3): with the paid key, the EXACT route /api/health (never a pattern) must answer HTTP 200 with the FULL customer view (not the public projection),
                               status "ok", intelligence "fresh", a parseable generated_at inside the Worker's own max_age_seconds (default 21600) and a positive advisory_count. A stale feed
@@ -112,6 +115,18 @@ def _not_wildcard_cors(headers: dict) -> bool:
     return headers.get("access-control-allow-origin", "") != "*"
 
 
+# Cloudflare cache states in which a shared cache answered the request. A restricted response must never be one of them.
+SHARED_CACHE_SERVED = frozenset({"HIT", "STALE", "REVALIDATED", "UPDATING"})
+
+
+def _not_shared_cache_served(headers: dict) -> bool:
+    """True when no shared cache served the response: no HIT-like cf-cache-status and no positive Age."""
+    if headers.get("cf-cache-status", "").strip().upper() in SHARED_CACHE_SERVED:
+        return False
+    age = headers.get("age", "").strip()
+    return not (age.isdigit() and int(age) > 0)
+
+
 def verify_anonymous(fetch: Fetch, results: list) -> dict:
     """Run the anonymous checks. Returns the observed anonymous /api/health evidence (public projection: status/generation only), for callers that need a corroborating hint."""
     anon_health: dict = {}
@@ -125,6 +140,8 @@ def verify_anonymous(fetch: Fetch, results: list) -> dict:
         ok = (status == 401 and not leaked and _no_store(headers) and _not_wildcard_cors(headers))
         _check(results, f"anonymous refused: {path}", ok,
                f"surface={surface} http={status} no_store={_no_store(headers)} wildcard_cors={not _not_wildcard_cors(headers)} leaked_keys={leaked}")
+        _check(results, f"anonymous refusal not served by a shared cache: {path}", _not_shared_cache_served(headers),
+               f"http={status} cf_cache_status={headers.get('cf-cache-status', '') or 'absent'!r} age={headers.get('age', '') or 'absent'!r}")
 
     status, headers, raw, err = fetch(RETIRED_SITEMAP, {})
     _check(results, f"retired sitemap: {RETIRED_SITEMAP}", status == 410 and b"<loc>" not in raw and _no_store(headers),
@@ -210,6 +227,29 @@ def verify_unpaid(fetch: Fetch, key: str | None, results: list) -> None:
         _check(results, f"registered-unpaid refused: {path}", ok, f"http={status}" if err is None else f"transport error {err}")
 
 
+def verify_cache_confidentiality(fetch: Fetch, key: str | None, results: list) -> None:
+    """Cross-identity replay. For each restricted route: request it as the paid identity (priming any shared cache that would hold the response), then
+    request the same URL anonymously. The anonymous answer must still be the 401 refusal, carry no restricted keys, be `no-store`, and not have been served
+    by a shared cache. A paid response that leaked into a shared cache would show up here and nowhere in the per-identity checks."""
+    for path, _ in RESTRICTED_ROUTES:
+        name = f"cache confidentiality after a paid request: {path}"
+        if not key:
+            _check(results, name, None, "no approved paid identity supplied (CDB_VERIFY_PAID_KEY)")
+            continue
+        primed, _, _, perr = fetch(path, {"X-API-Key": key})
+        if primed is None:
+            _check(results, name, False, f"transport error on the priming request {perr}")
+            continue
+        status, headers, raw, err = fetch(path, {})
+        if status is None:
+            _check(results, name, False, f"transport error {err}")
+            continue
+        body = _json(raw)
+        leaked = [k for k in LEAK_KEYS if isinstance(body, dict) and k in body]
+        ok = status == 401 and not leaked and _no_store(headers) and _not_shared_cache_served(headers)
+        _check(results, name, ok, f"anonymous_http={status} no_store={_no_store(headers)} shared_cache_served={not _not_shared_cache_served(headers)} leaked_keys={leaked}")
+
+
 HEALTH_PATH = "/api/health"
 DEFAULT_MAX_AGE_SECONDS = 21600
 
@@ -282,6 +322,7 @@ def run(fetch: Fetch, paid_key: str | None = None, unpaid_key: str | None = None
     anon_health = verify_anonymous(fetch, results)
     anonymous_results = len(results)
     verify_paid(fetch, paid_key, results)
+    verify_cache_confidentiality(fetch, paid_key, results)
     health = verify_authenticated_freshness(fetch, paid_key, results, now)
     verify_unpaid(fetch, unpaid_key, results)
     executed = [r for r in results if r["result"] != "SKIPPED"]
