@@ -77,6 +77,12 @@ foreach ($p in $paths) {
 Expected: 401 for rows 1-7 (410 for row 8; 503 or 200 with the **public** projection for row 9), `Cache-Control: no-store` (or `private`), **no `cf-cache-status: HIT`, no `Age` header**, and the plain and the busted request
 **identical in status**. A plain request that returns 200/HIT while the busted one returns 401 proves a surviving pre-policy copy: the purge is not complete.
 
+**Limit of the busted-query probe (observed 2026-12-10T07:23Z, anonymous, read-only).** On the Worker's API routes (rows 1-7, 9) the busted and the plain request are answered identically by the Worker with no
+`cf-cache-status`, so the discriminator works there. On the **static public pages** (`/`, `/public.html`, `/pricing.html`, `/login.html`) a random `?cdbprobe=` still returned `cf-cache-status: HIT`: the
+cache key evidently ignores the query string on that path, so a busted URL is **not** proof of a fresh origin fetch for static pages and for `/reports/*`. For those, do not rely on the busted request: use the purge
+receipt, the `cf-cache-status`/`Age` of the exact URL after the purge (first request after a purge must be `MISS` or `EXPIRED`), and the Step 0 configuration capture (a Cache Rule that ignores the query string).
+The pages are public commercial assets, so a surviving copy there is not a confidentiality finding; it matters for `/reports/*`, where the exact-URL list in section 3 is the control.
+
 ### 4.2 Identity matrix (existing verifier, credentials only from protected custody via the environment)
 
 ```powershell
