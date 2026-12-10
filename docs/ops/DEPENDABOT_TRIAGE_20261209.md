@@ -76,7 +76,7 @@ autonomous continuity).
 | GHSA-37g9-w4hg-h9qr / CVE-2026-140009 | High | ws | 8.21.3 | transitive / runtime | 368 | Peer floods Pings while not reading (Node `ws`) | No (`socket.io-client` never imported; Node-only) | None | 8.23.0 | **Applied** via `pnpm.overrides` (upstream `engine.io-client` pins `~8.21`, so no in-range fix exists) | No |
 | GHSA-68fv-2mgg-jv7q / CVE-2026-93749 | High | source-map-js | 1.2.1 | transitive / runtime-labelled | 293 | Attacker-supplied *indexed* source map with a huge section offset | Build-time only (postcss over the repo's own CSS) | None | 1.2.2 | **Applied** → 1.3.0 (in `^1`) | No |
 | GHSA-q3jh-wrc6-jgq8 / CVE-2026-111756 | High | follow-redirects | 1.16.0 | transitive / runtime | 313 | Node HTTP client sends array-form headers and follows a cross-origin redirect | No (axios unused; Node-only) | None | 1.16.1 | **Applied** → 1.16.3 | No |
-| GHSA-8r9p-f939-6h3c / CVE-2026-111755 | High | follow-redirects | 1.16.0 | transitive / runtime | 312 | Caller sets `sensitiveHeaders` with `^`/`|` in a header name | No (option never used) | None | 1.16.1 | **Applied** → 1.16.3 | No |
+| GHSA-8r9p-f939-6h3c / CVE-2026-111755 | High | follow-redirects | 1.16.0 | transitive / runtime | 312 | Caller sets `sensitiveHeaders` with `^` or a vertical bar in a header name | No (option never used) | None | 1.16.1 | **Applied** → 1.16.3 | No |
 | GHSA-mrwp-f3q8-3g9p / CVE-2026-116689 | High | follow-redirects | 1.16.0 | transitive / runtime | 347 | Cross-realm `sensitiveHeaders` array | No | None | 1.16.2 | **Applied** → 1.16.3 | No |
 | GHSA-ghv9-86vm-4v8m / CVE-2026-137199 | Crit | cross-spawn | 7.0.6 | transitive / dev | 366 (fe), 369 (web3) | **Windows** + untrusted argument passed to `spawn` of a `.cmd`/`.bat` | Dev tooling only (eslint; jest→execa); no spawn in app source | None (dev hosts only) | 7.1.0 | **Applied** → 7.1.2 (both manifests) | No |
 | GHSA-m6qr-m48x-3xhh / CVE-2026-137198 | High | cross-spawn | 7.0.6 | transitive / dev | 373 (fe), 376 (web3) | Windows + untrusted args with backslashes before a quote | as above | None | 7.1.0 | **Applied** → 7.1.2 | No |
@@ -120,6 +120,14 @@ plus the three `web3-api` `cross-spawn` alerts). **33 remain**: 12 High, 15 Mode
 | D-3 | `brace-expansion` ×2, `postcss-selector-parser` ×1 (frontend, Moderate, dev) | In-range patch bumps exist but are outside Art. 18's Critical/High scope; kept out to hold the change surface minimal. | `pnpm update brace-expansion postcss-selector-parser --lockfile-only` | Next dependency hygiene batch. |
 | O-1 | — | Whether `platform/frontend` is hosted. Even if it is, it is a static export (§4). | Owner to confirm host and whether it is meant to be live. | Owner. |
 
+**Bounded authorization needed to close D-1 (not performed, not assumed).** One change set, reviewed together:
+`workers/intel-gateway/package.json` and `workers/swarm-live/package.json` raise the `wrangler` devDependency to a
+release whose `miniflare` pins `undici >= 7.30.1` and `sharp >= 0.35.5` (registry shows `4.172.1`); both
+lockfiles are re-resolved lock-only. Gate before merge: `wrangler deploy --dry-run --outdir <dir>` for each Worker
+before and after, with the emitted bundles required to be **byte-identical**, plus the gateway Node suite
+(1,286 tests at this candidate). A dry run does not publish, but `wrangler` is a deploy-class command and is not run
+from this session; it belongs to the protected operator or the protected authority.
+
 Observation (not changed): the manual-only `platform-build-deploy.yml` installs with `npm install`,
 which ignores `pnpm-lock.yaml`; if it is ever run, the resolved tree can differ from this lock.
 
@@ -141,6 +149,66 @@ Reproduce on any host:
 cd platform/frontend && pnpm install --frozen-lockfile --ignore-scripts && pnpm exec next build
 cd ../../web3-api && npm ci --ignore-scripts && npm ls cross-spawn
 ```
+
+### 8.1 Static-export reconciliation (112-page baseline)
+
+Two clean, frozen-lockfile builds were compared: `main` (Next 16.3.3) and this change (Next 16.4.5),
+both `pnpm install --frozen-lockfile --ignore-scripts` then `next build`, both exit 0.
+
+| Measure | main (Next 16.3.3) | this change (Next 16.4.5) | Result |
+|---|---|---|---|
+| HTML pages emitted | 112 | 112 | equal to the 112-route baseline |
+| Files in `out/` | 692 | 692 | equal |
+| Routes only in one build | none | none | **no missing page, no unexpected route** |
+| JS/CSS chunk files | 14 | 14 | equal |
+| Total bytes | 17,248,840 | 17,114,379 | -0.8 % |
+| Files present in both | 669 | 669 | 2 byte-identical, 667 differ |
+| Files present in one build only | 23 | 23 | the build-id directory and content-hashed chunk names |
+| Pages whose visible markup differs | | 82 of 112 | **one token only** (below) |
+| Pages that differ after normalising that token | | **0 of 112** | markup equivalent |
+
+The single token: the Inter font's CSS-module class on `<body>`, `inter_5972bc34-module__OU16Qa__className`
+in 16.3.3, `OU16Qa_className` in 16.4.5. The fixed build's stylesheet defines the same declaration under the new
+name (`.OU16Qa_className{font-family:Inter,Inter Fallback;font-style:normal}`), so styling is expected to
+be unchanged. The byte differences in the other 667 files are Next's build id and content-hashed
+chunk names. "Visible markup" here is the HTML with `<script>`, `<style>`, `<link>` and comments removed
+and whitespace collapsed. This is an offline equivalence check, not a browser rendering comparison.
+
+### 8.2 Next advisory coverage and approved fixed-version range
+
+One upgrade is not assumed to fix all five advisories; each vulnerable range was read from the alert.
+
+| Advisory | Vulnerable range (from the alert) | First patched | 16.4.5 in range? |
+|---|---|---|---|
+| GHSA-vcvr-r3jv-pc5j (alerts 288, 289) | `>= 16.2.0, < 16.3.6` | 16.3.6 | No |
+| GHSA-cjq9-62q9-8jv4 (300, 306) | `>= 16.0.0, < 16.3.8` | 16.3.8 | No |
+| GHSA-p3m5-59mp-jv5r (314, 318) | `>= 16.0.0, <= 16.4.0` | 16.4.1 | No |
+| GHSA-2464-fhr4-w9xw (315, 319) | `>= 16.0.0, <= 16.4.0` | 16.4.1 | No |
+| GHSA-673q-mjm6-r5xr (317, 321) | `>= 16.0.0, <= 16.4.0` | 16.4.1 | No |
+
+The highest first-patched version is 16.4.1, so the approved fixed range is `>= 16.4.1` on the 16.4 line.
+16.4.5 is inside it, is a minor step within major 16 (16.3.3 to 16.4.5, no major jump), and is not
+deprecated on the registry. 16.4.6 and 16.5.1 exist; they are not adopted because no open alert requires them
+and this change is held to the minimum surface. Advisories published after the 2026-12-10 snapshot are out
+of scope of this table.
+
+### 8.3 Worker `undici` / `sharp` applicability
+
+`workers/intel-gateway` and `workers/swarm-live` declare `wrangler` as their only devDependency and
+`dependencies: []`. In both lockfiles `undici` 7.29.0 and `sharp` 0.35.4 are `dev: true` and are reached
+only through `wrangler` then `miniflare`. No source file under either Worker imports `undici` or `sharp`.
+The deployed artifact is the bundle built from `src/`, which contains neither. Workers execute on workerd,
+not on undici. These 12 alerts therefore concern the machine that runs `wrangler` (the protected authority's
+deploy host or a developer host), not the production Worker. They stay open as D-1; they are not blocking
+(§9).
+
+### 8.4 `web3-api`
+
+`npm ci --ignore-scripts` succeeds and `npm ls cross-spawn` shows 7.1.2 under `jest > execa`;
+`node --check server.js` passes; `jest` finds no tests (exit 0), so there is no suite to run. The three
+`cross-spawn` alerts (369, 376, 377) are closed by the lockfile change. The Windows-only
+precondition (a `.cmd`/`.bat` spawned with untrusted arguments) does not occur in `server.js`, which does
+not call `spawn`.
 
 ## 9. Release-blocking determination
 
@@ -166,3 +234,66 @@ the alerts reappear on the next Dependabot scan.
 | Backward compatibility | PASS (manifest/lock only; static export unchanged at 112 pages) |
 | Certification chain | untouched |
 | Regression suite | not applicable to these files; full run recorded separately |
+
+## 12. Appendix A: per-alert review, all 34 Critical/High alerts
+
+Method. Open alerts were fetched read-only from the GitHub Dependabot API (79 open: 8 Critical, 26 High,
+37 Moderate, 8 Low; nothing dismissed or closed; the set is identical to the 2026-12-09 snapshot). For each of the
+34 Critical/High alerts the installed version was parsed from the lockfile at the base revision
+(`390dc5914fa`) and at this change (`ad08e401ea9` plus this document) and evaluated against the alert's
+vulnerable range. Result: **22 alerts are no longer in range at this change; 12 still are** (all High, Worker
+lockfiles, undici 7.29.0 and sharp 0.35.4, deferral D-1). The alert API reports reachability as "disabled" for
+every alert, so the Reachability column is a manual determination from the greps in §4 and the exposure model in §3.
+Columns follow the review fields required for the release: advisory, dependency, affected version, fixed version,
+affected manifest, production deployment relevance, reachability, remediation disposition, regression evidence,
+residual risk.
+
+Codes used in the table:
+
+| Code | Meaning |
+|---|---|
+| PR-A | `platform/frontend` is a static export (`output: "export"`: 0 API routes, 0 middleware, 0 server actions). `platform-build-deploy.yml` builds and tests it but is manual-only and deploys nothing; no repository workflow publishes it. External hosting is unconfirmed (O-1). Not a production surface from this repository. |
+| PR-B | `web3-api` is referenced by no workflow or deploy document; the flagged package is a dev-scope transitive dependency; hosting is unconfirmed (O-1). Not a production surface from this repository. |
+| PR-C | Cloudflare Worker lockfile. `wrangler` is the only devDependency (`dependencies: []`); the flagged package is `dev: true`; no source file imports it; it is not in the deployed bundle. Relevant only to the host that runs `wrangler`. |
+| RG-A | `pnpm install --frozen-lockfile --ignore-scripts` OK; `next build` 16.4.5 emits 112 pages; same route set as `main`; markup equivalent after one font-class token (§8.1). |
+| RG-B | `npm ci --ignore-scripts` OK; `cross-spawn` resolves 7.1.2; `node --check server.js` OK; jest finds no tests (§8.4). |
+| RG-C | Lockfiles unchanged by this change; gateway Node suite 1,286 of 1,286 pass on the release candidate; no Worker bundle comparison was run (needs the gated dry run in §7). |
+| R-A | None for this alert after the change; the application is not deployed from this repository, so what remains is confirming O-1. |
+| R-C | Open until `wrangler` is bumped (D-1). Exposure is the operator or CI host running `wrangler` against Cloudflare; no customer-facing or production-Worker exposure. |
+
+| Alert | Sev | Advisory | Dependency (scope) | Manifest | Affected (installed / vulnerable range) | Fixed (first patched / resolved at this change) | Deployment relevance | Reachability | Disposition | Regression evidence | Residual risk |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 240 | High 7.4 | GHSA-w293-vg96-wgc3 / CVE-2026-84961 | undici (transitive, development) | `workers/intel-gateway/package-lock.json` | 7.29.0 / `>= 7.24.1, < 7.29.1` | 7.29.1 / 7.29.0 (unchanged, still in range) | PR-C | `BalancedPool` not used | **Deferred (D-1)** | RG-C | R-C |
+| 249 | High 7.4 | GHSA-w293-vg96-wgc3 / CVE-2026-84961 | undici (transitive, development) | `workers/swarm-live/package-lock.json` | 7.29.0 / `>= 7.24.1, < 7.29.1` | 7.29.1 / 7.29.0 (unchanged, still in range) | PR-C | `BalancedPool` not used | **Deferred (D-1)** | RG-C | R-C |
+| 288 | Critical | GHSA-vcvr-r3jv-pc5j | next (direct, runtime) | `platform/frontend/package.json` | 16.3.3 / `>= 16.2.0, < 16.3.6` | 16.3.6 / **16.4.5** | PR-A | No. Needs Node `next/og` `ImageResponse`; `next/og` is absent | **Applied**: next 16.3.3 to 16.4.5 | RG-A | R-A |
+| 289 | Critical | GHSA-vcvr-r3jv-pc5j | next (direct, runtime) | `platform/frontend/pnpm-lock.yaml` | 16.3.3 / `>= 16.2.0, < 16.3.6` | 16.3.6 / **16.4.5** | PR-A | No. Needs Node `next/og` `ImageResponse`; `next/og` is absent | **Applied**: next 16.3.3 to 16.4.5 | RG-A | R-A |
+| 293 | High 7.5 | GHSA-68fv-2mgg-jv7q / CVE-2026-93749 | source-map-js (transitive, runtime) | `platform/frontend/pnpm-lock.yaml` | 1.2.1 / `>= 1.0.0, < 1.2.2` | 1.2.2 / **1.3.0** | PR-A | Build time only (postcss over this repo's own CSS); needs an attacker-supplied indexed source map | **Applied**: lock-only | RG-A | R-A |
+| 297 | High | GHSA-wq5f-xc86-pv6w | sharp (transitive, runtime) | `platform/frontend/pnpm-lock.yaml` | 0.35.4 / `< 0.35.5` | 0.35.5 / **0.35.6** | PR-A | Frontend: no (optional dependency of the unused optimizer). Workers: miniflare local Images emulation only | **Applied**: lock-only | RG-A | R-A |
+| 298 | High | GHSA-wq5f-xc86-pv6w | sharp (transitive, development) | `workers/intel-gateway/package-lock.json` | 0.35.4 / `< 0.35.5` | 0.35.5 / 0.35.4 (unchanged, still in range) | PR-C | Frontend: no (optional dependency of the unused optimizer). Workers: miniflare local Images emulation only | **Deferred (D-1)** | RG-C | R-C |
+| 299 | High | GHSA-wq5f-xc86-pv6w | sharp (transitive, development) | `workers/swarm-live/package-lock.json` | 0.35.4 / `< 0.35.5` | 0.35.5 / 0.35.4 (unchanged, still in range) | PR-C | Frontend: no (optional dependency of the unused optimizer). Workers: miniflare local Images emulation only | **Deferred (D-1)** | RG-C | R-C |
+| 300 | High 6.5 | GHSA-cjq9-62q9-8jv4 / CVE-2026-94483 | next (direct, runtime) | `platform/frontend/package.json` | 16.3.3 / `>= 16.0.0, < 16.3.8` | 16.3.8 / **16.4.5** | PR-A | No. Needs `images.remotePatterns`; none configured, no optimizer | **Applied**: next 16.3.3 to 16.4.5 | RG-A | R-A |
+| 306 | High 6.5 | GHSA-cjq9-62q9-8jv4 / CVE-2026-94483 | next (direct, runtime) | `platform/frontend/pnpm-lock.yaml` | 16.3.3 / `>= 16.0.0, < 16.3.8` | 16.3.8 / **16.4.5** | PR-A | No. Needs `images.remotePatterns`; none configured, no optimizer | **Applied**: next 16.3.3 to 16.4.5 | RG-A | R-A |
+| 312 | High | GHSA-8r9p-f939-6h3c / CVE-2026-111755 | follow-redirects (transitive, runtime) | `platform/frontend/pnpm-lock.yaml` | 1.16.0 / `>= 1.16.0, < 1.16.1` | 1.16.1 / **1.16.3** | PR-A | No. `sensitiveHeaders` option never used | **Applied**: lock-only | RG-A | R-A |
+| 313 | High | GHSA-q3jh-wrc6-jgq8 / CVE-2026-111756 | follow-redirects (transitive, runtime) | `platform/frontend/pnpm-lock.yaml` | 1.16.0 / `>= 1.16.0, < 1.16.1` | 1.16.1 / **1.16.3** | PR-A | No. axios / follow-redirects unused by app code; Node-only client | **Applied**: lock-only | RG-A | R-A |
+| 314 | High | GHSA-p3m5-59mp-jv5r / CVE-2026-94482 | next (direct, runtime) | `platform/frontend/package.json` | 16.3.3 / `>= 16.0.0, <= 16.4.0` | 16.4.1 / **16.4.5** | PR-A | No. Needs a Server Action; `use server` is absent | **Applied**: next 16.3.3 to 16.4.5 | RG-A | R-A |
+| 315 | Critical | GHSA-2464-fhr4-w9xw | next (direct, runtime) | `platform/frontend/package.json` | 16.3.3 / `>= 16.0.0, <= 16.4.0` | 16.4.1 / **16.4.5** | PR-A | No. Needs the Image Optimization API on a Next server; no `next/image`, no server | **Applied**: next 16.3.3 to 16.4.5 | RG-A | R-A |
+| 317 | Critical | GHSA-673q-mjm6-r5xr | next (direct, runtime) | `platform/frontend/package.json` | 16.3.3 / `>= 16.0.0, <= 16.4.0` | 16.4.1 / **16.4.5** | PR-A | No. Needs Cache Components and a `use cache` function; neither is present; static export has no server | **Applied**: next 16.3.3 to 16.4.5 | RG-A | R-A |
+| 318 | High | GHSA-p3m5-59mp-jv5r / CVE-2026-94482 | next (direct, runtime) | `platform/frontend/pnpm-lock.yaml` | 16.3.3 / `>= 16.0.0, <= 16.4.0` | 16.4.1 / **16.4.5** | PR-A | No. Needs a Server Action; `use server` is absent | **Applied**: next 16.3.3 to 16.4.5 | RG-A | R-A |
+| 319 | Critical | GHSA-2464-fhr4-w9xw | next (direct, runtime) | `platform/frontend/pnpm-lock.yaml` | 16.3.3 / `>= 16.0.0, <= 16.4.0` | 16.4.1 / **16.4.5** | PR-A | No. Needs the Image Optimization API on a Next server; no `next/image`, no server | **Applied**: next 16.3.3 to 16.4.5 | RG-A | R-A |
+| 321 | Critical | GHSA-673q-mjm6-r5xr | next (direct, runtime) | `platform/frontend/pnpm-lock.yaml` | 16.3.3 / `>= 16.0.0, <= 16.4.0` | 16.4.1 / **16.4.5** | PR-A | No. Needs Cache Components and a `use cache` function; neither is present; static export has no server | **Applied**: next 16.3.3 to 16.4.5 | RG-A | R-A |
+| 326 | High 7.5 | GHSA-xjj6-f33q-929c / CVE-2026-109869 | undici (transitive, development) | `workers/intel-gateway/package-lock.json` | 7.29.0 / `>= 7.18.0, < 7.30.1` | 7.30.1 / 7.29.0 (unchanged, still in range) | PR-C | Operator/CI tooling only (`fetch()` to a malicious server) | **Deferred (D-1)** | RG-C | R-C |
+| 329 | High 7.5 | GHSA-xjj6-f33q-929c / CVE-2026-109869 | undici (transitive, development) | `workers/swarm-live/package-lock.json` | 7.29.0 / `>= 7.18.0, < 7.30.1` | 7.30.1 / 7.29.0 (unchanged, still in range) | PR-C | Operator/CI tooling only (`fetch()` to a malicious server) | **Deferred (D-1)** | RG-C | R-C |
+| 339 | High 7.5 | GHSA-qrxm-fqhp-jwvm / CVE-2026-87018 | undici (transitive, development) | `workers/intel-gateway/package-lock.json` | 7.29.0 / `>= 7.0.0, < 7.30.1` | 7.30.1 / 7.29.0 (unchanged, still in range) | PR-C | Operator/CI tooling only (client built on undici talking to a malicious HTTPS endpoint) | **Deferred (D-1)** | RG-C | R-C |
+| 340 | High 7.4 | GHSA-2m5v-pch6-74hx / CVE-2026-109383 | undici (transitive, development) | `workers/intel-gateway/package-lock.json` | 7.29.0 / `>= 7.0.0, < 7.30.1` | 7.30.1 / 7.29.0 (unchanged, still in range) | PR-C | No function-valued `tls` option in our tooling | **Deferred (D-1)** | RG-C | R-C |
+| 341 | High 7.4 | GHSA-4w7w-5xrc-9h26 / CVE-2026-109829 | undici (transitive, development) | `workers/intel-gateway/package-lock.json` | 7.29.0 / `>= 7.0.0, < 7.30.1` | 7.30.1 / 7.29.0 (unchanged, still in range) | PR-C | Not used by miniflare's local server (needs `compose(redirect(), cache())`) | **Deferred (D-1)** | RG-C | R-C |
+| 344 | High 7.5 | GHSA-qrxm-fqhp-jwvm / CVE-2026-87018 | undici (transitive, development) | `workers/swarm-live/package-lock.json` | 7.29.0 / `>= 7.0.0, < 7.30.1` | 7.30.1 / 7.29.0 (unchanged, still in range) | PR-C | Operator/CI tooling only (client built on undici talking to a malicious HTTPS endpoint) | **Deferred (D-1)** | RG-C | R-C |
+| 345 | High 7.4 | GHSA-2m5v-pch6-74hx / CVE-2026-109383 | undici (transitive, development) | `workers/swarm-live/package-lock.json` | 7.29.0 / `>= 7.0.0, < 7.30.1` | 7.30.1 / 7.29.0 (unchanged, still in range) | PR-C | No function-valued `tls` option in our tooling | **Deferred (D-1)** | RG-C | R-C |
+| 346 | High 7.4 | GHSA-4w7w-5xrc-9h26 / CVE-2026-109829 | undici (transitive, development) | `workers/swarm-live/package-lock.json` | 7.29.0 / `>= 7.0.0, < 7.30.1` | 7.30.1 / 7.29.0 (unchanged, still in range) | PR-C | Not used by miniflare's local server (needs `compose(redirect(), cache())`) | **Deferred (D-1)** | RG-C | R-C |
+| 347 | High 5.9 | GHSA-mrwp-f3q8-3g9p / CVE-2026-116689 | follow-redirects (transitive, runtime) | `platform/frontend/pnpm-lock.yaml` | 1.16.0 / `>= 1.16.0, <= 1.16.1` | 1.16.2 / **1.16.3** | PR-A | No. Cross-realm `sensitiveHeaders` array; option never used | **Applied**: lock-only | RG-A | R-A |
+| 366 | Critical | GHSA-ghv9-86vm-4v8m / CVE-2026-137199 | cross-spawn (transitive, development) | `platform/frontend/pnpm-lock.yaml` | 7.0.6 / `>= 7.0.0, < 7.1.0` | 7.1.0 / **7.1.2** | PR-A | Dev tooling only (eslint; jest to execa), Windows-only; no `spawn` in application source | **Applied**: lock-only | RG-A | R-A |
+| 368 | High 7.5 | GHSA-37g9-w4hg-h9qr / CVE-2026-140009 | ws (transitive, runtime) | `platform/frontend/pnpm-lock.yaml` | 8.21.3 / `>= 8.0.0, < 8.23.0` | 8.23.0 / **8.23.0** | PR-A | No. `socket.io-client` / `ws` never imported by app code; Node-only flood | **Applied**: `pnpm.overrides` ws 8.23.0 | RG-A | R-A |
+| 369 | Critical | GHSA-ghv9-86vm-4v8m / CVE-2026-137199 | cross-spawn (transitive, development) | `web3-api/package-lock.json` | 7.0.6 / `>= 7.0.0, < 7.1.0` | 7.1.0 / **7.1.2** | PR-B | Dev tooling only (eslint; jest to execa), Windows-only; no `spawn` in application source | **Applied**: lock-only | RG-B | R-A |
+| 373 | High | GHSA-m6qr-m48x-3xhh / CVE-2026-137198 | cross-spawn (transitive, development) | `platform/frontend/pnpm-lock.yaml` | 7.0.6 / `>= 7.0.4, < 7.1.0` | 7.1.0 / **7.1.2** | PR-A | Dev tooling only, Windows-only; no `spawn` in application source | **Applied**: lock-only | RG-A | R-A |
+| 374 | High 8.1 | GHSA-w3gc-668g-rf8f / CVE-2026-137197 | cross-spawn (transitive, development) | `platform/frontend/pnpm-lock.yaml` | 7.0.6 / `>= 7.0.0, < 7.1.1` | 7.1.1 / **7.1.2** | PR-A | Dev tooling only, Windows-only; no `spawn` in application source | **Applied**: lock-only | RG-A | R-A |
+| 376 | High | GHSA-m6qr-m48x-3xhh / CVE-2026-137198 | cross-spawn (transitive, development) | `web3-api/package-lock.json` | 7.0.6 / `>= 7.0.4, < 7.1.0` | 7.1.0 / **7.1.2** | PR-B | Dev tooling only, Windows-only; no `spawn` in application source | **Applied**: lock-only | RG-B | R-A |
+| 377 | High 8.1 | GHSA-w3gc-668g-rf8f / CVE-2026-137197 | cross-spawn (transitive, development) | `web3-api/package-lock.json` | 7.0.6 / `>= 7.0.0, < 7.1.1` | 7.1.1 / **7.1.2** | PR-B | Dev tooling only, Windows-only; no `spawn` in application source | **Applied**: lock-only | RG-B | R-A |
