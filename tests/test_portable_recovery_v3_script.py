@@ -1,4 +1,4 @@
-"""Structural and contract tests for ``windows/Invoke-CdbRecovery.ps1`` (v3.0.0).
+"""Structural and contract tests for ``windows/Invoke-CdbRecovery.ps1`` (v3.0.1; the v3.0.0 contract assertions are unchanged).
 
 IMPORTANT - what this is and is not. The environment that builds this repository has no PowerShell: the script has NOT been parsed or executed natively here. These tests lex it
 with a small PowerShell-aware scanner (single/double quoted strings, ``#`` and ``<# #>`` comments) and prove, from the text alone:
@@ -141,7 +141,7 @@ INVOCATIONS = cli_invocations()
 def test_the_script_is_ascii_versioned_and_requires_a_current_powershell():
     TEXT.encode("ascii")
     assert TEXT.startswith("#Requires -Version 7.2")
-    assert "$ScriptVersion = '3.0.0'" in TEXT and "[CmdletBinding()]" in TEXT and "Set-StrictMode -Version Latest" in TEXT and "$ErrorActionPreference = 'Stop'" in TEXT
+    assert "$ScriptVersion = '3.0.1'" in TEXT and "[CmdletBinding()]" in TEXT and "Set-StrictMode -Version Latest" in TEXT and "$ErrorActionPreference = 'Stop'" in TEXT
 
 
 def test_brackets_balance_and_no_statement_is_chained_with_a_semicolon_or_hidden_in_a_here_string():

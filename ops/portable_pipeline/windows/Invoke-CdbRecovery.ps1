@@ -1,7 +1,7 @@
 #Requires -Version 7.2
 <#
 .SYNOPSIS
-  CDB host recovery procedure v3.0.0 (supersedes the v1 phases A-K block in docs/ops/P0_RECOVERY_EXECUTION_PROCEDURE.md).
+  CDB host recovery procedure v3.0.1 (supersedes the v1 phases A-K block in docs/ops/P0_RECOVERY_EXECUTION_PROCEDURE.md).
   One script, four explicit modes. It never publishes, never creates a publisher, never synthesizes an authorization, and never prints, stores or accepts a credential value.
 
 .DESCRIPTION
@@ -20,6 +20,11 @@
     CDB_VERIFY_PAID_KEY     an approved PAID customer key        (positive paid delivery, authenticated freshness, restricted byte read-back)
     CDB_VERIFY_UNPAID_KEY   an approved registered-UNPAID key    (entitlement_required refusal)
   Administrative access is NOT exercised here: the protected operator owns it. It is reported as NOT_RUN, never as passed.
+
+  v3.0.1 (native-host hotfix of v3.0.0): native stdout and stderr are never merged (stderr is evidence in <label>.stderr.log, scanned for secrets, never parsed); every machine-readable
+  native value is validated before use (clock samples are exact UTC instants; wslpath, HOME, user and interpreter lines are single validated lines); an invalid clock ends phase A without
+  ever being reported OK; a phase that records a blocker is never reported OK; Audit always ends with a structured audit.json (a phase that aborts becomes a blocker and Audit continues
+  with the next phase); Audit readiness is explicitly HOST PREREQUISITES ONLY and never states or implies verified production admission. Prepare keeps every hard stop.
 
   Exit codes are the pipeline contract: 0 OK, 2 USAGE, 3 LOCKED (writer active), 4 PREFLIGHT_BLOCKED, 7 INTEGRITY_FAILURE, 10 PREPARED_NOT_PUBLISHED, 11 ADMISSION_DENIED,
   12 PARTIAL_PUBLICATION, 13 VERIFICATION_FAILED. A native step that fails with a contract code passes that code through; anything else is 1.
@@ -74,7 +79,7 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
 # ---- 0. fixed facts of this run (each is checked; a wrong value stops the run, nothing is guessed) ----
-$ScriptVersion = '3.0.0'
+$ScriptVersion = '3.0.1'
 $HandoffSchema = 'cdb_recovery_handoff/2'
 $VerifySchema = 'cdb_recovery_verify/1'
 $SecretNames = @('CDB_VERIFY_PAID_KEY', 'CDB_VERIFY_UNPAID_KEY')
@@ -82,6 +87,9 @@ $ContractCodes = @(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)
 $HoldCodes = @(6, 7, 11, 12)
 $script:ExitCode = 1
 $script:Blockers = [System.Collections.Generic.List[string]]::new()
+$script:StopMessages = [System.Collections.Generic.HashSet[string]]::new()
+$script:Aborts = [System.Collections.Generic.List[object]]::new()
+$script:ScriptFault = $false
 $script:Facts = [ordered]@{}
 $Ledger = [System.Collections.Generic.List[object]]::new()
 $Stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
@@ -139,7 +147,9 @@ function Add-Phase([string]$Phase, [string]$Status, [string]$Detail) {
 function Stop-Run([int]$Code, [string]$Reason, [string]$Detail) {
     $script:ExitCode = $Code
     Add-Phase 'STOP' $Reason $Detail
-    throw ($Reason + ': ' + $Detail)
+    $message = $Reason + ': ' + $Detail
+    $null = $script:StopMessages.Add($message)
+    throw $message
 }
 
 function Block-Run([int]$Code, [string]$Reason, [string]$Detail) {
@@ -164,6 +174,70 @@ function ConvertTo-Instant($Value) {
     return $null
 }
 
+function ConvertTo-ClockInstant($Value) {
+    # A clock sample is exactly yyyy-MM-ddTHH:mm:ssZ (what both `date -u +%Y-%m-%dT%H:%M:%SZ` and the Python strftime print). Anything else is NOT a clock reading.
+    if ($null -eq $Value) { return $null }
+    $t = ([string]$Value).Trim()
+    if ($t -notmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$') { return $null }
+    $r = [DateTimeOffset]::MinValue
+    $styles = [System.Globalization.DateTimeStyles]::AssumeUniversal -bor [System.Globalization.DateTimeStyles]::AdjustToUniversal
+    if ([DateTimeOffset]::TryParseExact($t, "yyyy-MM-dd'T'HH:mm:ss'Z'", [System.Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$r)) { return $r }
+    return $null
+}
+
+function Get-ClockSample($Result) {
+    # -> [pscustomobject]@{ Instant; Problem; IgnoredLines } from one native clock reading (stdout only). The value is the ONE stdout line that is an exact instant; zero or several is a problem.
+    if ($null -eq $Result) { return [pscustomobject]@{ Instant = $null; Problem = 'no result'; IgnoredLines = 0 } }
+    if (-not $Result.Ok) { return [pscustomobject]@{ Instant = $null; Problem = ('exit code ' + $Result.Code + '; stdout [' + (Get-Snippet $Result.Text 120) + ']; stderr [' + (Get-Snippet $Result.StdErr 120) + ']'); IgnoredLines = 0 } }
+    $nonEmpty = @(Get-Items $Result.Lines | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ -ne '' })
+    $exact = @($nonEmpty | Where-Object { $null -ne (ConvertTo-ClockInstant $_) })
+    if ($exact.Count -ne 1) { return [pscustomobject]@{ Instant = $null; Problem = ($exact.Count.ToString() + ' exact UTC instant line(s) in stdout [' + (Get-Snippet $Result.Text 120) + ']; stderr [' + (Get-Snippet $Result.StdErr 120) + ']'); IgnoredLines = $nonEmpty.Count } }
+    return [pscustomobject]@{ Instant = (ConvertTo-ClockInstant $exact[0]); Problem = ''; IgnoredLines = ($nonEmpty.Count - 1) }
+}
+
+function Close-BlockedPhase([string]$Phase, [int]$Before) {
+    # Audit continues after a blocker, so a phase that recorded one is NEVER reported OK. $true means: this phase ends here (its status is NOT_PASSED). Never true in Prepare, Verify or Reconcile (they stop at the first gate).
+    if ($script:Blockers.Count -eq $Before) { return $false }
+    $added = @($script:Blockers | Select-Object -Skip $Before)
+    Add-Phase $Phase 'NOT_PASSED' ('blocker(s) recorded in this phase: ' + ($added -join ', '))
+    return $true
+}
+
+function ConvertTo-CleanText([string]$Text) {
+    # Native output can carry NUL padding (UTF-16 text decoded as a single-byte code page, as wsl.exe writes its own messages) and CR. Neither is data.
+    if ($null -eq $Text) { return '' }
+    return (($Text -replace "`0", '') -replace "`r", '')
+}
+
+function Get-Snippet([string]$Text, [int]$Max = 300) {
+    if ([string]::IsNullOrEmpty($Text)) { return '' }
+    $one = ($Text -replace '\s+', ' ').Trim()
+    return $one.Substring(0, [Math]::Min($Max, $one.Length))
+}
+
+function Get-SingleLine($Lines) {
+    # The one non-empty trimmed line of a machine-readable native value, or $null when there is none or more than one (an ambiguous value is never guessed).
+    $kept = @(Get-Items $Lines | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ -ne '' })
+    if ($kept.Count -ne 1) { return $null }
+    return $kept[0]
+}
+
+function Read-StderrEvidence([string]$err, [string]$Where) {
+    # stderr is diagnostic evidence only: it stays in its own file, is scanned for the exact secret values (raw and NUL-stripped) and is NEVER merged into stdout or parsed as data.
+    if (-not (Test-Path -LiteralPath $err)) { return '' }
+    $raw = Get-Content -Raw -LiteralPath $err
+    if ($null -eq $raw) { return '' }
+    $clean = ConvertTo-CleanText $raw
+    try {
+        Assert-NoSecret $raw $Where
+        Assert-NoSecret $clean $Where
+    } catch {
+        Remove-Item -LiteralPath $err -Force
+        throw
+    }
+    return $clean
+}
+
 function Invoke-Capture {
     param([Parameter(Mandatory)][string]$Step, [Parameter(Mandatory)][string]$Exe, [string[]]$Arguments = @(), [int[]]$OkCodes = @(0), [switch]$Soft)
     $err = Join-Path $Evidence ($Step + '.stderr.log')
@@ -171,17 +245,7 @@ function Invoke-Capture {
     $code = $LASTEXITCODE
     $text = ($out -join "`n")
     Save-Text ($Step + '.result.json') $text
-    if (Test-Path -LiteralPath $err) {
-        $errText = Get-Content -Raw -LiteralPath $err
-        if ($null -ne $errText) {
-            try {
-                Assert-NoSecret $errText ($Step + '.stderr.log')
-            } catch {
-                Remove-Item -LiteralPath $err -Force
-                throw
-            }
-        }
-    }
+    $null = Read-StderrEvidence $err ($Step + '.stderr.log')
     $doc = $null
     try { $doc = $text | ConvertFrom-Json -Depth 32 } catch { $doc = $null }
     $res = [pscustomobject]@{ Code = $code; Doc = $doc; Text = $text; Summary = (Get-Prop $doc 'summary'); Reason = (Get-Prop $doc 'reason') }
@@ -192,26 +256,42 @@ function Invoke-Capture {
 }
 
 function Invoke-Native {
-    param([Parameter(Mandatory)][string]$Label, [Parameter(Mandatory)][string]$Exe, [string[]]$Arguments = @(), [int[]]$OkCodes = @(0))
-    $raw = @(& $Exe @Arguments 2>&1)
-    $code = $LASTEXITCODE
-    $lines = @($raw | ForEach-Object { "$_" })
+    # stdout is the value; stderr is evidence (<Label>.stderr.log). The two streams are never merged. -Soft returns a non-accepted exit code to the caller instead of stopping the run.
+    param([Parameter(Mandatory)][string]$Label, [Parameter(Mandatory)][string]$Exe, [string[]]$Arguments = @(), [int[]]$OkCodes = @(0), [switch]$Soft)
+    $err = Join-Path $Evidence ($Label + '.stderr.log')
+    $launchError = ''
+    $raw = @()
+    $code = -1
+    try {
+        $raw = @(& $Exe @Arguments 2>$err)
+        $code = $LASTEXITCODE
+    } catch {
+        $launchError = $_.Exception.Message
+    }
+    $lines = @($raw | ForEach-Object { ConvertTo-CleanText ([string]$_) })
     $text = ($lines -join "`n")
     Save-Text ($Label + '.txt') $text
-    if ($OkCodes -notcontains $code) {
-        Stop-Run (Convert-ChildCode $code) ($Label.ToUpperInvariant() + '_FAILED') ('exit code ' + $code + ': ' + $text.Substring(0, [Math]::Min(600, $text.Length)))
+    $errText = Read-StderrEvidence $err ($Label + '.stderr.log')
+    if ($launchError -ne '') { $errText = (($errText + "`n" + 'launch failed: ' + $launchError).Trim()) }
+    $res = [pscustomobject]@{ Code = $code; Ok = ($OkCodes -contains $code); Text = $text; Lines = $lines; StdErr = $errText }
+    if ((-not $res.Ok) -and (-not $Soft)) {
+        Stop-Run (Convert-ChildCode $code) ($Label.ToUpperInvariant() + '_FAILED') ('exit code ' + $code + '; stdout [' + (Get-Snippet $text 300) + ']; stderr [' + (Get-Snippet $errText 300) + ']')
     }
-    return [pscustomobject]@{ Code = $code; Text = $text; Lines = $lines }
+    return $res
 }
 
 function ConvertTo-HostPath([string]$WindowsPath) {
     $r = Invoke-Native 'wslpath-a' 'wsl.exe' @('-d', $Distro, '--', 'wslpath', '-a', ($WindowsPath -replace '\\', '/'))
-    return $r.Text.Trim()
+    $p = Get-SingleLine $r.Lines
+    if (($null -eq $p) -or ($p -notmatch '^/[^\x00-\x1f]*$')) { Stop-Run 4 'WSLPATH_UNREADABLE' ('wslpath -a did not return exactly one absolute POSIX path: stdout [' + (Get-Snippet $r.Text 200) + ']; stderr [' + (Get-Snippet $r.StdErr 200) + ']') }
+    return $p
 }
 
 function ConvertFrom-HostPath([string]$HostPath) {
     $r = Invoke-Native 'wslpath-w' 'wsl.exe' @('-d', $Distro, '--', 'wslpath', '-w', $HostPath)
-    return $r.Text.Trim()
+    $p = Get-SingleLine $r.Lines
+    if (($null -eq $p) -or ($p -notmatch '^([A-Za-z]:\\|\\\\)[^\x00-\x1f]*$')) { Stop-Run 4 'WSLPATH_UNREADABLE' ('wslpath -w did not return exactly one Windows path: stdout [' + (Get-Snippet $r.Text 200) + ']; stderr [' + (Get-Snippet $r.StdErr 200) + ']') }
+    return $p
 }
 
 function Invoke-Cli {
@@ -239,8 +319,10 @@ function Initialize-Run {
     }
     if (($Repo -match '\s') -or ($DataRoot -match '\s')) { Stop-Run 2 'PATHS_WITH_SPACES' 'paths with spaces are not supported by this procedure' }
     if ((@('Audit', 'Prepare') -contains $Mode) -and ($Commit -eq '')) { Stop-Run 2 'COMMIT_REQUIRED' ('-Commit (a full 40-hex SHA) is required in mode ' + $Mode) }
-    $null = Get-Command git -ErrorAction Stop
-    $PyVersion = (Invoke-Native 'init-python-version' $PythonExe @('-I', '-B', '-c', 'import sys;print(sys.version.split()[0])')).Text.Trim()
+    if ($null -eq (Get-Command git -ErrorAction SilentlyContinue)) { Stop-Run 4 'MISSING_ON_HOST' 'git is not on PATH (the launcher needs it; install Git for Windows, then re-run)' }
+    $pyRun = Invoke-Native 'init-python-version' $PythonExe @('-I', '-B', '-c', 'import sys;print(sys.version.split()[0])')
+    $PyVersion = Get-SingleLine $pyRun.Lines
+    if (($null -eq $PyVersion) -or ($PyVersion -notmatch '^[0-9]+\.[0-9]+\.[0-9]+')) { Stop-Run 4 'WINDOWS_PYTHON_VERSION_UNREADABLE' ('the Windows interpreter did not print exactly one version line: stdout [' + (Get-Snippet $pyRun.Text 120) + ']; stderr [' + (Get-Snippet $pyRun.StdErr 120) + ']') }
     foreach ($sub in @('writer-status', 'admission-status', 'handoff-bind', 'git-readiness', 'deployment-parity', 'verify-published')) {
         $h = Invoke-Capture -Step ('init-tooling-' + $sub) -Exe $PythonExe -Arguments @('-B', $Launcher, $sub, '--help') -Soft
         if ($h.Code -ne 0) { Stop-Run 4 'TOOLS_TOO_OLD' ('this checkout has no launcher subcommand ' + $sub + '. Switch the repository to the reviewed v3 revision first (see the header). Nothing was changed.') }
@@ -259,24 +341,46 @@ function Initialize-Run {
 
 # ---- A. clocks: Windows UTC, WSL UTC and the UTC of both Python interpreters must agree ----
 function Test-Clocks {
+    $before = $script:Blockers.Count
     $win = [DateTimeOffset]::UtcNow
-    $wslText = (Invoke-Native 'A-wsl-clock' 'wsl.exe' @('-d', $Distro, '--', 'date', '-u', '+%Y-%m-%dT%H:%M:%SZ')).Text.Trim()
     $pyCode = 'import datetime;print(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))'
-    $winPy = (Invoke-Native 'A-windows-python-clock' $PythonExe @('-I', '-B', '-c', $pyCode)).Text.Trim()
-    $wslPy = (Invoke-Native 'A-wsl-python-clock' 'wsl.exe' @('-d', $Distro, '--', 'python3', '-c', $pyCode)).Text.Trim()
-    $instants = @($win, (ConvertTo-Instant $wslText), (ConvertTo-Instant $winPy), (ConvertTo-Instant $wslPy))
-    if (@($instants | Where-Object { $null -eq $_ }).Count -gt 0) { Block-Run 4 'CLOCK_UNREADABLE' ('wsl [' + $wslText + '] windows-python [' + $winPy + '] wsl-python [' + $wslPy + ']') }
-    $ticks = @($instants | ForEach-Object { $_.UtcTicks })
+    $sources = @(
+        @{ Name = 'wsl'; Label = 'A-wsl-clock'; Exe = 'wsl.exe'; Arguments = @('-d', $Distro, '--', 'date', '-u', '+%Y-%m-%dT%H:%M:%SZ') },
+        @{ Name = 'windows_python'; Label = 'A-windows-python-clock'; Exe = $PythonExe; Arguments = @('-I', '-B', '-c', $pyCode) },
+        @{ Name = 'wsl_python'; Label = 'A-wsl-python-clock'; Exe = 'wsl.exe'; Arguments = @('-d', $Distro, '--', 'python3', '-c', $pyCode) })
+    # All four samples are read and validated BEFORE any property of any sample is touched.
+    $samples = [ordered]@{ windows = $win }
+    $problems = [System.Collections.Generic.List[string]]::new()
+    $ignored = 0
+    foreach ($s in $sources) {
+        $sample = Get-ClockSample (Invoke-Native $s.Label $s.Exe $s.Arguments -Soft)
+        $samples[$s.Name] = $sample.Instant
+        $ignored += $sample.IgnoredLines
+        if ($null -eq $sample.Instant) { $problems.Add($s.Name + ': ' + $sample.Problem) }
+    }
+    $shown = [ordered]@{}
+    foreach ($k in $samples.Keys) { $shown[$k] = $(if ($null -eq $samples[$k]) { $null } else { $samples[$k].ToString('o') }) }
+    $script:Facts['local_time_zone'] = [TimeZoneInfo]::Local.Id
+    if ($problems.Count -gt 0) {
+        $script:Facts['clock_check'] = [ordered]@{ status = 'CLOCK_UNREADABLE'; samples = $shown; problems = @($problems); tolerance_seconds = $ClockToleranceSeconds }
+        Block-Run 4 'CLOCK_UNREADABLE' ('no clock verdict: ' + ($problems -join ' | ') + '. This is not evidence of skew and not evidence of agreement.')
+        if (Close-BlockedPhase 'A' $before) { return }
+    }
+    $ticks = @($samples.Values | ForEach-Object { $_.UtcTicks })
     $skew = (($ticks | Measure-Object -Maximum).Maximum - ($ticks | Measure-Object -Minimum).Minimum) / [double][TimeSpan]::TicksPerSecond
     $script:Facts['clock_skew_seconds'] = [Math]::Round($skew, 1)
-    $script:Facts['local_time_zone'] = [TimeZoneInfo]::Local.Id
-    if ($skew -gt $ClockToleranceSeconds) { Block-Run 4 'CLOCK_SKEW' ('{0:N0} s between Windows, WSL and the two Python UTC clocks (limit {1}). Fix the clock (for example wsl --shutdown after resume): this procedure never changes a clock.' -f $skew, $ClockToleranceSeconds) }
+    $script:Facts['clock_check'] = [ordered]@{ status = $(if ($skew -gt $ClockToleranceSeconds) { 'CLOCK_SKEW' } else { 'OK' }); samples = $shown; skew_seconds = [Math]::Round($skew, 1); tolerance_seconds = $ClockToleranceSeconds; ignored_stdout_lines = $ignored }
+    if ($skew -gt $ClockToleranceSeconds) {
+        Block-Run 4 'CLOCK_SKEW' ('{0:N0} s between Windows, WSL and the two Python UTC clocks (limit {1}). Fix the clock (for example wsl --shutdown after resume): this procedure never changes a clock.' -f $skew, $ClockToleranceSeconds)
+        if (Close-BlockedPhase 'A' $before) { return }
+    }
     Add-Phase 'A' 'OK' ('UTC {0}, max skew {1:N1} s over 4 clocks, local zone {2}' -f $win.ToString('o'), $skew, [TimeZoneInfo]::Local.Id)
 }
 
 # ---- B. git: tracked + untracked + worktrees + effective TLS + clone shape + the MINIMUM object set (never the full history) ----
 function Test-Git {
     param([switch]$Remediate)
+    $before = $script:Blockers.Count
     $g = Invoke-Cli -Step 'B-git-readiness' -CliArgs @('git-readiness', '--repo', $Repo, '--commit', $Commit) -Soft
     $s = $g.Summary
     $reasons = @(Get-Items (Get-Prop $s 'reasons'))
@@ -299,18 +403,25 @@ function Test-Git {
     $w = Invoke-CliWsl -Step 'B-git-readiness-wsl' -CliArgs @('git-readiness', '--repo', (ConvertTo-HostPath $Repo), '--commit', $Commit) -Soft
     $wr = @(Get-Items (Get-Prop $w.Summary 'reasons') | Where-Object { $_ -notlike 'OBJECTS_MISSING:*' })
     if ($wr.Count -gt 0) { Block-Run 4 'WSL_GIT_NOT_READY' ('WSL git reports ' + ($wr -join ', ') + ' for the same repository (see B-git-readiness-wsl.result.json)') }
+    if (Close-BlockedPhase 'B' $before) { return }
     Add-Phase 'B' 'OK' ('HEAD {0}, branch [{1}], worktrees {2}, untracked {3}, TLS verification on, WSL git agrees' -f (Get-Prop $s 'head'), (Get-Prop $s 'branch'), (Get-Prop (Get-Prop $s 'worktrees') 'count'), (Get-Prop (Get-Prop $s 'worktree') 'untracked'))
 }
 
 # ---- C. stage runtime: the real contract (venv fingerprint + step-environment probe at THIS commit), not a version regex ----
 function Test-Runtime {
     param([switch]$Remediate)
-    $user = (Invoke-Native 'C-wsl-user' 'wsl.exe' @('-d', $Distro, '--', 'id', '-un')).Text.Trim()
-    $wslHome = (Invoke-Native 'C-wsl-home' 'wsl.exe' @('-d', $Distro, '--', 'printenv', 'HOME')).Text.Trim()
-    if ($wslHome -notmatch '^/(home/[A-Za-z0-9._-]+|root)$') { Block-Run 4 'WSL_HOME_UNEXPECTED' ('HOME is ' + $wslHome) }
-    $py = (Invoke-Native 'C-wsl-python' 'wsl.exe' @('-d', $Distro, '--', 'python3', '--version')).Text.Trim()
-    $node = (Invoke-Native 'C-wsl-node' 'wsl.exe' @('-d', $Distro, '--', 'node', '--version')).Text.Trim()
-    if ($node -notmatch ('^v' + $ExpectedNodeMajor + '\.')) { Block-Run 4 'NODE_MAJOR_UNSUPPORTED' ('the gateway predicates run under Node ' + $ExpectedNodeMajor + ' (the repository workflows declare it); found ' + $node) }
+    $before = $script:Blockers.Count
+    # Each value is ONE validated stdout line. An unreadable or unexpected value is a blocker and ends the phase: nothing downstream is built on it.
+    $user = Get-SingleLine (Invoke-Native 'C-wsl-user' 'wsl.exe' @('-d', $Distro, '--', 'id', '-un')).Lines
+    if (($null -eq $user) -or ($user -notmatch '^[A-Za-z_][A-Za-z0-9._-]*\$?$')) { Block-Run 4 'WSL_USER_UNREADABLE' 'id -un did not return exactly one user name on stdout (see C-wsl-user.txt and C-wsl-user.stderr.log)' }
+    $wslHome = Get-SingleLine (Invoke-Native 'C-wsl-home' 'wsl.exe' @('-d', $Distro, '--', 'printenv', 'HOME')).Lines
+    if (($null -eq $wslHome) -or ($wslHome -notmatch '^/(home/[A-Za-z0-9._-]+|root)$')) { Block-Run 4 'WSL_HOME_UNEXPECTED' ('HOME is [' + [string]$wslHome + '] (expected exactly one line: /home/<user> or /root; see C-wsl-home.txt and C-wsl-home.stderr.log)') }
+    $py = Get-SingleLine (Invoke-Native 'C-wsl-python' 'wsl.exe' @('-d', $Distro, '--', 'python3', '--version')).Lines
+    if (($null -eq $py) -or ($py -notmatch '^Python [0-9]+\.[0-9]+\.[0-9]+')) { Block-Run 4 'WSL_PYTHON_UNREADABLE' 'python3 --version did not return exactly one version line on stdout (see C-wsl-python.txt and C-wsl-python.stderr.log)' }
+    $node = Get-SingleLine (Invoke-Native 'C-wsl-node' 'wsl.exe' @('-d', $Distro, '--', 'node', '--version')).Lines
+    if (($null -eq $node) -or ($node -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$')) { Block-Run 4 'WSL_NODE_UNREADABLE' 'node --version did not return exactly one version line on stdout (see C-wsl-node.txt and C-wsl-node.stderr.log)' }
+    elseif ($node -notmatch ('^v' + $ExpectedNodeMajor + '\.')) { Block-Run 4 'NODE_MAJOR_UNSUPPORTED' ('the gateway predicates run under Node ' + $ExpectedNodeMajor + ' (the repository workflows declare it); found ' + $node) }
+    if (Close-BlockedPhase 'C' $before) { return }
     $script:StageVenv = $wslHome + '/.cdb/stage-venv'
     $repoWsl = ConvertTo-HostPath $Repo
     $v = Invoke-CliWsl -Step 'C-stage-venv-check' -CliArgs @('stage-venv', '--repo', $repoWsl, '--commit', $Commit, '--venv', $script:StageVenv, '--check-only') -Soft
@@ -324,11 +435,13 @@ function Test-Runtime {
     $rt = Invoke-CliWsl -Step 'C-runtime-check' -CliArgs @('runtime-check', '--repo', $repoWsl, '--commit', $Commit, '--stage-venv', $script:StageVenv) -Soft
     if ($rt.Reason -ne 'RUNTIME_READY') { Block-Run 4 'RUNTIME_NOT_READY' ('runtime-check reported ' + $rt.Reason + ' (exit ' + $rt.Code + ')') }
     $script:Facts['runtime'] = [ordered]@{ wsl_user = $user; wsl_home = $wslHome; python = $py; node = $node; stage_venv = $script:StageVenv; venv_status = $v.Reason; runtime_check = $rt.Reason }
+    if (Close-BlockedPhase 'C' $before) { return }
     Add-Phase 'C' 'OK' ('WSL user {0}, HOME {1}, {2}, node {3}, venv {4} ({5}), runtime-check {6}' -f $user, $wslHome, $py, $node, $script:StageVenv, $v.Reason, $rt.Reason)
 }
 
 # ---- D. the slot the resolver selects NOW (the adapter resolves again; the executed slot is what binds, see Prepare) ----
 function Resolve-PreflightSlot {
+    $before = $script:Blockers.Count
     $slot = Invoke-Cli -Step 'D-slot' -CliArgs @('slot', '--config', $Cfg)
     $status = Invoke-Cli -Step 'D-status' -CliArgs @('status', '--state-dir', $State)
     $script:PreflightSlot = [string](Get-Prop $slot.Doc 'slot')
@@ -338,6 +451,7 @@ function Resolve-PreflightSlot {
     if ((Get-Prop $row 'status') -eq 'COMMITTED') {
         Block-Run 4 'SLOT_ALREADY_COMMITTED' ('slot ' + $script:PreflightSlot + ' is already COMMITTED; an already-committed historical slot is never reused to bypass acquisition. Next slot starts ' + (Get-Prop $slot.Doc 'next_slot_start_utc'))
     }
+    if (Close-BlockedPhase 'D' $before) { return }
     Add-Phase 'D' 'OK' ('preflight slot {0} phase {1} ledger status [{2}] state generation {3}' -f $script:PreflightSlot, (Get-Prop $slot.Doc 'phase'), (Get-Prop $row 'status'), (Get-Prop $status.Doc 'current_generation'))
 }
 
@@ -386,6 +500,7 @@ function Observe-Production {
 
 # ---- F. writer exclusion: local atomic evidence (native locks, fence, reservation, slot ledger, hold, serving pointer) plus the production generation; never anonymous HTTP outcomes ----
 function Test-WriterExclusion {
+    $before = $script:Blockers.Count
     $args2 = @('writer-status', '--state-dir', $State, '--production-evidence', $script:ProductionEvidence)
     if ($null -ne $script:ProductionGeneration) { $args2 += @('--production-generated-at', $script:ProductionGeneration) }
     $w = Invoke-Cli -Step 'F-writer-status' -CliArgs $args2
@@ -403,12 +518,15 @@ function Test-WriterExclusion {
     if ($others.Count -gt 0) { Block-Run 3 'OTHER_PIPELINE_PROCESS_RUNNING' ('process id(s) ' + (($others | ForEach-Object { $_.ProcessId }) -join ', ') + ' on Windows. Wait for it: nothing is terminated.') }
     $wslBusy = Invoke-Native 'F-wsl-processes' 'wsl.exe' @('-d', $Distro, '--exec', 'pgrep', '-af', '[l]aunch\.py') -OkCodes @(0, 1)
     if ($wslBusy.Code -eq 0) { Block-Run 3 'OTHER_PIPELINE_PROCESS_RUNNING_IN_WSL' $wslBusy.Text }
+    if (Close-BlockedPhase 'F' $before) { return }
     Add-Phase 'F' 'OK' ('writer verdict {0}; no other pipeline process; production generation evidence {1}' -f $verdict, $script:ProductionEvidence)
 }
 
 # ---- G. authority readiness: what this host CAN verify, and an explicit list of what it cannot ----
 function Test-AuthorityReadiness {
+    $before = $script:Blockers.Count
     $verified = [System.Collections.Generic.List[string]]::new()
+    $inspected = [ordered]@{ protected_caller = $false; deployed_worker_parity = $false }
     if ($AuthorityCallerPath -eq '') {
         if ($Mode -eq 'Prepare') {
             Block-Run 4 'AUTHORITY_CALLER_PATH_REQUIRED' 'pass the exact path of the protected final-admission caller (-AuthorityCallerPath); it is never searched for'
@@ -423,7 +541,10 @@ function Test-AuthorityReadiness {
         if ((Get-Prop $caller 'exists') -ne $true) { Block-Run 4 'AUTHORITY_CALLER_ABSENT' $AuthorityCallerPath }
         elseif ((Get-Prop $caller 'matches_recorded') -ne $true) { Block-Run 4 'AUTHORITY_CALLER_NOT_THE_RECORDED_ONE' 'the caller script hash differs from the recorded one: it is not the reviewed protected caller' }
         elseif ([int](Get-Prop $caller 'parse_error_count') -ne 0) { Block-Run 4 'AUTHORITY_CALLER_DOES_NOT_PARSE' ('parse errors: ' + (Get-Prop $caller 'parse_error_count')) }
-        else { $verified.Add('protected caller present, equals the recorded SHA-256 and parses') }
+        else {
+            $verified.Add('protected caller present, equals the recorded SHA-256 and parses')
+            $inspected['protected_caller'] = $true
+        }
         $script:ProtectedInspection = $inspection
     }
     if ($ExpectWorkerCommit -eq '') {
@@ -435,7 +556,10 @@ function Test-AuthorityReadiness {
     } else {
         $dp = Invoke-Cli -Step 'G-deployment-parity' -CliArgs @('deployment-parity', '--repo', $Repo, '--expect-worker-commit', $ExpectWorkerCommit) -Soft
         if ($dp.Code -ne 0) { Block-Run 4 'DEPLOYED_WORKER_PARITY_NOT_ESTABLISHED' ((@(Get-Items (Get-Prop $dp.Summary 'reasons'))) -join ', ') }
-        else { $verified.Add('gateway Worker sources at this checkout equal those at the deployed Worker commit') }
+        else {
+            $verified.Add('gateway Worker sources at this checkout equal those at the deployed Worker commit')
+            $inspected['deployed_worker_parity'] = $true
+        }
     }
     if (($Mode -eq 'Prepare') -and (-not $OperatorAcknowledgesAuthorityReady)) {
         Block-Run 4 'OPERATOR_ACKNOWLEDGEMENT_REQUIRED' 'pass -OperatorAcknowledgesAuthorityReady only after the protected authority confirms it is staffed and ready NOW (it is recorded as an acknowledgement, not as evidence)'
@@ -448,13 +572,28 @@ function Test-AuthorityReadiness {
         'rollback availability: ACKNOWLEDGED_NOT_VERIFIED (protected authority)',
         'resource and financial evidence producers: ACKNOWLEDGED_NOT_VERIFIED (protected authority)',
         'current transaction state of the production writer: ACKNOWLEDGED_NOT_VERIFIED (protected authority)')
-    $script:Facts['authority_readiness'] = [ordered]@{ verified_here = @($verified); acknowledged_not_verified = $unverifiable; operator_acknowledged = [bool]$OperatorAcknowledgesAuthorityReady }
-    $gStatus = $(if ($verified.Count -gt 0) { 'OK' } else { 'NOT_INSPECTED' })
-    Add-Phase 'G' $gStatus ('verified here: [{0}]; acknowledged, NOT verified: {1} item(s) (the authority owns them)' -f (@($verified) -join '; '), $unverifiable.Count)
+    $script:Facts['authority_readiness'] = [ordered]@{
+        scope = 'HOST_SIDE_PRESENCE_AND_PARITY_CHECKS_ONLY'
+        inspected = $inspected
+        verified_here = @($verified)
+        acknowledged_not_verified = $unverifiable
+        operator_acknowledged = [bool]$OperatorAcknowledgesAuthorityReady
+        production_admission_verified = $false
+        authority_receipts_verified = $false
+        release_grant_verified = $false
+        publication_authorized = $false
+    }
+    if (Close-BlockedPhase 'G' $before) { return }
+    # Never plain OK: nothing in this host-side phase can establish that the protected authority will admit or publish.
+    $gStatus = 'NOT_INSPECTED'
+    if ($inspected['protected_caller'] -and $inspected['deployed_worker_parity']) { $gStatus = 'INSPECTED_ADMISSION_NOT_VERIFIED' }
+    elseif ($inspected['protected_caller'] -or $inspected['deployed_worker_parity']) { $gStatus = 'PARTIALLY_INSPECTED_ADMISSION_NOT_VERIFIED' }
+    Add-Phase 'G' $gStatus ('verified here: [{0}]; production admission, role receipts, release grant and publication authorization are NOT verified here; acknowledged, NOT verified: {1} item(s) (the authority owns them)' -f (@($verified) -join '; '), $unverifiable.Count)
 }
 
 # ---- H. host coordination: scheduled tasks (reported; a RUNNING one blocks) ----
 function Test-HostCoordination {
+    $before = $script:Blockers.Count
     $tasks = @(Get-ScheduledTask -TaskName 'CDB-APEX-*' -ErrorAction SilentlyContinue)
     $rows = @()
     foreach ($t in $tasks) {
@@ -462,19 +601,52 @@ function Test-HostCoordination {
         if ([string]$t.State -eq 'Running') { Block-Run 3 'SCHEDULED_TASK_RUNNING' ($t.TaskName + ' is running now. Wait for it: single-writer fencing would stop one of the two runs anyway, and nothing is terminated.') }
     }
     $script:Facts['scheduled_tasks'] = $rows
+    if (Close-BlockedPhase 'H' $before) { return }
     Add-Phase 'H' 'OK' ('{0} CDB-APEX task(s): {1}' -f $tasks.Count, ($rows -join ', '))
+}
+
+function Invoke-PhaseBody([string]$Phase, [switch]$Remediate) {
+    switch ($Phase) {
+        '0' { Initialize-Run }
+        'A' { Test-Clocks }
+        'B' { Test-Git -Remediate:$Remediate }
+        'C' { Test-Runtime -Remediate:$Remediate }
+        'D' { Resolve-PreflightSlot }
+        'E' { $null = Observe-Production }
+        'F' { Test-WriterExclusion }
+        'G' { Test-AuthorityReadiness }
+        'H' { Test-HostCoordination }
+        default { Stop-Run 2 'UNKNOWN_PHASE' $Phase }
+    }
+}
+
+function Invoke-GuardedPhase([string]$Phase, [switch]$Remediate) {
+    # Prepare, Verify and Reconcile run the phase directly: Block-Run and Stop-Run end the run at the first gate. Audit must still deliver audit.json, so a phase that aborts becomes a blocker and
+    # Audit goes on with the next phase. An abort is never a pass: the phase is reported ABORTED and the audit is not ready. A SECRET_IN_EVIDENCE stop is never absorbed.
+    if ($Mode -ne 'Audit') {
+        Invoke-PhaseBody $Phase -Remediate:$Remediate
+        return
+    }
+    try {
+        Invoke-PhaseBody $Phase -Remediate:$Remediate
+    } catch {
+        $message = $_.Exception.Message
+        if ($message -like 'SECRET_IN_EVIDENCE*') { throw }
+        $controlled = $script:StopMessages.Contains($message)
+        $reason = $(if ($controlled) { ($message -split ':', 2)[0] } else { 'UNEXPECTED_ERROR_IN_PHASE_' + $Phase })
+        $script:Blockers.Add($reason)
+        if (-not $controlled) { $script:ScriptFault = $true }
+        $script:Aborts.Add([ordered]@{ phase = $Phase; reason = $reason; controlled_stop = $controlled; detail = (Get-Snippet $message 400) })
+        Add-Phase 'BLOCKED' $reason ('phase ' + $Phase + ' aborted: ' + (Get-Snippet $message 400))
+        Add-Phase $Phase 'ABORTED' ('the phase did not complete; this is not a pass (' + $reason + ')')
+    }
 }
 
 function Invoke-Preflight {
     param([switch]$Remediate)
-    Test-Clocks
-    Test-Git -Remediate:$Remediate
-    Test-Runtime -Remediate:$Remediate
-    Resolve-PreflightSlot
-    $null = Observe-Production
-    Test-WriterExclusion
-    Test-AuthorityReadiness
-    Test-HostCoordination
+    foreach ($phase in @('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H')) {
+        Invoke-GuardedPhase $phase -Remediate:$Remediate
+    }
 }
 
 function Write-Json([string]$Name, $Object) {
@@ -485,12 +657,38 @@ function Write-Json([string]$Name, $Object) {
 
 # ---- MODE: Audit (read-only) ----
 function Invoke-Audit {
-    Invoke-Preflight
+    Invoke-GuardedPhase '0'
+    if ($script:Blockers.Count -eq 0) {
+        Invoke-Preflight
+    } else {
+        $script:Facts['preflight'] = 'SKIPPED: phase 0 did not complete, so no later phase can be trusted to run'
+        Add-Phase 'PREFLIGHT' 'SKIPPED' 'phase 0 (initialization) did not complete'
+    }
+    if (-not $script:Facts.Contains('script_version')) { $script:Facts['script_version'] = $ScriptVersion }
+    if (-not $script:Facts.Contains('script_sha256')) { $script:Facts['script_sha256'] = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant() }
+    $script:Facts['phase_aborts'] = @($script:Aborts)
     $ready = ($script:Blockers.Count -eq 0)
-    $doc = [ordered]@{ schema = 'cdb_recovery_audit/1'; at = (Get-Date).ToUniversalTime().ToString('o'); read_only = $true; ready_for_prepare = $ready; blockers = @($script:Blockers); facts = $script:Facts }
+    $outstanding = @()
+    if ($AuthorityCallerPath -eq '') { $outstanding += 'AuthorityCallerPath' }
+    if ($ExpectWorkerCommit -eq '') { $outstanding += 'ExpectWorkerCommit' }
+    if (-not $OperatorAcknowledgesAuthorityReady) { $outstanding += 'OperatorAcknowledgesAuthorityReady' }
+    # ready_for_prepare keeps its v3.0.0 meaning (no host blocker). It is NOT a statement about the protected authority: see readiness.
+    $readiness = [ordered]@{
+        scope = 'HOST_PREREQUISITES_ONLY'
+        host_prerequisites_met = $ready
+        prepare_inputs_outstanding = $outstanding
+        production_admission_verified = $false
+        authority_receipts_verified = $false
+        release_grant_verified = $false
+        publication_authorized = $false
+        statement = 'Audit reads the host. It cannot and does not verify protected admission, role receipts, a release grant or publication authorization; the protected authority owns them.'
+    }
+    $doc = [ordered]@{ schema = 'cdb_recovery_audit/1'; at = (Get-Date).ToUniversalTime().ToString('o'); read_only = $true; script_version = $ScriptVersion; ready_for_prepare = $ready; readiness = $readiness; blockers = @($script:Blockers); facts = $script:Facts }
     $sha = Write-Json 'audit.json' $doc
-    Add-Phase 'AUDIT' $(if ($ready) { 'READY_FOR_PREPARE' } else { 'NOT_READY' }) ('{0} blocker(s): {1}; audit.json sha256 {2}' -f $script:Blockers.Count, (@($script:Blockers) -join ', '), $sha)
-    $script:ExitCode = $(if ($ready) { 0 } else { 4 })
+    $verdict = 'NOT_READY'
+    if ($ready) { $verdict = $(if ($outstanding.Count -eq 0) { 'HOST_READY_FOR_PREPARE' } else { 'HOST_PREREQUISITES_MET_AUTHORITY_INPUTS_OUTSTANDING' }) }
+    Add-Phase 'AUDIT' $verdict ('{0} blocker(s): {1}; host prerequisites only, production admission NOT verified; Prepare inputs outstanding: [{2}]; audit.json sha256 {3}' -f $script:Blockers.Count, (@($script:Blockers) -join ', '), ($outstanding -join ', '), $sha)
+    $script:ExitCode = $(if ($ready) { 0 } elseif ($script:ScriptFault) { 1 } else { 4 })
 }
 
 # ---- MODE: Prepare (authorized candidate preparation; mutates the object store, venv, state, candidate and reservation; never publishes) ----
@@ -715,7 +913,7 @@ $script:HandoffSha = ''
 
 try {
     New-Item -ItemType Directory -Force -Path $Evidence | Out-Null
-    Initialize-Run
+    if ($Mode -ne 'Audit') { Initialize-Run }
     if ($Mode -eq 'Audit') { Invoke-Audit }
     if ($Mode -eq 'Prepare') { Invoke-Prepare }
     if ($Mode -eq 'Verify') { Invoke-Verify }
