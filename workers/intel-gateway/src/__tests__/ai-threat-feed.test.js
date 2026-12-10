@@ -309,26 +309,39 @@ function gateway(feedAgeSec) {
   return { env, req };
 }
 
-test("router: public offer and health, anonymous live is the FREE projection", async () => {
+test("router: offer stays public; live and health are paid-only (OD-1..OD-4), PRO reads the full projection", async () => {
   const { req } = gateway(600);
   const offer = await req("/api/ai-feed/offer");
   assert.equal(offer.status, 200);
   assert.equal(offer.body.sku, "cdb-aish-feed");
-  assert.equal((await req("/api/ai-feed/health")).status, 200);
-  const live = await req("/api/ai-feed/live");
-  assert.equal(live.status, 200);
-  assert.equal(live.body.tier, "FREE");
-  assert.equal(live.headers.get("Cache-Control"), "no-store");
-  assert.equal(live.body.items.every((i) => i.locked && !("source_url" in i)), true);
+  // OD-1..OD-4 (restricted-surface-policy 1.2.0): the anonymous FREE projection of the
+  // live feed and the anonymous health probe are no longer served. The FREE branch of the
+  // handler is retained (deprecated, unreachable on this route); the router refuses first.
+  const anonHealth = await req("/api/ai-feed/health");
+  assert.equal(anonHealth.status, 401);
+  assert.equal(anonHealth.body.error, "authentication_required");
+  const anon = await req("/api/ai-feed/live");
+  assert.equal(anon.status, 401);
+  assert.equal(anon.body.error, "authentication_required");
+  assert.equal("items" in anon.body, false);
+  assert.equal(anon.headers.get("Cache-Control"), "no-store");
+  const proHealth = await req("/api/ai-feed/health", { headers: { "X-API-Key": PRO_KEY } });
+  assert.equal(proHealth.status, 200);
   const pro = await req("/api/ai-feed/live", { headers: { "X-API-Key": PRO_KEY } });
+  assert.equal(pro.status, 200);
   assert.equal(pro.body.tier, "PRO");
+  assert.equal(pro.headers.get("Cache-Control"), "no-store");
   assert.equal(pro.body.items.find((i) => i.id === AI_ADV.id).source_url, AI_ADV.source_url);
 });
 
-test("router: stale R2 feed -> 503", async () => {
+test("router: stale R2 feed -> 503 for the paid caller; anonymous is refused before freshness is disclosed", async () => {
   const { req } = gateway(9 * 3600);
-  assert.equal((await req("/api/ai-feed/live")).status, 503);
-  assert.equal((await req("/api/ai-feed/health")).status, 503);
+  const auth = { headers: { "X-API-Key": PRO_KEY } };
+  assert.equal((await req("/api/ai-feed/live", auth)).status, 503);
+  assert.equal((await req("/api/ai-feed/health", auth)).status, 503);
+  // A stale feed must not become observable to an anonymous caller via a different status.
+  assert.equal((await req("/api/ai-feed/live")).status, 401);
+  assert.equal((await req("/api/ai-feed/health")).status, 401);
 });
 
 test("router: ingest needs X-Admin-Key, rejects a missing source_url with 400, persists to SECURITY_HUB_KV", async () => {

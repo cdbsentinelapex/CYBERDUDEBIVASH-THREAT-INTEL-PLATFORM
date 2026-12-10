@@ -7,6 +7,8 @@ import {
   applyCorsPolicy,
   buildPreflightResponse,
 } from "../cors-policy.js";
+// Dependency-free (zero imports), so it keeps this file independent of index.js's import chain.
+import { RESTRICTED_EXACT_SURFACES } from "../restricted-surface-policy.js";
 
 // ---------------------------------------------------------------------------
 // SENTINEL APEX PUBLIC-REPO ZERO-TRUST -- PHASE 3: authenticated CORS +
@@ -36,12 +38,25 @@ function okResponse(body = { ok: true }) {
 }
 
 // -- Case 1: public anonymous GET, arbitrary legitimate Internet origin -----
+// Policy 1.2.0: /api/feed.json is restricted intelligence delivery now (OD-1) and
+// is no longer a PUBLIC example; /api/pricing is the commercial acquisition
+// route that stays public (restricted-surface-policy.js PUBLIC_COMMERCIAL_SURFACES).
 test("Case 1: public route + arbitrary origin -> documented public wildcard policy", () => {
-  const r = req("https://intel.cyberdudebivash.com/api/feed.json", { Origin: "https://some-random-site.example" });
-  const { acao, vary } = resolveCorsForRoute(r, "/api/feed.json", "GET");
+  const r = req("https://intel.cyberdudebivash.com/api/pricing", { Origin: "https://some-random-site.example" });
+  const { acao, vary } = resolveCorsForRoute(r, "/api/pricing", "GET");
   assert.equal(acao, "*");
   assert.equal(vary, false); // wildcard doesn't depend on Origin -- no cache-poisoning surface to Vary against
-  assert.equal(classifyRoute("/api/feed.json", "GET").bucket, "PUBLIC");
+  assert.equal(classifyRoute("/api/pricing", "GET").bucket, "PUBLIC");
+});
+
+test("restricted intelligence (policy 1.2.0, OD-1..OD-4) is never wildcard-CORS or a PUBLIC route", () => {
+  for (const path of Object.keys(RESTRICTED_EXACT_SURFACES)) {
+    assert.notEqual(classifyRoute(path, "GET").bucket, "PUBLIC", `${path} must not be a PUBLIC (wildcard, edge-cacheable) route`);
+    const r = req("https://intel.cyberdudebivash.com" + path, { Origin: "https://some-random-site.example" });
+    const { acao } = resolveCorsForRoute(r, path, "GET");
+    assert.notEqual(acao, "*", `${path} must not answer a hostile origin with a wildcard`);
+    assert.ok(!acao, `${path} must not reflect an unapproved origin`);
+  }
 });
 
 // -- Case 2: authenticated/customer endpoint, approved origin ---------------
@@ -161,12 +176,12 @@ test("request correlation is browser-readable and X-Request-ID is allowed by pre
   assert.equal(res.status, 204);
   assert.match(res.headers.get("Access-Control-Allow-Headers") || "", /X-Request-ID/i);
 
-  const publicPreflight = req("https://intel.cyberdudebivash.com/api/feed.json", {
+  const publicPreflight = req("https://intel.cyberdudebivash.com/api/pricing", {
     Origin: EVIL,
     "Access-Control-Request-Method": "GET",
     "Access-Control-Request-Headers": "x-request-id",
   });
-  const publicRes = buildPreflightResponse(publicPreflight, "/api/feed.json");
+  const publicRes = buildPreflightResponse(publicPreflight, "/api/pricing");
   assert.equal(publicRes.status, 204);
   assert.match(publicRes.headers.get("Access-Control-Allow-Headers") || "", /X-Request-ID/i);
 });

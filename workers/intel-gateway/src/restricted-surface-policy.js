@@ -45,12 +45,14 @@
 //   * /api/health (status) and /api/health/live (liveness). They stay public
 //     with truthful HTTP semantics; only their disclosure is reduced (see
 //     publicHealthProjection()).
-//   * Surfaces the owner did not list (for example the FREE-tier projection of
-//     /api/feed.json and /api/v1/intel/latest.json). Their behavior is
-//     unchanged by this module.
+//   * Surfaces the owner did not list. Their behavior is unchanged by this
+//     module. (1.2.0: the FREE-tier projection of /api/feed.json,
+//     /api/v1/intel/latest.json and the other OD-1..OD-4 surfaces was
+//     classified by the owner as restricted intelligence delivery; see the
+//     1.2.0 block in RESTRICTED_EXACT_SURFACES.)
 // =============================================================================
 
-export const RESTRICTED_SURFACE_POLICY_VERSION = "1.1.0";
+export const RESTRICTED_SURFACE_POLICY_VERSION = "1.2.0";
 
 /** Tiers that a paid commercial subscription resolves to (resolveAuth's TIERS). */
 export const PAID_TIERS = Object.freeze(["PRO", "ENTERPRISE", "MSSP"]);
@@ -81,6 +83,43 @@ export const RESTRICTED_EXACT_SURFACES = Object.freeze({
   // was served to anonymous callers ("public read, tier-redacted"). The offer
   // (/api/watchdog/offer) stays public below; the brief does not.
   "/api/watchdog/brief": "watchdog_brief",
+
+  // 1.2.0 (owner classification OD-1..OD-4, docs/ops/RESTRICTED_SURFACE_ACCESS_POLICY.md
+  // 18.3): the intelligence feed family and its derived products were served
+  // anonymously as a FREE/masked projection. They are restricted intelligence
+  // delivery. Every ROUTE that the router resolves to the same object is listed
+  // (the .json/suffixless/legacy aliases) because a gate on one name and not
+  // its alias is no gate. Exact match only, as above. A caller on a paid plan
+  // is unaffected; the handlers behind these paths are not modified.
+  //
+  // OD-1 -- primary feed and derived feed products
+  "/api/feed.json": "intel_feed",
+  "/api/feed": "intel_feed",
+  "/feed.json": "intel_feed",
+  "/latest.json": "intel_latest",
+  "/api/v1/intel/latest.json": "intel_latest",
+  "/api/preview": "intel_preview",
+  "/api/preview/": "intel_preview",
+  "/api/v1/intel/stats": "intel_stats",
+  "/api/v1/stats": "intel_stats",
+  "/api/v1/intel/apex.json": "intel_apex",
+  "/api/v1/intel/ai_summary.json": "intel_ai_summary",
+  "/api/v1/intel/defcon": "intel_defcon",
+  "/api/v1/intel/campaigns": "intel_campaigns",
+  "/api/v1/intel/ransomware": "intel_ransomware",
+  "/api/v1/intel/apt": "intel_apt",
+  "/api/v1/intel/epss": "intel_epss",
+  "/api/v1/intel/pulse": "intel_pulse",
+  "/api/v1/intel/darkweb": "intel_darkweb",
+  "/api/v1/intel/cybermap": "intel_cybermap",
+  "/api/v1/geo/cybermap": "intel_cybermap",
+  // OD-2 -- AI Threat Feed (same class as the Watchdog brief)
+  "/api/ai-feed/live": "ai_feed_live",
+  "/api/ai-feed/health": "ai_feed_health",
+  // OD-3 -- aggregate CVE statistics (sibling of the two restricted CVE/news feeds)
+  "/api/v1/cve/stats": "cve_stats",
+  // OD-4 -- detection content
+  "/api/v1/intel/detection_rules_manifest.json": "detection_rules_manifest",
 });
 
 /** Direct report pages are served under this prefix (index.js `/reports/**`). */

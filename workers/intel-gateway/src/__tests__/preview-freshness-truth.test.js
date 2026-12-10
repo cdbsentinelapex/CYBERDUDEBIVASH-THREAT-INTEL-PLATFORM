@@ -1,17 +1,28 @@
 /**
  * P0 R16 — /api/preview must not re-stamp old R2 intelligence as fresh.
  * Exercised through the real Worker route with stubbed R2 and no secrets,
- * production network, writes or customer credentials.
+ * production network or writes.
+ *
+ * OD-1..OD-4 (restricted-surface-policy 1.2.0): /api/preview is paid-only.
+ * The freshness / identifier / report-link / masking handler contract is
+ * tier-agnostic (a paid caller still receives the FREE-masked teaser page), so
+ * it is exercised as a registered PRO caller against synthetic key material.
+ * Credentialed responses are never shared-cacheable, so the Cache-Control
+ * assertions now pin "private, no-store" instead of a public max-age; the
+ * anonymous refusal is pinned in preview-pagination.test.js and
+ * restricted-surface-od1-od4.test.js.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import worker from "../index.js";
 
-function fakeKV() {
+const PRO_KEY = "cdb_pro_test_previewtruth0123456789abcdef";
+function fakeKV(initial = {}) {
+  const m = new Map(Object.entries(initial));
   return {
-    get: async () => null,
-    put: async () => {},
-    delete: async () => {},
+    get: async (k, o) => { const v = m.get(k); if (v === undefined) return null; return o === "json" || (o && o.type === "json") ? JSON.parse(v) : v; },
+    put: async (k, v) => { m.set(k, v); },
+    delete: async (k) => { m.delete(k); },
     list: async () => ({ keys: [], list_complete: true }),
   };
 }
@@ -31,12 +42,13 @@ async function preview(feedDate, itemOverrides = {}) {
   const env = {
     INTEL_R2: { get: async (key) => key === "api/v1/intel/latest.json"
       ? { text: async () => JSON.stringify(feed) } : null },
-    RATE_LIMIT_KV: fakeKV(), API_KEYS_KV: fakeKV(), SECURITY_HUB_KV: fakeKV(),
-    ANALYTICS_KV: fakeKV(), REVENUE_CRM_KV: fakeKV(),
+    RATE_LIMIT_KV: fakeKV(),
+    API_KEYS_KV: fakeKV({ [PRO_KEY]: JSON.stringify({ tier: "PRO", customer_id: "cust_preview_truth", status: "active" }) }),
+    SECURITY_HUB_KV: fakeKV(), ANALYTICS_KV: fakeKV(), REVENUE_CRM_KV: fakeKV(),
     CDB_JWT_SECRET: "not-production-jwt", ADMIN_SECRET: "not-production-admin",
   };
   const res = await worker.fetch(
-    new Request("https://intel.cyberdudebivash.com/api/preview?limit=1"),
+    new Request("https://intel.cyberdudebivash.com/api/preview?limit=1", { headers: { "X-API-Key": PRO_KEY } }),
     env, { waitUntil() {} },
   );
   return { status: res.status, headers: res.headers, body: await res.json() };
@@ -52,7 +64,8 @@ test("fresh feed keeps canonical source timestamp and a separately named respons
   assert.equal(body.preview.freshness_status, "FRESH");
   assert.equal(body.preview.publication_state, "fresh");
   assert.equal(headers.get("X-Sentinel-Freshness"), "FRESH");
-  assert.match(headers.get("Cache-Control"), /max-age=\d+/);
+  assert.match(headers.get("Cache-Control"), /no-store/, "credentialed responses are never shared-cacheable");
+  assert.doesNotMatch(headers.get("Cache-Control"), /public/);
   assert.equal(body.preview.items.length, 1);
   assert.deepEqual(body.preview.items[0].iocs, []);
 });
@@ -88,10 +101,13 @@ test("healthy edge cache TTL cannot outlive approaching six-hour feed expiry", a
   const published = fmt(Date.now() - (6 * 3600_000 - 90_000));
   const { body, headers } = await preview(published);
   assert.equal(body.preview.freshness_status, "FRESH");
-  const match = /max-age=(\d+)/.exec(headers.get("Cache-Control") || "");
-  assert.ok(match, "bounded cache-control required");
-  assert.ok(Number(match[1]) <= 90);
-  assert.ok(Number(match[1]) >= 0);
+  // Paid-only: a credentialed preview is never stored or replayed by a shared cache, so it
+  // cannot outlive the freshness boundary. If a max-age were ever emitted it must stay bounded.
+  const cc = headers.get("Cache-Control") || "";
+  assert.match(cc, /no-store/);
+  assert.doesNotMatch(cc, /public/);
+  const match = /max-age=(\d+)/.exec(cc);
+  if (match) assert.ok(Number(match[1]) <= 90);
 });
 
 test("legacy internal ID is preserved for links but never asserted as a STIX 2.1 ID", async () => {
@@ -194,4 +210,21 @@ test("genuinely customer-ready reports retain their canonical link in the previe
   assert.equal(item.report_publication_state, "CUSTOMER_READY");
   assert.equal(item.blog_url, publicUrl);
   assert.deepEqual(item.iocs, [], "FREE entitlements must remain enforced");
+});
+
+test("OD-1..OD-4: an anonymous caller is refused before stale/invalid freshness is disclosed", async () => {
+  globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
+  for (const generated_at of [fmt(Date.now() - 60_000), fmt(Date.now() - 7 * 3600_000), "not-a-timestamp"]) {
+    const feed = { generated_at, count: 1, items: [{ id: "intel--x", title: "Withheld title", tlp: "TLP:CLEAR", severity: "HIGH" }] };
+    const env = {
+      INTEL_R2: { get: async (key) => (key === "api/v1/intel/latest.json" ? { text: async () => JSON.stringify(feed) } : null) },
+      RATE_LIMIT_KV: fakeKV(), API_KEYS_KV: fakeKV(), SECURITY_HUB_KV: fakeKV(), ANALYTICS_KV: fakeKV(), REVENUE_CRM_KV: fakeKV(),
+      CDB_JWT_SECRET: "not-production-jwt", ADMIN_SECRET: "not-production-admin",
+    };
+    const res = await worker.fetch(new Request("https://intel.cyberdudebivash.com/api/preview?limit=1"), env, { waitUntil() {} });
+    const text = await res.text();
+    assert.equal(res.status, 401, generated_at);
+    assert.equal(res.headers.get("Cache-Control"), "no-store");
+    assert.ok(!text.includes("Withheld title") && !text.includes("freshness_status"), "feed state must not be observable anonymously");
+  }
 });

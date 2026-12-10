@@ -7,6 +7,11 @@
  * preview now honours an explicit ?limit=1..25 and ?offset=, the default
  * response is unchanged (25 items, same keys), and the validator probes a
  * bounded page.
+ *
+ * OD-1..OD-4 (restricted-surface-policy 1.2.0): /api/preview is a paid-only
+ * surface. The pagination/masking handler contract is tier-agnostic (a paid
+ * caller still receives the FREE-masked teaser page), so these assertions now
+ * run as a registered PRO caller; the anonymous refusal is pinned separately.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -34,17 +39,31 @@ const FEED = JSON.stringify({
   count: 40, items: Array.from({ length: 40 }, (_, i) => bulky(i)),
 });
 
-async function preview(query = "") {
+const PRO_KEY = "cdb_pro_test_previewpage0123456789abcdef0";
+
+async function preview(query = "", { anonymous = false } = {}) {
   globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
   const env = {
     INTEL_R2: { get: async (k) => (k === "api/v1/intel/latest.json" ? { text: async () => FEED } : null) },
     RATE_LIMIT_KV: fakeKV(), API_KEYS_KV: fakeKV(), SECURITY_HUB_KV: fakeKV(), ANALYTICS_KV: fakeKV(), REVENUE_CRM_KV: fakeKV(),
     CDB_JWT_SECRET: "jwt-test", ADMIN_SECRET: "admin-test",
   };
-  const res = await worker.fetch(new Request(`https://intel.cyberdudebivash.com/api/preview${query}`), env, { waitUntil() {} });
+  await env.API_KEYS_KV.put(PRO_KEY, JSON.stringify({ tier: "PRO", customer_id: "cust_preview_page", status: "active" }));
+  const headers = anonymous ? {} : { "X-API-Key": PRO_KEY };
+  const res = await worker.fetch(new Request(`https://intel.cyberdudebivash.com/api/preview${query}`, { headers }), env, { waitUntil() {} });
   const text = await res.text();
-  return { status: res.status, bytes: Buffer.byteLength(text), body: JSON.parse(text) };
+  return { status: res.status, bytes: Buffer.byteLength(text), body: JSON.parse(text), headers: res.headers };
 }
+
+test("OD-1..OD-4: anonymous /api/preview is refused (401), including paginated and offset probes", async () => {
+  for (const q of ["", "?limit=1", "?limit=5&offset=5", "?offset=999"]) {
+    const r = await preview(q, { anonymous: true });
+    assert.equal(r.status, 401, q);
+    assert.equal(r.body.error, "authentication_required");
+    assert.equal("preview" in r.body, false, q);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+  }
+});
 
 test("default page is unchanged: 25 items, first 25 of the feed, existing keys kept", async () => {
   const { status, body } = await preview();

@@ -127,36 +127,27 @@ function isApprovedBrowserOrigin(origin) {
 // Every entry: read-only, no customer/API-key/entitlement/billing/admin
 // data, no mutation. GET/HEAD only (enforced in classifyRoute(), not
 // re-stated per entry).
+//
+// Restricted intelligence delivery is NOT listed here (restricted-surface-policy.js
+// is the single classification; tests/test_public_repo_zero_trust_gates.py pins
+// the disjointness). Policy 1.2.0 removed the feed family (OD-1), the AI feed
+// freshness route (OD-2), CVE statistics (OD-3) and the detection-rules manifest
+// (OD-4): a restricted response must never carry a wildcard origin or be
+// edge-cacheable as a public object.
 const PUBLIC_EXACT_PATHS = new Set([
   "/api/health", "/api/health/",
   "/api/platform/stats",
   "/api/pricing",
-  "/api/preview", "/api/preview/",
-  "/api/feed", "/api/feed.json",
-  "/api/v1/intel/latest.json",
-  "/api/v1/intel/apex.json",
-  "/api/v1/intel/ai_summary.json",
   "/api/v1/intel/top10.json",
   "/api/v1/intel/last-verified.json", // P0 R37: STALE-labelled last verified publication, free-tier projection, identical for every caller
   "/api/v1/intel/weekly_brief.json", // read-only TLP-verified R2 public weekly view
-  "/api/v1/intel/stats",
-  "/api/v1/intel/campaigns",
-  "/api/v1/intel/ransomware",
-  "/api/v1/intel/apt",
-  "/api/v1/intel/epss",
-  "/api/v1/intel/defcon",
-  "/api/v1/intel/pulse",
-  "/api/v1/intel/darkweb",
-  "/api/v1/intel/cybermap",
   "/api/v1/intel/ai_index.json",                 // intel-static-proxy.js
-  "/api/v1/intel/detection_rules_manifest.json", // intel-static-proxy.js
   "/api/v1/intel/nexus_output.json",             // intel-static-proxy.js
   "/api/v1/intel/genesis_output.json",           // intel-static-proxy.js
   "/api/v1/intel/cortex_output.json",            // intel-static-proxy.js
   "/api/v1/intel/quantum_output.json",           // intel-static-proxy.js
   "/api/v1/intel/sovereign_output.json",         // intel-static-proxy.js
   "/api/v1/ioc/lookup",
-  "/api/v1/cve/stats",
   "/api/v1/cve/detail",
   // P41 capability-discovery surface. Unauthenticated by design -- all three
   // return 200 with no credential of any kind, and p41-handlers.js reads no
@@ -196,7 +187,6 @@ const PUBLIC_EXACT_PATHS = new Set([
   // AI Threat Feed offer and freshness: identical for every caller. The live
   // and item routes project by tier, so they stay out of this list.
   "/api/ai-feed/offer",
-  "/api/ai-feed/health",
 ]);
 
 // Bare TAXII 2.1 server-discovery root only -- per index.js's own comment

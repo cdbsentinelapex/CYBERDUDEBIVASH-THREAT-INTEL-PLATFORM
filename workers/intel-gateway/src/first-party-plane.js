@@ -119,29 +119,19 @@ export const WEB_PLANE_LIMITS = Object.freeze({
  * anonymously. It only decides which budget the request is metered against.
  */
 export const FIRST_PARTY_READ_PATHS = Object.freeze(new Set([
-  // --- primary intelligence feed (index.html loadGOCIntel MANIFEST_URLS) ---
-  "/api/feed.json",
-  "/api/preview",
-  "/api/preview/",
-  "/api/v1/intel/latest.json",
-  "/api/v1/intel/apex.json",
+  // (Policy 1.2.0, owner classification OD-1..OD-4: the primary intelligence
+  // feed and its derived products -- /api/feed.json, /api/preview,
+  // /api/v1/intel/{latest.json,stats,apex.json,ai_summary.json,defcon,cybermap,
+  // pulse,ransomware,apt,epss,campaigns,darkweb} -- and the detection-rules
+  // manifest were removed from this set: they are restricted intelligence
+  // delivery, refused to uncredentialed callers by restricted-surface-policy.js
+  // before any metering. See that module's header.)
   // --- KPI / metric strip ---
-  "/api/v1/intel/stats",
   "/api/metrics",
   "/api/platform/stats",
   "/api/status.json",
   // --- dashboard widgets (js/sentinel-live-feeds.js) ---
-  "/api/v1/intel/ai_summary.json",
   "/api/v1/intel/ai_index.json",
-  "/api/v1/intel/detection_rules_manifest.json",
-  "/api/v1/intel/defcon",
-  "/api/v1/intel/cybermap",
-  "/api/v1/intel/pulse",
-  "/api/v1/intel/ransomware",
-  "/api/v1/intel/apt",
-  "/api/v1/intel/epss",
-  "/api/v1/intel/campaigns",
-  "/api/v1/intel/darkweb",
   "/api/v1/ioc/lookup",
   // --- CVE tracker ---
   "/api/v1/cve/detail",
@@ -162,12 +152,12 @@ export const FIRST_PARTY_READ_PATHS = Object.freeze(new Set([
   // credential), so paid Watchdog clients are unaffected.
   "/api/watchdog/offer",
   "/api/watchdog/health",
-  // SENTINEL APEX AI Threat Feed panel (under Cyber Watchdog). Anonymous
-  // live is the FREE projection: locked cards, no summary, source URL or
-  // timeline. Item detail is PRO+ and is not on this plane.
+  // SENTINEL APEX AI Threat Feed panel (under Cyber Watchdog): the commercial
+  // offer only. /api/ai-feed/live and /api/ai-feed/health were removed (policy
+  // 1.2.0, OD-2): restricted intelligence delivery, refused to uncredentialed
+  // callers by restricted-surface-policy.js before any metering. Item detail
+  // is PRO+ and is not on this plane.
   "/api/ai-feed/offer",
-  "/api/ai-feed/health",
-  "/api/ai-feed/live",
   // demo.html's read-only analyst replay: one deterministic synthetic GET per
   // page render. No credential, customer data, mutation or external action.
   // Keep it on the web-read budget so a shared NAT cannot exhaust the 50/day

@@ -114,8 +114,17 @@ test("classification: exact restricted routes, report pages, and explicit exclus
 
 test("classification is exact: neighbours and prefixes of restricted routes are NOT silently enrolled", () => {
   for (const p of ["/api/reports/index.json/", "/api/reports/index.jsonx", "/api/reports/list", "/api/reports/premium",
-    "/api/v1/cve/live/", "/api/v1/cve/livex", "/api/v1/cve/detail", "/api/v1/cve/stats", "/api/v1/news/feedx",
-    "/report", "/reports", "/api/health", "/api/health/live", "/api/feed.json", "/api/v1/intel/latest.json", "", "/"]) {
+    "/api/v1/cve/live/", "/api/v1/cve/livex", "/api/v1/cve/detail", "/api/v1/news/feedx",
+    "/report", "/reports", "/api/health", "/api/health/live", "", "/",
+    // 1.2.0: neighbours of the OD-1..OD-4 entries. Exact match only.
+    "/api/feed.jsonx", "/api/feed/", "/api/v1/intel/latest.jsonx", "/api/v1/intel/stats/", "/api/v1/cve/statsx",
+    "/api/ai-feed/livex", "/api/ai-feed/offer", "/api/ai-feed/item/x", "/API/FEED.JSON",
+    // 1.2.0: siblings the owner did NOT classify stay exactly as they were (residual list in
+    // docs/ops/RESTRICTED_SURFACE_ACCESS_POLICY.md 18.3). Enrolling one is an owner decision.
+    "/api/v1/intel/top10.json", "/api/v1/intel/last-verified.json", "/api/v1/intel/weekly_brief.json",
+    "/api/v1/intel/ai_index.json", "/api/v1/intel/nexus_output.json", "/api/v1/intel/genesis_output.json",
+    "/api/v1/intel/cortex_output.json", "/api/v1/intel/quantum_output.json", "/api/v1/intel/sovereign_output.json",
+    "/api/platform/stats", "/api/metrics", "/api/ai/tracker.json", "/api/pricing", "/api/capabilities"]) {
     assert.equal(isRestrictedSurface(p), false, `${JSON.stringify(p)} must not be classified restricted`);
   }
   assert.equal(classifySurface(undefined), null);

@@ -74,6 +74,11 @@ class VerifyConfig:
 
 
 RESTRICTED_EXACT_FILES = ("api/reports/index.json", "api/reports/latest.json", "api/reports/stats.json")   # mirrors RESTRICTED_EXACT_SURFACES' file-backed members (a test pins parity)
+# Paid-only intelligence feeds the owner classified in restricted-surface policy 1.2.0 (OD-1..OD-4): the ``.json`` members of RESTRICTED_EXACT_SURFACES that are also candidate file paths
+# (a test pins exact parity). Unlike RESTRICTED_EXACT_FILES an anonymous 200 is NOT a failure here (a gateway older than 1.2.0, or a fixture, still serves them): it is compared
+# byte-for-byte as before. What changes is only the answer the policy REQUIRES, an anonymous 401/403: that is "identity needed for read-back", never "missing or blocked".
+PAID_FEED_FILES = ("api/feed.json", "feed.json", "latest.json", "api/v1/intel/latest.json", "api/v1/intel/apex.json", "api/v1/intel/ai_summary.json",
+                   "api/v1/intel/detection_rules_manifest.json")
 REPORT_PREFIX = "reports/"
 RETIRED_REPORT_SITEMAP = "reports/sitemap.xml"
 
@@ -125,6 +130,8 @@ def verify_published(candidate_dir: Path, cfg: VerifyConfig, *, fetch: Optional[
             row["access"] = "restricted"
         else:
             row["access"] = "public"
+            if f["path"] in PAID_FEED_FILES:
+                row["paid_feed"] = True        # public until the gateway answers 401/403, then restricted (resolved per attempt)
         state[f["path"]] = row
     started = clock()
     for attempt in range(1, cfg.attempts + 1):
@@ -136,6 +143,8 @@ def verify_published(candidate_dir: Path, cfg: VerifyConfig, *, fetch: Optional[
             s["attempts"] = attempt
             code, body = fetch(_url(cfg.base_url, p))
             s["http"] = code
+            if s.get("paid_feed"):
+                s["access"] = "restricted" if code in (401, 403) else "public"
             if s["access"] == "retired":
                 s["status"] = "RETIRED_GONE" if code == 410 else ("UNREACHABLE" if code in (0, 429) or code >= 500 else "RETIRED_STILL_SERVED")
             elif s["access"] == "restricted":

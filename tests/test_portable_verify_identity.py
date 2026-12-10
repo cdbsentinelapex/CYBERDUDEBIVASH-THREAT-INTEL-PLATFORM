@@ -74,6 +74,74 @@ def test_the_python_classification_matches_the_javascript_policy_member_for_memb
     assert V.REPORT_PREFIX == "reports/" and V.RETIRED_REPORT_SITEMAP == "reports/sitemap.xml"
 
 
+def test_paid_feed_files_are_exactly_the_remaining_json_members_of_the_javascript_policy():
+    """Policy 1.2.0 (OD-1..OD-4): every .json member of RESTRICTED_EXACT_SURFACES is either a report-catalog file or a paid-only feed file mirrored in verify.py."""
+    src = (REPO / "workers" / "intel-gateway" / "src" / "restricted-surface-policy.js").read_text()
+    block = src[src.index("export const RESTRICTED_EXACT_SURFACES"):]
+    block = block[:block.index("});")]
+    json_members = {p.lstrip("/") for p in set(re.findall(r'"(/[^"]+)"\s*:', block)) if p.endswith(".json")}
+    assert json_members == set(V.RESTRICTED_EXACT_FILES) | set(V.PAID_FEED_FILES)
+    assert not (set(V.RESTRICTED_EXACT_FILES) & set(V.PAID_FEED_FILES))
+    assert all(not V.is_restricted_path(p) for p in V.PAID_FEED_FILES), "an anonymous 200 on a paid feed file must keep its pre-1.2.0 byte comparison"
+
+
+class FeedGateway(Gateway):
+    """A gateway at restricted-surface policy 1.2.0: the paid-only feed files answer 401/403 to anonymous callers; everything else is public."""
+
+    def __init__(self, cand, *, feed_status=401, **kw):
+        super().__init__(cand, **kw)
+        self.feed_status = feed_status
+
+    def anon(self, url):
+        rel = self._rel(url)
+        if rel in V.PAID_FEED_FILES:
+            self.anon_calls.append(rel)
+            return self.feed_status, b""
+        return super().anon(url)
+
+
+def feed_candidate(ws, tmp_path):
+    return build(ws, stage(tmp_path), tmp_path / "out")
+
+
+@pytest.mark.parametrize("anon_status", [401, 403])
+def test_an_anonymous_refusal_of_a_paid_feed_file_is_identity_required_never_missing_or_blocked(ws, tmp_path, anon_status):
+    c = feed_candidate(ws, tmp_path)
+    gw = FeedGateway(c, feed_status=anon_status)
+    r = run(c, gw)
+    rows = {f["path"]: f for f in r["files"]}
+    assert r["status"] == "IDENTITY_REQUIRED", r
+    for p in ("api/feed.json", "api/v1/intel/latest.json"):
+        assert rows[p]["status"] == "IDENTITY_PENDING" and rows[p]["access"] == "restricted" and rows[p]["anonymous_http"] == anon_status, p
+    assert rows["index.html"]["status"] == "MATCH" and rows["api/feed_manifest.json"]["status"] == "MATCH"
+    assert r["identity"]["identity_pending"] == 2 and r["identity"]["restricted_exposed"] == []
+    assert gw.auth_calls == [], "no credential is used when none was supplied"
+
+
+def test_an_approved_paid_identity_reads_the_paid_feed_files_back_and_the_candidate_verifies(ws, tmp_path):
+    c = feed_candidate(ws, tmp_path)
+    gw = FeedGateway(c)
+    r = run(c, gw, with_auth=True)
+    rows = {f["path"]: f for f in r["files"]}
+    assert r["status"] == "VERIFIED" and r["matched"] == r["checked"] == 4
+    assert rows["api/feed.json"]["status"] == "PROTECTED_MATCH" and rows["api/v1/intel/latest.json"]["status"] == "PROTECTED_MATCH"
+    assert sorted(gw.auth_calls) == ["api/feed.json", "api/v1/intel/latest.json"], "only the refused files are re-read with the identity"
+
+
+def test_a_rejected_identity_on_a_paid_feed_file_is_reported_as_such(ws, tmp_path):
+    c = feed_candidate(ws, tmp_path)
+    r = run(c, FeedGateway(c, key_status=403), with_auth=True)
+    assert {f["path"]: f["status"] for f in r["files"]}["api/feed.json"] == "CREDENTIAL_REJECTED"
+    assert r["status"] != "VERIFIED"
+
+
+def test_a_gateway_that_still_serves_a_paid_feed_file_anonymously_is_compared_byte_for_byte_as_before(ws, tmp_path):
+    c = feed_candidate(ws, tmp_path)
+    r = V.verify_published(Path(c["path"]), vcfg(), fetch=Site(c["path"]), sleep=lambda s: None)
+    rows = {f["path"]: f for f in r["files"]}
+    assert r["status"] == "VERIFIED" and rows["api/feed.json"]["status"] == "MATCH" and rows["api/feed.json"]["access"] == "public"
+
+
 # ------------------------------------------------------------------------------------------------------------------------------ outcomes
 def test_anonymous_refusal_of_restricted_files_is_required_and_is_identity_pending_not_an_availability_failure(ws, tmp_path):
     c = restricted_candidate(ws, tmp_path)

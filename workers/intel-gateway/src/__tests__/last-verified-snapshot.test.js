@@ -161,7 +161,13 @@ test("[e2e] while the feed is stale every live route still returns 503, and the 
   const stored = doc(5, 80);
   const g = gateway(stored);
   for (const live of ["/api/feed.json", "/api/feed", "/feed.json", "/api/v1/intel/latest.json", "/latest.json"]) {
-    const r = await g.call(live);
+    // OD-1..OD-4: the live routes are paid-only. Anonymous callers are refused (401) and the
+    // paid caller still receives the fail-closed 503 for a stale feed; the labelled
+    // last-verified snapshot below remains the only public stale-data surface.
+    const anon = await g.call(live);
+    assert.equal(anon.status, 401, "anon " + live);
+    assert.equal("items" in JSON.parse(anon.text), false, "anon " + live);
+    const r = await g.call(live, { headers: { "X-API-Key": PRO_KEY } });
     assert.equal(r.status, 503, live);
     const body = JSON.parse(r.text);
     assert.equal(body.live_data_available, false, live);
@@ -235,7 +241,8 @@ test("[e2e] only GET and HEAD are served", async () => {
 
 test("[e2e] when the feed becomes fresh the live route serves again and the snapshot says CURRENT", async () => {
   const g = gateway(doc(5, 1));
-  const live = await g.call("/api/feed.json");
+  assert.equal((await g.call("/api/feed.json")).status, 401, "anonymous live feed is refused (OD-1..OD-4)");
+  const live = await g.call("/api/feed.json", { headers: { "X-API-Key": PRO_KEY } });
   assert.equal(live.status, 200);
   const r = await g.call(SNAPSHOT_ROUTE);
   const body = JSON.parse(r.text);

@@ -284,7 +284,9 @@ test("P0: fresh but TLP-restricted feed is NOT customer-ready on any public rout
   const restricted = { generated_at: nowIso(-60), count: 1, items: [
     { id: "intel--restricted", title: "SENSITIVE_FICTIONAL_CANARY", severity: "HIGH", tlp: "TLP:RED" },
   ] };
-  const { call, edge } = harness(r2With(restricted));
+  const { call, edge, env } = harness(r2With(restricted));
+  await provision(env, PAID_KEY, "PRO");
+  const paidHdr = { "X-API-Key": PAID_KEY };
   const health = await call("/api/health");
   assert.equal(health.res.status, 503);
   assert.equal(health.body.status, "unhealthy");
@@ -293,8 +295,20 @@ test("P0: fresh but TLP-restricted feed is NOT customer-ready on any public rout
   assert.equal(health.body.advisory_count, undefined, "anonymous view discloses no count");
   assert.equal(health.body.checks.publication_integrity, undefined);
   assert.equal(edge.size, 0, "restricted health must not enter public cache");
-  for (const url of ["/api/platform/stats", "/api/feed.json", "/api/preview?limit=1"]) {
-    const { res, body } = await call(url);
+  // /api/platform/stats is still a public route (not classified paid-only).
+  {
+    const { res, body } = await call("/api/platform/stats");
+    assert.equal(res.status, 503, "/api/platform/stats");
+    assert.match(res.headers.get("cache-control") || "", /no-store/);
+    assert.ok(!JSON.stringify(body).includes("SENSITIVE_FICTIONAL_CANARY"), "/api/platform/stats");
+  }
+  // OD-1..OD-4: feed and preview are paid-only. Anonymous callers are refused (401) before the
+  // restricted feed is read; the paid caller still gets the fail-closed 503 withheld verdict.
+  for (const url of ["/api/feed.json", "/api/preview?limit=1"]) {
+    const anon = await call(url);
+    assert.equal(anon.res.status, 401, "anon " + url);
+    assert.ok(!JSON.stringify(anon.body).includes("SENSITIVE_FICTIONAL_CANARY"), "anon " + url);
+    const { res, body } = await call(url, paidHdr);
     assert.equal(res.status, 503, url);
     assert.match(res.headers.get("cache-control") || "", /no-store/);
     assert.ok(!JSON.stringify(body).includes("SENSITIVE_FICTIONAL_CANARY"), url);
@@ -310,26 +324,34 @@ test("P0: unlabelled title+ID and mixed-source restricted child are withheld", a
       tlp: "TLP:CLEAR", linked_evidence: [{ tlp: "TLP:AMBER" }] },
   ];
   for (const item of cases) {
-    const { call } = harness(r2With({ generated_at: nowIso(-60), count: 1, items: [item] }));
+    const { call, env } = harness(r2With({ generated_at: nowIso(-60), count: 1, items: [item] }));
+    await provision(env, PAID_KEY, "PRO");
     const r = await call("/api/health");
     assert.equal(r.res.status, 503);
     assert.equal(r.body.reason, "intelligence_unverified");
     assert.equal(r.body.advisory_count, undefined);
-    assert.equal((await call("/api/feed.json")).res.status, 503);
+    // OD-1..OD-4: anonymous feed access is refused outright; the paid leg keeps the 503 withhold.
+    assert.equal((await call("/api/feed.json")).res.status, 401);
+    const paid = await call("/api/feed.json", { "X-API-Key": PAID_KEY });
+    assert.equal(paid.res.status, 503);
+    assert.ok(!JSON.stringify(paid.body).includes(item.title));
   }
 });
 
 test("P0: a verified TLP:CLEAR feed remains deliverable across all health and feed routes", async () => {
-  const { call } = harness(r2With({
+  const { call, env } = harness(r2With({
     generated_at: nowIso(-60), count: 1,
     items: [{ id: "intel--clear", title: "PUBLIC_FICTIONAL_CANARY", severity: "HIGH", tlp: "TLP:CLEAR" }],
   }));
+  await provision(env, PAID_KEY, "PRO");
   const h = await call("/api/health");
   assert.equal(h.res.status, 200);
   assert.equal(h.body.intelligence_available, true);
   assert.equal(h.body.advisory_count, undefined, "anonymous view discloses no count");
   assert.equal((await call("/api/platform/stats")).res.status, 200);
-  assert.equal((await call("/api/feed.json")).res.status, 200);
+  // OD-1..OD-4: the feed is delivered to a paid credential only; anonymous is refused.
+  assert.equal((await call("/api/feed.json")).res.status, 401);
+  assert.equal((await call("/api/feed.json", { "X-API-Key": PAID_KEY })).res.status, 200);
 });
 
 test("route: 2026-08-26 stale feed -> 503 degraded, never cached", async () => {
