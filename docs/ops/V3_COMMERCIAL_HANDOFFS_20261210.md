@@ -112,3 +112,16 @@ recorded here so the finding is not lost and no cross-branch doc edit is needed.
 
 Operator action: run the existing R11 verification harness on a host that has Firefox and WebKit through
 Playwright, plus a manual Safari/iOS/Android pass, against the staged assets before promotion.
+
+## 6. Evidence ladder for the items in this document
+
+Rung meanings are those defined in `V3_RELEASE_EVIDENCE_MATRIX_20261210.md` (a rung is claimed only with an execution receipt of that kind; INTEGRATED means merged into the
+**local** release candidate, never into `main`). `Y` reached, `P` partial, `N` not reached, `–` does not apply.
+
+| Item | What exists | IMPL | TESTED OFFLINE | INTEG | NATIVE | ADMITTED | DEPLOYED | PUBLISHED | LIVE | CUSTOMER | Highest rung |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| F3 Web Analytics beacon | Operator procedure only; nothing executed against Cloudflare | N | – | Y (document) | N | – | N | – | N | – | Document integrated; procedure **not executed** |
+| F4 static-asset caching / `Permissions-Policy` | Hand-off to the protected authority; no file in this repository was changed | N | – | Y (document) | – | N | N | – | N | – | Document integrated; nothing implemented |
+| F7 sitemap `lastmod` | Hand-off to the build that owns `sitemap.xml` | N | – | Y (document) | – | N | N | – | N | – | Document integrated; nothing implemented |
+| Service worker finding | Analysis recorded for the restricted-surface policy; no code changed | N | – | Y (document) | – | – | N | – | N | – | Document integrated; finding only |
+| Cross-browser and device coverage | Chromium 158 harness results in `COMMERCIAL_R11_STAGING.md`; Firefox, WebKit, iOS, Android not run | Y | Y | Y | P (Chromium 158 only) | N | N | – | N | N | INTEGRATED (native partial) |
