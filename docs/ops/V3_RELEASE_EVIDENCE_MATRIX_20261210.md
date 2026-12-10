@@ -5,6 +5,20 @@ Classifications are the mandate's: IMPLEMENTED, TESTED OFFLINE, INTEGRATED, NATI
 CUSTOMER ACCEPTED, AUTONOMOUSLY CERTIFIED, BLOCKED. A gate carries the *highest* classification the evidence supports; "prepared" is never "executed".
 Offline P33 `WORLDWIDE_RELEASE` is reported in §4 and is **not** used as a substitute for any gate or decision below (Art. 25).
 
+Rung definitions used throughout (a rung is claimed only with an execution receipt of that kind; no rung is inferred from a lower one):
+
+| Rung | Meaning here |
+|---|---|
+| IMPLEMENTED | The change or document exists in a commit. |
+| TESTED OFFLINE | Automated tests or builds in the sandbox pass against it. No production system was touched. |
+| INTEGRATED | Merged into the **local** consolidated release candidate (`cdb-release-candidate`). That branch is **not** on `main` and **not** on the remote; "integrated" never means merged to `main`. |
+| NATIVE VERIFIED | Executed on the real target platform (Windows host, real browser) with a receipt. |
+| ADMITTED | The protected authority issued an admission receipt. |
+| DEPLOYED | The protected authority deployed it and issued a deployment receipt. |
+| PUBLISHED | Published through the authorised publication path. |
+| LIVE VERIFIED | Observed on the production origin by authorised read-back. Anonymous probes are reported as partial at most. |
+| CUSTOMER ACCEPTED | A paid-customer flow accepted on production. |
+
 ## 0. Proof Before Change (this document)
 
 | Field | Entry |
@@ -27,9 +41,11 @@ Offline P33 `WORLDWIDE_RELEASE` is reported in §4 and is **not** used as a subs
 | **Paid-customer acceptance** | **NOT VERIFIED** | No approved paid/unpaid probe identity is available to this session | Operator supplies `CDB_VERIFY_PAID_KEY` / `CDB_VERIFY_UNPAID_KEY` through protected custody; Verify mode J3/J4 |
 | **Sustained autonomous continuity** | **NOT CERTIFIED** | 0 unattended production cycles; the factory has not been activated on the host | Host activation; three consecutive eligible unattended cycles (G35) |
 
-Re-observed read-only at 2026-12-10T04:41:41Z (`v3/audit_final_20261210.txt`): unchanged. `/api/health` 503 `intelligence_stale`, `age_seconds` 267,754 (≈ 74.4 h),
+Re-observed read-only at 2026-12-10T04:41:41Z (sandbox probe transcript; not stored in the repository, so the values are reproduced inline): unchanged. `/api/health` 503 `intelligence_stale`, `age_seconds` 267,754 (≈ 74.4 h),
 generation `2026-12-07T02:19:14Z`; `/api/feed.json` 503; `/api/watchdog/brief` 503; `/api/reports/index.json`, `/api/reports/stats.json`, `/reports/sitemap.xml` 200;
 `GET /` 9,112 bytes, git blob `40ab253e…` (R10).
+
+Re-observed again at 2026-12-10T05:12Z: `/api/health` 503 `intelligence_stale`, `age_seconds` 269,606 (about 74.9 h), generation `2026-12-07T02:19:14Z`; `/api/watchdog/brief` 503 `intelligence_degraded`; `GET /` still the R10 blob. The outage is growing by one hour per hour.
 
 **Final production disposition (G36): NOT RELEASED WORLDWIDE.** The outage persists, R10 is serving, restricted catalog routes are still anonymous.
 
@@ -37,7 +53,7 @@ generation `2026-12-07T02:19:14Z`; `/api/feed.json` 503; `/api/watchdog/brief` 5
 
 | Gate | Classification | Evidence (file / observation) | Missing / owner |
 |---|---|---|---|
-| G01 Actual production identity | **BLOCKED** (partial) | Anonymous probes `v3/audit_20261210.txt`: `/api/health/live` reports `deploy_commit_sha:"development"`, `deploy_run_id:"local"`, so the deployed bundle cannot be tied to a commit from outside; `GET /` equals R10 blob `40ab253e…` | Cloudflare account/Worker/version identity: protected authority |
+| G01 Actual production identity | **BLOCKED** (partial) | Anonymous probes (sandbox transcript, not in the repository; values reproduced inline): `/api/health/live` reports `deploy_commit_sha:"development"`, `deploy_run_id:"local"`, so the deployed bundle cannot be tied to a commit from outside; `GET /` equals R10 blob `40ab253e…` | Cloudflare account/Worker/version identity: protected authority |
 | G02 Restricted route inventory | **IMPLEMENTED, TESTED OFFLINE** | `docs/ops/RESTRICTED_SURFACE_ACCESS_POLICY.md` §4 (policy 1.1.0 adds the Watchdog brief), `scripts/restricted_surface_verify.py`, `tests/test_restricted_surface_verify.py`, `restricted-surface-policy.test.js` | Live confirmation after deployment |
 | G03 Containment deployed | **BLOCKED** | Implemented on `cdb-containment-watchdog`; live gate absent (see §1) | Protected authority |
 | G04 Anonymous exposure resolved | **BLOCKED** | Live: catalog routes 200 anonymous (`cache-control: private, no-store`) | Deploy G03; owner decisions OD-1..OD-4 (below) |
@@ -52,8 +68,8 @@ generation `2026-12-07T02:19:14Z`; `/api/feed.json` 503; `/api/watchdog/brief` 5
 | G13 R11 promotion admitted | **BLOCKED** | No admission exists | Protected authority |
 | G14 R11 deployment verified | **BLOCKED** | Live `GET /` is the R10 blob | Protected authority + read-back of eight pages |
 | G15 R10 rollback readiness | **TESTED OFFLINE** | R10 blobs pinned in `commercial_baseline.APPROVED` and asserted byte-identical; promotion procedure §rollback; R10 is what is serving | — |
-| G16 Critical/High alerts triaged | **IMPLEMENTED** | `docs/ops/DEPENDABOT_TRIAGE_20261209.md`: 79 open alerts reconciled to the mandate (8/26/37/8); per-advisory 12-field table for the Critical/High set; reachability analysed manually because GitHub's `reachability.verdict` is `disabled` on every alert | — |
-| G17 Release-blocking vulnerabilities resolved | **IMPLEMENTED** (closure on GitHub unverified) | `ad08e401ea9`: `next` 16.3.3→16.4.5, `ws` override 8.23.0, lock-only updates (sharp, follow-redirects, source-map-js, cross-spawn), web3-api `cross-spawn` 7.1.2; `next build` 112 static pages. Expected to close 46 alerts on re-scan (8 Critical, 14 High, 22 Moderate, 2 Low); 33 remain (12 High undici/sharp pinned exactly by `miniflare` via `wrangler`, deferred D-1..D-3), none judged release-blocking | Push, GitHub re-scan; gated wrangler bump |
+| G16 Critical/High alerts triaged | **IMPLEMENTED** | `docs/ops/DEPENDABOT_TRIAGE_20261209.md`: 79 open alerts reconciled to the mandate (8/26/37/8); per-advisory table plus a 34-row per-alert appendix (Appendix A, 10 review fields) for the Critical/High set; reachability analysed manually because GitHub's `reachability.verdict` is `disabled` on every alert | — |
+| G17 Release-blocking vulnerabilities resolved | **IMPLEMENTED** (closure on GitHub unverified) | `ad08e401ea9`: `next` 16.3.3→16.4.5, `ws` override 8.23.0, lock-only updates (sharp, follow-redirects, source-map-js, cross-spawn), web3-api `cross-spawn` 7.1.2; `next build` 112 static pages, route set identical to `main` (triage §8.1). Of the 34 Critical/High alerts, 22 are out of range at `ad08e401ea9` and 12 (High, Worker lockfiles) remain as D-1. Expected to close 46 alerts on re-scan (8 Critical, 14 High, 22 Moderate, 2 Low); 33 remain (12 High undici/sharp pinned exactly by `miniflare` via `wrangler`, deferred D-1..D-3), none judged release-blocking | Push, GitHub re-scan; gated wrangler bump |
 | G18 PowerShell corrected, parsed natively | **IMPLEMENTED, TESTED OFFLINE** (native parse BLOCKED) | `Invoke-CdbRecovery.ps1` v3.0.0, SHA-256 `6b1e2421c6d0c411546a907aacb7a9b8cf0e3e6e158d38c8d19e9bbf36cab932`; `tests/test_portable_recovery_procedure.py`. No `pwsh` in the sandbox (download denied; not retried) | Operator one-liner below |
 | G19 Windows and WSL runtime | **BLOCKED** | Host-dependent; earlier host observations are in `GATEWAY_RECOVERY_EVIDENCE_MATRIX.md`; WSL ext4 StageRoot deliberately **not** activated (owner decision F) | Operator runs Audit mode |
 | G20 Protected authority readiness | **BLOCKED** | Codex-owned; verifiable only from its receipts (Art. 11) | Protected authority |
@@ -82,6 +98,63 @@ $t=$null;$e=$null;[System.Management.Automation.Language.Parser]::ParseFile("$PW
 ```
 
 Expected: `0 parse errors` and the SHA-256 above. Only then may G18 be called NATIVE VERIFIED.
+
+### 2.1 Evidence ladder per gate
+
+Each row describes the capability or artifact behind the gate, not the gate's pass/fail (that is the Classification in §2). `Y` = reached with evidence, `P` = partial (see note), `N` = not reached, `–` = rung does not apply to this gate. The highest rung is the last `Y` in order; a `P` never counts as reached.
+
+| Gate | IMPL | TEST OFFLINE | INTEG | NATIVE | ADMIT | DEPLOY | PUBLISH | LIVE | CUSTOMER | Highest rung reached | Note |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| G01 Actual production identity | – | – | – | – | N | N | – | P | – | none (partial: LIVE VERIFIED) | Anonymous only: `GET /` equals the R10 blob; commit identity is not externally observable |
+| G02 Restricted route inventory | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | Policy 1.1.0 + verifier + tests |
+| G03 Containment deployed | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | The containment patch; not deployed |
+| G04 Anonymous exposure resolved | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | Catalog routes still 200 anonymous live |
+| G05 Direct-origin bypass | N | N | N | – | N | N | – | N | – | none | Analysis only (policy §11); no mitigation exists |
+| G06 Cache confidentiality | Y | Y | Y | – | N | N | – | P | – | INTEGRATED (partial: LIVE VERIFIED) | Live: `private, no-store` observed; two-identity shared-cache check not run |
+| G07 Paid entitlement | Y | Y | Y | – | N | N | – | N | N | INTEGRATED | Existing code and suites; no live identity |
+| G08 R11 PR reviewed and integrated | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | PR draft, not merged |
+| G09 Commercial regression tests | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | Two Worker-parity pins fail by design until deployment |
+| G10 Browser/responsive acceptance | Y | Y | Y | P | N | N | – | N | N | INTEGRATED (partial: NATIVE VERIFIED) | NATIVE partial: Chromium 158 only; Firefox, WebKit, iOS, Android not run |
+| G11 Contact policy | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | Decision C |
+| G12 Commercial functionality | Y | Y | Y | – | N | N | – | N | N | INTEGRATED | Contract verified on staged pages only |
+| G13 R11 promotion admitted | – | – | – | – | N | N | – | – | – | none | No admission exists |
+| G14 R11 deployment verified | – | – | – | – | N | N | – | N | – | none | Live `GET /` is R10 |
+| G15 R10 rollback readiness | Y | Y | Y | – | – | – | – | P | – | INTEGRATED (partial: LIVE VERIFIED) | R10 observed serving; the rollback action itself was not exercised |
+| G16 Critical/High alerts triaged | Y | – | Y | – | – | – | – | – | – | INTEGRATED | Analysis document; per-alert appendix |
+| G17 Release-blocking vulns resolved | Y | Y | Y | – | – | N | – | N | – | INTEGRATED | Frontend not deployed by any repo workflow; GitHub re-scan not run |
+| G18 PowerShell parsed natively | Y | Y | Y | N | N | – | – | – | – | INTEGRATED | No `pwsh` in the sandbox |
+| G19 Windows and WSL runtime | Y | Y | Y | P | N | – | – | – | – | INTEGRATED (partial: NATIVE VERIFIED) | NATIVE partial: earlier script versions only; v3 not run on the host |
+| G20 Protected authority readiness | – | – | – | – | N | – | – | N | – | none | Codex-owned; receipts only |
+| G21 Genuine current intelligence | Y | Y | Y | N | N | – | N | N | – | INTEGRATED | Capability exists; no genuine acquisition has run |
+| G22 Provenance and diversity | Y | Y | Y | N | N | – | – | N | – | INTEGRATED | Nothing live to evaluate |
+| G23 Current feed and report catalog | Y | Y | Y | N | N | – | N | N | – | INTEGRATED | Live catalog is the 2026-12-07 generation (see 2.2) |
+| G24 Mandatory governance | Y | Y | Y | – | – | – | – | – | – | INTEGRATED | Offline P33 is not a production decision |
+| G25 Fresh complete candidate | Y | Y | Y | N | N | – | – | – | – | INTEGRATED | Capability only; **no candidate exists** |
+| G26 Protected admission | – | – | – | – | N | – | – | – | – | none |  |
+| G27 Authorised publication | – | – | – | – | N | – | N | – | – | none |  |
+| G28 Read-back and pointer verification | – | – | – | – | – | – | – | N | – | none |  |
+| G29 Authenticated freshness | – | – | – | – | – | – | – | N | – | none | Live age about 74.9 h |
+| G30 HTTP 503 resolved | – | – | – | – | – | – | – | N | – | none | Live 503 `intelligence_stale` |
+| G31 Paid-customer operations | – | – | – | – | – | – | – | N | N | none | No probe identities |
+| G32 Customer security and tenant isolation | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | Worker suite only |
+| G33 Factory installed and active | Y | Y | Y | N | – | – | – | – | – | INTEGRATED | Registered, disabled; not activated on the host |
+| G34 Automatic operational recovery | Y | Y | Y | N | – | – | – | N | – | INTEGRATED | 38-scenario matrix mapped to tests |
+| G35 Three unattended cycles | N | N | N | N | – | – | – | N | N | none | 0 cycles |
+| G36 Final disposition | – | – | – | – | – | – | – | – | – | none | Recorded: NOT RELEASED WORLDWIDE |
+
+Rungs reached anywhere on the ladder: IMPLEMENTED, TESTED OFFLINE and INTEGRATED (local candidate only). **No gate has reached ADMITTED, DEPLOYED, PUBLISHED, LIVE VERIFIED or CUSTOMER ACCEPTED**, and NATIVE VERIFIED is partial for G10 and G19 only.
+
+
+### 2.2 Live report-catalog observations (read-only, anonymous)
+
+| Observation (2026-12-10) | Value |
+|---|---|
+| `/api/reports/index.json` `generated_at` | `2026-12-07T02:21:12Z` |
+| `/api/reports/index.json` `validated_at` | **Equal to the request time of each probe** (05:12:38.648Z in this session's probe; 04:45:25.596Z in an independent observation). It is a per-request stamp and is **not** publication or freshness evidence. A newer `validated_at` does not mean a fresh publication. |
+| `index.json` counts | `total_candidates` 34, `customer_ready_count` / `reports_listed` 17, `withheld_count` 17 |
+| `/api/reports/stats.json` | `total_reports` 39, `last_generated` `2026-12-07T01:29:30Z` |
+| Coherence | `index.json` (34 / 17 / 17) and `stats.json` (39) disagree, and their generation stamps differ. `report_catalog_chronology_precheck()` is designed to publish index, latest and stats as one generation or none; the live trio is not consistent with that having been the last publication. The cause cannot be determined without publisher receipts or R2 access, which this session does not have. |
+| Access | All three answered **200 anonymously** (`cache-control: private, no-store`). That is the G04 containment item, separate from the staleness. |
 
 ## 3. Open owner decisions that gate the matrix
 
@@ -201,17 +274,17 @@ or a stricter one, and (3) a negative control shows it still fails when the guar
 | `test_portable_commercial_security` allow-list | n/a | R11 adds `commercial/r11/` and its builder (F8) | allow-list entry | `protected` assertion unchanged |
 | key-manager `metric-truth-boundary.test.js` | `doesNotMatch sessionStorage.(set\|get)Item('sentinel_token…')` and the old failure wording | R10 (#1163) restores a session from the login JWT that `login.html` keeps in sessionStorage (tab-scoped) | no `localStorage`, no `sessionStorage.setItem`, the restore path goes only through `authenticateCredential(token, true)` with a server-verified JWT (`requireJwt && verdict.jwt !== true`), and on any failure the token is cleared and the gate is shown again | **Stricter** (states the property instead of a string) |
 
-## 5. Push set (nothing has been pushed; each push needs your explicit `push <sha>`)
+## 5. Push set (one branch pushed on your instruction; every other push needs your explicit `push <sha>`)
 
 | Branch | Tip | Contents | Note |
 |---|---|---|---|
-| `cdb-containment-watchdog` | `25fb7b82db8` | Watchdog brief gate, policy 1.1.0, key-manager and canary test corrections | Worker change: deploy only via the protected authority |
+| `cdb-containment-watchdog` | `25fb7b82db8` | Watchdog brief gate, policy 1.1.0, key-manager and canary test corrections | **Pushed** (new branch, fast-forward from `main`, verified with `git ls-remote`). **No pull request exists for it**; opening one was declined by the permission layer and is not retried without your instruction. Worker change: deploy only via the protected authority |
 | `cdb-r11-final` | `f5a56400002` | Fast-forward of PR #1165 head `a99fd6dfe2b` (decision C + brand test) | Supersedes `c36c26d7d10` |
 | `cdb-procedure-v3` | `c7a0e285ee4` | `Invoke-CdbRecovery.ps1` v3.0.0 + procedure doc | Not natively parsed |
-| `cdb-deps-triage` | `ad08e401ea9` | Dependabot triage + minimal dependency corrections | `test_portable_commercial_security` branch-scope guard lists allowed paths; the dependency files are owner-authorised by Art. 18 and fall outside that old allow-list |
+| `cdb-deps-triage` | `2a32e457daf` (dependency change `ad08e401ea9` + per-alert appendix) | Dependabot triage + minimal dependency corrections | `test_portable_commercial_security` branch-scope guard lists allowed paths; the dependency files are owner-authorised by Art. 18 and fall outside that old allow-list |
 | `cdb-v3-closeout` | the branch tip (its SHA is given in the hand-off message; a document cannot contain its own commit id) | Test corrections, collection fix, handoffs, this matrix | Tests and docs only |
 
-`cdb-release-candidate` (`6553c576d87`) is a local integration used to measure the combined result; **it is not for push.**
+`cdb-release-candidate` is a local integration used to measure the combined result; **it is not for push** and is not on `main`. Its HEAD is given in the hand-off message (the earlier measured tip was `6553c576d87`).
 
 ## 6. Rollback
 
@@ -230,3 +303,16 @@ baseline throughout; the Worker and commercial pages are changed only by the pro
 | Backward compatibility preserved | PASS (tests, docs and reviewed dependency lock changes only on this branch) |
 | Certification chain intact | PASS (P33 `WORLDWIDE_RELEASE`, 0 blockers; `ci_stats_extract.py p33` returns `WORLDWIDE_RELEASE 0 5 21 26`) |
 | Regression suite | 41 PASS, 0 FAIL of 41 |
+
+## 8. Document identity
+
+| Document | Repository path |
+|---|---|
+| This matrix | `docs/ops/V3_RELEASE_EVIDENCE_MATRIX_20261210.md` |
+| Commercial hand-offs | `docs/ops/V3_COMMERCIAL_HANDOFFS_20261210.md` |
+| Dependabot per-alert review | `docs/ops/DEPENDABOT_TRIAGE_20261209.md` (on `cdb-deps-triage`) |
+| Recovery procedure | `docs/ops/P0_RECOVERY_PROCEDURE_V3.md` and `ops/portable_pipeline/windows/Invoke-CdbRecovery.ps1` (on `cdb-procedure-v3`) |
+
+A file cannot contain its own commit id or SHA-256. The source revision and the SHA-256 of each document are given in the hand-off message and can be re-derived
+with `git rev-parse <branch>` and `git show <branch>:<path> | sha256sum`. The recovery script digest recorded in G18 is
+`6b1e2421c6d0c411546a907aacb7a9b8cf0e3e6e158d38c8d19e9bbf36cab932` (unchanged since its single commit).
