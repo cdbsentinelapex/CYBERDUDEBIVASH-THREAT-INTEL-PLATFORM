@@ -73,7 +73,7 @@ const SHOTS = process.env.CHECKOUT_SCREENSHOT_DIR || '';
 const SUB_ID = 'sub_TESTFIXTURE01';
 const KEY = 'cdb_test_fixture_only_key';
 const ASSISTED = 'Need an alternative payment method? Assisted payments via crypto, Paytm, PayPal, UPI, Amazon Pay or bank NEFT ' +
-  'may be arranged by contacting contact@cyberdudebivash.in or bivash@cyberdudebivash.com. Access is provisioned only after payment verification.';
+  'may be arranged by contacting contact@cyberdudebivash.in. Access is provisioned only after payment verification.';
 
 const RAZORPAY_STUB = `
   window.__rzp = { opened: [], options: null, handlers: {} };
@@ -540,8 +540,8 @@ const result = (page) => page.evaluate(() => ({
       }, ASSISTED);
       check('no manual-payment UI: no file upload, proof / UTR / reference field, QR or canvas', d.fileInputs === 0 && d.proofFields.length === 0 && d.qr === 0 && !d.utrText, JSON.stringify(d.proofFields));
       check('no payment credentials published (UPI handle, IFSC, bank account, crypto address)', d.creds.length === 0, JSON.stringify(d.creds));
-      check('assisted note: verbatim text with both contact addresses', d.noteText === ASSISTED &&
-        d.noteMailto.join(',') === 'mailto:contact@cyberdudebivash.in,mailto:bivash@cyberdudebivash.com', JSON.stringify({ t: d.noteText, m: d.noteMailto }));
+      check('assisted note: verbatim text with the canonical contact email only (telephone withheld, owner decisions C and B)', d.noteText === ASSISTED &&
+        d.noteMailto.join(',') === 'mailto:contact@cyberdudebivash.in', JSON.stringify({ t: d.noteText, m: d.noteMailto }));
       check('assisted note: below both automated checkouts, no pay button or form in it', d.noteAfterGumroad && d.rzpBeforeGumroad && d.noteControls === 0);
       check('one primary CTA: Continue with Razorpay (subscribe), captioned secure automated checkout',
         d.primaries.join(',') === 'rzp-pay-btn' && /^Continue with Razorpay Subscribe/.test(d.rzpLabel) && /Secure automated checkout/.test(d.caption), JSON.stringify({ p: d.primaries, l: d.rzpLabel }));

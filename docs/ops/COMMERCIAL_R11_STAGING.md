@@ -301,6 +301,8 @@ R11 staging tests 83/83 (new: every staged asset free of telephone/WhatsApp whil
 
 ## 10. Promotion rehearsal and protected deployment procedure (2026-12-10)
 
+> **Superseded in part by section 11 (2026-12-10).** Where sections 8.5, 10.2, 10.3 and 10.6 item 1 say seven pages and `upgrade.html` unchanged, section 11 governs: the promotion covers **eight** pages, `upgrade.html` included, and the patch described in 10.2 is replaced by the pull request recorded in section 11.
+
 **Status: PREPARED, NOT APPLIED, NOT DEPLOYED.** Section 8.5 listed the steps. This section records the rehearsal that was run to make them exact, and the verification the protected deployment authority performs.
 The reviewed promotion commit exists as a patch (below) and is **not** on any pushed branch: it needs the owner's approval. Decision C is already on `main` (PR 1168, squash commit `7e84853c40b`), and `git apply --check` of the patch passes on `main` at `081064f4319` (checked 2026-12-10).
 
@@ -392,3 +394,86 @@ Not relaxed: no digest, guard or allow-list was edited to pass; no workflow was 
 | New engines / duplicate engines / duplicate routes | 0 / 0 / 0 |
 | Backward compatibility | PASS - no route, Worker, auth, payment or storage change; report shape gained one additive key in the prepared commit only |
 | Certification chain | untouched (no P-layer file changed) |
+
+## 11. Promotion record (2026-12-10, owner decisions C and B)
+
+**Status: PROMOTED IN THE REPOSITORY BY THIS CHANGE, NOT DEPLOYED.** Production deployment is a separately authorized protected transaction. Base: `main` at `d19b16f2c76fff2b55cc1560da73273ceb76c5a2`.
+
+### 11.1 What the change is (two commits, so each can be reviewed and reverted alone)
+
+1. **Stage `upgrade.html`** (owner decision B): the checkout page joins the R11 set for one purpose, withholding the unverified telephone and WhatsApp links. `config/commercial-contract.json` has its `phone_attestation` text updated; the builder, tests and `commercial/r11/staged/*` follow.
+2. **Promote the eight pages**: root pages = staged pages; `commercial_baseline.RELEASE = "R11"` and `APPROVED` = the eight blobs below; the complete R10 table is preserved verbatim in `PREVIOUS_RELEASE`; the builder reads the R10 source from the pinned blob in git once the root is promoted; the pin tests are re-pointed, none relaxed. Reverting commit 2 alone returns to "staged, R10 served".
+
+Commit 2 also carries one **dependent pipeline-gate change**, found by the full regression rather than by the page checks: `scripts/validate_monetization.py` is STAGE 5.7 of the publication pipeline (a non-zero exit blocks every downstream publication) and it demanded the withheld WhatsApp number on `upgrade.html`. Promoting the page without changing the gate would have frozen publication. The gate now reads `config/commercial-contract.json` `contact.publish_phone` (the same single source of truth the other tests use): while the telephone is unpublished it requires the canonical mailbox on the checkout page **and** requires the number to be absent; once the owner publishes the number the historical requirement applies again; a missing, unreadable or malformed contract fails closed to the historical requirement. Every other check in the gate (GSTIN, the manual-payment absence checks, Razorpay/Gumroad markers, BOM, mojibake, JS syntax, Worker auth enforcement) is unchanged. `tests/test_monetization_support_channel_contract.py` pins all three branches.
+
+The deployed Worker identity pins (`MERGED_COMMIT`, `GIT_TREE`, `WORKER_VERSION`, all R10) are **not** advanced; every baseline report now carries `identity_release: "R10"` so nobody reads them as R11. They are recorded by a follow-up reviewed edit after the protected authority has merged and deployed. The two Worker-parity pins and the 3 other known pins are untouched.
+
+### 11.2 Assisted-payment journey: inspected and preserved
+
+| Surface on `upgrade.html` | R10 | R11 |
+|---|---|---|
+| Assisted-payment note (`#assisted-payments`, below both automated checkouts) | "...may be arranged by contacting contact@cyberdudebivash.in **or +91 8179881447**. Access is provisioned only after payment verification." | same sentence with the email only; second paragraph ("not part of the automated checkout") unchanged |
+| Support line under the API quick-start | WhatsApp link **and** email | email |
+| Side-column support card (`.wa-cta`) | WhatsApp deep link "Sales & checkout support: +91 8179881447" | `mailto:contact@cyberdudebivash.in?subject=SENTINEL APEX checkout support`, same sub-text |
+
+What the journey is, from the page and the repository: a customer who cannot use Razorpay (or Gumroad) reads the note, contacts the business, a person arranges the payment outside the page (crypto, Paytm, PayPal, UPI, Amazon Pay, bank NEFT) and access is provisioned **only after payment verification**, by the business. The page's own controller comment states assisted payments are "a contact note, never a checkout path, and never provision access from this page"; no repository code, Worker route or form carries an assisted-payment flow (searched: `workers/`, `agent/`, `scripts/`, tests). The email address was already present in all three places. The change therefore removes a contact *variant*, not a mechanism; Razorpay subscription creation, signed-notification activation, the Gumroad gate, the key reveal, the redirect and confirmation states, the refund and tax copy and every price are byte-identical (scripts identical, no `<form>`, identical ids).
+
+**Not verifiable from the repository, so it is an owner action before deployment (gate G1):** that `contact@cyberdudebivash.in` is monitored by whoever arranges assisted payments, with a reply path for each method named in the note. Suggested check: send a test message from an external mailbox with the subject "assisted payment test" and confirm a human reply; confirm nobody relies on WhatsApp for in-flight assisted payments (existing conversations are not affected by a page change, but customers will no longer be offered that channel).
+
+### 11.3 Artifact hashes (root pages after this change = `commercial/r11/staged/*`; verified against `MANIFEST.json`, `git hash-object` and SHA-256)
+
+| Page | R11 git blob | R11 SHA-256 | bytes | R10 blob (rollback) |
+|---|---|---|---|---|
+| `public.html` | `92f5551624729f79fa45a2ab6fb85f39958b276a` | `e2073bf3413945e4af760dae4bb4bc3143e7ab17ccf166c65ede1fd1217060cb` | 31403 | `40ab253e8d637201d639665bddfd0dd9272363b9` |
+| `upgrade.html` | `5c99aaf3f84251a48e83bb0f86fc285f57b923ac` | `b9a35a2ee2cf75e7e2e5f61fe013432818704bb266ffb45d09dcf033a55c30e9` | 77483 | `cacaf6ec5e6d86ac2fd6c3175a4e7990db5007c3` |
+| `pricing.html` | `141bcd7b479b01d7cb89476e571778aa55f3b13d` | `72585a91a6fb4d1e3f15a734ca6a23bb27d7e20b12d05122f624f0f61a1ed02a` | 43465 | `94a81add407b2bcd9cd214fdf179661395ef6c53` |
+| `get-api-key.html` | `a4283d67778fb4837149082e9bca0f41e322fb17` | `47b522a56400ce7c4eef96aa790dd97d2c3a8ac0a0df39f8ed8dd3c15cc9df2e` | 38856 | `a81a993498bba656766187f5ab004da48b1049bc` |
+| `contact-enterprise.html` | `b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e` | `10e37494b860275a7fb05f91771c118fd5b45980c5bd74b13ecdc834f2284044` | 35551 | `1f438bf1693ea065482482f1ff5f6ae78f917e38` |
+| `login.html` | `08a3758211d245b6ae4b74a91975d97a0ad830a3` | `ded3f31aa8f76d031996ec9133a9f3db7589e79ef1c9d0594e2ce0ce41310b30` | 29933 | `5cae8d2e7e94e83ec537a94db8aeb27ef5c2f3c8` |
+| `api-key-manager.html` | `9fc78f0ee0d32069b45b714c5e1c8b0c05cf4d12` | `97c48645a162a3705b6a5b1deb426c0641f9f8674306e47a92a04eef2e13313c` | 82985 | `883395e01b3612cd85e09b6f29b68f7ac10bb6c9` |
+| `api-docs.html` | `be8c8c41cc45d983e9e2acdd2832cc3bdaee675b` | `099c960d27d2f0c3db8cd02cb0192e8fd33bea7f7cda3aa83c0a00110271e375` | 46264 | `6d2e76f2ea9ef2b30908999b04643b14ee937857` |
+
+Seven of the eight blobs are unchanged from section 10.3; only `upgrade.html` is new.
+
+### 11.4 Verification obtained on this tree (offline / local browser; nothing deployed)
+
+| Check | Result |
+|---|---|
+| `build_r11_commercial.py --check` | `{"drift": []}` |
+| `commercial_baseline.check_tree(root, require_all=True)` | ok, 8 checked, 0 regressed |
+| R11 staging tests (now incl. `upgrade.html`) | 92 passed before promotion; re-pointed set passes after |
+| `verify_commercial_contract.py` | 5,811 checks, 0 failed |
+| `validate_monetization.py` (pipeline STAGE 5.7) | before the gate change: 1 critical error (WhatsApp number required on `upgrade.html`); after: 59 passed, 1 warning (pre-existing: `data/stix/feed_manifest.json` not found), 0 errors, `GATE: PASS` |
+| Real-browser checkout verifier `render-test/verify_upgrade_checkout.js` (Chromium, every network edge stubbed, no real payment) | **104 PASS, 0 FAIL**: Razorpay subscription path, every pre-payment failure and retry, activation state machine, Gumroad gating, deep links, no manual-payment UI, assisted note (email only), layouts 320-1280, keyboard, no `alert()`, no page error |
+| Browser audit of `upgrade.html` (12 widths 320-1920, axe-core WCAG 2.0/2.1/2.2 A+AA + best-practice) | no horizontal scroll at any width, 0 axe violations, one `<h1>`, 4 landmarks, title `Checkout - CYBERDUDEBIVASH(R) SENTINEL APEX(TM)`; console errors are only third-party hosts the sandbox blocks and one local 404 |
+| Offline scan of the eight pages | 0 occurrences of `8179881447`, `tel:`, `wa.me`, `GOD-MODE`, `localhost`, `workers.dev` |
+
+Limits: Chromium only (no Firefox, WebKit, Safari, iOS); automated rules do not establish WCAG conformance; no field Core Web Vitals; the stubbed checkout proves the page logic, **not** that the live Razorpay account, plan ids, webhooks or Gumroad products work (that needs the live acceptance below).
+
+### 11.5 Protected deployment: changes to the section 10.4 procedure
+
+* **Pages:** eight, the table in 11.3. `check_commit(repo, "HEAD", require_all=True)` on the merge commit must report ok before building.
+* **Additional gate G1 (owner, before deploy):** the assisted-payment mailbox check in 11.2.
+* **Additional live checks for `upgrade.html`** (anonymous, no payment made):
+  1. served bytes -> `git hash-object --stdin` equals `5c99aaf3...b923ac`; any difference is diffed and recorded (edge injection) before parity is claimed;
+  2. save the served bytes and run the checkout verifier on exactly those bytes: `UPGRADE_HTML=<saved file> node render-test/verify_upgrade_checkout.js` (needs `PLAYWRIGHT_BROWSERS_PATH`, `NODE_PATH`; expect 104 PASS, 0 FAIL);
+  3. the three contact surfaces show the email only, no `tel:`/`wa.me`;
+  4. `GET /api/pricing` still reports the Razorpay plans and the Gumroad availability flag the page reads (unchanged Worker; read-only);
+  5. **human acceptance, not automatable here:** one Razorpay test-mode or small live subscription end to end by the owner (checkout opens, payment authorised, signed notification received, API key activated), and one assisted-payment enquiry email answered.
+* Everything else (blob parity of the other seven pages, widths, keyboard, CTAs, enquiries, contact honesty, claims, CSP, cache purge of exactly the eight page URLs) is section 10.4.
+
+### 11.6 Rollback
+
+1. Fastest: redeploy the recorded previous Worker version (the page set is part of the Worker's static bundle).
+2. Repository: `git revert` the squash commit of this change (restores the eight R10 pages, the R10 baseline table and the builder's root-based derivation). Reverting only commit 2 keeps the staged set and returns to "R10 served".
+3. After either, `commercial_baseline.check_commit(repo, "HEAD", require_all=True)` must be ok against the restored table, and the eight page URLs are purged by the authority.
+4. Rollback never touches the intelligence gateway or its access policy; the two release units stay independent.
+
+### 11.7 Reuse Report (section 11)
+
+| Metric | Result |
+|---|---|
+| Existing engines reused | `commercial_baseline` (extended additively: `PREVIOUS_RELEASE`, `IDENTITY_RELEASE`, one report key), the R11 builder (extended), `verify_commercial_contract.py`, the checkout verifier and audit harness |
+| New engines / duplicate engines / duplicate routes | 0 / 0 / 0 |
+| Worker, auth, payment, Razorpay, subscription, D1/KV/R2, workflow changes | none |
+| Backward compatibility | PASS; the only interface change is one additive key in baseline reports |

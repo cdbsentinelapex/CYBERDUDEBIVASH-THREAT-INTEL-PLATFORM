@@ -66,9 +66,16 @@ def test_the_builder_check_mode_reports_no_drift():
     assert json.loads(out.stdout) == {"drift": []}
 
 
-def test_r10_root_assets_are_still_the_approved_blobs():
+def test_root_assets_are_the_promoted_r11_blobs_and_the_r10_blobs_stay_recoverable():
+    """R11 was promoted (owner decisions C and B): the root pages ARE the approved R11 blobs (= the staged bytes) and every superseded R10 blob remains readable from git."""
+    assert CB.RELEASE == "R11" and CB.PREVIOUS_RELEASE["release"] == "R10"
+    manifest = json.loads((DIST / "MANIFEST.json").read_text(encoding="utf-8"))["files"]
     for rel, approved in CB.APPROVED.items():
-        assert CB.matches((REPO / rel).read_bytes(), approved), f"{rel} no longer matches the approved R10 blob: R11 must never be written over the root assets"
+        assert CB.matches((REPO / rel).read_bytes(), approved), f"{rel} no longer matches the approved R11 blob"
+        assert rel in manifest and approved == manifest[rel]["git_blob_sha1"], f"{rel}: the approved blob is not the staged R11 blob"
+    for rel, want in CB.PREVIOUS_RELEASE["approved"].items():
+        got = subprocess.run(["git", "-C", str(REPO), "cat-file", "blob", want], capture_output=True)
+        assert got.returncode == 0 and CB.matches(got.stdout, want), f"{rel}: the superseded R10 blob {want} is not readable from git (rollback would be impossible)"
 
 
 def test_manifest_is_staged_not_deployed_and_binds_each_file_to_its_r10_source():
@@ -77,7 +84,7 @@ def test_manifest_is_staged_not_deployed_and_binds_each_file_to_its_r10_source()
     assert m["status"] == "STAGED_NOT_DEPLOYED"
     assert set(m["files"]) == {"public.html", *PATCHED}
     for rel, row in m["files"].items():
-        assert row["r10_blob_sha1"] == CB.APPROVED[rel]
+        assert row["r10_blob_sha1"] == CB.PREVIOUS_RELEASE["approved"][rel]
         data = (DIST / rel).read_bytes()
         assert row["bytes"] == len(data)
         assert row["git_blob_sha1"] == _builder().blob_sha1(data)
@@ -85,7 +92,7 @@ def test_manifest_is_staged_not_deployed_and_binds_each_file_to_its_r10_source()
 
 def test_staged_pages_are_not_the_approved_blobs_so_they_cannot_be_mistaken_for_r10():
     for rel in ("public.html", *PATCHED):
-        assert not CB.matches((DIST / rel).read_bytes(), CB.APPROVED[rel]), f"{rel}: staged page is byte-identical to R10 (nothing was changed)"
+        assert not CB.matches((DIST / rel).read_bytes(), CB.PREVIOUS_RELEASE["approved"][rel]), f"{rel}: staged page is byte-identical to R10 (nothing was changed)"
 
 
 def test_the_contract_verifier_passes_with_the_staged_pages_present():

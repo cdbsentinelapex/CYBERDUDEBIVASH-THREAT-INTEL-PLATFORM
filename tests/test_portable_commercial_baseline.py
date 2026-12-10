@@ -43,11 +43,28 @@ def synthetic_table(root: Path, names=("public.html", "pricing.html", "login.htm
 
 
 # ----------------------------------------------------------------------------------------------------------------------- the table
-def test_the_approved_inventory_is_exactly_the_owner_approved_r10_table():
-    assert CB.APPROVED == HANDOVER and len(CB.APPROVED) == 8
+R11_PROMOTED = {   # the owner-approved R11 promotion (decisions C and B): eight pages, values are the staged blobs in commercial/r11/staged/MANIFEST.json
+    "api-docs.html": "be8c8c41cc45d983e9e2acdd2832cc3bdaee675b",
+    "api-key-manager.html": "9fc78f0ee0d32069b45b714c5e1c8b0c05cf4d12",
+    "contact-enterprise.html": "b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e",
+    "get-api-key.html": "a4283d67778fb4837149082e9bca0f41e322fb17",
+    "login.html": "08a3758211d245b6ae4b74a91975d97a0ad830a3",
+    "pricing.html": "141bcd7b479b01d7cb89476e571778aa55f3b13d",
+    "public.html": "92f5551624729f79fa45a2ab6fb85f39958b276a",
+    "upgrade.html": "5c99aaf3f84251a48e83bb0f86fc285f57b923ac",
+}
+
+
+def test_the_approved_inventory_is_exactly_the_owner_approved_r11_table_and_r10_is_preserved():
+    assert CB.APPROVED == R11_PROMOTED and len(CB.APPROVED) == 8
     assert all(len(v) == 40 and set(v) <= set("0123456789abcdef") for v in CB.APPROVED.values())
-    assert (CB.RELEASE, CB.WORKER) == ("R10", "cdb-apex-public-showcase")
+    assert (CB.RELEASE, CB.WORKER) == ("R11", "cdb-apex-public-showcase")
+    assert CB.PREVIOUS_RELEASE["release"] == "R10" and CB.PREVIOUS_RELEASE["approved"] == HANDOVER   # rollback target, verbatim from the owner's R10 handover
+    assert [k for k in CB.APPROVED if CB.APPROVED[k] == HANDOVER[k]] == []                          # every one of the eight pages changed in R11
+    # the deployment identity is still R10's and says so: the R11 identity is recorded only after the protected authority has merged and deployed
+    assert CB.IDENTITY_RELEASE == "R10" and CB.PREVIOUS_RELEASE["merged_commit"] == CB.MERGED_COMMIT
     assert CB.MERGED_COMMIT == "91d4c53bc5fe53196277e133c18d8be02a8c0867" and CB.GIT_TREE == "cd91919e4ef68c2e70fee6d839216d19a411f373"
+    assert CB.check_tree(Path("/nonexistent-cdb-probe"))["identity_release"] == "R10"
 
 
 def test_blob_sha1_is_the_git_blob_id(tmp_path):
@@ -155,7 +172,7 @@ def build(ws, staging, out):
 
 def test_a_candidate_without_protected_assets_is_unaffected(ws, tmp_path):
     m = build(ws, stage(tmp_path), tmp_path / "o")["manifest"]
-    assert m["publishable"] and m["commercial_baseline"] == {"release": "R10", "checked": 0, "regressed": []}
+    assert m["publishable"] and m["commercial_baseline"] == {"release": "R11", "checked": 0, "regressed": []}
 
 
 def test_a_candidate_carrying_a_regressed_commercial_page_is_not_publishable_and_admission_denies_it(ws, tmp_path):

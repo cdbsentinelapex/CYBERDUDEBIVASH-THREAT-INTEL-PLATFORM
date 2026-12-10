@@ -15,8 +15,9 @@ pages, not present, and automated-checkout markers must be present.
 
 Checks:
   1. upgrade.html    -- Razorpay + Gumroad markers present, manual payment
-                        credentials absent, GSTIN/WhatsApp present, no BOM,
-                        no junk chars, JS syntax valid
+                        credentials absent, GSTIN + a customer support channel
+                        present (see below), no BOM, no junk chars, JS syntax
+                        valid
   2. PAYMENT-GATEWAY.html -- valid redirect to /upgrade.html, manual
                         payment credentials absent, no BOM
   3. pricing.html    -- CTA links point to upgrade.html (not broken)
@@ -27,7 +28,11 @@ Checks:
      manual confirmation form must NOT reappear on the checkout pages
   8. No placeholder/fake credentials in payment files
   9. GSTIN present on the checkout page
- 10. WhatsApp support link correct
+ 10. Support channel on upgrade.html follows config/commercial-contract.json
+     contact.publish_phone: while the telephone is unpublished (owner decision
+     B, 2026-12-10) the canonical email must be present and the unverified
+     number absent; once the owner publishes it the WhatsApp number is
+     required again. An unreadable contract fails closed to the number.
 
 Exit 0 -- all checks passed
 Exit 1 -- one or more CRITICAL checks failed
@@ -162,6 +167,22 @@ REAL_WHATSAPP        = b"8179881447"
 REAL_CONTACT_EMAIL   = b"contact@cyberdudebivash.in"
 REAL_FORMSPREE       = b"formspree.io"
 
+# Single source of truth for which customer contact channels are published.
+COMMERCIAL_CONTRACT = REPO_ROOT / "config" / "commercial-contract.json"
+
+
+def phone_published() -> bool:
+    """True unless the contract EXPLICITLY sets contact.publish_phone to false.
+
+    Fails closed: a missing, unreadable or malformed contract keeps the
+    historical requirement (the WhatsApp number must be on the checkout page)."""
+    try:
+        import json
+        contract = json.loads(COMMERCIAL_CONTRACT.read_text(encoding="utf-8"))
+        return contract["contact"]["publish_phone"] is not False
+    except Exception:
+        return True
+
 # Placeholder credentials that must NOT appear
 PLACEHOLDER_UPI_1    = b"bivash@upi"
 PLACEHOLDER_CRYPTO_1 = b"TKwP4mWh6LN5m2jS8eFfXxMaH4HhYTjuMe"  # old fake TRC20
@@ -187,7 +208,18 @@ def validate_upgrade_html() -> None:
     # GSTIN and support contact are legitimate business info, unrelated to
     # the retired manual-payment methods -- must remain present.
     check_credential(data, REAL_GSTIN,          "GSTIN 21ARKPN8270G1ZP",       fname)
-    check_credential(data, REAL_WHATSAPP,       "WhatsApp +91 8179881447",     fname)
+    if phone_published():
+        check_credential(data, REAL_WHATSAPP,   "WhatsApp +91 8179881447",     fname)
+    else:
+        # Owner decision B (2026-12-10): the telephone/WhatsApp number is not
+        # independently verified and is withheld; the canonical mailbox is the
+        # support channel (contact.publish_phone is false in the contract).
+        check_credential(data, REAL_CONTACT_EMAIL, "support contact contact@cyberdudebivash.in", fname)
+        if REAL_WHATSAPP in data:
+            fail(f"{fname}: unverified telephone/WhatsApp number is published while "
+                 f"contact.publish_phone is false (owner decision B withholds it)")
+        else:
+            ok(f"{fname}: unverified telephone/WhatsApp number correctly withheld")
 
     # v186.0: manual payment retired platform-wide (executive decision) --
     # Razorpay (automated) + Gumroad (automated) are the only two checkout

@@ -412,11 +412,24 @@ def blob_sha1(b: bytes) -> str:
     return hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest()
 
 
-def load_r10(rel: str) -> str:
+def r10_pin(rel: str) -> str:
+    """The R10 git blob id the staged page derives from: the superseded release's table once R11 is promoted (``PREVIOUS_RELEASE``), the current table before."""
     from ops.portable_pipeline import commercial_baseline as CB
+    return CB.PREVIOUS_RELEASE["approved"][rel] if hasattr(CB, "PREVIOUS_RELEASE") else CB.APPROVED[rel]
+
+
+def load_r10(rel: str) -> str:
+    """The approved R10 bytes of ``rel``: the root file while R10 is still served from the root, otherwise the pinned R10 blob read from git (after promotion)."""
+    import subprocess
+    from ops.portable_pipeline import commercial_baseline as CB
+    want = r10_pin(rel)
     data = (REPO / rel).read_bytes()
-    if not CB.matches(data, CB.APPROVED[rel]):
-        raise SystemExit(f"{rel} is not the approved R10 asset (blob {blob_sha1(data)}): refusing to derive R11 from an unapproved source")
+    if not CB.matches(data, want):
+        got = subprocess.run(["git", "-C", str(REPO), "cat-file", "blob", want], capture_output=True, timeout=60)
+        if got.returncode != 0 or not CB.matches(got.stdout, want):
+            raise SystemExit(f"{rel} is not the approved R10 asset (blob {blob_sha1(data)}) and the pinned R10 blob {want} is not readable from git: "
+                             "refusing to derive R11 from an unapproved source")
+        data = got.stdout
     return data.decode("utf-8")
 
 
@@ -444,7 +457,7 @@ def manifest(files: Dict[str, bytes]) -> bytes:
     from ops.portable_pipeline import commercial_baseline as CB
     rows = {}
     for rel in sorted(files):
-        rows[rel] = {"sha256": sha(files[rel]), "git_blob_sha1": blob_sha1(files[rel]), "bytes": len(files[rel]), "r10_blob_sha1": CB.APPROVED[rel]}
+        rows[rel] = {"sha256": sha(files[rel]), "git_blob_sha1": blob_sha1(files[rel]), "bytes": len(files[rel]), "r10_blob_sha1": r10_pin(rel)}
     doc = {"schema": "cdb_commercial_r11_staging/1", "status": "STAGED_NOT_DEPLOYED",
            "contract_sha256": sha(CONTRACT.read_bytes()),
            "note": "Candidates only. Promotion needs the owner's approval, a reviewed edit of ops/portable_pipeline/commercial_baseline.APPROVED and the protected deployment authority.",
