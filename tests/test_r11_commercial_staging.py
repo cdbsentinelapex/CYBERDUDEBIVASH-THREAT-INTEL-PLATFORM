@@ -12,6 +12,7 @@ Browser behaviour (overflow at twelve widths, axe-core, keyboard, screenshots) i
 """
 from __future__ import annotations
 
+import html as _html
 import importlib.util
 import json
 import re
@@ -158,7 +159,7 @@ def test_homepage_official_contact_and_structured_data():
 def test_homepage_document_basics_for_seo_and_accessibility():
     assert re.search(r'<html lang="en"', HOME)
     assert re.search(r'<meta name="viewport" content="width=device-width, initial-scale=1', HOME)
-    title = re.search(r"<title>(.*?)</title>", HOME).group(1)
+    title = _html.unescape(re.search(r"<title>(.*?)</title>", HOME).group(1))
     assert 20 <= len(title) <= 70
     desc = re.search(r'<meta name="description" content="([^"]+)"', HOME).group(1)
     assert 70 <= len(desc) <= 175
@@ -203,13 +204,41 @@ def _visible_prices(t: str):
     return Counter(re.findall(r"[$₹€£]\s?\d[\d,]*(?:\.\d+)?", body))
 
 
+# The ONLY executable-code differences R11 makes, as (R10 text, R11 text). Everything else in every <script> must stay byte-identical.
+DECLARED_SCRIPT_EDITS = {
+    # internal revision label in a developer comment (owner policy: internal revisions are private)
+    "login.html": [("Production JavaScript v185.0", "Production JavaScript")],
+    # F1: expose the active section to assistive technology; one attribute, set where the existing code already marks the item active
+    "api-key-manager.html": [
+        ("document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));",
+         "document.querySelectorAll('.sidebar-item').forEach(i => { i.classList.remove('active'); i.removeAttribute('aria-current'); });"),
+        ("includes(`'${id}'`))\n      i.classList.add('active');",
+         "includes(`'${id}'`)) {\n      i.classList.add('active'); i.setAttribute('aria-current', 'page');\n    }"),
+    ],
+}
+# Declared attribute-value additions: {page: {attribute: Counter of values that may appear in addition}}
+DECLARED_ATTR_ADDITIONS = {"api-key-manager.html": {"type": Counter({"button": 12})}}
+
+
+def _sidebar_hrefs(t: str):
+    m = re.search(r'<nav class="sidebar"[^>]*>(.*?)</nav>', t, re.S)
+    return Counter(re.findall(r'href="([^"]*)"', m.group(1))) if m else Counter()
+
+
 @pytest.mark.parametrize("rel", PATCHED)
 def test_patched_page_changes_no_script_form_or_link_target(rel):
     old, new = _r10(rel), _text(DIST / rel)
-    assert _scripts(new) == _scripts(old), "executable code must be byte-identical (no checkout/auth/API behaviour change)"
+    expected_scripts = "".join(_scripts(old))
+    for a, b in DECLARED_SCRIPT_EDITS.get(rel, []):
+        assert expected_scripts.count(a) == 1, f"{rel}: declared script edit anchor not found exactly once: {a[:60]!r}"
+        expected_scripts = expected_scripts.replace(a, b)
+    assert "".join(_scripts(new)) == expected_scripts, "executable code must equal R10 plus only the declared edits"
     assert len(re.findall(r"<form\b", new, re.I)) == len(re.findall(r"<form\b", old, re.I))
     for attr in ("href", "src", "action", "onclick", "onchange", "onsubmit", "data-plan", "name", "type", "value"):
-        assert _attr_values(new, attr) == _attr_values(old, attr), f"{rel}: {attr} attribute values changed"
+        expected = _attr_values(old, attr) + DECLARED_ATTR_ADDITIONS.get(rel, {}).get(attr, Counter())
+        if rel == "api-docs.html" and attr == "href":
+            expected = expected + _sidebar_hrefs(old)          # F2: the compact table of contents repeats the sidebar's anchors
+        assert _attr_values(new, attr) == expected, f"{rel}: {attr} attribute values changed beyond the declared set"
 
 
 @pytest.mark.parametrize("rel", PATCHED)
@@ -239,15 +268,45 @@ def _visible_text(t: str) -> str:
     return re.sub(r"\s+", " ", t).strip()
 
 
+# Every displayed-copy change R11 makes, in the whitespace-collapsed visible-text space (entities are not decoded), with a reason.
+BRAND = "CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;"
+DECLARED_COPY_EDITS = {
+    "pricing.html": [("CYBERDUDEBIVASH\u00ae SENTINEL APEX", "CYBERDUDEBIVASH\u00ae SENTINEL APEX&trade;")],                 # brand lockup
+    "get-api-key.html": [("\u26a1 SENTINEL APEX", BRAND), ("&mdash; SENTINEL APEX Threat", "&mdash; " + BRAND + " Threat")],
+    "contact-enterprise.html": [("\u2b21 SENTINEL APEX", BRAND),
+                                ("Enterprise Contact &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX v201.0", "Enterprise Contact &mdash; " + BRAND + " v201.0")],
+    "login.html": [
+        ("SENTINEL APEX \u2014 Secure Access Portal | CYBERDUDEBIVASH\u00ae", "Secure Access Portal \u2014 CYBERDUDEBIVASH\u00ae SENTINEL APEX&trade;"),
+        ("SENTINEL APEX CYBERDUDEBIVASH\u00ae", "CYBERDUDEBIVASH\u00ae SENTINEL APEX&trade;"),
+        # unsupported counter (22,433 "published intelligence reports") replaced by a capability statement; a static "LIVE" status badge removed
+        ("Join 22,433 published intelligence reports getting real-time threat intelligence powered by SENTINEL APEX AI.",
+         "Real-time threat intelligence for security teams, powered by SENTINEL APEX AI."),
+        ("SENTINEL APEX v201.0 \u2014 LIVE", "SENTINEL APEX&trade; v201.0"),
+    ],
+    "api-key-manager.html": [("\u2b21 SENTINEL APEX", BRAND), ("API Key Manager &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX", "API Key Manager &mdash; " + BRAND),
+                             ("v184.0 GOD-MODE", "v201.0")],                      # inconsistent internal revision + internal "GOD-MODE" label removed
+    "api-docs.html": [("CYBERDUDEBIVASH\u00ae SENTINEL APEX API Reference", "CYBERDUDEBIVASH\u00ae SENTINEL APEX&trade; API Reference"),
+                      ("v201.0 \u2014 CYBERDUDEBIVASH\u00ae SENTINEL APEX |", "v201.0 \u2014 CYBERDUDEBIVASH\u00ae SENTINEL APEX&trade; |"),
+                      ("74 live intel feeds", "Live intelligence feeds"), (" \u00b7 2,600+ reports", "")],    # unsupported inventory counters removed
+}
+
+
 @pytest.mark.parametrize("rel", PATCHED)
 def test_patched_page_visible_copy_is_unchanged(rel):
-    """No sentence, price, limit, claim or label may move: the only permitted text addition is the visually hidden h1 of the key manager."""
-    old, new = _visible_text(_r10(rel)), _visible_text(_text(DIST / rel))
+    """No sentence, price, limit or label may move except the declared brand/claims edits and the two declared additions
+    (the key manager's visually hidden h1 and the API reference's compact table of contents)."""
+    new_html = _text(DIST / rel)
+    if rel == "api-docs.html":
+        new_html = re.sub(r'<details class="r11-toc">.*?</details>', "", new_html, flags=re.S)
+    old, new = _visible_text(_r10(rel)), _visible_text(new_html)
+    for a, b in DECLARED_COPY_EDITS.get(rel, []):
+        assert a in old, f"{rel}: declared copy edit not present in R10: {a!r}"
+        old = old.replace(a, b)
     if rel == "api-key-manager.html":
         assert new.count("API key manager") == old.count("API key manager") + 1
         new = new.replace("API key manager ", "", 1) if "API key manager " in new else new
         new = re.sub(r"\s+", " ", new)
-    assert new == old, f"{rel}: displayed copy differs from R10"
+    assert new == old, f"{rel}: displayed copy differs from R10 plus the declared edits"
 
 
 DECLARED_COLOUR_SWAPS = {
@@ -257,7 +316,7 @@ DECLARED_COLOUR_SWAPS = {
     "get-api-key.html": ({"#64748b"}, {"#8b9ab0", "#a78bfa"}),
     "contact-enterprise.html": ({"#64748b"}, {"#8b9ab0", "#a78bfa"}),
     "api-key-manager.html": ({"#5c6b80"}, {"#8392a8", "#7cc4ff"}),
-    "api-docs.html": ({"#546e7a", "#37474f"}, {"#7e97a3", "#7cc4ff"}),
+    "api-docs.html": ({"#546e7a", "#37474f"}, {"#7e97a3", "#7cc4ff", "#00d4aa"}),   # #00d4aa: the first sidebar link's existing inline colour, repeated in the compact TOC
 }
 
 
@@ -273,3 +332,78 @@ def test_patched_page_colour_changes_are_limited_to_the_declared_contrast_fixes(
     allowed_gone, allowed_new = DECLARED_COLOUR_SWAPS[rel]
     assert gone <= allowed_gone, f"{rel}: colours removed outside the declared set: {sorted(gone - allowed_gone)}"
     assert came <= allowed_new, f"{rel}: colours introduced outside the declared set: {sorted(came - allowed_new)}"
+
+
+# --------------------------------------------------------------------------------------------------------------------------------- R11 final: owner policy, F1, F2
+
+STAGED_ALL = ["public.html"] + PATCHED
+
+
+def _allowed_channels():
+    c = CONTRACT["contact"]
+    return {"mailto:" + c["email"], c["phone_tel_uri"], c["whatsapp_url"]}
+
+
+@pytest.mark.parametrize("rel", STAGED_ALL)
+def test_every_contact_link_is_a_canonical_channel_from_the_contract(rel):
+    t = _text(DIST / rel)
+    allowed = _allowed_channels()
+    for href in re.findall(r'href="((?:mailto:|tel:|https://wa\.me/)[^"]*)"', t):
+        base = href.split("?")[0]
+        assert base in allowed, f"{rel}: contact link {href!r} is not a canonical channel in config/commercial-contract.json"
+    assert "bivash@cyberdudebivash.com" not in t.lower(), f"{rel}: the legacy personal address must not appear"
+
+
+def test_the_contract_declares_one_canonical_email_and_marks_the_phone_as_awaiting_owner_confirmation():
+    c = CONTRACT["contact"]
+    assert c["email"] == "contact@cyberdudebivash.in"
+    assert c["phone"] == "+91 8179881447" and c["phone_tel_uri"] == "tel:+918179881447" and c["whatsapp_url"] == "https://wa.me/918179881447"
+    assert c["phone_status"] == "repo_attested_owner_confirmation_required"
+    assert "bivash@cyberdudebivash.com" in c["non_authoritative_channels"]
+
+
+@pytest.mark.parametrize("rel", STAGED_ALL)
+def test_no_unsupported_inventory_counter_internal_label_or_stale_revision_is_visible(rel):
+    t = _text(DIST / rel)
+    body = re.sub(r"<style\b.*?</style>|<!--.*?-->", " ", t, flags=re.S | re.I)
+    for bad in ("22,433", "74 live", "2,600", "GOD-MODE", "God-Mode"):
+        assert bad not in body, f"{rel}: unsupported or internal label {bad!r} is visible"
+    assert not re.findall(r"\bv18\d\.0\b", t), f"{rel}: an internal revision label (v18x.0) is still in the served source"
+
+
+@pytest.mark.parametrize("rel", STAGED_ALL)
+def test_the_title_carries_the_canonical_brand_lockup(rel):
+    title = re.search(r"<title>(.*?)</title>", _text(DIST / rel), re.S).group(1)
+    decoded = _html.unescape(title)
+    assert "SENTINEL APEX\u2122" in decoded and "CYBERDUDEBIVASH\u00ae" in decoded, f"{rel}: title {decoded!r}"
+
+
+@pytest.mark.parametrize("rel", ["pricing.html", "get-api-key.html", "contact-enterprise.html", "api-key-manager.html", "api-docs.html"])
+def test_the_primary_brand_mark_is_the_canonical_lockup(rel):
+    t = _html.unescape(_text(DIST / rel))
+    assert re.search(r'class="(?:nav-brand|nav-logo|logo)">CYBERDUDEBIVASH\u00ae SENTINEL APEX\u2122', t), rel
+
+
+def test_f1_key_manager_sidebar_entries_are_real_buttons_with_the_same_handlers():
+    old, new = _r10("api-key-manager.html"), _text(DIST / "api-key-manager.html")
+    handlers_old = re.findall(r'<div class="sidebar-item(?: active)?" onclick="(showPage\(\'[a-z]+\'\))"', old)
+    buttons = re.findall(r'<button type="button" class="sidebar-item(?: active)?" onclick="(showPage\(\'[a-z]+\'\))"', new)
+    assert len(handlers_old) == 12 and buttons == handlers_old, "every entry keeps its handler, in the same order"
+    assert '<div class="sidebar-item' not in new, "no non-focusable sidebar entry may remain"
+    assert len(re.findall(r'<span class="icon" aria-hidden="true">', new)) >= 12, "decorative icons must not become part of the button's accessible name"
+    assert len(re.findall(r'aria-current="page"', new)) == 1 and 'class="sidebar-item active" onclick="showPage(\'keys\')" aria-current="page"' in new
+    css = re.search(r'<style id="cdb-r11">(.*?)</style>', new, re.S).group(1)
+    assert ".sidebar-item:focus-visible{outline" in css, "a visible keyboard focus indicator is required"
+    assert re.search(r"@media\(max-width:768px\)\{\.sidebar\{display:flex", css), "the sections must stay reachable on a phone (R10 hid them at <=768px)"
+    assert ".sidebar{display:none" not in css, "the R11 sheet must not hide the sidebar"
+
+
+def test_f2_api_reference_has_a_script_free_compact_table_of_contents_for_small_screens():
+    new = _text(DIST / "api-docs.html")
+    toc = re.search(r'<details class="r11-toc"><summary>On this page</summary>(.*?)</details>', new, re.S)
+    assert toc, "compact TOC missing"
+    assert _sidebar_hrefs(new) == Counter(re.findall(r'href="([^"]*)"', toc.group(1))), "the compact TOC must carry exactly the sidebar's links"
+    assert "<script" not in toc.group(0) and "onclick" not in toc.group(0)
+    css = re.search(r'<style id="cdb-r11">(.*?)</style>', new, re.S).group(1)
+    assert css.startswith(".r11-toc{display:none}") and re.search(r"@media\(max-width:768px\)\{\.r11-toc\{display:block", css)
+    assert ".r11-toc summary:focus-visible" in css
