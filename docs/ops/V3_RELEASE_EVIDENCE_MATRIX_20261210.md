@@ -45,7 +45,7 @@ Re-observed read-only at 2026-12-10T04:41:41Z (sandbox probe transcript; not sto
 generation `2026-12-07T02:19:14Z`; `/api/feed.json` 503; `/api/watchdog/brief` 503; `/api/reports/index.json`, `/api/reports/stats.json`, `/reports/sitemap.xml` 200;
 `GET /` 9,112 bytes, git blob `40ab253e…` (R10).
 
-Re-observed again at 2026-12-10T05:12Z: `/api/health` 503 `intelligence_stale`, `age_seconds` 269,606 (about 74.9 h), generation `2026-12-07T02:19:14Z`; `/api/watchdog/brief` 503 `intelligence_degraded`; `GET /` still the R10 blob. The outage is growing by one hour per hour.
+Re-observed again at 2026-12-10T05:12Z and 05:28Z: `/api/health` 503 `intelligence_stale`, `age_seconds` 269,606 then 270,528 (about 75.1 h), generation `2026-12-07T02:19:14Z`, 118 advisories; `/api/watchdog/brief` 503 `intelligence_degraded`; `GET /` still the R10 blob. The outage is growing by one hour per hour.
 
 **Final production disposition (G36): NOT RELEASED WORLDWIDE.** The outage persists, R10 is serving, restricted catalog routes are still anonymous.
 
@@ -56,9 +56,9 @@ Re-observed again at 2026-12-10T05:12Z: `/api/health` 503 `intelligence_stale`, 
 | G01 Actual production identity | **BLOCKED** (partial) | Anonymous probes (sandbox transcript, not in the repository; values reproduced inline): `/api/health/live` reports `deploy_commit_sha:"development"`, `deploy_run_id:"local"`, so the deployed bundle cannot be tied to a commit from outside; `GET /` equals R10 blob `40ab253e…` | Cloudflare account/Worker/version identity: protected authority |
 | G02 Restricted route inventory | **IMPLEMENTED, TESTED OFFLINE** | `docs/ops/RESTRICTED_SURFACE_ACCESS_POLICY.md` §4 (policy 1.1.0 adds the Watchdog brief), `scripts/restricted_surface_verify.py`, `tests/test_restricted_surface_verify.py`, `restricted-surface-policy.test.js` | Live confirmation after deployment |
 | G03 Containment deployed | **BLOCKED** | Implemented on `cdb-containment-watchdog`; live gate absent (see §1) | Protected authority |
-| G04 Anonymous exposure resolved | **BLOCKED** | Live: catalog routes 200 anonymous (`cache-control: private, no-store`) | Deploy G03; owner decisions OD-1..OD-4 (below) |
+| G04 Anonymous exposure resolved | **BLOCKED** | Live: catalog routes 200 anonymous. At 2026-12-10T05:27Z `index.json`/`stats.json` carry `cache-control: public, max-age=14400` with `cf-cache-status: HIT`; `latest.json` `public, max-age=300` | Deploy G03; owner decisions OD-1..OD-4 (below) |
 | G05 Direct-origin bypass | **BLOCKED** | Policy §11: static report pages on the Pages origin are **not** closed by the Worker patch; 22,433 committed reports are in a public repository | Owner decision on origin/repository exposure |
-| G06 Cache confidentiality | **TESTED OFFLINE** (live BLOCKED) | Restricted responses assert `private, no-store`/`Vary` in the Worker suite; live restricted routes observed `private, no-store`. Shared-cache behaviour with two identities not verified | Deploy; Verify mode J1–J4 |
+| G06 Cache confidentiality | **TESTED OFFLINE** (live BLOCKED) | Restricted handlers assert `private, no-store`/`Vary` in the Worker suite. **Live is not that**: at 2026-12-10T05:27Z the catalog routes are served from the Cloudflare edge (`cf-cache-status: HIT`, `public, max-age=14400` on `index.json` and `stats.json`). Earlier probes this session recorded `private, no-store`; the difference could not be explained from outside, so the later, stricter observation governs. After deployment the edge copies must be purged and re-checked (policy §10 step 5, now marked required). Shared-cache behaviour with two identities not verified | Deploy; purge; Verify mode J1–J4 |
 | G07 Paid entitlement | **BLOCKED** (offline suites pass) | Worker auth/entitlement suites pass (§4); no live identity | Operator-supplied probe identities |
 | G08 R11 final PR reviewed and integrated | **INTEGRATED** (local integration only; PR not merged) | PR #1165 draft, head `a99fd6dfe2b`, clean; proposed fast-forward tip `f5a56400002`; integrated in the local release candidate with all other tips, no conflict markers | Owner review and merge |
 | G09 Commercial regression tests | **TESTED OFFLINE** | `test_r11_commercial_staging`, `test_portable_commercial_baseline`, `test_checkout_experience`, `test_public_brand_identity` etc. pass in the final run (§4); the 2 commercial *Worker-parity* pins fail by design until deployment (§4.3) | — |
@@ -110,7 +110,7 @@ Each row describes the capability or artifact behind the gate, not the gate's pa
 | G03 Containment deployed | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | The containment patch; not deployed |
 | G04 Anonymous exposure resolved | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | Catalog routes still 200 anonymous live |
 | G05 Direct-origin bypass | N | N | N | – | N | N | – | N | – | none | Analysis only (policy §11); no mitigation exists |
-| G06 Cache confidentiality | Y | Y | Y | – | N | N | – | P | – | INTEGRATED (partial: LIVE VERIFIED) | Live: `private, no-store` observed; two-identity shared-cache check not run |
+| G06 Cache confidentiality | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | Live edge serves the catalog publicly (`HIT`, 14,400 s): the confidentiality property is **not** present live; two-identity check not run |
 | G07 Paid entitlement | Y | Y | Y | – | N | N | – | N | N | INTEGRATED | Existing code and suites; no live identity |
 | G08 R11 PR reviewed and integrated | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | PR draft, not merged |
 | G09 Commercial regression tests | Y | Y | Y | – | N | N | – | N | – | INTEGRATED | Two Worker-parity pins fail by design until deployment |
@@ -154,7 +154,7 @@ Rungs reached anywhere on the ladder: IMPLEMENTED, TESTED OFFLINE and INTEGRATED
 | `index.json` counts | `total_candidates` 34, `customer_ready_count` / `reports_listed` 17, `withheld_count` 17 |
 | `/api/reports/stats.json` | `total_reports` 39, `last_generated` `2026-12-07T01:29:30Z` |
 | Coherence | `index.json` (34 / 17 / 17) and `stats.json` (39) disagree, and their generation stamps differ. `report_catalog_chronology_precheck()` is designed to publish index, latest and stats as one generation or none; the live trio is not consistent with that having been the last publication. The cause cannot be determined without publisher receipts or R2 access, which this session does not have. |
-| Access | All three answered **200 anonymously** (`cache-control: private, no-store`). That is the G04 containment item, separate from the staleness. |
+| Access | All three answered **200 anonymously**. At 05:27Z `index.json` and `stats.json` were `public, max-age=14400` with `cf-cache-status: HIT`; `latest.json` `public, max-age=300`. (The 04:03Z and 04:41Z probes had recorded `private, no-store` for these routes; the cause of the difference cannot be established from outside.) That is the G04 containment item, separate from the staleness, and it makes the post-deploy cache purge **required**: a missed purge can leave pre-policy copies at the edge for up to four hours. |
 
 ## 3. Open owner decisions that gate the matrix
 
@@ -278,7 +278,7 @@ or a stricter one, and (3) a negative control shows it still fails when the guar
 
 | Branch | Tip | Contents | Note |
 |---|---|---|---|
-| `cdb-containment-watchdog` | `25fb7b82db8` | Watchdog brief gate, policy 1.1.0, key-manager and canary test corrections | **Pushed** (new branch, fast-forward from `main`, verified with `git ls-remote`). **No pull request exists for it**; opening one was declined by the permission layer and is not retried without your instruction. Worker change: deploy only via the protected authority |
+| `cdb-containment-watchdog` | `25fb7b82db8` pushed; `9ea7afa32a7` local | Watchdog brief gate, policy 1.1.0, key-manager and canary test corrections; `9ea7afa32a7` is a docs-only correction (the post-deploy cache purge is required) | **`25fb7b82db8` pushed** (new branch, fast-forward from `main`, verified with `git ls-remote`); `9ea7afa32a7` needs your explicit `push 9ea7afa32a7`. **No pull request exists for it**; opening one was declined by the permission layer and is not retried without your instruction. Worker change: deploy only via the protected authority |
 | `cdb-r11-final` | `f5a56400002` | Fast-forward of PR #1165 head `a99fd6dfe2b` (decision C + brand test) | Supersedes `c36c26d7d10` |
 | `cdb-procedure-v3` | `c7a0e285ee4` | `Invoke-CdbRecovery.ps1` v3.0.0 + procedure doc | Not natively parsed |
 | `cdb-deps-triage` | `2a32e457daf` (dependency change `ad08e401ea9` + per-alert appendix) | Dependabot triage + minimal dependency corrections | `test_portable_commercial_security` branch-scope guard lists allowed paths; the dependency files are owner-authorised by Art. 18 and fall outside that old allow-list |
