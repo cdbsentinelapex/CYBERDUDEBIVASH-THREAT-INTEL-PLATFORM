@@ -382,6 +382,7 @@ def build_parser() -> argparse.ArgumentParser:
     gr.add_argument("--commit", required=True)
     gr.add_argument("--exclude", action="append", default=["reports"], help="tree prefixes the export leaves out (default: reports)")
     gr.add_argument("--max-objects", type=int, default=60000)
+    gr.add_argument("--status-timeout-seconds", type=float, default=None, help="budget for the one worktree-wide command (git status); default 600 s, clamped to 1-1800 s. Diagnostic override only: a timeout still fails closed")
     gr.add_argument("--materialize", action="store_true", help="fetch ONLY the missing objects of the commit's tree, in bounded batches, verification on (a repository mutation: additive object download)")
     gr.add_argument("--batch", type=int, default=400)
     return p
@@ -1240,7 +1241,8 @@ def cmd_deployment_parity(args) -> int:
 
 def cmd_git_readiness(args) -> int:
     from . import recovery_gate as RG
-    rep = RG.git_readiness(Path(args.repo), args.commit, exclude=tuple(args.exclude), max_objects=args.max_objects)
+    rep = RG.git_readiness(Path(args.repo), args.commit, exclude=tuple(args.exclude), max_objects=args.max_objects,
+                           status_timeout=getattr(args, "status_timeout_seconds", None))
     if args.materialize and rep.get("objects", {}).get("checked") and rep["objects"]["needed_oids"]:
         m = RG.materialize(Path(args.repo), rep["objects"]["needed_oids"], batch=args.batch, max_objects=args.max_objects)
         rep["materialize"] = m
