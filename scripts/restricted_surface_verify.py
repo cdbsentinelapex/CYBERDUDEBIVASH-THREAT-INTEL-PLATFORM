@@ -21,6 +21,10 @@ What it proves, bounded to GETs of fixed paths on one HTTPS origin (no redirects
     * CDB_VERIFY_PAID_KEY   : an independently approved PAID customer key. Every restricted route must answer 200 with the real schema
                               (non-trivial data, not just a status code) and a private response (Cache-Control private/no-store).
     * CDB_VERIFY_UNPAID_KEY : a registered-but-unpaid key. Every restricted route must answer 403 entitlement_required.
+    * authenticated freshness (v3): with the paid key, the EXACT route /api/health (never a pattern) must answer HTTP 200 with the FULL customer view (not the public projection),
+                              status "ok", intelligence "fresh", a parseable generated_at inside the Worker's own max_age_seconds (default 21600) and a positive advisory_count. A stale feed
+                              (HTTP 503) or a rejected credential (HTTP 401) is a FAIL with its own detail. The receipt carries the observed generation in `health` so a caller can bind it
+                              to the candidate it published. Without the paid key the check is SKIPPED: public liveness is never promoted to freshness evidence.
     An admin secret is NOT a substitute for either identity and is never read here.
 
 A check that could not be run is reported SKIPPED -- never PASS. The overall verdict only claims what was actually exercised:
@@ -33,6 +37,7 @@ Exit codes: 0 verified (either positive verdict), 2 not verified, 3 usage/transp
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import http.client
 import json
 import os
@@ -107,7 +112,9 @@ def _not_wildcard_cors(headers: dict) -> bool:
     return headers.get("access-control-allow-origin", "") != "*"
 
 
-def verify_anonymous(fetch: Fetch, results: list) -> None:
+def verify_anonymous(fetch: Fetch, results: list) -> dict:
+    """Run the anonymous checks. Returns the observed anonymous /api/health evidence (public projection: status/generation only), for callers that need a corroborating hint."""
+    anon_health: dict = {}
     for path, surface in RESTRICTED_ROUTES + ((NONEXISTENT_REPORT_PAGE, "report_page"),):
         status, headers, raw, err = fetch(path, {})
         if status is None:
@@ -125,6 +132,9 @@ def verify_anonymous(fetch: Fetch, results: list) -> None:
 
     status, headers, raw, err = fetch("/api/health", {})
     body = _json(raw)
+    if isinstance(body, dict):
+        intel_ = body.get("intelligence") if isinstance(body.get("intelligence"), dict) else {}
+        anon_health = {"http": status, "view": body.get("view"), "status": body.get("status"), "intelligence_status": intel_.get("status"), "generated_at": intel_.get("generated_at")}
     if status is None or not isinstance(body, dict):
         _check(results, "anonymous health projection", False, f"http={status} err={err}")
     else:
@@ -136,6 +146,7 @@ def verify_anonymous(fetch: Fetch, results: list) -> None:
     for path in PUBLIC_COMMERCIAL_ROUTES:
         status, _, raw, err = fetch(path, {})
         _check(results, f"commercial route stays public: {path}", status == 200 and _json(raw) is not None, f"http={status}")
+    return anon_health
 
 
 def _schema_ok(surface: str, body) -> tuple[bool, str]:
@@ -183,7 +194,7 @@ def verify_paid(fetch: Fetch, key: str | None, results: list) -> None:
         cc = headers.get("cache-control", "").lower()
         private = ("private" in cc or "no-store" in cc) and "public" not in cc and "s-maxage" not in cc
         _check(results, f"paid access: {path}", status == 200 and schema_ok and private,
-               f"http={status} {schema_detail} private_response={private}")
+               f"http={status} {schema_detail} private_response={private}" + (" credential_rejected=True (the gateway did not accept CDB_VERIFY_PAID_KEY; not an entitlement problem)" if status == 401 else ""))
 
 
 def verify_unpaid(fetch: Fetch, key: str | None, results: list) -> None:
@@ -199,11 +210,79 @@ def verify_unpaid(fetch: Fetch, key: str | None, results: list) -> None:
         _check(results, f"registered-unpaid refused: {path}", ok, f"http={status}" if err is None else f"transport error {err}")
 
 
-def run(fetch: Fetch, paid_key: str | None = None, unpaid_key: str | None = None) -> dict:
+HEALTH_PATH = "/api/health"
+DEFAULT_MAX_AGE_SECONDS = 21600
+
+
+def _instant(value) -> "dt.datetime | None":
+    if not isinstance(value, str):
+        return None
+    try:
+        t = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t.astimezone(dt.timezone.utc) if t.tzinfo else None
+
+
+def verify_authenticated_freshness(fetch: Fetch, key: str | None, results: list, now: "dt.datetime | None" = None) -> dict | None:
+    """Authenticated freshness of the intelligence feed, from the EXACT health route with a paid identity. Returns the observed health evidence (or None when not run)."""
+    name = f"authenticated freshness: {HEALTH_PATH}"
+    if not key:
+        _check(results, name, None, "no approved paid identity supplied (CDB_VERIFY_PAID_KEY): public liveness is not freshness evidence")
+        return None
+    now = now or dt.datetime.now(dt.timezone.utc)
+    status, headers, raw, err = fetch(HEALTH_PATH, {"X-API-Key": key})
+    if status is None:
+        _check(results, name, False, f"transport error {err}")
+        return None
+    body = _json(raw)
+    evidence = {"http": status, "view": body.get("view") if isinstance(body, dict) else None, "status": body.get("status") if isinstance(body, dict) else None}
+    if status == 401:
+        _check(results, name, False, "credential_rejected=True: HTTP 401 on the exact health route")
+        return evidence
+    if not isinstance(body, dict):
+        _check(results, name, False, f"http={status} not a JSON object")
+        return evidence
+    intel = body.get("intelligence") if isinstance(body.get("intelligence"), dict) else {}
+    generated = _instant(intel.get("generated_at"))
+    declared = intel.get("max_age_seconds", body.get("max_age_seconds"))
+    max_age = declared if isinstance(declared, int) and not isinstance(declared, bool) and declared > 0 else DEFAULT_MAX_AGE_SECONDS
+    age = (now - generated).total_seconds() if generated else None
+    count = body.get("advisory_count", intel.get("advisory_count"))
+    cc = headers.get("cache-control", "").lower()
+    private = ("private" in cc or "no-store" in cc) and "public" not in cc and "s-maxage" not in cc
+    evidence.update(intelligence_status=intel.get("status"), generated_at=intel.get("generated_at"), max_age_seconds=max_age, age_seconds=int(age) if age is not None else None,
+                    advisory_count=count if isinstance(count, int) and not isinstance(count, bool) else None)
+    if status == 503:
+        _check(results, name, False, f"stale_or_unavailable=True http=503 status={body.get('status')!r} intelligence={intel.get('status')!r} reason={body.get('reason')!r}")
+        return evidence
+    problems = []
+    if status != 200:
+        problems.append(f"http={status}")
+    if body.get("view") == "public":
+        problems.append("public projection returned: the credential was not treated as a paid entitlement")
+    if body.get("status") != "ok":
+        problems.append(f"status={body.get('status')!r}")
+    if intel.get("status") != "fresh":
+        problems.append(f"intelligence={intel.get('status')!r}")
+    if generated is None:
+        problems.append("generated_at missing or without a timezone")
+    elif not 0 <= age <= max_age:
+        problems.append(f"age {int(age)}s outside 0..{max_age}s")
+    if evidence["advisory_count"] is None or evidence["advisory_count"] < 1:
+        problems.append("advisory_count missing or zero")
+    if not private:
+        problems.append("response is not private/no-store")
+    _check(results, name, not problems, "; ".join(problems) if problems else f"fresh: generated_at={intel.get('generated_at')} age={int(age)}s advisories={count}")
+    return evidence
+
+
+def run(fetch: Fetch, paid_key: str | None = None, unpaid_key: str | None = None, now: "dt.datetime | None" = None) -> dict:
     results: list = []
-    verify_anonymous(fetch, results)
+    anon_health = verify_anonymous(fetch, results)
     anonymous_results = len(results)
     verify_paid(fetch, paid_key, results)
+    health = verify_authenticated_freshness(fetch, paid_key, results, now)
     verify_unpaid(fetch, unpaid_key, results)
     executed = [r for r in results if r["result"] != "SKIPPED"]
     failed = [r for r in executed if r["result"] == "FAIL"]
@@ -219,6 +298,9 @@ def run(fetch: Fetch, paid_key: str | None = None, unpaid_key: str | None = None
         "schema": "restricted-surface-verification.v1",
         "verdict": verdict,
         "paid_access_verified": paid_ran and not failed,
+        "authenticated_freshness_verified": bool(health) and any(r["check"].startswith("authenticated freshness") and r["result"] == "PASS" for r in results),
+        "health": health,
+        "anonymous_health": anon_health,
         "unpaid_refusal_verified": bool(unpaid_key) and not failed,
         "anonymous_boundary_verified": anonymous_ok,
         "failed": len(failed),

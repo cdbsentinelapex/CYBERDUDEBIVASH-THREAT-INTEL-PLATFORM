@@ -12,6 +12,8 @@ import contextlib
 import dataclasses
 import json
 import logging
+import os
+import re
 import shutil
 import sys
 import tempfile
@@ -234,6 +236,8 @@ def build_parser() -> argparse.ArgumentParser:
     vp.add_argument("--attempts", type=int, default=6)
     vp.add_argument("--wait-s", type=float, default=60.0)
     vp.add_argument("--evidence-out")
+    vp.add_argument("--credential-env", metavar="NAME", help="NAME of an environment variable that holds an approved PAID key (from protected custody) for the byte read-back of restricted report paths. "
+                                                             "The value is never an argument, never logged and never written to the evidence; without it restricted files are reported IDENTITY_PENDING (exit 13)")
 
     default_repo = str(Path(__file__).resolve().parents[2])
     fr = sub.add_parser("finops-request", help="offline: per-metric increments and the evidence template for a bounded Cloudflare read plan")
@@ -346,6 +350,40 @@ def build_parser() -> argparse.ArgumentParser:
     hrv.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
 
     sub.add_parser("exit-codes", help="print the exit-code contract")
+
+    # --- v3 host recovery procedure helpers (Invoke-CdbRecovery.ps1). All read-only: none publishes, none takes a persistent lock, none reads a credential. ---
+    ws_ = sub.add_parser("writer-status", help="read-only: atomic writer-exclusion evidence (native locks, fence, reservations, blocked/interrupted slots, hold, serving pointer); verdict CLEAR or the blocker")
+    ws_.add_argument("--state-dir", required=True)
+    ws_.add_argument("--production-generated-at", help="ISO-8601 generation instant read from the exact health route (see --production-evidence)")
+    ws_.add_argument("--production-evidence", choices=["AUTHENTICATED", "ANONYMOUS_PROJECTION", "NONE"], default="NONE", help="how --production-generated-at was obtained (recorded; corroboration only)")
+    ws_.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
+
+    as_ = sub.add_parser("admission-status", help="read-only: state of ONE reservation (OUTSTANDING|CONSUMED|PARTIAL_BLOCKED|UNKNOWN) so a confirmation can be idempotent")
+    as_.add_argument("--state-dir", required=True)
+    as_.add_argument("--reservation", required=True)
+    as_.add_argument("--candidate-id")
+    as_.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
+
+    hb = sub.add_parser("handoff-bind", help="read-only: bind a hand-over to the slot, generation, manifest digest and REAL publication window the adapter executed (exit 4 when anything disagrees)")
+    hb.add_argument("--adapter-result", required=True, help="the adapter's cdb_windows_adapter_result/1 document (its stdout, saved)")
+    hb.add_argument("--state-dir", required=True)
+    hb.add_argument("--commit", required=True)
+    hb.add_argument("--preflight-slot", help="the slot resolved BEFORE the adapter ran (a rollover is recorded; the executed slot wins)")
+    hb.add_argument("--min-window-minutes", type=int, default=10)
+    hb.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
+    hb.add_argument("--out")
+
+    dp = sub.add_parser("deployment-parity", help="read-only: do this checkout's gateway Worker sources equal those at the commit the DEPLOYED Worker was built from (the authority's deployment record)?")
+    dp.add_argument("--repo", required=True)
+    dp.add_argument("--expect-worker-commit", required=True)
+
+    gr = sub.add_parser("git-readiness", help="read-only unless --materialize: tracked+untracked inspection, worktrees, effective TLS (incl. environment overrides), clone shape and the MINIMUM object set of a commit export")
+    gr.add_argument("--repo", required=True)
+    gr.add_argument("--commit", required=True)
+    gr.add_argument("--exclude", action="append", default=["reports"], help="tree prefixes the export leaves out (default: reports)")
+    gr.add_argument("--max-objects", type=int, default=60000)
+    gr.add_argument("--materialize", action="store_true", help="fetch ONLY the missing objects of the commit's tree, in bounded batches, verification on (a repository mutation: additive object download)")
+    gr.add_argument("--batch", type=int, default=400)
     return p
 
 
@@ -869,15 +907,22 @@ def cmd_admission_resolve(args) -> int:
 def cmd_verify_published(args) -> int:
     from . import verify as V
     from .util import atomic_write_json
+    credential = None
+    if args.credential_env:
+        if not re.fullmatch(r"[A-Z][A-Z0-9_]{2,63}", args.credential_env):
+            return _fail(X.USAGE, "CREDENTIAL_ENV_NAME_INVALID", "--credential-env takes the NAME of an environment variable (upper case letters, digits, underscore)")
+        credential = os.environ.get(args.credential_env, "").strip() or None
+        if credential is None:
+            return _fail(X.PREFLIGHT_BLOCKED, "CREDENTIAL_ENV_EMPTY", f"environment variable {args.credential_env} is not set or empty (nothing was fetched)")
     vcfg = V.VerifyConfig(base_url=args.base_url, max_files=args.max_files, attempts=args.attempts, wait_s=args.wait_s,
-                          allowed_hosts=(urllib_host(args.base_url),))
+                          allowed_hosts=(urllib_host(args.base_url),), credential=credential)
     with contextlib.redirect_stdout(sys.stderr):
         res = V.verify_published(Path(args.candidate), vcfg)
     if args.evidence_out:
         atomic_write_json(Path(args.evidence_out), res)
     code = {"VERIFIED": X.OK, "PARTIAL": X.PARTIAL_PUBLICATION}.get(res["status"], X.VERIFICATION_FAILED)
-    summary = {k: res.get(k) for k in ("candidate_id", "slot", "checked", "total_files", "matched", "base_host", "reason")}
-    summary["unmatched"] = [{"path": f["path"], "status": f["status"], "http": f["http"]} for f in res["files"] if f["status"] != "MATCH"][:20]
+    summary = {k: res.get(k) for k in ("candidate_id", "slot", "checked", "total_files", "matched", "base_host", "reason", "identity")}
+    summary["unmatched"] = [{"path": f["path"], "status": f["status"], "http": f["http"]} for f in res["files"] if f["status"] not in V.OK_STATUSES][:20]
     return _result(code, res["status"], res["status"], summary, note=res.get("note", ""))
 
 
@@ -1152,6 +1197,67 @@ def cmd_exit_codes(_args) -> int:
     return X.OK
 
 
+def _read_json_arg(path: str) -> Any:
+    try:
+        return strict_load(Path(path))
+    except (OSError, ValueError):
+        return None
+
+
+def cmd_writer_status(args) -> int:
+    from . import recovery_gate as RG
+    doc = RG.writer_status(Path(args.state_dir), now=_ts(args.now, "--now") or utcnow(), production_generated_at=args.production_generated_at, production_evidence=args.production_evidence)
+    return _result(X.OK, doc["verdict"], "OK", doc)
+
+
+def cmd_admission_status(args) -> int:
+    from . import recovery_gate as RG
+    doc = RG.admission_status(Path(args.state_dir), args.reservation, candidate_id=args.candidate_id, now=_ts(args.now, "--now") or utcnow())
+    return _result(X.OK, doc["state"], "OK", doc)
+
+
+def cmd_handoff_bind(args) -> int:
+    from . import recovery_gate as RG
+    from .util import atomic_write_json
+    adapter = _read_json_arg(args.adapter_result)
+    cand = (adapter.get("candidate") or {}) if isinstance(adapter, dict) else {}
+    adm = (adapter.get("admission") or {}) if isinstance(adapter, dict) else {}
+    status = RG.admission_status(Path(args.state_dir), str(adm.get("reservation") or ""), candidate_id=cand.get("id"), now=_ts(args.now, "--now") or utcnow())
+    doc = RG.bind_handoff(adapter, candidate_dir=Path(str(cand.get("path") or "")), status=status, commit=args.commit, preflight_slot=args.preflight_slot,
+                          now=_ts(args.now, "--now") or utcnow(), min_window_minutes=args.min_window_minutes)
+    doc["reservation_status"] = {k: v for k, v in status.items() if k not in ("schema",)}
+    if args.out:
+        atomic_write_json(Path(args.out), doc)
+    code = X.OK if doc["ok"] else X.PREFLIGHT_BLOCKED
+    return _result(code, "HANDOFF_BOUND" if doc["ok"] else "HANDOFF_BINDING_FAILED", "OK" if doc["ok"] else "BLOCKED", doc)
+
+
+def cmd_deployment_parity(args) -> int:
+    from . import recovery_gate as RG
+    doc = RG.deployment_parity(Path(args.repo), args.expect_worker_commit)
+    return _result(X.OK if doc["ok"] else X.PREFLIGHT_BLOCKED, "DEPLOYMENT_PARITY_HOLDS" if doc["ok"] else "DEPLOYMENT_PARITY_NOT_ESTABLISHED", "OK" if doc["ok"] else "BLOCKED", doc)
+
+
+def cmd_git_readiness(args) -> int:
+    from . import recovery_gate as RG
+    rep = RG.git_readiness(Path(args.repo), args.commit, exclude=tuple(args.exclude), max_objects=args.max_objects)
+    if args.materialize and rep.get("objects", {}).get("checked") and rep["objects"]["needed_oids"]:
+        m = RG.materialize(Path(args.repo), rep["objects"]["needed_oids"], batch=args.batch, max_objects=args.max_objects)
+        rep["materialize"] = m
+        if m["ok"]:
+            after = RG.git_readiness(Path(args.repo), args.commit, exclude=tuple(args.exclude), max_objects=args.max_objects)
+            rep["after"] = {k: after.get(k) for k in ("ok", "reasons")}
+            rep["after"]["missing_needed"] = after.get("objects", {}).get("missing_needed")
+            rep["ok"] = after["ok"]
+            rep["reasons"] = after["reasons"]
+        else:
+            rep["ok"] = False
+            rep["reasons"] = list(rep["reasons"]) + [m.get("reason", "RETRIEVAL_FAILED")]
+    rep.get("objects", {}).pop("needed_oids", None)               # the summary never carries tens of thousands of ids; the counts are the evidence
+    code = X.OK if rep["ok"] else X.PREFLIGHT_BLOCKED
+    return _result(code, "GIT_READY" if rep["ok"] else "GIT_NOT_READY", "OK" if rep["ok"] else "BLOCKED", rep)
+
+
 COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, "rollback-state": cmd_rollback, "slot": cmd_slot,
             "selftest": cmd_selftest, "exit-codes": cmd_exit_codes,
             "prepare-workspace": cmd_prepare_workspace, "verify-workspace": cmd_verify_workspace, "build-candidate": cmd_build_candidate,
@@ -1160,7 +1266,9 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
             "stages-plan": cmd_stages_plan, "runtime-check": cmd_runtime_check, "stage-venv": cmd_stage_venv, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
             "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline, "funnel": cmd_funnel,
             "handoff-matrix": cmd_handoff_matrix, "hold-record": cmd_hold_record, "hold-status": cmd_hold_status, "hold-recover": cmd_hold_recover,
-            "hold-resolve": cmd_hold_resolve}
+            "hold-resolve": cmd_hold_resolve,
+            "writer-status": cmd_writer_status, "admission-status": cmd_admission_status, "handoff-bind": cmd_handoff_bind, "git-readiness": cmd_git_readiness,
+            "deployment-parity": cmd_deployment_parity}
 
 
 def main(argv: Optional[List[str]] = None) -> int:
