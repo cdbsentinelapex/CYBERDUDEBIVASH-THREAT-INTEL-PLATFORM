@@ -73,7 +73,37 @@
                   "-StageVenv", "~/.cdb/stage-venv", "-BootstrapStageVenv",
                   "-ConfigFile", "${REPO}\\config\\portable_pipeline.json"],
          "timeout_s": 7200, "retries": 0, "ok_exit_codes": [10], "hold_exit_codes": [6, 7, 11, 12], "memory_mb": 6144,
+         "receipt": {"kind": "adapter/1", "accepted_exit_codes": [10]},
          "env_passthrough": ["NVD_API_KEY", "ABUSECH_AUTH_KEY", "GITHUB_TOKEN"]}
+      ]
+    },
+    {
+      "id": "intel-cycle-portable-4h",
+      "description": "Unattended generation-to-publication transaction in ONE job (admission evidence lives ~15 minutes, so prepare and publish cannot be separated by a scheduler tick): prepare-candidate (the same adapter step as intel-prepare-4h, receipt-verified) -> publish-transaction (`publication-run`: default-deny; needs a transaction-specific protected grant for exactly this candidate, verify-admission, then the existing R2 writers in run #271 order over the sealed bytes only; never confirms PUBLISHED, never purges) -> verify-live-freshness (public health; paid-customer fetch-back and the single PUBLISHED reconciliation stay with the protected authority). DISABLED, class publish, requires_authority: it cannot run while the scheduled release authority denies, and the grant directory must be writable only by the protected issuer. Do not enable together with intel-prepare-4h (same lock group). See docs/ops/FACTORY_PUBLISHER_PARITY.md.",
+      "tier": "P0", "class": "publish", "lane": "cycle", "enabled": false,
+      "interval_minutes": 240, "lock_group": "publisher-cycle", "timeout_s": 14400,
+      "requires_authority": true, "max_consecutive_failures": 2, "backoff_minutes": [15, 45],
+      "steps": [
+        {"id": "prepare-candidate", "kind": "command",
+         "argv": ["C:\\Program Files\\PowerShell\\7\\pwsh.exe", "-NoProfile", "-NonInteractive", "-File",
+                  "${REPO}\\ops\\portable_pipeline\\windows\\Invoke-CdbPipeline.ps1",
+                  "-Repo", "${REPO}", "-StateDir", "${DATA}\\portable\\state", "-WorkRoot", "${DATA}\\portable\\work",
+                  "-PythonExe", "C:\\cdb\\venv\\Scripts\\python.exe", "-StagesHost", "Wsl", "-WslDistro", "Ubuntu-24.04",
+                  "-StageVenv", "~/.cdb/stage-venv", "-BootstrapStageVenv",
+                  "-ConfigFile", "${REPO}\\config\\portable_pipeline.json"],
+         "timeout_s": 7200, "retries": 0, "ok_exit_codes": [10], "hold_exit_codes": [6, 7, 11, 12], "memory_mb": 6144,
+         "receipt": {"kind": "adapter/1", "accepted_exit_codes": [10]},
+         "env_passthrough": ["NVD_API_KEY", "ABUSECH_AUTH_KEY", "GITHUB_TOKEN"]},
+        {"id": "publish-transaction", "kind": "command",
+         "argv": ["C:\\cdb\\venv\\Scripts\\python.exe", "-I", "-B", "${REPO}\\ops\\portable_pipeline\\launch.py", "publication-run",
+                  "--repo", "${REPO}", "--state-dir", "${DATA}\\portable\\state", "--work-dir", "${DATA}\\portable\\publication",
+                  "--prepared-receipt-dir", "${DATA}\\receipts\\intel-cycle-portable-4h\\prepare-candidate",
+                  "--grant-dir", "C:\\ProgramData\\CDB-APEX\\publication-grants-v1", "--wait-grant-seconds", "600",
+                  "--config", "${REPO}\\config\\portable_pipeline.json"],
+         "timeout_s": 7200, "retries": 0, "ok_exit_codes": [0], "hold_exit_codes": [6, 7, 11, 12], "memory_mb": 2048,
+         "env_passthrough": ["CF_ACCOUNT_ID", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "CF_R2_REPORTS_KEY_ID", "CF_R2_REPORTS_SECRET_KEY", "PIPELINE_VERSION",
+                             "R2_REPORT_PUBLISHING_ENABLED", "REPORT_WINDOW_HOURS", "MAX_R2_DATA_WRITES_PER_RUN", "MAX_REPORT_UPLOADS_PER_RUN", "PRE_REVENUE_COST_MODE"]},
+        {"id": "verify-live-freshness", "kind": "builtin", "builtin": "verify_live_freshness", "timeout_s": 120, "retries": 2}
       ]
     }
   ]

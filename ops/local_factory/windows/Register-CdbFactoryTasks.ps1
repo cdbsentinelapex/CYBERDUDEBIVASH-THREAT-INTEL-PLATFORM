@@ -19,6 +19,8 @@
                    on": survives screen lock and sleep, stops at logoff/reboot). Use when the worker password is not at hand.
 .PARAMETER Apply     Actually register. You are prompted for that account's password once; it is not stored by this script.
 .PARAMETER WakeToRun Allow the tasks to wake the computer from sleep.
+.PARAMETER StrictExit  Register the ticks as `tick --strict-exit`: the task's Last Run Result becomes 20 (a job this tick ran failed/timed out) or 21 (a job is in HOLD) instead of
+                   always 0, so a failed or held production cycle is visible in Task Scheduler and to the task-health watchdog (add 20/21 to no ok_results).
 .PARAMETER NoWakeTriggers  Register only the repeating trigger. By default each task ALSO starts at boot (worker account) or logon (-Interactive),
                    on resume from sleep/hibernation (Power-Troubleshooter event 1) and when a network profile connects (NetworkProfile event 10000),
                    so an overdue job is reconciled within about a minute of the laptop coming back instead of at the next repeat. The extra triggers
@@ -35,7 +37,8 @@ param(
     [switch]$Apply,
     [switch]$Interactive,
     [switch]$WakeToRun,
-    [switch]$NoWakeTriggers
+    [switch]$NoWakeTriggers,
+    [switch]$StrictExit
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -75,7 +78,8 @@ $lanes = @(
 "RunAs  : $(if ($RunAsUser) { $RunAsUser } else { '(not set)' })$(if ($Interactive) { '  [interactive: runs only while this user is logged on; no password stored]' })"
 foreach ($l in $lanes) {
     $dataArg = if ($DataDir) { " --data `"$DataDir`"" } else { '' }
-    $args_ = "-I -B `"$Cli`" --repo `"$RepoRoot`"$dataArg tick --lane $($l.Lane)"
+    $strictArg = if ($StrictExit) { ' --strict-exit' } else { '' }
+    $args_ = "-I -B `"$Cli`" --repo `"$RepoRoot`"$dataArg tick --lane $($l.Lane)$strictArg"
     "  {0}: every {1} min, limit {2} min :: python {3}" -f $l.Name, $l.EveryMin, $l.LimitMin, $args_
 }
 
@@ -96,8 +100,9 @@ try {
     foreach ($l in $lanes) {
         if ($l.Name -notlike 'CDB-APEX-FACTORY-*') { throw 'refusing to touch a task outside CDB-APEX-FACTORY-*' }
         $dataArg = if ($DataDir) { " --data `"$DataDir`"" } else { '' }
+        $strictArg = if ($StrictExit) { ' --strict-exit' } else { '' }
         $action = New-ScheduledTaskAction -Execute $PythonExe -WorkingDirectory $RepoRoot `
-            -Argument "-I -B `"$Cli`" --repo `"$RepoRoot`"$dataArg tick --lane $($l.Lane)"
+            -Argument "-I -B `"$Cli`" --repo `"$RepoRoot`"$dataArg tick --lane $($l.Lane)$strictArg"
         $trigger = @(New-ScheduledTaskTrigger -Once -At ((Get-Date).Date.AddMinutes(1)) `
             -RepetitionInterval (New-TimeSpan -Minutes $l.EveryMin) -RepetitionDuration (New-TimeSpan -Days 3650))
         if (-not $NoWakeTriggers) {

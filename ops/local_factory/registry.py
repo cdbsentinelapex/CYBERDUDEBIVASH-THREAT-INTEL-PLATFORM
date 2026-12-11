@@ -33,6 +33,14 @@ class RegistryError(ValueError):
 
 
 @dataclass(frozen=True)
+class ReceiptSpec:
+    """Opt-in fail-closed execution receipt for a command step (see receipts.py). Absent => the step is judged by exit code alone, exactly as before."""
+    accepted_exit_codes: Tuple[int, ...] = (10,)
+    require_candidate: bool = True
+    adapter_sha256: str = ""                    # optional pin of the adapter script digest (64 lowercase hex); "" = identity recorded but not pinned
+
+
+@dataclass(frozen=True)
 class Step:
     id: str
     kind: str                                  # command | scheduled_task | builtin
@@ -47,6 +55,7 @@ class Step:
     memory_mb: Optional[int] = None             # whole-process-tree committed-memory cap (Windows Job Object); refused, never ignored, where unenforceable
     max_processes: Optional[int] = None
     ok_exit_codes: Tuple[int, ...] = (0,)       # exit codes that mean "this step did its job" (e.g. 10 PREPARED_NOT_PUBLISHED); default unchanged
+    receipt: Optional[ReceiptSpec] = None       # opt-in: an ok exit code only counts when the adapter's execution receipt verifies (fail closed -> HOLD)
 
 
 @dataclass(frozen=True)
@@ -106,7 +115,7 @@ def _expand(value: str, ctx: Dict[str, str], where: str) -> str:
 
 def _step(raw: Dict[str, Any], ctx: Dict[str, str], enabled: bool, where: str) -> Step:
     _only(raw, {"id", "kind", "argv", "task_name", "builtin", "timeout_s", "retries",
-                "hold_exit_codes", "hold_markers", "env_passthrough", "ok_exit_codes", "memory_mb", "max_processes"}, where)
+                "hold_exit_codes", "hold_markers", "env_passthrough", "ok_exit_codes", "memory_mb", "max_processes", "receipt"}, where)
     sid = raw.get("id")
     if not isinstance(sid, str) or not JOB_ID.match(sid):
         raise RegistryError(f"{where}.id: invalid")
@@ -132,6 +141,26 @@ def _step(raw: Dict[str, Any], ctx: Dict[str, str], enabled: bool, where: str) -
     if caps["memory_mb"] is not None or caps["max_processes"] is not None:
         if raw.get("kind") != "command":
             raise RegistryError(f"{where}: memory_mb / max_processes apply to command steps only")
+    receipt = None
+    if raw.get("receipt") is not None:
+        rr = raw["receipt"]
+        _only(rr, {"kind", "accepted_exit_codes", "require_candidate", "adapter_sha256"}, f"{where}.receipt")
+        if rr.get("kind") != "adapter/1":
+            raise RegistryError(f"{where}.receipt.kind: must be adapter/1")
+        if raw.get("kind") != "command":
+            raise RegistryError(f"{where}.receipt: applies to command steps only")
+        acc = rr.get("accepted_exit_codes", [10])
+        if not isinstance(acc, list) or not acc or not all(type(x) is int and 1 <= x <= 255 for x in acc):
+            raise RegistryError(f"{where}.receipt.accepted_exit_codes: non-empty list of ints 1..255 (exit 0 is never a production cycle)")
+        if not set(acc) <= set(oks):
+            raise RegistryError(f"{where}.receipt.accepted_exit_codes: must be a subset of ok_exit_codes")
+        reqc = rr.get("require_candidate", True)
+        if type(reqc) is not bool:
+            raise RegistryError(f"{where}.receipt.require_candidate: boolean")
+        pin = rr.get("adapter_sha256", "")
+        if not isinstance(pin, str) or (pin and not re.fullmatch(r"[0-9a-f]{64}", pin)):
+            raise RegistryError(f"{where}.receipt.adapter_sha256: 64 lowercase hex characters or empty")
+        receipt = ReceiptSpec(tuple(acc), reqc, pin)
     env = raw.get("env_passthrough", [])
     if not isinstance(env, list) or not all(isinstance(x, str) and ENV_NAME.match(x) for x in env):
         raise RegistryError(f"{where}.env_passthrough: list of ENV_NAMES")
@@ -152,7 +181,7 @@ def _step(raw: Dict[str, Any], ctx: Dict[str, str], enabled: bool, where: str) -
         builtin = raw.get("builtin", "")
         if builtin not in BUILTINS:
             raise RegistryError(f"{where}.builtin: must be one of {sorted(BUILTINS)}")
-    return Step(sid, kind, argv, task, builtin, timeout_s, retries, tuple(holds), tuple(markers), tuple(env), caps["memory_mb"], caps["max_processes"], tuple(oks))
+    return Step(sid, kind, argv, task, builtin, timeout_s, retries, tuple(holds), tuple(markers), tuple(env), caps["memory_mb"], caps["max_processes"], tuple(oks), receipt)
 
 
 def _job(raw: Dict[str, Any], ctx: Dict[str, str], idx: int) -> Job:
