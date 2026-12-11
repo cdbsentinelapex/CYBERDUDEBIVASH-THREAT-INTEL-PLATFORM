@@ -37,6 +37,9 @@
                          (no production write, no live writer, no open reservation, class predicate met, retry budget left); a security-critical or unclassified hold is never recovered this way.
                          See docs/ops/PORTABLE_PIPELINE_CODEX_HANDOFF.md section 23.
 .PARAMETER BootstrapStageVenv  Build or repair -StageVenv first (idempotent, unprivileged, pins from requirements.txt; no change and no network when it is already ready).
+.PARAMETER ReceiptPath   Where the execution receipt (cdb_adapter_receipt/1) is written (default: $env:CDB_RECEIPT_PATH, else <WorkRoot>/receipts/<RunId>/adapter-receipt.json). A RUNNING marker is written first and a FINISHED
+                         receipt (exit code, reason, SHA-256 of the printed result document) BEFORE the result is printed. A caller that sees exit 0 / no stdout / no FINISHED receipt must treat the run as FAILED:
+                         ops/local_factory/receipts.py is the verifier. If the receipt cannot be written this script exits 1 (RECEIPT_WRITE_FAILED); it never exits with a receipt-less outcome.
 .PARAMETER StageRoot     OPT-IN performance layout (default: off, nothing changes). An ABSOLUTE POSIX directory on the WSL native filesystem (ext4), e.g. /home/<user>/cdb-stage, as the stage host sees it.
                          When set, the publisher workspace (the sealed whole-tree export, ~26k files) is prepared there and stages 5-8 run on it with their run directory there as well, so the seal
                          hashing, the workspace verification, the sealed copy and the ~200 job steps stop going through the Windows drive (drvfs). Requires -StagesHost Wsl; /mnt/* is refused.
@@ -62,7 +65,8 @@ param(
     [string]$StageVenv,
     [switch]$BootstrapStageVenv,
     [switch]$AutoRecoverHold,
-    [string]$StageRoot
+    [string]$StageRoot,
+    [string]$ReceiptPath
 )
 
 Set-StrictMode -Version Latest
@@ -80,6 +84,44 @@ $RunId = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
 $LogDir = Join-Path $WorkRoot "logs/$RunId"
 $Summary = [ordered]@{ schema = 'cdb_windows_adapter_result/1'; run_id = $RunId; mode = $Mode; published = $false; steps = @(); candidate = $null }
 
+# --- execution receipt (fail closed) ---------------------------------------------------------------------------------------------
+# A RUNNING marker is written before any work; the FINISHED receipt is written before the result document is printed. Anything that consumes this adapter's outcome
+# (the factory engine, the recovery script) verifies the receipt, so "exit 0 and no document" can never be mistaken for a production cycle.
+$script:ReceiptFinalizing = $false
+function Get-CanonicalSha256([string]$Text) {
+    $canon = ($Text -replace "`r`n", "`n").TrimEnd()
+    $bytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes($canon)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { return ([System.BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').ToLowerInvariant() } finally { $sha.Dispose() }
+}
+function Get-IsoNow { return (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'") }
+function Write-AtomicText([string]$Path, [string]$Text) {
+    $dir = Split-Path -Parent $Path
+    if ($dir) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    $tmp = "$Path.$PID.tmp"
+    [System.IO.File]::WriteAllText($tmp, $Text, (New-Object System.Text.UTF8Encoding($false)))
+    [System.IO.File]::Move($tmp, $Path, $true)
+}
+function Write-FallbackAndExit([string]$Why) {
+    # Last resort when no receipt can be written: a machine-readable failure on stdout and exit 1 (never exit 0, never silence).
+    [ordered]@{ schema = 'cdb_windows_adapter_result/1'; run_id = $RunId; published = $false; exit_code = 1; exit_name = 'INTERNAL'; reason = $Why } | ConvertTo-Json -Compress
+    exit 1
+}
+try {
+    if (-not $ReceiptPath) { $ReceiptPath = $env:CDB_RECEIPT_PATH }
+    if (-not $ReceiptPath) { $ReceiptPath = Join-Path $WorkRoot "receipts/$RunId/adapter-receipt.json" }
+    $ResultPath = "$ReceiptPath.result.json"
+    $Receipt = [ordered]@{
+        schema = 'cdb_adapter_receipt/1'; state = 'RUNNING'; run_id = $RunId; started_at = (Get-IsoNow); published = $false; result_path = $ResultPath
+        adapter = [ordered]@{ script = $PSCommandPath; sha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
+                              ps_version = $PSVersionTable.PSVersion.ToString(); ps_edition = $PSVersionTable.PSEdition
+                              os = [System.Runtime.InteropServices.RuntimeInformation]::OSDescription; user = [Environment]::UserName; pid = $PID; cwd = (Get-Location).Path }
+        invocation = [ordered]@{ repo = $Repo; commit = $Commit; mode = $Mode; stop_after = $StopAfter; plan_only = [bool]$PlanOnly; stages_host = $StagesHost
+                                 bound_parameters = @($PSBoundParameters.Keys | Sort-Object) }
+    }
+    Write-AtomicText $ReceiptPath ($Receipt | ConvertTo-Json -Depth 6)
+} catch { Write-FallbackAndExit "RECEIPT_WRITE_FAILED: could not write the RUNNING marker: $($_.Exception.Message)" }
+
 $WslArgs = if ($WslDistro) { @('-d', $WslDistro) } else { @() }
 
 function Get-Prop($Object, [string]$Name) {
@@ -91,12 +133,28 @@ function Get-Prop($Object, [string]$Name) {
 }
 
 function Write-Result([int]$Code, [string]$Reason) {
+    if ($script:ReceiptFinalizing) { Write-FallbackAndExit "RECEIPT_WRITE_FAILED: the result could not be finalised ($Reason)" }
+    $script:ReceiptFinalizing = $true
     $Summary.exit_code = $Code
     $Summary.exit_name = ($ExitCodes.GetEnumerator() | Where-Object { $_.Value -eq $Code } | Select-Object -First 1).Key
     $Summary.reason = $Reason
     $Summary.published = $false                                   # this adapter never publishes
-    $Summary | ConvertTo-Json -Depth 8
+    $json = $Summary | ConvertTo-Json -Depth 8
+    try {
+        Write-AtomicText $ResultPath $json
+        $Receipt.state = 'FINISHED'; $Receipt.finished_at = (Get-IsoNow); $Receipt.exit_code = $Code; $Receipt.exit_name = $Summary.exit_name; $Receipt.reason = $Reason
+        $Receipt.result_sha256 = (Get-CanonicalSha256 $json)
+        Write-AtomicText $ReceiptPath ($Receipt | ConvertTo-Json -Depth 6)
+    } catch { Write-FallbackAndExit "RECEIPT_WRITE_FAILED: $($_.Exception.Message)" }
+    $json
     exit $Code
+}
+
+# Any terminating error that no step handled is still a recorded, non-zero outcome (never a silent exit).
+trap {
+    $why = "UNHANDLED_EXCEPTION: $($_.Exception.GetType().Name): $($_.Exception.Message)"
+    if ($script:ReceiptFinalizing) { Write-FallbackAndExit $why }
+    Write-Result $ExitCodes.INTERNAL $why
 }
 
 function Stop-OnHold([int]$Code, [string]$Where, $Doc) {

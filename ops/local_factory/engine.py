@@ -6,12 +6,13 @@ from __future__ import annotations
 import json
 import os
 import socket
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from . import actions_usage as usage_mod, controls, health as health_mod
+from . import actions_usage as usage_mod, controls, health as health_mod, receipts
 from .alerts import Notifier
 from .locking import FileLock
 from .procs import JobLimits, ProcResult, build_env, run_argv
@@ -177,7 +178,13 @@ class Engine:
     def _run_step(self, job: Job, step: Step, timeout_s: float) -> Tuple[str, str, str]:
         if step.kind == "command":
             extra = {"limits": JobLimits(step.memory_mb, step.max_processes)} if (step.memory_mb or step.max_processes) else {}
-            r = self.svc.run(list(step.argv), timeout_s, cwd=str(self.repo), env=build_env(step.env_passthrough), **extra)
+            env = build_env(step.env_passthrough)
+            receipt_path = None
+            attempt_started = self.svc.clock()
+            if step.receipt is not None:   # engine-chosen, per-attempt, non-existent beforehand: presence afterwards is fresh by construction
+                receipt_path = receipts.new_receipt_path(self.data, job.id, step.id, f"{int(attempt_started.timestamp())}-{uuid.uuid4().hex[:8]}")
+                env["CDB_RECEIPT_PATH"] = str(receipt_path)
+            r = self.svc.run(list(step.argv), timeout_s, cwd=str(self.repo), env=env, **extra)
             if r.error:
                 return "fail", r.error, ""
             if r.timed_out:
@@ -185,6 +192,12 @@ class Engine:
             if r.exit_code in step.hold_exit_codes or any(m in r.tail for m in step.hold_markers):
                 return "hold", f"exit {r.exit_code} matched a HOLD rule (evidence must be preserved; no automatic retry)", r.tail
             if r.exit_code in step.ok_exit_codes:
+                if receipt_path is not None:
+                    verdict = self._verify_receipt(step, receipt_path, r, attempt_started)
+                    self.journal("receipt_verdict", {"job": job.id, "step": step.id, "exit": r.exit_code, **verdict.as_dict()})
+                    if not verdict.ok:
+                        return "hold", f"exit {r.exit_code} but the execution receipt failed closed: {verdict.code}: {verdict.detail}", r.tail
+                    return "ok", f"exit {r.exit_code}; receipt {verdict.code}", r.tail
                 return "ok", f"exit {r.exit_code}", r.tail
             return "fail", f"exit {r.exit_code}", r.tail
         if step.kind == "scheduled_task":
@@ -193,6 +206,14 @@ class Engine:
                 return "ok", f"{step.task_name} result 0", ""
             return ("timeout" if o.timed_out else "fail"), o.error, ""
         return self._builtin(step)
+
+    def _verify_receipt(self, step: Step, receipt_path: Path, r: Any, started: datetime) -> "receipts.Verdict":
+        if not (r.tail or "").strip():
+            return receipts.Verdict(False, "STDOUT_EMPTY", "the adapter printed nothing: exit with no result document is never a production cycle")
+        spec = step.receipt
+        return receipts.verify_adapter_receipt(receipt_path, r.exit_code, not_before=started, accepted_exit_codes=spec.accepted_exit_codes,
+                                               expected_adapter_sha256=spec.adapter_sha256 or None, require_candidate=spec.require_candidate,
+                                               now=self.svc.clock())
 
     # ------------------------------------------------------------------ builtins
     def _builtin(self, step: Step) -> Tuple[str, str, str]:

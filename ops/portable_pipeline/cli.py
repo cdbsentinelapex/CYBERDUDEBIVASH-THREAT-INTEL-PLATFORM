@@ -217,6 +217,44 @@ def build_parser() -> argparse.ArgumentParser:
     vad.add_argument("--no-mark", action="store_true", help="do not record the verification on the reservation (a dry run; a later PUBLISHED confirmation will be reported as unverified)")
     vad.add_argument("--config")
 
+    vrc = sub.add_parser("verify-receipt", help="fail-closed check of an adapter execution receipt against the process outcome (exit 0 = a verified outcome; 7 = not trustworthy). "
+                                                 "Use it after any invocation of Invoke-CdbPipeline.ps1: exit 0 with no document is never a production cycle")
+    vrc.add_argument("--receipt", required=True, help="the adapter-receipt.json path (the adapter prints it under receipts/<run id>/ in its WorkRoot, or CDB_RECEIPT_PATH)")
+    vrc.add_argument("--exit-code", type=int, required=True, help="the exit code the PROCESS returned (what the caller observed, not what it hoped)")
+    vrc.add_argument("--stdout-file", help="file holding the stdout the caller captured; it must hash to the receipt's result digest (an empty file is a failure)")
+    vrc.add_argument("--accept", type=int, action="append", help="exit code accepted as a production outcome (default: 10); exit 0 is only ever accepted for plan/stop-after outcomes")
+    vrc.add_argument("--adapter-sha256", help="pin the SHA-256 of the adapter script that must have run")
+    vrc.add_argument("--not-before", help="ISO-8601: the receipt must have started at or after this instant")
+    vrc.add_argument("--no-candidate", action="store_true", help="do not require a candidate block (plan/ingest/stage runs)")
+
+    pp = sub.add_parser("publication-plan", help="offline: verify a sealed candidate, build the publication root and print the admitted-object plan (writers, stages, bucket/key/sha256). Writes nothing to production")
+    pp.add_argument("--candidate", required=True)
+    pp.add_argument("--repo", required=True, help="repository checkout whose scripts/ and config/ the writers run from (the certified commit)")
+    pp.add_argument("--work-dir", required=True, help="where the publication root is built (outside the candidate and the repository)")
+    pp.add_argument("--plan-out", help="write the full plan (every object) to this file; stdout carries the summary")
+    pp.add_argument("--python", help="Python used to evaluate the writers' own destination tables (default: this interpreter)")
+
+    pr = sub.add_parser("publication-run", help="DEFAULT-DENY publication transaction: candidate + plan + protected grant + verify-admission, then the existing writers in run #271 order over the sealed bytes only. "
+                                                "Never confirms PUBLISHED, never purges, never verifies customers")
+    pr.add_argument("--candidate", help="sealed candidate directory (with --evidence and --reservation); alternatively --prepared-receipt-dir")
+    pr.add_argument("--evidence", help="the evidence file written by `admit --evidence-out`")
+    pr.add_argument("--reservation")
+    pr.add_argument("--prepared-receipt-dir", help="directory of the prepare step's execution receipts: the newest receipt that passes the fail-closed receipt verifier as ADMITTED_NOT_PUBLISHED "
+                                                   "supplies candidate, reservation and evidence (never guessed from a directory listing)")
+    pr.add_argument("--repo", required=True)
+    pr.add_argument("--state-dir", required=True)
+    pr.add_argument("--work-dir", required=True)
+    pr.add_argument("--grant", help="the protected, transaction-specific publication grant (cdb_publication_grant/1); default <grant-dir>/<candidate_id>.grant.json")
+    pr.add_argument("--grant-dir", required=True, help="the protected directory that holds grants; this identity must not be able to write it")
+    pr.add_argument("--expect-worker-commit", help="40-hex commit of the DEPLOYED Worker from the production authority's deployment record (default: the value in the protected grant)")
+    pr.add_argument("--workspace", help="sealed workspace providing config/public_freshness_contract.json (required for VALID admission)")
+    pr.add_argument("--parity-repo")
+    pr.add_argument("--node")
+    pr.add_argument("--python")
+    pr.add_argument("--wait-grant-seconds", type=int, default=0, help="wait up to this long (max 900) for the protected issuer to place <grant-dir>/<candidate_id>.grant.json; admission evidence lives ~15 minutes")
+    pr.add_argument("--dry-run", action="store_true", help="verify everything (plan, grant, non-marking admission) and stop: nothing is written or consumed; exit 10")
+    pr.add_argument("--config")
+
     ac = sub.add_parser("admission-confirm", help="the publication authority reports what it did for a reservation")
     ac.add_argument("--state-dir", required=True)
     ac.add_argument("--reservation", required=True)
@@ -897,6 +935,83 @@ def cmd_admission_confirm(args) -> int:
     return _result(X.PARTIAL_PUBLICATION if args.outcome == "PARTIAL" else X.OK, res["reason"], res["reason"], res)
 
 
+def cmd_verify_receipt(args) -> int:
+    from local_factory import receipts as RC
+    stdout_text = None
+    if args.stdout_file:
+        try:
+            stdout_text = Path(args.stdout_file).read_text(encoding="utf-8-sig")
+        except OSError:
+            stdout_text = ""
+    v = RC.verify_adapter_receipt(Path(args.receipt), args.exit_code, stdout_text=stdout_text, require_stdout=stdout_text is not None,
+                                  not_before=_ts(args.not_before, "--not-before"), expected_adapter_sha256=args.adapter_sha256,
+                                  accepted_exit_codes=tuple(args.accept or (RC.PREPARED_EXIT,)), require_candidate=not args.no_candidate)
+    return _result(X.OK if v.ok else X.INTEGRITY_FAILURE, v.code, "OK" if v.ok else "BLOCKED", v.as_dict(),
+                   note="A failed receipt means the outcome cannot be trusted: do not treat the run as a production cycle and do not retry automatically.")
+
+
+def cmd_publication_plan(args) -> int:
+    from . import publication as PUB
+    try:
+        plan = PUB.build_plan(Path(args.candidate), Path(args.repo), Path(args.work_dir) / f"root-{Path(args.candidate).name}", python=args.python)
+    except PUB.PublicationRefused as exc:
+        return _fail(exc.exit_code, exc.code, exc.detail)
+    if args.plan_out:
+        from .util import atomic_write_json
+        atomic_write_json(Path(args.plan_out), plan)
+    by_stage: Dict[str, Dict[str, int]] = {}
+    for o in plan["objects"]:
+        s = by_stage.setdefault(o["stage"], {"objects": 0, "bytes": 0})
+        s["objects"] += 1
+        s["bytes"] += o["bytes"]
+    summary = {k: plan[k] for k in ("candidate_id", "slot", "manifest_sha256", "plan_sha256", "object_count", "bytes", "paid_final_sync", "unmapped_count", "stages", "root", "expires_at")}
+    summary["by_stage"] = by_stage
+    return _result(X.OK, "PUBLICATION_PLAN_READY", "OK", summary, writes_production=False,
+                   note="The plan is evidence, not authority. A transaction-specific protected grant bound to plan_sha256 is still required before any write.")
+
+
+def cmd_publication_run(args) -> int:
+    import dataclasses as _dc
+    from . import evidence as E
+    from . import publication as PUB
+    from .util import strict_load
+    cfg = _setup(args)
+    if args.prepared_receipt_dir:
+        if args.candidate or args.evidence or args.reservation:
+            return _fail(X.USAGE, "USAGE", "--prepared-receipt-dir replaces --candidate/--evidence/--reservation; give one form only")
+        try:
+            prepared = PUB.resolve_prepared(Path(args.prepared_receipt_dir))
+        except PUB.PublicationRefused as exc:
+            return _fail(exc.exit_code, exc.code, exc.detail)
+        args.candidate, args.evidence, args.reservation = prepared["candidate"], prepared["evidence_path"], prepared["reservation_id"]
+        if not args.workspace and prepared.get("workspace"):
+            args.workspace = prepared["workspace"]
+    elif not (args.candidate and args.evidence and args.reservation):
+        return _fail(X.USAGE, "USAGE", "give --candidate, --evidence and --reservation, or --prepared-receipt-dir")
+    ev_path = Path(args.evidence)
+    try:
+        if ev_path.stat().st_size > E.MAX_EVIDENCE_BYTES:
+            raise ValueError("evidence file too large")
+        evidence = strict_load(ev_path)
+    except (OSError, ValueError):
+        evidence = None
+    ws = W.resolve(Path(args.workspace)) if args.workspace else None
+    adm_cfg = _dc.replace(cfg.admission, node_executable=args.node) if args.node else cfg.admission
+    with contextlib.redirect_stdout(sys.stderr):
+        rec = PUB.run_transaction(Path(args.candidate), Path(args.repo), Path(args.state_dir), Path(args.work_dir), evidence, reservation_id=args.reservation,
+                                  grant_path=Path(args.grant) if args.grant else None, grant_dir=Path(args.grant_dir), worker_commit=args.expect_worker_commit, python=args.python,
+                                  workspace=ws, dry_run=args.dry_run, adm_cfg=adm_cfg, parity_repo=Path(args.parity_repo) if args.parity_repo else None,
+                                  wait_grant_s=args.wait_grant_seconds)
+    code = int(rec["exit_code"])
+    doc = {"schema": "cdb_cli_result/1", "exit_code": code, "exit_name": X.NAMES.get(code, "UNKNOWN"), "reason": rec["reason"], "status": rec["state"],
+           "published": False, "production_writes_completed": bool(rec.get("published")), "customer_verified": False,
+           "summary": {k: rec.get(k) for k in ("candidate_id", "slot", "plan_sha256", "object_count", "bytes", "grant_id", "admission", "stages", "writes_started",
+                                               "reservation_confirmation", "receipt_path", "detail", "dry_run")},
+           "next": "PUBLISHED is recorded only by the existing reconciliation after cache invalidation and paid-customer fetch-back; this command never does it."}
+    _emit(doc)
+    return code
+
+
 def cmd_admission_resolve(args) -> int:
     from . import admission as A
     if args.action != "reset_clock_floor" and not args.slot:
@@ -1270,7 +1385,8 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
             "handoff-matrix": cmd_handoff_matrix, "hold-record": cmd_hold_record, "hold-status": cmd_hold_status, "hold-recover": cmd_hold_recover,
             "hold-resolve": cmd_hold_resolve,
             "writer-status": cmd_writer_status, "admission-status": cmd_admission_status, "handoff-bind": cmd_handoff_bind, "git-readiness": cmd_git_readiness,
-            "deployment-parity": cmd_deployment_parity}
+            "deployment-parity": cmd_deployment_parity,
+            "verify-receipt": cmd_verify_receipt, "publication-plan": cmd_publication_plan, "publication-run": cmd_publication_run}
 
 
 def main(argv: Optional[List[str]] = None) -> int:

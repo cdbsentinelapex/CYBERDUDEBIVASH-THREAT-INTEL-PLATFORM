@@ -170,7 +170,8 @@ def _kill_tree(proc: subprocess.Popen) -> None:
 
 
 def run_argv(argv: Sequence[str], timeout_s: float, cwd: Optional[str] = None,
-             env: Optional[Dict[str, str]] = None, limits: Optional[JobLimits] = None, job_api: Any = None) -> ProcResult:
+             env: Optional[Dict[str, str]] = None, limits: Optional[JobLimits] = None, job_api: Any = None,
+             tail_bytes: int = TAIL_BYTES) -> ProcResult:
     if isinstance(argv, str) or not argv:
         raise ValueError("argv must be a non-empty list; shell strings are not allowed")
     started = time.monotonic()
@@ -223,7 +224,7 @@ def run_argv(argv: Sequence[str], timeout_s: float, cwd: Optional[str] = None,
                     pass
             out.flush()
             size = out.seek(0, os.SEEK_END)
-            out.seek(max(0, size - TAIL_BYTES))
+            out.seek(max(0, size - max(1, int(tail_bytes))))
             tail = out.read().decode("utf-8", errors="replace")
         return ProcResult(None if timed_out else proc.returncode, timed_out, tail, time.monotonic() - started, "", containment)
     finally:
