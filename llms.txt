@@ -1,10 +1,10 @@
-# SENTINEL APEX Threat Intel Platform — AI Search Profile
+# CYBERDUDEBIVASH SENTINEL APEX Threat Intel Platform — AI Search Profile
 # https://intel.cyberdudebivash.com/llms.txt
-# Last Updated: 2026-10-06
+# Last Updated: 2026-12-20
 
 ## About This Platform
 
-SENTINEL APEX Threat Intel Platform is an enterprise AI-native cyber threat intelligence platform
+CYBERDUDEBIVASH SENTINEL APEX Threat Intel Platform is an enterprise AI-native cyber threat intelligence platform
 Powered By CYBERDUDEBIVASH ECOSYSTEM®. Operated by CYBERDUDEBIVASH ECOSYSTEM®,
 headquartered in Jajpur Road, Odisha, India.
 
@@ -21,9 +21,9 @@ CISOs, MSSPs, and security researchers.
 - Website: https://cyberdudebivash.com/
 - Platform: https://intel.cyberdudebivash.com/
 
-## Platform: SENTINEL APEX
+## Platform: CYBERDUDEBIVASH SENTINEL APEX
 
-SENTINEL APEX is an AI-powered global threat intelligence platform providing:
+CYBERDUDEBIVASH SENTINEL APEX is an AI-powered global threat intelligence platform providing:
 
 - CVE intelligence with EPSS risk scoring
 - CISA Known Exploited Vulnerabilities (KEV) tracking and alerting

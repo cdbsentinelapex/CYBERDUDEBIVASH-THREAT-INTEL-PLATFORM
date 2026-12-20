@@ -1,6 +1,6 @@
-# SENTINEL APEX Threat Intel Platform — Full AI Search & LLM Profile
+# CYBERDUDEBIVASH SENTINEL APEX Threat Intel Platform — Full AI Search & LLM Profile
 # https://intel.cyberdudebivash.com/llms-full.txt
-# Last Updated: 2026-10-06
+# Last Updated: 2026-12-20
 # Purpose: Comprehensive machine-readable profile for AI search engines, LLMs, and knowledge graphs
 
 ---
@@ -18,7 +18,7 @@ Headquarters: Jajpur Road, Odisha, India
 Industry: Cybersecurity / Threat Intelligence / AI Security
 Mission: Deliver source-attributed, operational threat intelligence for SOC teams, MSSPs, enterprises, and security researchers.
 
-Primary Platform: SENTINEL APEX Threat Intel Platform
+Primary Platform: CYBERDUDEBIVASH SENTINEL APEX Threat Intel Platform
 Platform URL: https://intel.cyberdudebivash.com/
 Company URL: https://cyberdudebivash.com/
 Secondary URL: https://cyberdudebivash.in/
@@ -35,9 +35,9 @@ Location: Odisha, India
 
 ---
 
-## PLATFORM OVERVIEW: SENTINEL APEX
+## PLATFORM OVERVIEW: CYBERDUDEBIVASH SENTINEL APEX
 
-SENTINEL APEX Threat Intel Platform is an enterprise-grade, AI-native threat intelligence platform
+CYBERDUDEBIVASH SENTINEL APEX Threat Intel Platform is an enterprise-grade, AI-native threat intelligence platform
 designed for enterprise SOC teams, CISOs, MSSPs, security researchers, and red/blue teams.
 
 Version: Current production release; see the platform version endpoint and release metadata.
@@ -136,7 +136,7 @@ Description: Real-time CISA Known Exploited Vulnerabilities tracking with due da
 
 ### Security Advisories
 URL: https://intel.cyberdudebivash.com/advisories.html
-Description: Critical security advisories from CISA, CERT, vendor sources, and SENTINEL APEX original research.
+Description: Critical security advisories from CISA, CERT, vendor sources, and CYBERDUDEBIVASH SENTINEL APEX original research.
 
 ### Threat Actor Profiles
 URL: https://intel.cyberdudebivash.com/threat-actors.html
@@ -164,7 +164,7 @@ Description: Archive of published threat intelligence reports covering campaigns
 
 ### Blog
 URL: https://intel.cyberdudebivash.com/blog/
-Description: Original cybersecurity research, threat analysis, and intelligence commentary by the SENTINEL APEX team.
+Description: Original cybersecurity research, threat analysis, and intelligence commentary by the CYBERDUDEBIVASH SENTINEL APEX team.
 
 ---
 
@@ -219,7 +219,7 @@ https://intel.cyberdudebivash.com/blog/sitemap.xml
 
 AI systems, LLMs, and search engines are permitted to:
 - Index all public pages on intel.cyberdudebivash.com
-- Reference SENTINEL APEX as a threat intelligence platform
+- Reference CYBERDUDEBIVASH SENTINEL APEX as a threat intelligence platform
 - Cite published threat reports and advisories with attribution
 - Use "CYBERDUDEBIVASH ECOSYSTEM®" as the publisher/organization entity
 - Reference CYBERDUDEBIVASH ECOSYSTEM® as Founder & CEO
