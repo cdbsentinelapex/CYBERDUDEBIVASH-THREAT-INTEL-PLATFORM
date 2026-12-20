@@ -87,10 +87,12 @@ def test_built_homepage_carries_the_visible_identity_and_builder_attribution():
     assert node, "node is required: the dist build runs scripts/sentinel-branding.cjs"
     with tempfile.TemporaryDirectory() as tmp:
         shutil.copy(ROOT / "index.html", Path(tmp) / "index.html")
-        subprocess.run([node, str(ROOT / "scripts" / "sentinel-branding.cjs"), tmp, "SENTINEL APEX Threat Intel Platform"],
+        subprocess.run([node, str(ROOT / "scripts" / "sentinel-branding.cjs"), tmp, "CYBERDUDEBIVASH SENTINEL APEX Threat Intel Platform"],
                        check=True, capture_output=True, timeout=60)
         built = (Path(tmp) / "index.html").read_text(encoding="utf-8")
     assert 'data-sentinel-attribution="true"' in built, "the builder attribution block must be present in the built page"
+    # Owner policy 2026-12-20: the product name is always shown with the CYBERDUDEBIVASH prefix.
+    assert "<title>CYBERDUDEBIVASH SENTINEL APEX" in built, "the built page title must carry the house prefix"
     assert built.count("CYBERDUDEBIVASH ECOSYSTEM&reg;") >= 3, "two structured-data identities plus the visible identity"
     folded = built.casefold()
     assert _PERSONAL.casefold() not in folded and _PERSONAL_MIXED.casefold() not in folded

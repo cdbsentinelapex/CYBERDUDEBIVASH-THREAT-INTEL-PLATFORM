@@ -1132,7 +1132,7 @@ def main() -> int:
     # source reports, API data and signed/downloadable artifacts remain unchanged.
     subprocess.run([
         "node", str(REPO_ROOT / "scripts" / "sentinel-branding.cjs"),
-        str(DIST_DIR), "SENTINEL APEX Threat Intel Platform",
+        str(DIST_DIR), "CYBERDUDEBIVASH SENTINEL APEX Threat Intel Platform",
     ], check=True)
 
     # Defense in depth: stop if another packaging step restored paid content.

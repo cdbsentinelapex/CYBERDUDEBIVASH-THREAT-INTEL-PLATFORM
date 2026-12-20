@@ -6,6 +6,21 @@ const fs = require('node:fs');
 const path = require('node:path');
 const BRAND = /(?<![\w@./-])CYBERDUDEBIVASH(?!(?:\.(?:com|in))|[\w/-])(?:®|&reg;|&#174;|\(R\))?/gi;
 const PARENT_BRAND = /CYBERDUDEBIVASH\s+ECOSYSTEM(?:®|&reg;|&#174;|\(R\))?/gi;
+// Presentation policy (owner instruction 2026-12-20, supersedes 2026-10-05): every human-readable SENTINEL APEX reference carries the
+// CYBERDUDEBIVASH house brand as its prefix. See docs/SENTINEL_APEX_BRANDING_PROOF.md for scope, exceptions and rollback.
+const HOUSE_BRAND = 'CYBERDUDEBIVASH';
+const PRODUCT_NAME = 'SENTINEL APEX';
+const CANONICAL_PRODUCT = HOUSE_BRAND + ' ' + PRODUCT_NAME;
+// A bare product name in display text (never an identifier: those are hyphenated/underscored or sit in URLs/ids/attributes that are not rewritten).
+const UNPREFIXED_PRODUCT = /(?<![\w@./-])SENTINEL APEX(?!\w)/g;
+// Styled wordmarks split the name across inline markup: SENTINEL <span>APEX</span>. Text-token rewriting cannot see that as one name, so the
+// head token (ending in SENTINEL) is recognised by looking one inline tag and one token ahead.
+const SPLIT_WORDMARK_HEAD = /^([\s\S]*?)(?<![\w@./-])(?:CYBERDUDEBIVASH(?:®|&reg;|&#174;|\(R\))?\s+)?SENTINEL(\s*)$/i;
+const SPLIT_WORDMARK_OPEN = /^<(?:span|b|strong|em|i)\b[^>]*>$/i;
+const SPLIT_WORDMARK_TAIL = /^\s*APEX(?!\w)/i;
+// Text that the SELLER guard shields (GSTIN lines, trademark disclaimers, ...) is otherwise byte-preserved; the only edit allowed there is
+// adding the house prefix in front of a product name that lacks it, so seller/legal identity strings can never change.
+const UNPREFIXED_PRODUCT_IN_PROTECTED_TEXT = /(?<![\w@./-])(?<!CYBERDUDEBIVASH(?:®|&reg;|&#174;|\(R\))?\s)SENTINEL APEX(?!\w)/g;
 const ATTRIBUTION = '<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div>';
 const FOCUS_STYLE = '<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>';
 const RAW = new Set(['script', 'style', 'code', 'pre', 'svg', 'textarea']);
@@ -23,20 +38,27 @@ function displayName(value) {
   });
   const branded = protectedValue.replace(BRAND, 'SENTINEL APEX')
     .replace(/SENTINEL APEX\s+(?:SENTINEL\s+APEX)(?:™|&trade;)?/gi, 'SENTINEL APEX')
-    .replace(/Sentinel Apex/gi, 'SENTINEL APEX');
+    .replace(/Sentinel Apex/gi, PRODUCT_NAME)
+    // The product mark is not part of the display name (the parent mark lives in the "Powered By CYBERDUDEBIVASH ECOSYSTEM®" attribution).
+    // Dropping it also makes displayName idempotent: a prefixed "CYBERDUDEBIVASH SENTINEL APEX™" re-collapses through the duplicate rule above.
+    .replace(/SENTINEL APEX(?:™|&trade;|&#8482;)/g, PRODUCT_NAME)
+    .replace(UNPREFIXED_PRODUCT, CANONICAL_PRODUCT);
   return branded.replace(/__CDB_PARENT_BRAND_(\d+)__/g, (_, index) => protectedParent[Number(index)] || '');
 }
 
 function canonicalPlatformName(value) {
-  if (typeof value !== 'string') throw new Error('A canonical SENTINEL APEX platform name is required');
-  const normalized = value.trim();
+  if (typeof value !== 'string') throw new Error('A canonical ' + CANONICAL_PRODUCT + ' platform name is required');
+  let normalized = value.trim();
+  // DEPRECATED input: callers written before 2026-12-20 pass 'SENTINEL APEX ...'. Accepted and normalised so no caller breaks;
+  // the repository builder now passes the prefixed form. A doubled prefix is still rejected below.
+  if (normalized.startsWith(PRODUCT_NAME)) normalized = HOUSE_BRAND + ' ' + normalized;
   if (
-    normalized.length < 'SENTINEL APEX'.length ||
+    normalized.length < CANONICAL_PRODUCT.length ||
     normalized.length > 96 ||
-    !normalized.startsWith('SENTINEL APEX') ||
+    !normalized.startsWith(CANONICAL_PRODUCT) ||
     /[\u0000-\u001f\u007f<>"\`]/.test(normalized)
   ) {
-    throw new Error('Unsafe or non-canonical SENTINEL APEX platform name');
+    throw new Error('Unsafe or non-canonical ' + CANONICAL_PRODUCT + ' platform name');
   }
   return normalized;
 }
@@ -85,7 +107,7 @@ function brandHtml(source, platformName) {
     } catch { return all; }
   });
   const tokens = input.match(/<!--[\s\S]*?-->|<![^>]*>|<\/?[A-Za-z][^>"']*(?:(?:"[^"]*"|'[^']*')[^>"']*)*>|[^<]+|</g) || [];
-  let out = tokens.map((token) => {
+  let out = tokens.map((token, index) => {
     if (raw) {
       if (new RegExp('^</' + raw + '\\s*>$', 'i').test(token)) raw = null;
       return token;
@@ -114,7 +136,12 @@ function brandHtml(source, platformName) {
       }
       return changed;
     }
-    return stack.some((item) => item.protected) || SELLER.test(token) ? token : displayName(token);
+    if (stack.some((item) => item.protected)) return token;
+    const wordmark = SPLIT_WORDMARK_HEAD.exec(token);
+    if (wordmark && SPLIT_WORDMARK_OPEN.test(tokens[index + 1] || '') && SPLIT_WORDMARK_TAIL.test(tokens[index + 2] || '')) {
+      return (wordmark[1] ? displayName(wordmark[1]) : '') + HOUSE_BRAND + ' SENTINEL' + wordmark[2];
+    }
+    return SELLER.test(token) ? token.replace(UNPREFIXED_PRODUCT_IN_PROTECTED_TEXT, CANONICAL_PRODUCT) : displayName(token);
   }).join('');
   // Every browser page receives one accessible attribution inside a footer.
   // Document fragments are intentionally not wrapped or otherwise rewritten.
@@ -147,6 +174,6 @@ function brandDirectory(directory, platformName) {
 if (require.main === module) {
   const [directory, platformName] = process.argv.slice(2);
   if (!directory || !fs.statSync(directory).isDirectory()) throw new Error('Existing public artifact directory required');
-  console.log('SENTINEL APEX branding: ' + brandDirectory(directory, platformName) + ' HTML files');
+  console.log(CANONICAL_PRODUCT + ' branding: ' + brandDirectory(directory, platformName) + ' HTML files');
 }
-module.exports = { brandHtml, brandDirectory, displayName, canonicalPlatformName, escapeHtmlAttr };
+module.exports = { brandHtml, brandDirectory, displayName, canonicalPlatformName, escapeHtmlAttr, CANONICAL_PRODUCT };
