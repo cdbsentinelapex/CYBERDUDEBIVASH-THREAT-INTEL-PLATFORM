@@ -147,6 +147,13 @@ data/quality/rx_pub_a0_reports_artifact_manifest.json
 # reports above.
 data/quality/public_feed_freshness_gate.json
 
+# scripts/p0_r44_publication_boundary.py (finalize_public_feed, called by r2_upload.py and generate_api_manifests.py)
+# writes this per-run withheld-candidate report on every publish. It has never been tracked (no commit in any ref
+# touches it) and any snapshot is stale by construction, so on a host that runs the publisher it sat in the work-tree
+# as a permanent untracked path (one of the 9 "dirty" paths the local autopilot controller counts). Same category as
+# the runtime reports above.
+data/quality/p0_r44_publication_boundary.json
+
 # Issue #274: these flow to Cloudflare R2 via sentinel-blogger.yml's
 # r2_upload.py and generate-and-sync.yml's STAGE 9.5 (both already upload
 # them every run, independent of any git commit) -- the Worker now reads

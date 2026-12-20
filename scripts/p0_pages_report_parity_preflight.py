@@ -16,6 +16,22 @@ from strict_report_probe_selection import ReportSelectionBlocked, select_report_
 from deployment_convergence_validator import _chronology_block_reason
 
 MAX_INPUT_BYTES = 20_000_000
+# DEPLOYMENT_MANIFEST_SCHEMA.json: the only manifest this gate can judge. Other tools write other documents to the
+# same filename (e.g. the local autopilot controller's artifact digest); those must be named, not misread as a catalog defect.
+CANONICAL_MANIFEST_SCHEMA = "sentinel_apex_deployment_manifest_v1"
+
+
+def _manifest_diagnosis(manifest: Any) -> str:
+    """Bounded, non-sensitive label for WHY a manifest is not a Pages manifest. Additive to reason_code; gates nothing."""
+    if not isinstance(manifest, dict):
+        return "MANIFEST_NOT_OBJECT"
+    if "schema" in manifest and manifest["schema"] != CANONICAL_MANIFEST_SCHEMA:
+        return "SCHEMA_ID_UNEXPECTED"
+    if "files" not in manifest:
+        return "FOREIGN_ARTIFACT_LIST_SCHEMA" if isinstance(manifest.get("artifacts"), list) else "MANIFEST_FILES_MISSING"
+    if not isinstance(manifest["files"], dict):
+        return "MANIFEST_FILES_NOT_OBJECT"
+    return "NONE"
 
 
 def _read_json(path: Path) -> Any:
@@ -32,21 +48,25 @@ def preflight(catalog_path: Path, manifest_path: Path) -> dict[str, Any]:
         "verdict": "BLOCKED", "delivery_certified": False,
         "reason_code": "RELEASE_ARTIFACT_INVALID",
     }
+    # `failed_artifact` says which input produced the block. reason_code is kept byte-for-byte (its
+    # consumers match on it), but an absent or unparsable MANIFEST used to be reported as CATALOG_*.
+    stage = "catalog"
     try:
         catalog = _read_json(catalog_path)
+        stage = "manifest"
         manifest = _read_json(manifest_path)
-        if not isinstance(manifest, dict):
-            result["reason_code"] = "PAGES_MANIFEST_INVALID"
+        diagnosis = _manifest_diagnosis(manifest)
+        if diagnosis != "NONE":
+            result.update(reason_code="PAGES_MANIFEST_INVALID", failed_artifact="manifest", manifest_diagnosis=diagnosis)
             return result
-        files = manifest.get("files")
-        if not isinstance(files, dict):
-            result["reason_code"] = "PAGES_MANIFEST_INVALID"
-            return result
+        files = manifest["files"]
+        stage = "selection"
         latest, historical = select_report_probes(
             catalog, manifest_files=files, latest_limit=15, historical_limit=5
         )
     except (OSError, ValueError, TypeError, UnicodeError) as exc:
         result["reason_code"] = _chronology_block_reason(exc)
+        result["failed_artifact"] = stage
         # Preserve the existing fail-closed verdict. Emit bounded, non-sensitive
         # counts to distinguish one missing Pages artifact from a broad drift.
         # Never expose report IDs, paths, URLs, or untrusted exception text.

@@ -39,6 +39,24 @@ def _portable_tests_do_not_leak_module_state(request):
             del sys.modules[name]
 
 
+# ─── Tracked-report isolation ──────────────────────────────────────────────────
+# scripts/generate_intel_reports.py rewrites the tracked data/health/report_continuity_barrier.json on every run, and many tests run it as a
+# subprocess with the repository as cwd. That is how the committed file came to hold fixture data (a /tmp manifest path, status DEGRADED) and
+# why a clean checkout showed it as modified after the suite. The generator honours an optional CDB_BARRIER_REPORT_PATH; point it at a
+# session-private file so no test can dirty tracked state. An explicit value from the caller still wins, and production never sets it.
+@pytest.fixture(autouse=True, scope="session")
+def _barrier_report_is_session_private(tmp_path_factory):
+    name = "CDB_BARRIER_REPORT_PATH"
+    owned = name not in os.environ
+    if owned:
+        os.environ[name] = str(tmp_path_factory.mktemp("barrier_report") / "report_continuity_barrier.json")
+    try:
+        yield
+    finally:
+        if owned:
+            os.environ.pop(name, None)
+
+
 # ─── Shared Sample Data ────────────────────────────────────────────────────────
 
 SAMPLE_THREAT_TEXT = """
