@@ -18,11 +18,11 @@ provenance, receipt), `CACHE_PURGE_INVENTORY_20261210.md` (targeted purge), `AUT
 |---|---|---|---|
 | #1183 `workers/intel-gateway/src/sla-monitor.js` (coded SLA ping 403) | **merged** (`b219c3fa6bb36477ba1d3c98ea69ba3a0d74fef9`) | Worker `sentinel-apex-gateway`, `--env production` | **Parts A and B.** The same release also carries #1177 (OD-1..OD-4 paid-only, policy 1.2.0, merged 2026-12-10) and anything else on `main` that the live Worker does not yet contain: read the live version first (Phase A step 5). |
 | #1183 everything else (`sla_heartbeat.py`, parity preflight, barrier report, `Invoke-CdbAutopilotController.ps1`, docs) | merged | the host itself, nothing to deploy | Local steps are already in `AUTOPILOT_CONTROLLER_AND_SLA_403_HANDOFF.md` section 5. |
-| #1184 static-site branding (Stage 1) | **draft, not merged** | static site (Pages origin) | **Part D**, after you merge it. Build and verify are scripted; the publish command is not in the repository. |
-| #1185 `workers/swarm-live` console branding (Stage 2) | **draft, not merged** | Worker `sentinel-apex-swarm-live` | **Part C**, after you merge it. |
+| #1184 static-site branding (Stage 1) | **merged** (`c4024fd416077a7af5a9482afefa8f9670204e32`) | static site (Pages origin) | **Part D.** Build and verify are scripted; the publish command is not in the repository. |
+| #1185 `workers/swarm-live` console branding (Stage 2) | **merged** (`f6709076adeffaefadcbc66945bd755cb7bc1084`) | Worker `sentinel-apex-swarm-live` | **Part C.** |
 | Stage 2b (gateway HTML labels) | **not written** | gateway | Not part of this runbook. |
 
-Deploying from `main` ships only what is merged. Merging #1184 and #1185 is a GitHub action that only you take.
+Deploying from `main` ships only what is merged. #1183, #1184 and #1185 are all merged on `main` (the last two at 2026-12-20T04:46Z and 04:47Z, by the owner), so one release SHA at or after `f6709076` carries all three; nothing is live until you run the phases below.
 
 ## 2. Safety model
 
@@ -53,7 +53,9 @@ Set-Location $Repo
 git fetch origin main
 $Sha = (git rev-parse origin/main).Trim()
 if ($Sha -notmatch '^[0-9a-f]{40}$') { throw "bad release sha: $Sha" }
-git merge-base --is-ancestor b219c3fa6bb36477ba1d3c98ea69ba3a0d74fef9 $Sha     # PR #1183 must be in the release
+foreach ($c in 'b219c3fa6bb36477ba1d3c98ea69ba3a0d74fef9', 'c4024fd416077a7af5a9482afefa8f9670204e32', 'f6709076adeffaefadcbc66945bd755cb7bc1084') {
+  git merge-base --is-ancestor $c $Sha      # PRs #1183, #1184 and #1185 must all be in the release
+}
 $Short = $Sha.Substring(0, 12)
 $Wt = "C:\CDB\tmp\release-$Short"
 New-Item -ItemType Directory -Force -Path 'C:\CDB\tmp' | Out-Null
@@ -227,9 +229,9 @@ python scripts\sla_heartbeat.py            # a denial prints ::error::SLA_HEARTB
 
 Do not rotate any secret because of a 403 until that code says which of the three causes it is.
 
-## 5. Part C: `swarm-live` (#1185), after you merge it
+## 5. Part C: `swarm-live` (#1185, merged)
 
-Rerun A1 (new `$Sha`, new worktree) and confirm the release contains the change:
+Use the same release worktree from A1 (`$Sha` at or after `f6709076`; if you already ran Phase B for the gateway, the same `$Sha` is correct) and confirm it contains the change:
 
 ```powershell
 git -C $Repo grep -q 'CYBERDUDEBIVASH SENTINEL APEX Agent Swarms' $Sha -- workers/swarm-live/src/index.js
@@ -258,7 +260,7 @@ npx wrangler deploy
 The same routes-only wrangler failure described in B3 applies to this Worker; the old workflow handled it by probing
 `/api/swarm/health` for 200 before calling the deploy a success.
 
-## 6. Part D: static site (#1184), after you merge it
+## 6. Part D: static site (#1184, merged)
 
 **Build and verify** (disposable worktree; this rewrites hundreds of tracked `api/**` files, so never run it in `C:\CDB\repos\...`):
 
