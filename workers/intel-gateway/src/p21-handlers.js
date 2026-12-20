@@ -203,7 +203,7 @@ export function buildP21CertificationBlock(item) {
 <div style="margin:24px 0;background:linear-gradient(135deg,rgba(5,12,24,0.97),rgba(9,15,30,0.97));border:1.5px solid rgba(${score >= 90 ? "0,255,198" : score >= 75 ? "59,130,246" : score >= 38 ? "217,119,6" : "239,68,68"},.3);border-radius:14px;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;">
   <div style="padding:16px 20px;background:rgba(${score >= 90 ? "0,255,198" : score >= 75 ? "59,130,246" : score >= 38 ? "217,119,6" : "239,68,68"},.06);border-bottom:1px solid rgba(22,32,48,0.7);display:flex;align-items:center;gap:16px;">
     <div>
-      <div style="font-family:monospace;font-size:9px;color:#4b5563;letter-spacing:2px;margin-bottom:4px;">SENTINEL APEX P21.0  -  ENTERPRISE INTELLIGENCE CERTIFICATION</div>
+      <div style="font-family:monospace;font-size:9px;color:#4b5563;letter-spacing:2px;margin-bottom:4px;">CYBERDUDEBIVASH SENTINEL APEX P21.0  -  ENTERPRISE INTELLIGENCE CERTIFICATION</div>
       <div style="display:flex;align-items:center;gap:10px;">
         <span style="font-family:monospace;font-size:22px;font-weight:900;color:${levelColor};">${score}</span>
         <span style="font-size:10px;color:#4b5563;margin-top:4px;">/100</span>

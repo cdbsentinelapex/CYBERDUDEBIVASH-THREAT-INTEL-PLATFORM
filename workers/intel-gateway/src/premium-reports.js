@@ -1062,7 +1062,7 @@ export function buildReportPrintHtml(report) {
 
 <footer>
   <p>${esc(tlp)}. ${esc((r.metadata || {}).copyright || "CYBERDUDEBIVASH(R) SENTINEL APEX")}</p>
-  <p>Prepared from the Sentinel APEX feed. Scores cite the feed fields they came from; missing evidence is never counted as zero risk.</p>
+  <p>Prepared from the CYBERDUDEBIVASH SENTINEL APEX feed. Scores cite the feed fields they came from; missing evidence is never counted as zero risk.</p>
 </footer>`;
 
   return `<!doctype html>

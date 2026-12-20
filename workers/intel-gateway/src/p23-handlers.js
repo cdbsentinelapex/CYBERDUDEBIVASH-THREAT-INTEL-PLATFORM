@@ -36,7 +36,7 @@ function _block(id, title, color, body) {
 <div id="${id}" style="margin:24px 0;padding:20px 24px;background:#0d1117;border:1px solid ${color}33;border-left:3px solid ${color};border-radius:6px;font-family:'Courier New',monospace;">
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
     <span style="color:${color};font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">${esc(title)}</span>
-    <span style="color:#333;font-size:10px;">P23.0 * SENTINEL APEX</span>
+    <span style="color:#333;font-size:10px;">P23.0 * CYBERDUDEBIVASH SENTINEL APEX</span>
   </div>
   ${body}
 </div>`;

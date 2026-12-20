@@ -588,7 +588,7 @@ export function buildAnalystBlock(item) {
   // Analyst summary  -  structured paragraph with analyst-grade language
   const analystSummary = aiSummary
     ? `${aiSummary.slice(0, 600)}${aiSummary.length > 600 ? "..." : ""}`
-    : `Advisory processed by SENTINEL APEX automated analysis pipeline. Manual analyst review recommended for ${evidence.evidence_count < 4 ? "this advisory due to limited evidence points" : "critical deployments"}. Source reliability: ${evidence.source_reliability.split("  -  ")[0]}.`;
+    : `Advisory processed by CYBERDUDEBIVASH SENTINEL APEX automated analysis pipeline. Manual analyst review recommended for ${evidence.evidence_count < 4 ? "this advisory due to limited evidence points" : "critical deployments"}. Source reliability: ${evidence.source_reliability.split("  -  ")[0]}.`;
 
   const certColor = certLevel.certification_color;
 
@@ -643,7 +643,7 @@ export function buildAnalystBlock(item) {
     <div style="margin-top:14px;padding:10px 14px;background:rgba(255,255,255,.02);border-radius:5px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
       <span style="font-family:monospace;font-size:9px;color:#374151;">REPORT VERSION: 1.0</span>
       <span style="font-family:monospace;font-size:9px;color:#374151;">CERTIFIED AT: ${_esc(certLevel.certified_at.replace("T"," ").slice(0,19))} UTC</span>
-      <span style="font-family:monospace;font-size:9px;color:#374151;">ENGINE: SENTINEL APEX P19.0</span>
+      <span style="font-family:monospace;font-size:9px;color:#374151;">ENGINE: CYBERDUDEBIVASH SENTINEL APEX P19.0</span>
       <a href="/api/v1/reports/certify?id=${_esc(item.id || item.stix_id || "")}" style="font-family:monospace;font-size:9px;color:#00d4aa;">CERTIFICATION API -></a>
     </div>
   </div>`;

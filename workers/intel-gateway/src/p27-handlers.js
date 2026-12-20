@@ -49,7 +49,7 @@ function _block(id, title, color, body, subtitle) {
       <span style="color:${color};font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">${esc(title)}</span>
       ${subtitle ? `<div style="color:#6b7280;font-size:10px;margin-top:2px;">${esc(subtitle)}</div>` : ''}
     </div>
-    <span style="color:#333;font-size:10px;">P27.0 ? SENTINEL APEX</span>
+    <span style="color:#333;font-size:10px;">P27.0 ? CYBERDUDEBIVASH SENTINEL APEX</span>
   </div>
   ${body}
 </div>`;
@@ -521,11 +521,11 @@ export function buildP27IntelBenchmarkBlock(item) {
         <div style="color:#ef4444;font-size:24px;font-weight:800;">${belowTarget.length}</div>
       </div>
     </div>
-    <div style="color:#8b949e;font-size:10px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;">Dimension vs SENTINEL APEX Quality Target</div>
+    <div style="color:#8b949e;font-size:10px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;">Dimension vs CYBERDUDEBIVASH SENTINEL APEX Quality Target</div>
     ${rows}
     <div style="padding:8px 12px;background:#0a0e17;border-radius:4px;margin-top:8px;">
       <div style="color:#6b7280;font-size:10px;">
-        Benchmarks are internal SENTINEL APEX quality commitments, not external standards.
+        Benchmarks are internal CYBERDUDEBIVASH SENTINEL APEX quality commitments, not external standards.
         ${belowTarget.length > 0
           ? `Priority improvements: ${belowTarget.map(b => b.dimension).join(", ")}.`
           : "All dimensions meeting or exceeding quality targets."}
@@ -537,7 +537,7 @@ export function buildP27IntelBenchmarkBlock(item) {
     "P27.9 - Enterprise Intelligence Benchmark",
     overallColor,
     body,
-    "Measured against SENTINEL APEX own quality targets  -  Evidence/IOC/Detection/Executive/Operations/MITRE/Presentation/Commercial/Trust"
+    "Measured against CYBERDUDEBIVASH SENTINEL APEX own quality targets  -  Evidence/IOC/Detection/Executive/Operations/MITRE/Presentation/Commercial/Trust"
   );
 }
 
