@@ -199,7 +199,7 @@ test('customer console exposes the production V4.47.0 control-plane capabilities
   assert.ok(!html.includes('SSE · REAL TIME'), 'idle UI must not imply an active event stream');
   assert.match(
     html,
-    /<a class="back-platform" id="backToPlatform" href="\/" aria-label="Back to SENTINEL APEX Threat Intel Platform">/,
+    /<a class="back-platform" id="backToPlatform" href="\/" aria-label="Back to CYBERDUDEBIVASH SENTINEL APEX Threat Intel Platform">/,
     'SWARM header must expose a same-origin back-to-platform navigation control',
   );
   assert.ok(html.includes('<span>BACK TO PLATFORM</span>'));
@@ -212,11 +212,21 @@ test('customer console exposes the production V4.47.0 control-plane capabilities
 
 test('customer console provides direct navigation back to the Sentinel APEX platform root', () => {
   const html = __test.ui();
-  const expected = '<a class="back-platform" id="backToPlatform" href="/" aria-label="Back to SENTINEL APEX Threat Intel Platform">';
+  const expected = '<a class="back-platform" id="backToPlatform" href="/" aria-label="Back to CYBERDUDEBIVASH SENTINEL APEX Threat Intel Platform">';
   assert.ok(html.includes(expected));
   assert.ok(html.includes('<span class="back-arrow" aria-hidden="true">←</span><span>BACK TO PLATFORM</span>'));
   assert.equal((html.match(/id="backToPlatform"/g) || []).length, 1, 'navigation control must be unique');
   assert.ok(!html.includes('target="_blank"'), 'back-to-platform navigation should stay in the same customer tab');
+});
+
+test('customer console shows the CYBERDUDEBIVASH prefix on every product-name reference (owner policy 2026-12-20)', () => {
+  const html = __test.ui();
+  // A bare product name is a display name without the house prefix. Hyphenated/underscored identifiers and URLs never match.
+  const bare = html.match(/(?<![\w@./-])(?<!CYBERDUDEBIVASH )SENTINEL APEX(?![\w-])/g) || [];
+  assert.deepEqual(bare, [], 'un-prefixed SENTINEL APEX in the customer console');
+  assert.ok(html.includes('<title>CYBERDUDEBIVASH SENTINEL APEX Agent Swarms</title>'));
+  assert.ok(html.includes('<div class="brand">CYBERDUDEBIVASH SENTINEL APEX Agent Swarms</div>'));
+  assert.ok(html.includes('<footer class="footer"><span>CYBERDUDEBIVASH SENTINEL APEX Agent Swarms</span>'));
 });
 
 test('customer console browser controller is external, same-origin, and syntactically valid', async () => {
