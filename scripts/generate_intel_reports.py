@@ -3678,7 +3678,9 @@ def main(argv=None) -> int:
             "status": _status,
         }
         try:
-            _barrier_path = REPO_ROOT / "data" / "health" / "report_continuity_barrier.json"
+            # CDB_BARRIER_REPORT_PATH (optional, unset in production): lets a test or a dry run write the report elsewhere.
+            # Without it, running the suite rewrote this tracked file with fixture data (a /tmp manifest path, status DEGRADED).
+            _barrier_path = Path(os.environ.get("CDB_BARRIER_REPORT_PATH") or (REPO_ROOT / "data" / "health" / "report_continuity_barrier.json"))
             _barrier_path.parent.mkdir(parents=True, exist_ok=True)
             _barrier_tmp = _barrier_path.with_suffix(".tmp")
             _barrier_tmp.write_text(

@@ -271,7 +271,19 @@ export async function handleSLAPing(request, env, rid) {
   const secret = request.headers.get("X-Admin-Secret") || "";
   const envSecret = env.WORKER_ADMIN_SECRET || "";
   if (!envSecret || !timingSafeEqual(secret, envSecret)) {
-    return _jsonErr(403, "Admin secret required for SLA ping.", rid);
+    // 2026-12-20: this one 403 used to cover four different causes with one
+    // identical body (header absent, the wrong header sent, a wrong value, an
+    // unset WORKER_ADMIN_SECRET binding), so an operator could not tell a
+    // mis-sent credential from a Worker misconfiguration. The status, the
+    // message and every pre-existing field are unchanged; `code` (stable,
+    // machine-readable) and `hint` are additive. The external reason stays
+    // deliberately coarse: "binding unset" and "value mismatch" both answer
+    // ADMIN_SECRET_REJECTED so an unauthenticated caller cannot probe whether
+    // the secret is configured. The precise reason goes only to the Worker log
+    // (`wrangler tail`), which never carries a secret value or its length.
+    const denial = slaPingDenial(request.headers, envSecret !== "");
+    console.log(JSON.stringify({ event: "sla_ping_auth_denied", reason: denial.reason, code: denial.code, rid }));
+    return _json(403, { error: true, message: "Admin secret required for SLA ping.", code: denial.code, hint: denial.hint, rid, version: "201.0" });
   }
 
   let body;
@@ -323,6 +335,37 @@ export async function handleSLAPing(request, env, rid) {
     ok: last ? last.ok : null,
     rid,
   });
+}
+
+// Stable denial taxonomy for POST /api/sla/ping (consumed by
+// scripts/sla_heartbeat.py and pinned by tests/test_sla_heartbeat.py).
+export const SLA_PING_DENIAL_CODES = Object.freeze({
+  HEADER_MISSING: "ADMIN_SECRET_HEADER_MISSING",
+  HEADER_WRONG:   "ADMIN_SECRET_HEADER_WRONG",
+  REJECTED:       "ADMIN_SECRET_REJECTED",
+});
+
+// Classifies a denied ping. `reason` is log-only; `code`/`hint` go to the caller.
+export function slaPingDenial(headers, bindingConfigured) {
+  if (!headers.get("X-Admin-Secret")) {
+    if (headers.get("X-Admin-Key")) {
+      return {
+        reason: "wrong_header_x_admin_key",
+        code: SLA_PING_DENIAL_CODES.HEADER_WRONG,
+        hint: "POST /api/sla/ping authenticates the X-Admin-Secret header (WORKER_ADMIN_SECRET); X-Admin-Key (ADMIN_SECRET) belongs to /api/admin/* only.",
+      };
+    }
+    return {
+      reason: "header_missing",
+      code: SLA_PING_DENIAL_CODES.HEADER_MISSING,
+      hint: "Send the X-Admin-Secret header carrying WORKER_ADMIN_SECRET.",
+    };
+  }
+  return {
+    reason: bindingConfigured ? "value_mismatch" : "binding_unset",
+    code: SLA_PING_DENIAL_CODES.REJECTED,
+    hint: "The X-Admin-Secret value was not accepted; confirm the caller holds this Worker's current WORKER_ADMIN_SECRET.",
+  };
 }
 
 // One ping from an untrusted-shape body (the caller is authenticated, but the

@@ -308,3 +308,153 @@ def test_pages_render_monitoring_delayed_as_no_data_not_outage():
     assert "d.status==='monitoring_delayed'?'Monitoring delayed'" in dash
     js = (REPO / "workers" / "intel-gateway" / "src" / "sla-monitor.js").read_text(encoding="utf-8")
     assert '"monitoring_delayed"' in js
+
+
+# -- 403 taxonomy, atomic buffer, probe identity (2026-12-20) ---------------------
+# The heartbeat POST used to turn every 403 into one PermissionError with the body thrown away, so a Worker-side
+# secret mismatch, a wrong header and a Cloudflare edge block all looked identical. These pin the classification
+# contract against the Worker's real denial codes (sla-monitor.js) so the two cannot drift apart.
+import email.message  # noqa: E402
+import io  # noqa: E402
+import time  # noqa: E402
+import urllib.error  # noqa: E402
+
+WORKER_SRC = REPO / "workers" / "intel-gateway" / "src" / "sla-monitor.js"
+
+
+def _http_error(code, body=b"", **headers):
+    msg = email.message.Message()
+    for k, v in headers.items():
+        msg[k.replace("_", "-")] = v
+    return urllib.error.HTTPError("https://t/api/sla/ping", code, "x", msg, io.BytesIO(body))
+
+
+def _worker_403(code=None, message="Admin secret required for SLA ping."):
+    doc = {"error": True, "message": message, "rid": "r", "version": "201.0"}
+    if code:
+        doc["code"] = code
+    return json.dumps(doc).encode()
+
+
+def test_denial_codes_match_the_worker_source():
+    src = WORKER_SRC.read_text(encoding="utf-8")
+    block = re.search(r"SLA_PING_DENIAL_CODES\s*=\s*Object\.freeze\(\{(.*?)\}\)", src, re.S).group(1)
+    worker_codes = set(re.findall(r'"([A-Z_]+)"', block))
+    assert worker_codes == set(hb.WORKER_DENIAL_CODES)
+    assert worker_codes | {hb.CODE_LEGACY_WORKER, hb.CODE_EDGE, hb.CODE_UNCLASSIFIED} <= set(hb.OPERATOR_HINTS)
+    assert hb.LEGACY_DENIAL_MESSAGE in src, "the legacy body the prober recognises must still be the Worker's message"
+
+
+@pytest.mark.parametrize("code", sorted(hb.WORKER_DENIAL_CODES))
+def test_worker_coded_denials_are_passed_through(code):
+    assert hb.classify_ping_forbidden({"X-Sentinel-Version": "201.0"}, _worker_403(code)) == code
+
+
+def test_legacy_worker_denial_is_distinguished_from_an_edge_block():
+    assert hb.classify_ping_forbidden({"X-Sentinel-Version": "201.0"}, _worker_403()) == hb.CODE_LEGACY_WORKER
+    # Fingerprint by body alone too (a proxy may strip the header).
+    assert hb.classify_ping_forbidden({}, _worker_403()) == hb.CODE_LEGACY_WORKER
+
+
+@pytest.mark.parametrize("body,headers", [
+    (b"<html><title>Attention Required! | Cloudflare</title></html>", {"Server": "cloudflare", "cf-mitigated": "challenge"}),
+    (b"error code: 1010", {"Server": "cloudflare"}),
+    (b"", {}),
+    (b'{"error": "blocked"}', {"Server": "cloudflare"}),          # JSON but not the Worker's shape
+    (b"\xff\xfe not utf8", {}),
+])
+def test_a_403_that_did_not_come_from_the_worker_is_an_edge_block(body, headers):
+    assert hb.classify_ping_forbidden(headers, body) == hb.CODE_EDGE
+
+
+def test_unknown_worker_403_and_unusable_headers_never_raise():
+    assert hb.classify_ping_forbidden({"X-Sentinel-Version": "201.0"}, _worker_403("SOMETHING_NEW", message="m")) == hb.CODE_UNCLASSIFIED
+    assert hb.classify_ping_forbidden(None, b"[]") == hb.CODE_EDGE
+
+    class Hostile:
+        def get(self, name):
+            raise RuntimeError("boom")
+    assert hb.classify_ping_forbidden(Hostile(), _worker_403(None)) == hb.CODE_LEGACY_WORKER
+
+
+def test_post_raises_a_classified_error_only_for_403(monkeypatch):
+    def opener(code, body=b"", **h):
+        def _open(req, timeout=None):
+            raise _http_error(code, body, **h)
+        return _open
+    monkeypatch.setattr(hb, "safe_urlopen", opener(403, _worker_403("ADMIN_SECRET_REJECTED"), X_Sentinel_Version="201.0"))
+    with pytest.raises(hb.HeartbeatAuthError) as exc:
+        hb._post("https://t/api/sla/ping", "s", {"pings": []})
+    assert exc.value.code == "ADMIN_SECRET_REJECTED" and isinstance(exc.value, PermissionError)
+    for status in (429, 500, 502, 503):                      # throttled or unavailable: buffer and replay, never an auth failure
+        monkeypatch.setattr(hb, "safe_urlopen", opener(status))
+        assert hb._post("https://t/api/sla/ping", "s", {"pings": []}) is False
+
+
+def test_main_reports_the_code_exits_2_keeps_the_buffer_and_never_prints_the_secret(monkeypatch, tmp_path, capsys):
+    secret = "s3cr3t-must-not-appear-0123456789"
+    def post(u, s, p):
+        raise hb.HeartbeatAuthError("ADMIN_SECRET_HEADER_WRONG")
+    monkeypatch.setenv("WORKER_ADMIN_SECRET", secret)
+    monkeypatch.setenv("SLA_PENDING_FILE", str(tmp_path / "pending.json"))
+    monkeypatch.setattr(hb, "RETRY_PAUSE_S", 0)
+    monkeypatch.setattr(hb, "probe_once", _seq((True, 5, "health=ok")))
+    monkeypatch.setattr(hb, "_post", post)
+    assert hb.main() == 2
+    out = capsys.readouterr()
+    text = out.out + out.err
+    assert "SLA_HEARTBEAT_AUTH_DENIED code=ADMIN_SECRET_HEADER_WRONG" in text
+    assert "X-Admin-Secret" in text and secret not in text
+    assert len(json.loads((tmp_path / "pending.json").read_text())) == 1
+
+
+def test_a_plain_permission_error_still_exits_2_with_a_generic_code(monkeypatch, tmp_path, capsys):
+    def post(u, s, p):
+        raise PermissionError("legacy")
+    assert _run_main(monkeypatch, tmp_path, [(True, 5, "health=ok")], post) == 2
+    assert "code=ADMIN_SECRET_REJECTED_UNCLASSIFIED" in capsys.readouterr().out
+
+
+def test_local_probe_ids_are_unique_so_the_worker_does_not_dedupe_them_away(monkeypatch):
+    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
+    monkeypatch.delenv("GITHUB_RUN_ATTEMPT", raising=False)
+    a = hb.probe("https://t", retry_pause=0, probe_fn=_seq((True, 1, "health=ok")))
+    time.sleep(0.003)
+    b = hb.probe("https://t", retry_pause=0, probe_fn=_seq((True, 1, "health=ok")))
+    assert a["probe_id"] != b["probe_id"] and a["probe_id"] != "gh-local-1"
+    for r in (a, b):
+        assert re.fullmatch(r"[A-Za-z0-9._:-]{1,64}", r["probe_id"])
+
+
+def test_actions_probe_id_format_is_unchanged(monkeypatch):
+    monkeypatch.setenv("GITHUB_RUN_ID", "123456")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    assert hb.probe("https://t", retry_pause=0, probe_fn=_seq((True, 1, "health=ok")))["probe_id"] == "gh-123456-2"
+
+
+def test_pending_buffer_write_is_atomic(monkeypatch, tmp_path):
+    f = tmp_path / "pending.json"
+    hb.save_pending(f, [{"probe_id": "old"}])
+    def boom(src, dst):
+        raise OSError("disk full")
+    monkeypatch.setattr(hb.os, "replace", boom)
+    with pytest.raises(OSError):
+        hb.save_pending(f, [{"probe_id": "new"}])
+    monkeypatch.undo()
+    assert hb.load_pending(f) == [{"probe_id": "old"}], "a failed write must leave the previous buffer intact"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["pending.json"], "no temp file may be left behind"
+
+
+def test_pending_buffer_round_trip_is_idempotent(tmp_path):
+    f = tmp_path / "nested" / "pending.json"
+    data = [{"probe_id": f"p{i}", "ok": True} for i in range(3)]
+    hb.save_pending(f, data)
+    first = f.read_bytes()
+    hb.save_pending(f, hb.load_pending(f))
+    assert f.read_bytes() == first and hb.load_pending(f) == data
+
+
+def test_foreign_buffer_entries_are_not_replayed(tmp_path):
+    f = tmp_path / "pending.json"
+    f.write_text(json.dumps([1, "x", None, {"probe_id": "ok"}]))
+    assert hb.load_pending(f) == [{"probe_id": "ok"}]

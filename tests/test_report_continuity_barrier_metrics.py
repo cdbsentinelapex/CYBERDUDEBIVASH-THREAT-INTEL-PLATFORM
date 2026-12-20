@@ -14,6 +14,7 @@ invocation and run_pipeline.py's apply_report_materialization_barrier()).
 """
 # P0 #721: fixtures carry an explicit TLP:CLEAR label -- unlabelled items are (correctly) refused publication
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -23,7 +24,11 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "scripts" / "generate_intel_reports.py"
-BARRIER_REPORT = REPO_ROOT / "data" / "health" / "report_continuity_barrier.json"
+TRACKED_BARRIER_REPORT = REPO_ROOT / "data" / "health" / "report_continuity_barrier.json"
+# The generator is pointed at a private temp file (CDB_BARRIER_REPORT_PATH) so this suite never rewrites the tracked
+# report above with fixture output (it once leaked a /tmp manifest path and a synthetic DEGRADED verdict into git).
+_BARRIER_TMP = tempfile.TemporaryDirectory(prefix="barrier-metrics-")
+BARRIER_REPORT = Path(_BARRIER_TMP.name) / "report_continuity_barrier.json"
 
 _BASE_ITEM = {
     "title": "Barrier Metrics Regression Test Advisory",
@@ -43,6 +48,7 @@ def _run_only_missing(manifest_path: Path, since_hours: int | None = None) -> su
         argv.extend(["--since-hours", str(since_hours)])
     return subprocess.run(
         argv, cwd=REPO_ROOT, capture_output=True, text=True, timeout=60,
+        env={**os.environ, "CDB_BARRIER_REPORT_PATH": str(BARRIER_REPORT)},
     )
 
 
@@ -174,6 +180,28 @@ class TestBarrierMetricsObservability(unittest.TestCase):
                 self.assertFalse(any((REPO_ROOT / "reports").rglob(f"{old_id}.html")))
             finally:
                 _cleanup_reports(old_id)
+
+
+
+
+class TestBarrierReportIsolation(unittest.TestCase):
+    def test_suite_does_not_touch_the_tracked_report(self):
+        """Documents the isolation contract: the path under test is never the tracked one, and the override is honoured."""
+        self.assertNotEqual(BARRIER_REPORT.resolve(), TRACKED_BARRIER_REPORT.resolve())
+        before = TRACKED_BARRIER_REPORT.read_bytes() if TRACKED_BARRIER_REPORT.exists() else None
+        item_id = "intel--barriermetrics0c09"
+        item = dict(_BASE_ITEM, id=item_id, report_url=f"/reports/2026/06/{item_id}.html")
+        with tempfile.TemporaryDirectory() as td:
+            manifest = Path(td) / "feed_manifest.json"
+            manifest.write_text(json.dumps({"advisories": [item]}), encoding="utf-8")
+            try:
+                result = _run_only_missing(manifest)
+                self.assertEqual(result.returncode, 0, result.stderr)
+            finally:
+                _cleanup_reports(item_id)
+        self.assertTrue(BARRIER_REPORT.exists())
+        after = TRACKED_BARRIER_REPORT.read_bytes() if TRACKED_BARRIER_REPORT.exists() else None
+        self.assertEqual(before, after)
 
 
 if __name__ == "__main__":
