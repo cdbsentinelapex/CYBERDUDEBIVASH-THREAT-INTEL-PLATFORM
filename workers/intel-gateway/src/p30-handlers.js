@@ -61,7 +61,7 @@ function _block(id, title, color, body, subtitle = "") {
       <span style="color:${color};font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">${esc(title)}</span>
       ${subtitle ? `<div style="color:#6b7280;font-size:10px;margin-top:2px;">${esc(subtitle)}</div>` : ""}
     </div>
-    <span style="color:${color};font-size:9px;font-weight:700;letter-spacing:.1em;opacity:.7;">P30.0 SENTINEL APEX CVP</span>
+    <span style="color:${color};font-size:9px;font-weight:700;letter-spacing:.1em;opacity:.7;">P30.0 CYBERDUDEBIVASH SENTINEL APEX CVP</span>
   </div>
   ${body}
 </div>`;
@@ -545,7 +545,7 @@ export function buildP30SLABlock(item) {
   const sla = _computeItemSLA(item);
 
   const cvssText = sla.cvss != null ? sla.cvss.toFixed(1) : "Not present";
-  const riskText = sla.risk != null ? `${sla.risk.toFixed(1)}/10 (SENTINEL APEX composite risk; not CVSS)` : "Not present";
+  const riskText = sla.risk != null ? `${sla.risk.toFixed(1)}/10 (CYBERDUDEBIVASH SENTINEL APEX composite risk; not CVSS)` : "Not present";
   const deadlineText = sla.explicitDeadline || "No authoritative external deadline recorded";
 
   const body = `
@@ -564,7 +564,7 @@ export function buildP30SLABlock(item) {
     ${_row("Composite Risk", riskText, sla.risk != null ? "#f9fafb" : "#6b7280")}
     ${_row("Authoritative External Deadline", deadlineText, sla.isOverdue ? "#ef4444" : "#f9fafb")}
     ${sla.explicitDeadlineSource ? _row("Deadline Source", sla.explicitDeadlineSource, "#94a3b8") : ""}
-    ${_row("Customer SLA", "Use the customer's documented vulnerability/incident SLA; SENTINEL APEX does not invent one.", "#94a3b8")}
+    ${_row("Customer SLA", "Use the customer's documented vulnerability/incident SLA; CYBERDUDEBIVASH SENTINEL APEX does not invent one.", "#94a3b8")}
     ${sla.isOverdue ? _row("Deadline Status", `OVERDUE BY ${sla.patchOverdue} DAY(S) - escalate under customer policy`, "#ef4444") : _row("Deadline Status", sla.explicitDeadline ? "RECORDED DEADLINE NOT OVERDUE" : "NO AUTHORITATIVE DEADLINE TO ASSESS", sla.explicitDeadline ? "#22c55e" : "#6b7280")}
   </div>`;
 

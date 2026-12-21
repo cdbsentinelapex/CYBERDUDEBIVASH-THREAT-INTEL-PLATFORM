@@ -53,7 +53,7 @@ function _block(id, title, color, body, subtitle = "") {
       <span style="color:${color};font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">${esc(title)}</span>
       ${subtitle ? `<div style="color:#6b7280;font-size:10px;margin-top:2px;">${esc(subtitle)}</div>` : ""}
     </div>
-    <span style="color:${color};font-size:9px;font-weight:700;letter-spacing:.1em;opacity:.7;">P29.0 SENTINEL APEX EIN</span>
+    <span style="color:${color};font-size:9px;font-weight:700;letter-spacing:.1em;opacity:.7;">P29.0 CYBERDUDEBIVASH SENTINEL APEX EIN</span>
   </div>
   ${body}
 </div>`;

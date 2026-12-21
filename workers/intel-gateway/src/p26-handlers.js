@@ -46,7 +46,7 @@ function _block(id, title, color, body, subtitle) {
       <span style="color:${color};font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">${esc(title)}</span>
       ${subtitle ? `<div style="color:#6b7280;font-size:10px;margin-top:2px;">${esc(subtitle)}</div>` : ''}
     </div>
-    <span style="color:#333;font-size:10px;">P26.0 ? SENTINEL APEX ENTERPRISE</span>
+    <span style="color:#333;font-size:10px;">P26.0 ? CYBERDUDEBIVASH SENTINEL APEX ENTERPRISE</span>
   </div>
   ${body}
 </div>`;
@@ -343,7 +343,7 @@ export function buildP26TrustBadgesBlock(item) {
     {
       label: "Platform Version",
       ok:    true,
-      sub:   "SENTINEL APEX v184 / P26.0",
+      sub:   "CYBERDUDEBIVASH SENTINEL APEX v184 / P26.0",
     },
     {
       label: "Last Verification",

@@ -191,7 +191,7 @@ export function buildP22ValidationStatusBlock(item) {
     </table>
   </div>` : `<div style="padding:14px 18px;color:#4b5563;font-size:12px;">No operational IOCs in this advisory.</div>`}
   <div style="padding:10px 14px;background:rgba(255,255,255,.02);border-top:1px solid rgba(22,32,48,.5);font-size:10.5px;color:#4b5563;font-family:monospace;">
-    Verification Method: Automated SENTINEL APEX P20.2 IOC Hardening Pipeline  -  FP blocklist + confidence scoring
+    Verification Method: Automated CYBERDUDEBIVASH SENTINEL APEX P20.2 IOC Hardening Pipeline  -  FP blocklist + confidence scoring
     ${item.ioc_fp_removed > 0 ? ` | ${item.ioc_fp_removed} false positives removed` : ""}
   </div>
 </div>`;

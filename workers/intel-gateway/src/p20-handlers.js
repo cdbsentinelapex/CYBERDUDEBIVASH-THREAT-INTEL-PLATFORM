@@ -550,7 +550,7 @@ export function buildAttributionRationaleBlock(item) {
 <div class="sec" style="border-color:rgba(139,92,246,.12);">
   <div class="sec-title">CONFIDENCE METHODOLOGY  -  TRANSPARENT SCORING</div>
   <div style="padding:10px 14px;background:rgba(100,116,139,.04);border:1px solid rgba(100,116,139,.1);border-radius:4px;font-size:11.5px;color:#6b7280;line-height:1.65;margin-bottom:14px;">
-    SENTINEL APEX Transparent Confidence Model v${P20_VERSION}  -  Scores derived from verifiable data points only. No synthetic inflation applied.
+    CYBERDUDEBIVASH SENTINEL APEX Transparent Confidence Model v${P20_VERSION}  -  Scores derived from verifiable data points only. No synthetic inflation applied.
   </div>
   ${cfHtml ? `
   <div style="margin-bottom:12px;">
@@ -622,7 +622,7 @@ export function buildP20ExecutiveBlock(item) {
     actions.push(`Schedule remediation of ${sev}-severity ${cveId || "advisory"} within ${sev === "CRITICAL" ? "24h" : sev === "HIGH" ? "72h" : "30 days"}`);
     actions.push(`Inventory exposure: identify all ${productContext} instances in your environment and prioritize patch deployment by asset criticality`);
     actions.push(`${sev === "CRITICAL" || sev === "HIGH" ? "Brief CISO on breach risk profile and " : "Verify "}cyber insurance coverage and incident response retainer activation status`);
-    actions.push(`Deploy SIEM detection rules for ${cveId || "this advisory"}  -  use SENTINEL APEX detection pack for coverage`);
+    actions.push(`Deploy SIEM detection rules for ${cveId || "this advisory"}  -  use CYBERDUDEBIVASH SENTINEL APEX detection pack for coverage`);
     actions.push(`Request signed remediation confirmation from IT Security after patching all affected assets`);
   }
 
@@ -774,7 +774,7 @@ export function buildBenchmarkBlock(item) {
   <div class="sec-title">INTELLIGENCE QUALITY BENCHMARK</div>
   <div style="font-size:12px;color:#4b5563;margin-bottom:12px;line-height:1.5;">Comparison against established public CTI report quality standards. Scores based on evidence coverage, MITRE completeness, detection content, and executive usefulness.</div>
   ${bRows}
-  <div style="margin-top:10px;padding:8px 12px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:4px;font-size:11px;color:#374151;font-family:monospace;">Benchmark methodology: P20.8 * SENTINEL APEX v184.0 * Score components: Evidence ${breakdown.evidence}/25 * IOC ${breakdown.ioc_quality}/20 * Multi-source ${breakdown.multi_source}/15 * MITRE ${breakdown.mitre}/10 * Detection ${breakdown.detection}/10 * Executive ${breakdown.executive}/10</div>
+  <div style="margin-top:10px;padding:8px 12px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:4px;font-size:11px;color:#374151;font-family:monospace;">Benchmark methodology: P20.8 * CYBERDUDEBIVASH SENTINEL APEX v184.0 * Score components: Evidence ${breakdown.evidence}/25 * IOC ${breakdown.ioc_quality}/20 * Multi-source ${breakdown.multi_source}/15 * MITRE ${breakdown.mitre}/10 * Detection ${breakdown.detection}/10 * Executive ${breakdown.executive}/10</div>
 </div>`;
 }
 
