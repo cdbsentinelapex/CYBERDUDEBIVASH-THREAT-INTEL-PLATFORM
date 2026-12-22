@@ -93,7 +93,12 @@ def writer_status(state_dir: Path, *, now: Optional[datetime] = None, production
     running = sorted(s for s, v in slots.items() if v.get("status") == "RUNNING")
     held_any = "HELD" in locks.values()
     live = running if held_any else []
-    interrupted = [] if held_any else running + sorted(s for s, v in slots.items() if v.get("status") == "INTERRUPTED")
+    # An INTERRUPTED attempt is superseded once a LATER slot has COMMITTED: the state pointer only ever moves to a complete generation, so
+    # nothing is left to reconcile. Without this, one crash blocks every catch-up forever. A RUNNING record with no lock held still blocks.
+    newest_committed = max((s for s, v in slots.items() if v.get("status") == "COMMITTED"), default="")
+    stopped = sorted(s for s, v in slots.items() if v.get("status") == "INTERRUPTED")
+    superseded = [s for s in stopped if s < newest_committed]
+    interrupted = [] if held_any else running + [s for s in stopped if s not in superseded]
     hold = H.report(sd, now=now)
     active_hold = hold.get("active") if isinstance(hold, dict) else None
     ptr = StateStore(sd / "state").pointer
@@ -126,7 +131,7 @@ def writer_status(state_dir: Path, *, now: Optional[datetime] = None, production
             verdict = {"NATIVE_LOCK_HELD": "WRITER_ACTIVE", "SLOT_RUNNING": "WRITER_ACTIVE", "HOLD_ACTIVE": "HOLD_ACTIVE", "RESERVATION_OUTSTANDING": "RESERVATION_OUTSTANDING",
                        "SLOT_BLOCKED": "SLOT_BLOCKED", "INTERRUPTED_TRANSACTION": "INTERRUPTED_TRANSACTION", "FOREIGN_GENERATION": "FOREIGN_GENERATION_PUBLISHED"}[token]
             break
-    out.update(state_dir_exists=True, locks=locks, fence=fence, reservations=reservations, blocked_slots=blocked, running_slots=live, interrupted_slots=interrupted,
+    out.update(state_dir_exists=True, locks=locks, fence=fence, reservations=reservations, blocked_slots=blocked, running_slots=live, interrupted_slots=interrupted, superseded_interrupted_slots=superseded,
                hold={"verdict": hold.get("verdict") if isinstance(hold, dict) else None, "active": bool(active_hold)},
                serving_pointer={"state_generation": ptr.get("generation"), "state_slot": ptr.get("slot"), "state_committed_at": ptr.get("committed_at"),
                                 "last_published_slot": ledger.d.get("last_published_slot") or None, "last_published_generation_at": ledger.d.get("last_published_generation_at"),

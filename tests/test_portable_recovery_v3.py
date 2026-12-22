@@ -273,6 +273,34 @@ def test_an_interrupted_transaction_is_found_in_the_ledger_not_by_looking_at_pro
     assert not out["clear"] and out["blocking_reasons"] == ["INTERRUPTED_TRANSACTION:" + SLOT]
 
 
+def test_an_interrupted_attempt_is_superseded_only_by_a_later_committed_slot(tmp_path):
+    sd = tmp_path / "st"
+    sd.mkdir()
+    old, later = "20261222T0000IST", "20261222T1600IST"
+    led = SlotLedger(sd)
+    led.begin(old, 75)
+    assert led.recover_interrupted(76) == [old]
+    assert RG.writer_status(sd, now=NOW)["verdict"] == "INTERRUPTED_TRANSACTION"     # recovered, but nothing newer has committed yet
+    led.begin(later, 76)
+    led.finish(later, "BLOCKED")
+    assert RG.writer_status(sd, now=NOW)["verdict"] == "INTERRUPTED_TRANSACTION"     # a later slot that did not commit supersedes nothing
+    led.begin(later, 77)
+    led.finish(later, "COMMITTED")
+    out = RG.writer_status(sd, now=NOW)
+    assert out["verdict"] == "CLEAR" and out["interrupted_slots"] == [] and out["superseded_interrupted_slots"] == [old]
+
+
+def test_a_commit_in_an_earlier_slot_never_supersedes_a_newer_interruption(tmp_path):
+    sd = tmp_path / "st"
+    sd.mkdir()
+    led = SlotLedger(sd)
+    led.begin("20261221T2000IST", 65)
+    led.finish("20261221T2000IST", "COMMITTED")
+    led.begin("20261222T0000IST", 75)
+    out = RG.writer_status(sd, now=NOW)
+    assert out["verdict"] == "INTERRUPTED_TRANSACTION" and out["superseded_interrupted_slots"] == []
+
+
 def test_a_running_slot_under_a_held_native_lock_is_a_live_writer_not_an_interrupted_one(tmp_path):
     sd = tmp_path / "st"
     sd.mkdir()
