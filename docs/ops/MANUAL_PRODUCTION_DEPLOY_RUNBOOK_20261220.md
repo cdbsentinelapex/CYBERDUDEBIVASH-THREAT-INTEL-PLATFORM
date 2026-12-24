@@ -169,6 +169,9 @@ git -C $Repo fetch origin main
 if ((git -C $Repo rev-parse origin/main).Trim() -ne $Sha) { throw 'main moved after approval: re-review the exact commit' }
 ```
 
+A missing `HOLD.json` does not prove that a hold was resolved: the file can have been moved by hand. Also run the journal gate,
+`HOLD_RECONCILIATION_RUNBOOK.md` step 5. It must print `HOLD_ADMISSION=PASS`.
+
 ### B3. The one production upload
 
 ```powershell
