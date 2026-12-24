@@ -36,8 +36,19 @@ export function fakeKV(initial = {}) {
 export class MemStorage {
   constructor() { this.data = new Map(); this.alarm = null; this.writes = 0; this.reads = 0; }
   async get(k) { this.reads += 1; const v = this.data.get(k); return v === undefined ? undefined : structuredClone(v); }
-  async put(k, v) { this.writes += 1; this.data.set(k, structuredClone(v)); }
-  async delete(k) { this.writes += 1; return this.data.delete(k); }
+  async put(k, v) {
+    this.writes += 1;
+    for (const [key, val] of typeof k === "object" ? Object.entries(k) : [[k, v]]) this.data.set(key, structuredClone(val));
+  }
+  async delete(k) {
+    this.writes += 1;
+    if (!Array.isArray(k)) return this.data.delete(k);
+    if (k.length > 128) throw new Error("Durable Object batch delete accepts at most 128 keys");
+    return k.filter((x) => this.data.delete(x)).length;
+  }
+  async list({ prefix = "" } = {}) {
+    return new Map([...this.data].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, structuredClone(v)]));
+  }
   async getAlarm() { return this.alarm; }
   async setAlarm(t) { this.alarm = typeof t === "number" ? t : Number(t); }
   async deleteAlarm() { this.alarm = null; }

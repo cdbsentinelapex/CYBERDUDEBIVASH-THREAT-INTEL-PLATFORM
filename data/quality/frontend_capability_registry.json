@@ -10,9 +10,9 @@
     "INTERNAL",
     "DEPRECATED"
   ],
-  "total_pages": 139,
+  "total_pages": 140,
   "by_category": {
-    "CUSTOMER_UI": 118,
+    "CUSTOMER_UI": 119,
     "DEPRECATED": 19,
     "ADMIN": 2
   },
@@ -589,6 +589,13 @@
       "category": "CUSTOMER_UI",
       "status": "live",
       "notes": "Wired to a live backend API. (includes feed-topic-view.js)"
+    },
+    {
+      "id": "malware-titan.html",
+      "frontend_route": "/malware-titan.html",
+      "category": "CUSTOMER_UI",
+      "status": "live",
+      "notes": "Wired to a live backend API. (includes malware-titan/app.js)"
     },
     {
       "id": "methodology.html",

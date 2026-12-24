@@ -105,6 +105,9 @@ KNOWN_LIVE_DATA_SCRIPTS = (
     # /api/feed.json and renders one topic's advisories (malware-intel-hub.html,
     # ai-runtime-defense.html).
     "feed-topic-view.js",
+    # Added 2026-12-24: js/malware-titan/app.js -- reads the Titan capability
+    # endpoint on load, and lookup/cases/saved analyses on demand.
+    "malware-titan/app.js",
 )
 
 

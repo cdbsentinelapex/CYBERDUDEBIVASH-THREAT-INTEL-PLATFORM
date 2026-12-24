@@ -48,6 +48,7 @@ CYBERDUDEBIVASH SENTINEL APEX is an AI-powered global threat intelligence platfo
 - Threat Actor Profiles: https://intel.cyberdudebivash.com/threat-actors.html
 - Ransomware Intelligence: https://intel.cyberdudebivash.com/ransomware.html
 - Malware Intelligence: https://intel.cyberdudebivash.com/malware-intel-hub.html
+- MALWARE TITAN (static file analysis in the browser, malware and ransomware families, hunting): https://intel.cyberdudebivash.com/malware-titan.html
 - Vulnerability Intelligence: https://intel.cyberdudebivash.com/vulnerabilities.html
 - Weekly Threat Briefs: https://intel.cyberdudebivash.com/weekly-brief.html
 - Threat Reports Archive: https://intel.cyberdudebivash.com/reports/
