@@ -67,6 +67,11 @@ RAZORPAY_KEY_ID = "rzp_live_T006RdZV7opnrY"
 # flipping this value back -- no code change needed either direction.
 SUBSCRIPTION_EXPIRY_ENABLED = "true"
 
+# MALWARE TITAN server routes (docs/malware-titan/RELEASE_RUNBOOK.md).
+# "false" = reputation and saved analyses answer 503; the browser analyser does
+# not depend on it. Set "true" in BOTH var blocks only after Founder approval.
+MALWARE_TITAN_ENABLED = "false"
+
 # Phase 4 gateway enforcement (docs/PHASE4_GATEWAY_ENFORCEMENT.md). Master
 # switch: "false" = zero behavior change (every one of the 11 Phase 3 gates
 # keeps deciding access exactly as it does today; only the passive shadow
@@ -344,6 +349,7 @@ routes = [
 GATEWAY_VERSION = "201.0"
 RAZORPAY_KEY_ID = "rzp_live_T006RdZV7opnrY"
 SUBSCRIPTION_EXPIRY_ENABLED = "true"
+MALWARE_TITAN_ENABLED = "false"
 ENTITLEMENT_ENFORCEMENT_ENABLED = "true"
 ENTITLEMENT_ENFORCEMENT_RESOURCES = "cve_detail_full"
 # Cyber Watchdog webhook kill switch (watchdog-policy.js). Fail-closed: only

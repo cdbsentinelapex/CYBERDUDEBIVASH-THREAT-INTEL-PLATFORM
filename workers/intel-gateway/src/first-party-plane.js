@@ -163,6 +163,9 @@ export const FIRST_PARTY_READ_PATHS = Object.freeze(new Set([
   // Keep it on the web-read budget so a shared NAT cannot exhaust the 50/day
   // commercial FREE quota merely by evaluating the public product demo.
   "/api/v1/demo/replay",
+  // malware-titan.html: enabled flag and plan limits only. No intelligence,
+  // customer data or mutation; every other Titan route is credentialed.
+  "/api/v1/malware-titan/capabilities",
 ]));
 
 /**

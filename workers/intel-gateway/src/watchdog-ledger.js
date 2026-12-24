@@ -25,6 +25,7 @@ import { attemptDelivery } from "./watchdog-webhook.js";
 import { certificationWebhookSinkFetch } from "./certification-webhook-sink.js";
 import { webhookDeliveryEnabled } from "./watchdog-policy.js";
 import { runTenantMembershipOp } from "./mssp-tenants.js";
+import { purgeExpiredAnalyses, runTitanOp } from "./malware-titan.js";
 
 export class WatchdogLedger {
   constructor(state, env) {
@@ -82,6 +83,14 @@ export class WatchdogLedger {
         status: out.error ? (out.status || 400) : 200, headers: { "Content-Type": "application/json" },
       });
     }
+    // MALWARE TITAN saved analyses live in their own instances ("mt:" + owner)
+    // and their own "titan:" storage keys; never mixed with a ledger.
+    if (body && body.titan_op && typeof body.titan_op === "object") {
+      const out = await runTitanOp(this.state.storage, body.titan_op);
+      return new Response(JSON.stringify(out), {
+        status: out.error ? (out.status || 400) : 200, headers: { "Content-Type": "application/json" },
+      });
+    }
     const op = body && body.op;
     if (!op || typeof op !== "object") {
       return new Response(JSON.stringify({ error: "invalid_request", status: 400 }), {
@@ -99,6 +108,12 @@ export class WatchdogLedger {
   }
 
   async alarm() {
+    // "mt:" instances use the alarm only to erase expired saved analyses.
+    // `meta` exists only on Watchdog ledgers, so they skip this branch.
+    if (!(await this.state.storage.get("meta"))) {
+      await purgeExpiredAnalyses(this.state.storage);
+      return;
+    }
     // Kill switch: no outbound request, pending deliveries kept. The next
     // mutation that queues work re-arms the alarm.
     if (!webhookDeliveryEnabled(this.env)) return;

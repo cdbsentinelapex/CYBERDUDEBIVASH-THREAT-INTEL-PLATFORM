@@ -2,8 +2,8 @@
   "schema_version": "1",
   "generated_at": "2026-12-03T18:54:23.096810+00:00",
   "scope": "top-level *.html (repo root only)",
-  "total_pages": 138,
-  "dynamic_count": 59,
+  "total_pages": 139,
+  "dynamic_count": 60,
   "static_count": 79,
   "static_allowlisted_count": 49,
   "static_unclassified_count": 30,
@@ -181,6 +181,10 @@
     {
       "file": "malware-intel-hub.html",
       "reason": "includes feed-topic-view.js"
+    },
+    {
+      "file": "malware-titan.html",
+      "reason": "includes malware-titan/app.js"
     },
     {
       "file": "mssp-tenant-dashboard.html",

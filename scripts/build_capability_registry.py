@@ -113,6 +113,10 @@ CLASSIFICATIONS = {
         "time read at load) plus the /api/v1/export/* detection downloads. Removed the Math.random() "
         "'sandbox detonation' stream (invented hashes and 'C2' IPs, one a real public address), the "
         "fixed sample/YARA/family counts and a 'C2 infrastructure registry' naming real ASNs."),
+    "malware-titan.html": ("CUSTOMER_UI", "live",
+        "Added 2026-12-24: MALWARE TITAN. File analysis runs locally in a browser worker (no upload). Calls "
+        "/api/v1/malware-titan/*, /api/v1/incidents, /api/v1/ioc/lookup, /api/account/usage and /auth/login "
+        "from js/malware-titan/app.js; the family catalogue is a versioned MITRE ATT&CK extract."),
     "mssp-console.html": ("CUSTOMER_UI", "orphan", "1785-line MSSP console, fully hardcoded, zero fetch. Fits /api/mssp, /api/mssp/feed, /api/mssp/tenants/{id}/feed."),
     "mssp-customer-center.html": ("DEPRECATED", None,
         "2026-09-28 (pre-release fabrication sweep): hardcoded/invented \"live\" data and zero API calls, replaced by a "

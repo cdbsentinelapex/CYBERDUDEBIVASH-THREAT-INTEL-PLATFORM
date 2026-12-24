@@ -194,6 +194,9 @@ import {
   isRestrictedSurface,
   publicHealthProjection,
 } from './restricted-surface-policy.js';
+// MALWARE TITAN: indicator reputation and saved analyses; see malware-titan.js.
+import { TITAN_DO_PREFIX, TITAN_PREFIX, readBoundedJson, routeMalwareTitan, titanEnabled } from './malware-titan.js';
+import { enforceScopeMiddleware as titanScopeCheck } from './api-extensions.js';
 // Issue #288: Durable Object class the Workers runtime instantiates via the
 // GUMROAD_PROVISIONING_LOCK binding (wrangler.toml). Must be a named export
 // of the Worker's main module -- see gumroad-provisioning-lock.js's header
@@ -9409,6 +9412,28 @@ async function handleRequest(request, env, ctx) {
     if (aiFeed) return jsonResp(aiFeed.body, aiFeed.status, { "Cache-Control": "no-store" });
   }
 
+  // CYBERDUDEBIVASH SENTINEL APEX MALWARE TITAN. No route accepts a sample.
+  // Off unless MALWARE_TITAN_ENABLED is "true". Saved analyses reuse the
+  // WatchdogLedger class in separate "mt:" instances (no new binding).
+  if (path === TITAN_PREFIX || path.startsWith(TITAN_PREFIX + "/")) {
+    const titanAuth = (url.searchParams.has("tenant") || request.headers.has("X-CDB-Watchdog-Tenant"))
+      ? await resolveMsspMembership(env, auth) : auth;
+    const titan = await routeMalwareTitan({
+      path, method, auth: titanAuth,
+      enabled: titanEnabled(env),
+      headers: request.headers,
+      searchParams: url.searchParams,
+      now: new Date().toISOString(),
+      readBody: () => readBoundedJson(request),
+      loadFeed: () => r2Get(env, LATEST_JSON_KEY),
+      feedVerified: (feed) => publicTlpJsonVerified(feed?.items),
+      scopeDenied: () => titanScopeCheck(auth, "read:iocs", "") !== null,
+      storeFor: (owner) => titanStore(env, owner),
+      audit: (event) => auditLog(ctx, env, event),
+    });
+    return jsonResp(titan.body, titan.status, { "Cache-Control": "no-store" });
+  }
+
   // --- 404 --------------------------------------------------------------------
   return jsonResp({
     error: "Not found", path,
@@ -9512,6 +9537,20 @@ function watchdogDoClient(ns, name, url) {
 
 function watchdogScheduler(env) {
   return watchdogDoClient(env.WATCHDOG_SCHEDULER, WATCHDOG_SCHEDULER_NAME, "https://watchdog.scheduler/op");
+}
+
+// MALWARE TITAN saved analyses: one WatchdogLedger instance per owner
+// ("mt:" + sub[|t:tenant]), titan_op requests only.
+function titanStore(env, owner) {
+  const ns = env.WATCHDOG_LEDGER;
+  if (!ns || typeof ns.idFromName !== "function" || !owner) return null;
+  return {
+    async run(op) {
+      const stub = ns.get(ns.idFromName(TITAN_DO_PREFIX + owner));
+      const res = await stub.fetch("https://malware.titan/op", { method: "POST", body: JSON.stringify({ titan_op: op }) });
+      return res.json();
+    },
+  };
 }
 
 // MSSP tenant membership: one WatchdogLedger instance per owner
