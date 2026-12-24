@@ -387,6 +387,24 @@ def build_parser() -> argparse.ArgumentParser:
     hrv.add_argument("--receipt", help="cdb_hold_resolution_receipt/1 issued by the required authority (security-critical classes)")
     hrv.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
 
+    hlg = sub.add_parser("hold-ledger", help="read-only release gate: is every journaled hold closed (natively or by a valid reconciliation record)? Reads the journal, not the absence of HOLD.json")
+    hlg.add_argument("--state-dir", required=True)
+    hlg.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
+
+    hrl = sub.add_parser("hold-reconcile", help="a hold whose HOLD.json was moved away outside hold-resolve: read-only assessment; with --apply, one create-once closure record. Never recreates the hold or writes the journal")
+    hrl.add_argument("--state-dir", required=True)
+    hrl.add_argument("--hold-id", required=True)
+    hrl.add_argument("--hold-file", required=True, help="the displaced hold record (read only; must hash to the journaled value)")
+    hrl.add_argument("--evidence", help="proof the failed predicate was corrected; for a publisher-stage failure the stages-run.result.json of a later COMPLETE fresh-baseline run")
+    hrl.add_argument("--stage-evidence", help="where stage-evidence.json is now, when the path in the result is a WSL path this Python cannot open (its hash must still match)")
+    hrl.add_argument("--search", metavar="DIR", action="append", default=[], help="assessment only, repeatable: list later stages-run results under DIR and why each does or does not qualify")
+    hrl.add_argument("--apply", action="store_true", help="write the closure record (also needs --confirm-hold-id, --operator and --evidence)")
+    hrl.add_argument("--confirm-hold-id", default="", help="repeat --hold-id exactly (a typed confirmation: no scheduled job carries it)")
+    hrl.add_argument("--operator", default="", help="the person reconciling the hold")
+    hrl.add_argument("--note", default="", help="free text, redacted and bounded")
+    hrl.add_argument("--receipt", help="cdb_hold_resolution_receipt/1 (security-critical classes only; authenticated by the host verifier)")
+    hrl.add_argument("--now", help="ISO-8601 UTC override (tests/replays)")
+
     sub.add_parser("exit-codes", help="print the exit-code contract")
 
     # --- v3 host recovery procedure helpers (Invoke-CdbRecovery.ps1). All read-only: none publishes, none takes a persistent lock, none reads a credential. ---
@@ -1308,6 +1326,23 @@ def cmd_hold_resolve(args) -> int:
                                   note=args.note, receipt_file=args.receipt, now=_ts(args.now, "--now") or utcnow()))
 
 
+def cmd_hold_ledger(args) -> int:
+    from . import hold_reconcile as HR
+    doc = HR.ledger(Path(args.state_dir), now=_ts(args.now, "--now") or utcnow())
+    code = X.OK if doc["ok"] else X.INTEGRITY_FAILURE if doc["tampered"] else X.PREFLIGHT_BLOCKED
+    return _result(code, doc["verdict"], "OK" if doc["ok"] else "BLOCKED", doc)
+
+
+def cmd_hold_reconcile(args) -> int:
+    from . import hold_reconcile as HR
+    now = _ts(args.now, "--now") or utcnow()
+    if not args.apply:
+        return _hold_result(HR.assess(Path(args.state_dir), hold_id=args.hold_id, hold_file=args.hold_file, evidence_file=args.evidence, search_dirs=args.search,
+                                      stage_evidence=args.stage_evidence, now=now))
+    return _hold_result(HR.reconcile(Path(args.state_dir), hold_id=args.hold_id, confirm_hold_id=args.confirm_hold_id, hold_file=args.hold_file, operator=args.operator,
+                                     evidence_file=args.evidence, note=args.note, receipt_file=args.receipt, stage_evidence=args.stage_evidence, now=now))
+
+
 def cmd_exit_codes(_args) -> int:
     _emit({"schema": "cdb_exit_codes/1", "codes": {str(v): k for v, k in sorted(X.NAMES.items())}, "hold_codes": list(X.HOLD_CODES)})
     return X.OK
@@ -1383,7 +1418,7 @@ COMMANDS = {"ingest": cmd_ingest, "nvd-recover": cmd_nvd, "status": cmd_status, 
             "stages-plan": cmd_stages_plan, "runtime-check": cmd_runtime_check, "stage-venv": cmd_stage_venv, "stages-run": cmd_stages_run, "finops-request": cmd_finops_request, "finops-evaluate": cmd_finops_evaluate, "registry": cmd_registry,
             "reconcile-archive": cmd_reconcile_archive, "verify-serving": cmd_verify_serving, "commercial-baseline": cmd_commercial_baseline, "funnel": cmd_funnel,
             "handoff-matrix": cmd_handoff_matrix, "hold-record": cmd_hold_record, "hold-status": cmd_hold_status, "hold-recover": cmd_hold_recover,
-            "hold-resolve": cmd_hold_resolve,
+            "hold-resolve": cmd_hold_resolve, "hold-ledger": cmd_hold_ledger, "hold-reconcile": cmd_hold_reconcile,
             "writer-status": cmd_writer_status, "admission-status": cmd_admission_status, "handoff-bind": cmd_handoff_bind, "git-readiness": cmd_git_readiness,
             "deployment-parity": cmd_deployment_parity,
             "verify-receipt": cmd_verify_receipt, "publication-plan": cmd_publication_plan, "publication-run": cmd_publication_run}

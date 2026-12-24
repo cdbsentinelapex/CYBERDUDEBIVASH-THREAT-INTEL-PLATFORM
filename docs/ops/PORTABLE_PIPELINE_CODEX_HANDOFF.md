@@ -712,6 +712,9 @@ hold and at most 7 days ago, **and** the host-owned verifier `<StateDir>\hold_re
 scrubbed environment, exit 0 = authenticated) must return 0. **That verifier is the extension point for the protected authority's own receipt authentication: its contract is not in this repository (UNVERIFIED), so without it
 the answer is `RESOLUTION_VERIFIER_NOT_CONFIGURED` and the hold stays.**
 
+A hold whose `HOLD.json` was moved away without this command stays open in the journal, although `hold-resolve` answers `NO_ACTIVE_HOLD`. `hold-ledger` detects that and `hold-reconcile` closes it with a
+separate record: see `HOLD_RECONCILIATION_RUNBOOK.md`, which also describes the disabled reference verifier `resolution_verifier.py`.
+
 ### 23.5 Evidence, journal and limits
 
 `holds\journal.jsonl` is append-only; each line carries its own digest and the previous line's, so editing, deleting or reordering any line (the last included) is detected. It is tamper-evident for partial edits; a party who can
