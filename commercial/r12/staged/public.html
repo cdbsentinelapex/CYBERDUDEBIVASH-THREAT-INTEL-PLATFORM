@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#05100f">
+<meta name="description" content="See which vulnerabilities are being exploited, CISA fix-by dates and known ransomware use. Check any CVE free, then get the full feed by API, STIX or TAXII.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vS1z9RJzhwklGV4z6aERCLBKPJebmNmnz6zBJA0QaAs='; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="canonical" href="https://intel.cyberdudebivash.com/">
+<link rel="icon" href="/favicon.ico">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;">
+<meta property="og:title" content="Know what is being exploited. Fix that first.">
+<meta property="og:description" content="Live board of exploited vulnerabilities with CISA fix-by dates, a free CVE check and browser-local malware analysis.">
+<meta property="og:url" content="https://intel.cyberdudebivash.com/">
+<meta property="og:image" content="https://intel.cyberdudebivash.com/assets/sentinel-apex-og-banner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<title>Live Exploited Vulnerabilities | CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://intel.cyberdudebivash.com/#org","name":"CYBERDUDEBIVASH ECOSYSTEM","url":"https://intel.cyberdudebivash.com/","email":"contact@cyberdudebivash.in","contactPoint":{"@type":"ContactPoint","contactType":"sales and customer support","email":"contact@cyberdudebivash.in"}},{"@type":"WebSite","@id":"https://intel.cyberdudebivash.com/#site","name":"SENTINEL APEX","url":"https://intel.cyberdudebivash.com/","publisher":{"@id":"https://intel.cyberdudebivash.com/#org"}},{"@type":"FAQPage","@id":"https://intel.cyberdudebivash.com/#faq","mainEntity":[{"@type":"Question","name":"Is there a free trial?","acceptedAnswer":{"@type":"Answer","text":"No paid plan has a free trial. Community access is free and needs no payment, so you can evaluate the service first. For Enterprise or MSSP, talk to sales about a scoped evaluation."}},{"@type":"Question","name":"How do I get access after I subscribe?","acceptedAnswer":{"@type":"Answer","text":"Choose a plan, sign in or register, and complete checkout. Checkout shows the billing amount and renewal terms before you pay. Paid access is provisioned after payment is confirmed, and API keys are managed from your account once you sign in."}},{"@type":"Question","name":"Which payment methods are accepted?","acceptedAnswer":{"@type":"Answer","text":"Razorpay subscriptions (charged in INR) accept UPI AutoPay, cards and net banking. Gumroad (charged in USD) is offered on the checkout page when available. The checkout page shows the methods available for the plan you choose."}},{"@type":"Question","name":"What are the API limits?","acceptedAnswer":{"@type":"Answer","text":"Community: 30 requests per minute and 50 per day. Pro / SOC: 120 per minute and 5,000 per day. Enterprise SOC: 600 per minute and 50,000 per day. MSSP / Sovereign: 1,200 per minute and 50,000 per day. Requests beyond a limit are refused with HTTP 429; no plan is unlimited."}},{"@type":"Question","name":"Can I cancel?","acceptedAnswer":{"@type":"Answer","text":"Yes. You can cancel at any time and access continues to the end of the paid period. See the refund policy for refund eligibility."}},{"@type":"Question","name":"Who can see restricted intelligence?","acceptedAnswer":{"@type":"Answer","text":"Reports, feeds and APIs beyond the public pages require an authenticated account whose plan includes them. Access is checked on the server for every request, not by hiding links."}},{"@type":"Question","name":"Does SENTINEL APEX hold independent security certifications?","acceptedAnswer":{"@type":"Answer","text":"Not currently. The platform is built around open standards (STIX 2.1, TAXII 2.1, MITRE ATT&CK and TLP markings) and we do not claim third-party attestation. Contact enterprise sales for procurement and security questions."}}]}]}</script>
+<style>
+:root{color-scheme:dark;--bg:#06101a;--bg-2:#091826;--panel:#0d1c2a;--panel-2:#122739;--line:#2a4759;--line-soft:#1a3242;--text:#eef6fa;--muted:#b9cad5;--dim:#9fb4c1;--accent:#4de3ca;--accent-2:#38bdf8;--on-accent:#04211d;--radius:14px}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;text-rendering:optimizeLegibility}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{color:#8ff3e1}
+:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:6px}
+h1,h2,h3,p,ul,ol{margin-top:0}
+.wrap{width:100%;max-width:1200px;margin:0 auto;padding:0 24px}
+.skip-link{position:absolute;left:12px;top:8px;transform:translateY(-200%);padding:12px 16px;background:var(--accent);color:var(--on-accent);font-weight:700;border-radius:8px;z-index:100}
+.skip-link:focus{transform:none}
+/* header */
+.site-header{position:sticky;top:0;z-index:50;background:rgba(6,16,26,.96);border-bottom:1px solid var(--line-soft)}
+@supports(backdrop-filter:blur(8px)){.site-header{background:rgba(6,16,26,.82);backdrop-filter:blur(12px)}}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
+.brand{display:flex;flex-direction:column;white-space:nowrap;line-height:1.15;text-decoration:none;color:var(--accent);font-weight:850;font-size:1.3rem;letter-spacing:.07em}
+.brand small{font-size:.62rem;letter-spacing:.15em;color:var(--dim);font-weight:700;white-space:normal}
+.nav-desktop{display:none;align-items:center;gap:4px}
+.nav-desktop a,.menu-panel a:not(.btn){display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:8px;color:var(--text);text-decoration:none;font-weight:600}
+.nav-desktop a:hover,.menu-panel a:not(.btn):hover{background:rgba(77,227,202,.09);color:var(--accent)}
+.bar-actions{display:flex;align-items:center;gap:10px}
+.bar-actions .btn{min-height:44px;padding:8px 18px}
+.menu{position:static}
+.menu summary{list-style:none;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700;color:var(--text)}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary i{display:block;width:18px;height:2px;background:currentColor;position:relative;border-radius:2px}
+.menu summary i::before,.menu summary i::after{content:"";position:absolute;left:0;width:18px;height:2px;background:currentColor;border-radius:2px}
+.menu summary i::before{top:-6px}.menu summary i::after{top:6px}
+.menu[open] summary{border-color:var(--accent);color:var(--accent)}
+.menu-panel{position:absolute;left:0;right:0;top:100%;background:var(--bg-2);border-bottom:1px solid var(--line);padding:10px 16px 18px;display:grid;gap:2px;max-height:calc(100vh - 80px);overflow:auto}
+.menu-panel a:not(.btn){width:100%}
+.menu-panel .btn{margin-top:10px;width:100%}
+@media(min-width:960px){.nav-desktop{display:flex}.menu{display:none}}
+@media(max-width:560px){.bar-actions .btn-primary{display:none}}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:10px;border:1px solid var(--accent);font-weight:750;text-decoration:none;text-align:center;line-height:1.25;transition:transform .15s,background .15s,border-color .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(180deg,#7bf3de,var(--accent));color:var(--on-accent);box-shadow:0 12px 32px -14px rgba(77,227,202,.6)}
+.btn-primary:hover{color:var(--on-accent);background:linear-gradient(180deg,#93f6e4,#5eebd3)}
+.btn-ghost{background:rgba(77,227,202,.07);color:var(--accent)}
+.btn-quiet{border-color:var(--line);color:var(--text);background:transparent}
+.btn-quiet:hover{border-color:var(--accent);color:var(--accent)}
+/* hero */
+.hero{position:relative;overflow:hidden;padding:64px 0 52px}
+.hero::before{content:"";position:absolute;top:-220px;right:-180px;width:760px;height:760px;background:radial-gradient(closest-side,rgba(56,189,248,.16),transparent);pointer-events:none}
+.hero::after{content:"";position:absolute;top:-160px;left:-200px;width:620px;height:620px;background:radial-gradient(closest-side,rgba(77,227,202,.11),transparent);pointer-events:none}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:48px;align-items:center}
+.eyebrow{margin:0 0 14px;color:var(--accent);letter-spacing:.14em;font-weight:750;font-size:.78rem;text-transform:uppercase}
+h1{font-size:clamp(2.1rem,5.2vw,3.9rem);line-height:1.08;letter-spacing:-.04em;margin:0 0 20px}
+h1 em{font-style:normal;color:var(--accent)}
+h2{font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.18;letter-spacing:-.02em;margin:0 0 12px}
+h3{font-size:1.14rem;line-height:1.3;margin:0 0 8px}
+.lead{font-size:clamp(1.05rem,1.7vw,1.22rem);color:var(--muted);max-width:660px;margin-bottom:26px}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+.note{color:var(--dim);font-size:.92rem;margin:18px 0 0;max-width:620px}
+.flow{list-style:none;margin:0;padding:26px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(18,39,57,.92),rgba(13,28,42,.92));box-shadow:0 30px 70px -40px rgba(0,0,0,.9);counter-reset:s}
+.flow-title{margin:0 0 4px;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:750}
+.flow li{position:relative;counter-increment:s;padding:0 0 18px 52px;margin:0}
+.flow li:last-child{padding-bottom:0}
+.flow li::before{content:counter(s);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(77,227,202,.1);border:1px solid var(--accent);color:var(--accent);font-weight:800;font-size:.9rem}
+.flow li::after{content:"";position:absolute;left:16.5px;top:38px;bottom:4px;width:1px;background:linear-gradient(var(--accent),transparent)}
+.flow li:last-child::after{display:none}
+.flow strong{display:block;font-size:1rem}
+.flow span{display:block;color:var(--muted);font-size:.93rem}
+.chips{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px 10px;margin:40px 0 0;padding:0;list-style:none}
+.chips li{padding:6px 14px;border:1px solid var(--line-soft);border-radius:999px;color:var(--muted);font-size:.84rem;font-weight:650;background:rgba(13,28,42,.7)}
+.chips .lbl{border:0;background:none;padding-left:0;color:var(--dim);text-transform:uppercase;letter-spacing:.12em;font-size:.72rem}
+/* sections */
+.section{padding:72px 0;border-top:1px solid var(--line-soft)}
+.section.alt{background:linear-gradient(180deg,rgba(9,24,38,.7),rgba(6,16,26,0))}
+.head{max-width:740px;margin-bottom:34px}
+.head p{color:var(--muted);margin-bottom:0}
+.cards{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:26px;border:1px solid var(--line-soft);border-radius:var(--radius);background:linear-gradient(180deg,var(--panel-2),var(--panel))}
+.card p{color:var(--muted);margin-bottom:18px}
+.card .more{margin-top:auto;font-weight:700;display:inline-flex;align-items:center;min-height:44px}
+.ico{display:grid;place-items:center;width:44px;height:44px;margin-bottom:16px;border-radius:12px;background:rgba(77,227,202,.09);border:1px solid rgba(77,227,202,.35);color:var(--accent)}
+.ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tag{display:inline-block;margin-bottom:10px;color:var(--accent);font-size:.72rem;letter-spacing:.12em;font-weight:750;text-transform:uppercase}
+/* split blocks */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.ticks li{position:relative;padding-left:32px;color:var(--muted)}
+.ticks li strong{color:var(--text)}
+.ticks li::before{content:"";position:absolute;left:0;top:6px;width:18px;height:18px;border-radius:50%;background:rgba(77,227,202,.12);border:1px solid var(--accent)}
+.ticks li::after{content:"";position:absolute;left:6px;top:11px;width:6px;height:3px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg)}
+.panel{padding:26px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(18,39,57,.7),rgba(13,28,42,.7))}
+/* plans */
+.plans{display:grid;gap:18px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.plan{display:flex;flex-direction:column;min-width:0;padding:26px;border:1px solid var(--line-soft);border-radius:var(--radius);background:linear-gradient(180deg,var(--panel-2),var(--panel))}
+.plan.featured{border-color:var(--accent);box-shadow:0 22px 60px -34px rgba(77,227,202,.55)}
+.plan .badge{align-self:flex-start;margin-bottom:10px;padding:3px 10px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.plan h3{margin-bottom:4px}
+.price{font-size:2.1rem;font-weight:850;letter-spacing:-.03em;line-height:1.1;margin:8px 0 2px}
+.price small{font-size:.9rem;font-weight:600;color:var(--dim);letter-spacing:0}
+.per{color:var(--dim);font-size:.88rem;margin-bottom:16px;min-height:1.4em}
+.plan ul{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:9px;color:var(--muted);font-size:.95rem}
+.plan li{padding-left:22px;position:relative}
+.plan li::before{content:"";position:absolute;left:2px;top:.6em;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.plan .btn{margin-top:auto}
+.fine{margin:18px 0 0;color:var(--dim);font-size:.9rem}
+/* band */
+.band{padding:34px;border:1px solid #2f6a66;border-radius:20px;background:linear-gradient(135deg,rgba(77,227,202,.13),rgba(56,189,248,.08));display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:center}
+.band p{color:var(--muted);margin-bottom:0}
+.contact-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.contact-list a{display:inline-flex;align-items:center;min-height:44px;font-weight:650;overflow-wrap:anywhere}
+/* faq */
+.faq{display:grid;gap:12px;max-width:860px}
+.faq details{border:1px solid var(--line-soft);border-radius:12px;background:var(--panel)}
+.faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:12px 20px;font-weight:700}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);color:var(--accent);font-weight:700}
+.faq details[open] summary::after{content:"\2212"}
+.faq details[open]{border-color:var(--line)}
+.faq .ans{padding:0 20px 18px;color:var(--muted)}
+.faq .ans p{margin:0 0 10px}
+.faq .ans p:last-child{margin-bottom:0}
+/* footer */
+.site-footer{border-top:1px solid var(--line-soft);padding:40px 0 44px;color:var(--muted);font-size:.93rem}
+.foot{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:28px}
+.foot h2{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+.foot ul{list-style:none;margin:0;padding:0}
+.foot li a{display:inline-flex;align-items:center;min-height:44px}
+.foot p{margin:0 0 8px}
+.legal{margin:28px 0 0;padding-top:20px;border-top:1px solid var(--line-soft);color:var(--dim);font-size:.86rem}
+/* responsive */
+@media(max-width:1100px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.foot{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:959px){.hero{padding:44px 0 40px}.hero-grid{grid-template-columns:minmax(0,1fr);gap:32px}.split,.band{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.section{padding:56px 0}}
+@media(max-width:640px){.cards,.cards.two,.plans,.foot{grid-template-columns:minmax(0,1fr)}.band{padding:24px}.flow{padding:20px}.btn{width:100%}.bar-actions .btn{width:auto}.actions{flex-direction:column}.chips li{font-size:.8rem}}
+@media(max-width:500px){.wrap{padding:0 16px}.brand{font-size:1.12rem}.section{padding:44px 0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}.btn:hover{transform:none}}
+@media(forced-colors:active){.btn,.card,.plan,.panel,.flow{border:1px solid CanvasText}.btn-primary{forced-color-adjust:none}}
+@media print{.site-header,.menu,.actions{display:none}body{background:#fff;color:#000}a{color:#000}}
+/* R12 additions; loaded after commercial/r11/src/public.css */
+:root{--bg:#05100f;--bg-2:#08191a;--panel:#0b2021;--panel-2:#0e292a;--line:#275052;--line-soft:#173536;--text:#f0f8f6;--muted:#b6cdc9;--dim:#9ab6b1;--accent:#4de3ca;--crit:#ff7a6e;--high:#ffab5e;--med:#f0d264;--low:#86b7c9}
+.site-header{background:#05100f}
+@supports(backdrop-filter:blur(8px)){.site-header{background:rgba(5,16,15,.88)}}
+.btn-primary{background:var(--accent);box-shadow:none}
+.btn-primary:hover{background:#7df0dc}
+button.btn{font:inherit;font-weight:750;cursor:pointer}
+.section.alt{background:var(--bg-2)}
+.card,.plan{background:var(--panel)}
+.panel{background:var(--panel);border-color:var(--line-soft)}
+h1{font-size:clamp(2.2rem,4.9vw,3.7rem);letter-spacing:-.035em;margin-bottom:18px;text-wrap:balance}
+h2{text-wrap:balance}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* hero */
+.hero{padding:52px 0 44px;background:radial-gradient(90% 120% at 88% -10%,#0f3f3d 0,rgba(15,63,61,0) 62%)}
+.hero::before,.hero::after{display:none}
+.hero-grid{gap:56px;align-items:start}
+.hero-copy{padding-top:18px}
+.check{max-width:600px}
+.check label{display:block;font-weight:700;margin-bottom:8px}
+.check-row{display:flex;gap:8px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.check-row:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(77,227,202,.22)}
+.check input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:0;background:none;color:var(--text);font:600 1.05rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.check input:focus{outline:none}
+.check input::placeholder{color:var(--dim);font-weight:400;opacity:1}
+.hint{margin:10px 0 0;color:var(--dim);font-size:.92rem}
+.linkbtn{padding:0 2px;border:0;background:none;color:var(--accent);font:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
+.result{margin-top:14px;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.result h2{font-size:1.15rem;margin:0 0 6px;letter-spacing:0}
+.result p{margin:0 0 10px;color:var(--muted)}
+.result p:last-child{margin-bottom:0}
+.result .links{display:flex;flex-wrap:wrap;gap:4px 18px}
+.result .links a{display:inline-flex;align-items:center;min-height:36px;font-weight:650}
+.hero .actions{margin-top:24px}
+/* status panel */
+.status{display:flex;flex-direction:column;padding:26px 28px;border:1px solid var(--line);border-radius:20px;background:var(--panel)}
+.status-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.status h2{font-size:1.05rem;margin:0;letter-spacing:0}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:.9rem}
+.live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--dim)}
+.live[data-state=on]::before{background:var(--accent);box-shadow:0 0 0 4px rgba(77,227,202,.18)}
+.live[data-state=off]::before{background:var(--high)}
+.big{display:flex;align-items:baseline;gap:12px;margin:0 0 4px;font-size:clamp(3rem,6vw,4.4rem);font-weight:800;line-height:1;letter-spacing:-.045em}
+.big small{font-size:1rem;font-weight:500;letter-spacing:0;color:var(--muted);line-height:1.3}
+.sevbar{display:flex;gap:2px;height:16px;margin:20px 0 14px}
+.sevbar i{display:block;min-width:4px;border-radius:3px;background:var(--line-soft)}
+.sevbar i:first-child{border-radius:6px 3px 3px 6px}.sevbar i:last-child{border-radius:3px 6px 6px 3px}
+.sevkey{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:0}
+.sevkey li{color:var(--muted);font-size:.88rem}
+.sevkey b{display:block;color:var(--text);font-size:1.35rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.sevkey span{display:inline-flex;align-items:center;gap:6px}
+.sevkey span::before,.sev::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--c)}
+.critical{--c:var(--crit)}.high{--c:var(--high)}.medium{--c:var(--med)}.low{--c:var(--low)}
+.sevbar .critical,.sevbar .high,.sevbar .medium,.sevbar .low{background:var(--c)}
+.facts{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;gap:14px;margin:0;padding-top:18px;border-top:1px solid var(--line-soft)}
+.status .sevkey{margin-bottom:22px}
+.status .hint{margin:0 0 18px}
+.facts dt{color:var(--dim);font-size:.86rem}
+.facts dd{margin:2px 0 0;font-weight:700}
+.next{margin-bottom:18px;padding-top:18px;border-top:1px solid var(--line-soft)}
+.next h3{margin:0 0 6px;font-size:1rem}
+.next ol{list-style:none;margin:0;padding:0}
+.next li{display:flex;justify-content:space-between;gap:16px;min-height:34px;align-items:center}
+.next li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.next li span:last-child{flex:none;color:var(--high);font-weight:700}
+.live{white-space:nowrap}
+#all{display:none}
+/* board */
+.board-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:18px 32px;margin-bottom:22px}
+.board-head p{margin:0;color:var(--muted);max-width:640px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px}
+.seg button{min-height:44px;padding:0 16px;border:0;border-radius:9px;background:none;color:var(--muted);font:inherit;font-weight:650;cursor:pointer}
+.seg button:hover{color:var(--accent)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.board{width:100%;border-collapse:collapse}
+.board th{padding:0 16px 10px 0;text-align:left;color:var(--dim);font-size:.88rem;font-weight:600;border-bottom:1px solid var(--line)}
+.board td{padding:18px 16px 18px 0;vertical-align:top;border-bottom:1px solid var(--line-soft)}
+.board td:first-child{width:46%}
+.board td:last-child,.board th:last-child{padding-right:0;text-align:right}
+.board strong{display:block;font-size:1.05rem;line-height:1.35;overflow-wrap:anywhere}
+.board .what{display:block;color:var(--muted);font-size:.95rem;margin-top:2px;overflow-wrap:anywhere}
+.board .cve{font:600 .9rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
+.sev{display:inline-flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}
+.when{white-space:nowrap}
+.when small{display:block;color:var(--dim);font-size:.88rem}
+.when .soon{color:var(--high)}.when .past{color:var(--crit)}
+.sig{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
+.sig li{padding:2px 9px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:.85rem;white-space:nowrap}
+.sig .hot{border-color:var(--crit);color:var(--text)}
+.act{display:inline-flex;flex-direction:column;align-items:flex-end;gap:2px}
+.act a,.act button{display:inline-flex;align-items:center;min-height:32px;white-space:nowrap}
+.skel td{color:transparent}
+.skel td::before{content:"";display:block;height:46px;border-radius:8px;background:var(--panel-2)}
+.board-msg{padding:28px;border:1px solid var(--line);border-radius:14px;color:var(--muted)}
+.board-msg strong{color:var(--text)}
+.more-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;margin-top:26px;padding:22px 26px;border-radius:16px;background:#0d3432}
+.more-row p{margin:0;max-width:720px}
+/* tools */
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.tool{display:flex;flex-direction:column;align-items:flex-start;padding:30px;border:1px solid var(--line-soft);border-radius:20px;background:var(--panel)}
+.tool h3{font-size:1.45rem;margin-bottom:10px}
+.tool p{color:var(--muted)}
+.tool .ticks{margin-bottom:24px}
+.tool .btn{margin-top:auto}
+.code{position:relative;width:100%;margin-bottom:14px;border:1px solid var(--line-soft);border-radius:12px;background:#030a0a}
+.code pre{margin:0;padding:16px;overflow-x:auto;color:#d5ece7;font:.88rem/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.code .cap{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 8px 0 16px;border-bottom:1px solid var(--line-soft);color:var(--dim);font-size:.88rem}
+.code button{min-height:36px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--accent);font:inherit;font-weight:650;cursor:pointer}
+/* platform list */
+.rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;margin:0;padding:0;list-style:none}
+.rows li{padding:22px 0;border-top:1px solid var(--line-soft)}
+.rows h3{margin-bottom:6px;font-size:1.2rem}
+.rows p{margin:0 0 6px;color:var(--muted)}
+.rows a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+/* matrix */
+.scroll{overflow-x:auto;margin-top:28px;border:1px solid var(--line-soft);border-radius:14px}
+.matrix{width:100%;min-width:640px;border-collapse:collapse;font-size:.96rem}
+.matrix caption{padding:18px 20px;text-align:left;font-weight:700;font-size:1.1rem}
+.matrix th,.matrix td{padding:13px 20px;border-top:1px solid var(--line-soft);text-align:left}
+.matrix thead th{color:var(--dim);font-weight:650}
+.matrix tbody th{font-weight:500;color:var(--muted)}
+.matrix td{font-weight:650;font-variant-numeric:tabular-nums}
+.matrix .no{color:var(--dim);font-weight:400}
+.faq{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+@media(max-width:959px){.hero-copy{padding-top:0}.faq{grid-template-columns:minmax(0,1fr)}.tools{grid-template-columns:minmax(0,1fr)}.hero-grid{gap:32px}}
+@media(max-width:800px){
+.board thead{display:none}
+.board,.board tbody,.board tr,.board td{display:block;width:auto!important}
+.board tr{padding:18px 0;border-bottom:1px solid var(--line-soft)}
+.board td{padding:0 0 10px;border:0}
+.board td:last-child{padding:0;text-align:left}
+.board td[data-l]::before{content:attr(data-l);display:inline-block;width:112px;color:var(--dim);font-size:.9rem;vertical-align:top}
+.board .when{display:flex}.board .when>div{flex:1}
+.act{flex-direction:row;align-items:center;gap:20px}.act a,.act button{min-height:44px}
+.skel td+td{display:none}
+#rows.short tr:nth-child(n+6){display:none}
+#all:not([hidden]){display:flex;margin-top:18px;width:100%}
+}
+@media(max-width:640px){.rows{grid-template-columns:minmax(0,1fr)}.status{padding:20px}.tool{padding:22px}.tool .btn{width:100%}.check-row .btn{width:auto}.seg{display:flex}.seg button{flex:1;padding:0 8px}.sevkey{gap:6px}.sevkey li{font-size:.82rem}}
+@media(max-width:380px){.check-row{flex-direction:column}.check-row .btn{width:100%}.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(forced-colors:active){.sevbar i,.sev::before,.sevkey span::before{forced-color-adjust:none}.status,.tool{border:1px solid CanvasText}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="brand" href="/">SENTINEL APEX&trade;<small>CYBERDUDEBIVASH&reg; ECOSYSTEM</small></a>
+<nav class="nav-desktop" aria-label="Main navigation"><a href="#board">Live board</a><a href="#tools">Free tools</a><a href="#platform">Platform</a><a href="#plans">Plans</a><a href="#faq">FAQ</a><a href="/contact-enterprise.html">Enterprise</a><a href="/login.html">Sign in</a></nav>
+<div class="bar-actions">
+<a class="btn btn-primary" href="/get-api-key.html?plan=community">Start free</a>
+<details class="menu"><summary><i aria-hidden="true"></i>Menu</summary>
+<nav class="menu-panel" aria-label="Mobile navigation"><a href="#board">Live board</a><a href="#tools">Free tools</a><a href="#platform">Platform</a><a href="#plans">Plans</a><a href="#faq">FAQ</a><a href="/contact-enterprise.html">Enterprise</a><a href="/login.html">Sign in</a><a class="btn btn-primary" href="/get-api-key.html?plan=community">Start free</a></nav>
+</details>
+</div>
+</div>
+</header>
+<main id="main-content" tabindex="-1">
+<section class="hero" aria-labelledby="hero-title">
+<div class="wrap hero-grid">
+<div class="hero-copy">
+<h1 id="hero-title">Know what is being exploited. Fix that first.</h1>
+<p class="lead">SENTINEL APEX turns advisories from named sources into a ranked, source-linked list your security team can act on.</p>
+<div class="check" id="check">
+<form id="cve-form" hidden>
+<label for="cve">Check any CVE, free</label>
+<div class="check-row"><input id="cve" name="cve" type="text" placeholder="CVE-2021-44228" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"><button class="btn btn-primary" type="submit">Check</button></div>
+<p class="hint">No account needed. Try <button type="button" class="linkbtn" id="example">CVE-2021-44228</button></p>
+</form>
+<div class="result" id="result" role="status" hidden></div>
+</div>
+<div class="actions"><a class="btn btn-ghost" href="#board">See the live board</a><a class="btn btn-quiet" href="#plans">Compare plans</a></div>
+</div>
+<section class="status" aria-labelledby="status-title">
+<div class="status-top"><h2 id="status-title">Current intelligence</h2><span class="live" id="live">Loading</span></div>
+<p class="big"><span id="total">&ndash;</span><small>advisories in the current set</small></p>
+<div class="sevbar" id="sevbar" role="img" aria-label="Advisories by severity, loading"><i style="flex:1"></i></div>
+<ul class="sevkey"><li><b id="n-critical">&ndash;</b><span class="critical">Critical</span></li><li><b id="n-high">&ndash;</b><span class="high">High</span></li><li><b id="n-medium">&ndash;</b><span class="medium">Medium</span></li><li><b id="n-low">&ndash;</b><span class="low">Low</span></li></ul>
+<p class="hint" id="status-note" hidden></p>
+<div class="next" id="next-wrap"><h3>Next CISA deadlines</h3><ol id="next"><li>&nbsp;</li><li>&nbsp;</li><li>&nbsp;</li></ol></div>
+<dl class="facts"><div><dt>Active sources</dt><dd id="f-sources">&ndash;</dd></div><div><dt>Newest advisory</dt><dd id="f-newest">&ndash;</dd></div><div><dt>Threat level</dt><dd id="f-level">&ndash;</dd></div></dl>
+</section>
+</div>
+</section>
+
+<section class="section alt" id="board" aria-labelledby="board-title">
+<div class="wrap">
+<div class="board-head"><div><h2 id="board-title">Exploited vulnerabilities to fix now</h2><p>Newest first, from the public top ten. The fix-by date is the one CISA sets for US federal agencies, and a useful deadline for everyone else.</p></div>
+<div class="seg" id="seg" role="group" aria-label="Filter the board" hidden><button type="button" data-f="all" aria-pressed="true">All<span></span></button><button type="button" data-f="critical" aria-pressed="false">Critical<span></span></button><button type="button" data-f="due" aria-pressed="false">Due or overdue<span></span></button></div></div>
+<noscript><p class="board-msg">The live board and the CVE check need JavaScript. The same data is at <a href="/api/v1/intel/top10.json">/api/v1/intel/top10.json</a>.</p></noscript>
+<div id="board-wrap">
+<p class="sr" id="board-count" role="status"></p>
+<table class="board"><caption class="sr">Exploited and high-priority vulnerabilities</caption><thead><tr><th scope="col">Vulnerability</th><th scope="col">Severity</th><th scope="col">Date</th><th scope="col">CISA fix by</th><th scope="col">Signals</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+<tbody id="rows"><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
+<button class="btn btn-ghost" type="button" id="all" hidden>Show all</button>
+<p class="board-msg" id="board-none" hidden>Nothing on the board matches this filter.</p>
+</div>
+<div class="board-msg" id="board-err" hidden><p><strong>The live board is not available right now.</strong> <span id="board-why"></span></p><button class="btn btn-ghost" type="button" id="retry">Try again</button></div>
+<div class="more-row"><p><strong id="more-count"></strong>Pro opens the full feed with indicators, actor attribution, Sigma and KQL detection starters and PDF reports.</p><a class="btn btn-primary" href="/upgrade.html?plan=pro">Get Pro for $49 a month</a></div>
+</div>
+</section>
+
+<section class="section" id="tools" aria-labelledby="tools-title">
+<div class="wrap">
+<div class="head"><h2 id="tools-title">Use it now, without an account</h2></div>
+<div class="tools">
+<article class="tool"><h3>Analyse a suspicious file in your browser</h3><p>MALWARE TITAN inspects a file on your own device. The file is never uploaded and never run.</p>
+<ul class="ticks"><li><strong>Static file analysis</strong> that points out suspicious traits</li><li><strong>Malware family and ransomware research</strong> with techniques and defences</li><li><strong>Hunting queries</strong> written from your own indicators, plus a Sigma rule pack</li></ul>
+<p>Static analysis finds warning signs. It cannot prove that a file is safe, and MALWARE TITAN says so in its results.</p>
+<a class="btn btn-primary" href="/malware-titan.html">Open MALWARE TITAN</a></article>
+<article class="tool"><h3>Pull the live board into your own tools</h3><p>The board above is one keyless request. Community access allows 50 requests a day.</p>
+<div class="code"><div class="cap"><span>Request</span><button type="button" id="copy">Copy</button></div><pre tabindex="0"><code id="curl">curl https://intel.cyberdudebivash.com/api/v1/intel/top10.json</code></pre></div>
+<div class="code"><div class="cap"><span>Fields in each record</span></div><pre tabindex="0"><code>{ "cve": "CVE-YYYY-NNNNN",
+  "title": "...", "severity": "HIGH", "kev": true,
+  "date_added": "YYYY-MM-DD", "due_date": "YYYY-MM-DD",
+  "ransomware_use": "Known", "source_url": "https://..." }</code></pre></div>
+<a class="btn btn-ghost" href="/api-docs.html">Read the API documentation</a></article>
+</div>
+</div>
+</section>
+
+<section class="section alt" id="platform" aria-labelledby="platform-title">
+<div class="wrap">
+<div class="head"><h2 id="platform-title">When you need more than a list</h2></div>
+<ul class="rows">
+<li><h3>Agent Swarms</h3><p>Eight specialist agents work one mission together, from indicator triage to incident response. Reports export as Markdown, JSON or STIX 2.1.</p><a href="/swarm/">See Agent Swarms</a></li>
+<li><h3>Detection starters</h3><p>Sigma rules and KQL queries attached to advisories, with MITRE ATT&amp;CK mapping. Use them as a baseline and tune them to your environment.</p><a href="/pricing.html">See what each plan includes</a></li>
+<li><h3>Feeds for your SIEM and TIP</h3><p>REST API, STIX 2.1 bundles and TAXII 2.1. Enterprise SOC adds webhook push to your SIEM and bulk export.</p><a href="/api-docs.html">Read the integration guide</a></li>
+<li><h3>White-label intelligence for MSSPs</h3><p>Deliver intelligence under your own brand, with an API key for each client.</p><a href="/mssp.html">Explore the MSSP program</a></li>
+<li><h3>AI and LLM security</h3><p>Threat intelligence and assessment services for AI applications, agents and model supply chains.</p><a href="/contact-enterprise.html">Discuss AI security</a></li>
+<li><h3>Monitoring and SOC workflows</h3><p>Hosted monitoring and analyst triage, scoped with you before you commit.</p><a href="/contact-enterprise.html">Plan a deployment</a></li>
+</ul>
+</div>
+</section>
+
+<section class="section" id="plans" aria-labelledby="plans-title">
+<div class="wrap">
+<div class="head"><h2 id="plans-title">Start free. Upgrade when your team needs the full feed.</h2><p>Pay yearly and get twelve months for the price of ten.</p></div>
+<div class="plans">
+<article class="plan"><h3>Community</h3><p class="price">$0</p><p class="per">No payment required</p><ul><li>50 API requests per day</li><li>Keyless community access</li><li>1 seat</li><li>Community forum. Best-effort uptime, no response target, no outage credit</li></ul><a class="btn btn-ghost" href="/get-api-key.html?plan=community">Explore community access</a></article>
+<article class="plan featured"><span class="badge">Recommended</span><h3>Pro / SOC</h3><p class="price">$49<small> /month</small></p><p class="per">or $490 billed yearly</p><ul><li>5,000 API requests per day</li><li>Up to 10 API keys</li><li>1 seat</li><li>Email support, 48h response</li></ul><a class="btn btn-primary" href="/upgrade.html?plan=pro">Choose Pro / SOC</a></article>
+<article class="plan"><h3>Enterprise SOC</h3><p class="price">$499<small> /month</small></p><p class="per">or $4,990 billed yearly</p><ul><li>50,000 API requests per day</li><li>Up to 50 API keys</li><li>10 seats</li><li>Email and chat support, 4h response</li></ul><a class="btn btn-ghost" href="/contact-enterprise.html">Contact sales</a></article>
+<article class="plan"><h3>MSSP / Sovereign</h3><p class="price">$999<small> /month</small></p><p class="per">or $9,990 billed yearly</p><ul><li>50,000 API requests per day</li><li>Up to 100 API keys</li><li>25 seats</li><li>White-label delivery for your clients</li><li>Dedicated CSM, 1h response</li></ul><a class="btn btn-ghost" href="/mssp.html">Explore the MSSP program</a></article>
+</div>
+<p class="fine">Prices are in US dollars. Razorpay subscriptions are charged in Indian rupees at the amount shown at checkout. There is no free trial on paid plans. Uptime, latency and outage-credit terms are set out in the <a href="/sla.html">service level terms</a>.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Plan comparison"><table class="matrix"><caption>Compare plans</caption>
+<thead><tr><th scope="col"><span class="sr">Capability</span></th><th scope="col">Community</th><th scope="col">Pro / SOC</th><th scope="col">Enterprise SOC</th><th scope="col">MSSP / Sovereign</th></tr></thead>
+<tbody><tr><th scope="row">API requests per day</th><td>50</td><td>5,000</td><td>50,000</td><td>50,000</td></tr>
+<tr><th scope="row">API requests per minute</th><td>30</td><td>120</td><td>600</td><td>1,200</td></tr>
+<tr><th scope="row">API keys</th><td class="no">None needed</td><td>10</td><td>50</td><td>100</td></tr>
+<tr><th scope="row">Seats</th><td>1</td><td>1</td><td>10</td><td>25</td></tr>
+<tr><th scope="row">AI threat feed items</th><td>5</td><td>25</td><td>100</td><td>100</td></tr>
+<tr><th scope="row">Live board and CVE check</th><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><th scope="row">Indicators: IPs, domains, hashes</th><td class="no">No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><th scope="row">Sigma and KQL detection starters</th><td class="no">No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><th scope="row">Threat actor attribution</th><td class="no">No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><th scope="row">SIEM webhook push and bulk export</th><td class="no">No</td><td class="no">No</td><td>Yes</td><td>Yes</td></tr>
+<tr><th scope="row">White-label delivery</th><td class="no">No</td><td class="no">No</td><td class="no">No</td><td>Yes</td></tr></tbody>
+</table></div>
+</div>
+</section>
+
+<section class="section alt" id="security" aria-labelledby="sec-title">
+<div class="wrap split">
+<div>
+<h2 id="sec-title">Intelligence you can check yourself</h2>
+<p class="lead">We describe what the platform does, not certifications it does not hold. Independent third-party attestation is not currently held.</p>
+<div class="actions"><a class="btn btn-quiet" href="/status.html">Service status</a><a class="btn btn-quiet" href="/security.txt">Security disclosure</a><a class="btn btn-quiet" href="/privacy.html">Privacy policy</a></div>
+</div>
+<ul class="ticks">
+<li><strong>Every advisory links to its source.</strong> Open the original and judge it yourself.</li>
+<li><strong>Old data is withheld.</strong> When the feed passes its freshness window, this page says so and shows none of it.</li>
+<li><strong>Access is enforced on the server.</strong> Every request for paid intelligence is checked against your plan.</li>
+<li><strong>Open standards.</strong> STIX 2.1, TAXII 2.1, MITRE ATT&amp;CK and Traffic Light Protocol markings.</li>
+</ul>
+</div>
+</section>
+
+<section class="section" id="faq" aria-labelledby="faq-title">
+<div class="wrap">
+<div class="head"><h2 id="faq-title">Questions buyers ask</h2></div>
+<div class="faq">
+<details><summary>Is there a free trial?</summary><div class="ans"><p>No paid plan has a free trial. Community access is free and needs no payment, so you can evaluate the service first. For Enterprise or MSSP, talk to sales about a scoped evaluation.</p></div></details>
+<details><summary>How do I get access after I subscribe?</summary><div class="ans"><p>Choose a plan, sign in or register, and complete checkout. Checkout shows the billing amount and renewal terms before you pay. Paid access is provisioned after payment is confirmed, and API keys are managed from your account once you sign in.</p></div></details>
+<details><summary>Which payment methods are accepted?</summary><div class="ans"><p>Razorpay subscriptions (charged in INR) accept UPI AutoPay, cards and net banking. Gumroad (charged in USD) is offered on the checkout page when available. The checkout page shows the methods available for the plan you choose.</p></div></details>
+<details><summary>What are the API limits?</summary><div class="ans"><p>Community: 30 requests per minute and 50 per day. Pro / SOC: 120 per minute and 5,000 per day. Enterprise SOC: 600 per minute and 50,000 per day. MSSP / Sovereign: 1,200 per minute and 50,000 per day. Requests beyond a limit are refused with HTTP 429; no plan is unlimited.</p></div></details>
+<details><summary>Can I cancel?</summary><div class="ans"><p>Yes. You can cancel at any time and access continues to the end of the paid period. See the refund policy for refund eligibility.</p></div></details>
+<details><summary>Who can see restricted intelligence?</summary><div class="ans"><p>Reports, feeds and APIs beyond the public pages require an authenticated account whose plan includes them. Access is checked on the server for every request, not by hiding links.</p></div></details>
+<details><summary>Does SENTINEL APEX hold independent security certifications?</summary><div class="ans"><p>Not currently. The platform is built around open standards (STIX 2.1, TAXII 2.1, MITRE ATT&amp;CK and TLP markings) and we do not claim third-party attestation. Contact enterprise sales for procurement and security questions.</p></div></details>
+</div>
+</div>
+</section>
+
+<section class="section alt" aria-labelledby="ent-title">
+<div class="wrap">
+<div class="band">
+<div><h2 id="ent-title">Need custom coverage, tenants or a service agreement?</h2><p>Tell us about your environment. We confirm coverage, delivery terms and support with you before you commit.</p><div class="actions" style="margin-top:22px"><a class="btn btn-primary" href="/contact-enterprise.html">Talk to sales</a><a class="btn btn-quiet" href="/login.html">Sign in</a></div></div>
+<p>Sales and support:<br><a href="mailto:contact@cyberdudebivash.in?subject=SENTINEL%20APEX%20enterprise%20enquiry">contact@cyberdudebivash.in</a></p>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="site-footer">
+<div class="wrap">
+<div class="foot">
+<div><p><strong>CYBERDUDEBIVASH&reg; ECOSYSTEM &middot; SENTINEL APEX&trade;</strong></p><p>Threat intelligence, AI security and enterprise security services.</p></div>
+<div><h2>Product</h2><ul><li><a href="/pricing.html">Pricing</a></li><li><a href="/malware-titan.html">MALWARE TITAN</a></li><li><a href="/swarm/">Agent Swarms</a></li><li><a href="/api-docs.html">API documentation</a></li><li><a href="/get-api-key.html">Get API access</a></li></ul></div>
+<div><h2>Company</h2><ul><li><a href="/about.html">About</a></li><li><a href="/contact-enterprise.html">Enterprise contact</a></li><li><a href="/mssp.html">MSSP program</a></li><li><a href="/sla.html">Service level terms</a></li></ul></div>
+<div><h2>Legal</h2><ul><li><a href="/terms.html">Terms of service</a></li><li><a href="/privacy.html">Privacy policy</a></li><li><a href="/terms.html#refunds">Refund policy</a></li><li><a href="/security.txt">Security disclosure</a></li></ul></div>
+</div>
+<p class="legal">Known Exploited Vulnerabilities data comes from CISA, vulnerability records from NVD and EPSS scores from FIRST. None of them endorses this service. ATT&amp;CK&reg; is a registered trademark of The MITRE Corporation.</p>
+</div>
+</footer>
+<script>(() => {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids.filter((k) => k !== null && k !== undefined)); return n; };
+const CVE = /^CVE-\d{4}-\d{4,}$/;
+const DAY = 86400000;
+const LEVELS = ['critical', 'high', 'medium', 'low'];
+const state = { items: [], filter: 'all', all: false };
+
+/* Everything from the API is written as text, never as markup. */
+const text = (v, max) => { const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''; return s.length > max ? s.slice(0, max - 1).trimEnd() + '\u2026' : s; };
+const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+const httpsUrl = (v) => { try { const u = new URL(v); return u.protocol === 'https:' ? u.href : null; } catch (e) { return null; } };
+const day = (v) => { const t = Date.parse(v || ''); return Number.isNaN(t) ? null : new Date(t); };
+const showDay = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const ago = (d) => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? plural(Math.round(m / 60), 'hour') + ' ago' : plural(Math.round(m / 1440), 'day') + ' ago'; };
+
+async function getJson(path) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const res = await fetch(path, { signal: ctl.signal, credentials: 'omit', headers: { Accept: 'application/json' } });
+    let body = null;
+    try { body = await res.json(); } catch (e) { /* not JSON */ }
+    return { status: res.status, body };
+  } catch (e) { return { status: 0, body: null }; } finally { clearTimeout(timer); }
+}
+
+/* Keep one tab from spending the visitor's community quota on reloads. */
+async function cached(path, ttl) {
+  const key = 'apex12:' + path;
+  try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && c.at <= Date.now() && Date.now() - c.at < ttl) return { status: 200, body: c.body }; } catch (e) { /* no storage */ }
+  const r = await getJson(path);
+  if (r.status === 200 && r.body) { try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), body: r.body })); } catch (e) { /* no storage */ } }
+  return r;
+}
+
+const why = (status) => status === 429 ? 'Your network has reached the community request limit. Try again in a minute.'
+  : status === 503 ? 'The latest set is outside the freshness window, so it is withheld instead of being shown as current.'
+  : 'The live feed did not answer. Check your connection and try again.';
+
+/* status panel */
+function setLive(on, label) { $('live').dataset.state = on ? 'on' : 'off'; $('live').textContent = label; }
+function renderStats(r) {
+  const s = r.body && r.body.intel;
+  const dist = s && s.severity_distribution;
+  const total = s ? num(s.total_advisories) : null;
+  if (r.status !== 200 || !dist || total === null) { setLive(false, r.status === 503 ? 'Paused' : 'Unavailable'); $('status-note').textContent = why(r.status); $('status-note').hidden = false; return; }
+  $('total').textContent = total.toLocaleString('en-US');
+  const counts = LEVELS.map((k) => num(dist[k]) || 0);
+  const sum = counts.reduce((a, b) => a + b, 0);
+  $('sevbar').replaceChildren(...LEVELS.map((k, i) => { const b = el('i', { className: k, title: counts[i] + ' ' + k }); b.style.flex = String(sum ? counts[i] : 1); b.hidden = sum > 0 && counts[i] === 0; return b; }));
+  $('sevbar').setAttribute('aria-label', 'Advisories by severity: ' + LEVELS.map((k, i) => counts[i] + ' ' + k).join(', '));
+  LEVELS.forEach((k, i) => { $('n-' + k).textContent = counts[i].toLocaleString('en-US'); });
+  const made = day(s.publication_generated_at);
+  setLive(true, made ? 'Updated ' + ago(made) : 'Live');
+  if (num(s.feed_count) !== null) $('f-sources').textContent = String(num(s.feed_count));
+  const newest = day(s.last_sync);
+  if (newest) $('f-newest').textContent = showDay(newest);
+  const label = text(s.global_threat_label, 20).toLowerCase();
+  if (label && num(s.global_threat_level) !== null) $('f-level').textContent = label[0].toUpperCase() + label.slice(1) + ', ' + num(s.global_threat_level) + '/10';
+  $('more-count').textContent = 'The current set holds ' + total.toLocaleString('en-US') + ' advisories. This board shows ' + state.items.length + '. ';
+}
+
+/* board */
+function normalise(x) {
+  const raw = text(x.title, 220);
+  const cut = raw.indexOf(' -- ');
+  let name = cut > 0 ? raw.slice(0, cut) : raw;
+  let what = cut > 0 ? raw.slice(cut + 4) : text(x.kev_product, 90);
+  const cve = text(x.cve || x.cve_id, 24).toUpperCase();
+  const half = name.length / 2;                                  /* "ServiceNow ServiceNow AI Platform" */
+  const first = name.split(' ')[0];
+  if (cut > 0 && name.startsWith(first + ' ' + first + ' ') && half > first.length) name = name.slice(first.length + 1);
+  if (cut > 0 && what.startsWith(name + ' ')) what = what.slice(name.length + 1);
+  const sev = text(x.severity, 12).toLowerCase();
+  return { name, what, cve: CVE.test(cve) ? cve : '', sev: LEVELS.includes(sev) ? sev : '', cvss: num(x.cvss_score), epss: num(x.epss_pct), kev: x.kev === true,
+    ransom: text(x.ransomware_use, 12).toLowerCase() === 'known', added: day(x.date_added || x.published_at), listed: Boolean(x.date_added), due: day(x.due_date), url: httpsUrl(x.source_url), source: text(x.source_name || x.source, 40) };
+}
+const daysTo = (d) => { const n = new Date(); return Math.round((d - Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())) / DAY); };
+const FILTERS = { all: () => true, critical: (i) => i.sev === 'critical', due: (i) => i.due !== null && daysTo(i.due) <= 7 };
+
+function dueCell(i) {
+  const box = el('div');
+  if (!i.due) { box.append('Not given'); return box; }
+  const n = daysTo(i.due);
+  box.append(showDay(i.due), el('small', { className: n < 0 ? 'past' : n <= 3 ? 'soon' : '', textContent: n < 0 ? plural(-n, 'day') + ' overdue' : n === 0 ? 'Due today' : 'In ' + plural(n, 'day') }));
+  return box;
+}
+function row(i) {
+  const td = (label, cls, ...kids) => { const c = el('td', { className: cls || '' }, ...kids); if (label) c.dataset.l = label; return c; };
+  const head = el('td', {}, el('strong', { textContent: i.name }), i.what ? el('span', { className: 'what', textContent: i.what }) : null, i.cve ? el('span', { className: 'cve', textContent: i.cve }) : null);
+  const sig = el('ul', { className: 'sig' });
+  const add = (t, hot) => sig.append(el('li', { className: hot ? 'hot' : '', textContent: t }));
+  if (i.ransom) add('Used in ransomware', true);
+  if (i.kev) add('CISA KEV');
+  if (i.cvss !== null) add('CVSS ' + i.cvss.toFixed(1));
+  if (i.epss !== null) add('EPSS ' + i.epss.toFixed(1) + '%');
+  const act = el('div', { className: 'act' });
+  if (i.cve) { const b = el('button', { type: 'button', className: 'linkbtn', textContent: 'Check CVE' }); b.setAttribute('aria-label', 'Check ' + i.cve); b.addEventListener('click', () => { $('cve').value = i.cve; lookup(i.cve, true); }); act.append(b); }
+  if (i.url) { const a = el('a', { href: i.url, target: '_blank', rel: 'noopener noreferrer nofollow', textContent: 'Source' }); a.setAttribute('aria-label', 'Source: ' + (i.source || 'original') + ', opens in a new tab'); act.append(a); }
+  const added = el('div', {}, i.added ? showDay(i.added) : 'Unknown', el('small', { textContent: i.listed ? 'Added to KEV' : 'Reported' }));
+  return el('tr', {}, head, td('Severity', '', i.sev ? el('span', { className: 'sev ' + i.sev, textContent: i.sev[0].toUpperCase() + i.sev.slice(1) }) : 'Not rated'), td('Date', 'when', added), td('CISA fix by', 'when', dueCell(i)), td('', '', sig), td('', '', act));
+}
+function draw() {
+  const shown = state.items.filter(FILTERS[state.filter]);
+  $('rows').replaceChildren(...shown.map(row));
+  $('board-count').textContent = plural(shown.length, 'vulnerability').replace('vulnerabilitys', 'vulnerabilities') + ' in this view';
+  $('board-none').hidden = shown.length > 0;
+  $('rows').classList.toggle('short', !state.all);
+  $('all').hidden = state.all || shown.length <= 5;
+  $('all').textContent = 'Show all ' + shown.length;
+}
+function renderBoard(r) {
+  const list = r.body && Array.isArray(r.body.items) ? r.body.items : null;
+  if (r.status !== 200 || !list || !list.length) { $('board-wrap').hidden = true; $('next-wrap').hidden = true; $('seg').hidden = true; $('board-err').hidden = false; $('board-why').textContent = why(r.status === 200 ? 503 : r.status); return; }
+  state.items = list.slice(0, 25).map(normalise).filter((i) => i.name).sort((a, b) => (b.added || 0) - (a.added || 0));
+  $('board-err').hidden = true; $('board-wrap').hidden = false; $('seg').hidden = false;
+  for (const b of $('seg').children) b.querySelector('span').textContent = ' ' + state.items.filter(FILTERS[b.dataset.f]).length;
+  draw();
+  const next = state.items.filter((i) => i.due && daysTo(i.due) >= 0).sort((a, b) => a.due - b.due).slice(0, 3);
+  $('next-wrap').hidden = next.length === 0;
+  $('next').replaceChildren(...next.map((i) => { const n = daysTo(i.due); return el('li', {}, el('span', { textContent: i.name + (i.cve ? ', ' + i.cve : '') }), el('span', { textContent: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : showDay(i.due) })); }));
+}
+$('all').addEventListener('click', () => { state.all = true; draw(); const f = $('rows').querySelector('tr:nth-child(6) button, tr:nth-child(6) a'); if (f) f.focus(); });
+$('seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.filter = b.dataset.f; for (const o of $('seg').children) o.setAttribute('aria-pressed', String(o === b)); draw(); });
+
+/* CVE check */
+let ticket = 0;
+function say(title, ...body) { $('result').replaceChildren(el('h2', { textContent: title }), ...body); $('result').hidden = false; }
+async function lookup(raw, scroll) {
+  const id = String(raw || '').trim().toUpperCase().replace(/^CVE[\s_]*(?=\d)/, 'CVE-').replace(/^(?=\d{4}-\d{4,}$)/, 'CVE-');
+  const mine = ++ticket;
+  if (scroll) $('check').scrollIntoView({ block: 'center' });
+  if (!CVE.test(id)) { say('That is not a CVE number', el('p', { textContent: 'Use the form CVE-2021-44228.' })); return; }
+  $('cve').value = id;
+  say('Checking ' + id, el('p', { textContent: 'Asking the vulnerability database.' }));
+  const r = await getJson('/api/v1/cve/detail?id=' + encodeURIComponent(id));
+  if (mine !== ticket) return;
+  const nvd = el('a', { href: 'https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(id), target: '_blank', rel: 'noopener noreferrer', textContent: 'Open the NVD record' });
+  const d = r.body;
+  if (r.status !== 200 || !d || d.id !== id) {
+    say(r.status === 404 ? 'No record returned for ' + id : 'The check did not complete',
+      el('p', { textContent: r.status === 404 ? 'It may be reserved or very new, or the database may be busy. This does not mean the CVE is safe.' : r.status === 429 ? why(429) : 'The service did not answer. Try again shortly.' }), el('p', { className: 'links' }, nvd));
+    return;
+  }
+  const hit = state.items.find((i) => i.cve === id);
+  const sev = text(d.severity, 12).toLowerCase();
+  const score = num(d.cvss_score);
+  const pub = day(d.published);
+  const line = el('p', {}, LEVELS.includes(sev) ? el('span', { className: 'sev ' + sev, textContent: sev[0].toUpperCase() + sev.slice(1) }) : 'Severity not rated', (score ? ', CVSS ' + score.toFixed(1) : '') + (pub ? ', published ' + showDay(pub) : ''));
+  say(id, line, el('p', { textContent: text(d.description, 220) }),
+    hit && hit.kev ? el('p', {}, el('strong', { textContent: 'Exploited in the wild. ' }), 'It is in CISA\u2019s catalogue' + (hit.due ? ' with a fix-by date of ' + showDay(hit.due) + '.' : '.')) : el('p', { textContent: 'It is not among the vulnerabilities on the board below. That alone does not rule out exploitation.' }),
+    el('p', { className: 'links' }, nvd, el('a', { href: '/upgrade.html?plan=pro', textContent: 'Get full analysis with Pro' })));
+}
+$('cve-form').addEventListener('submit', (e) => { e.preventDefault(); lookup($('cve').value); });
+$('example').addEventListener('click', () => lookup('CVE-2021-44228'));
+
+/* copy */
+$('copy').addEventListener('click', async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText($('curl').textContent); ok = true; } catch (e) { /* blocked */ }
+  $('copy').textContent = ok ? 'Copied' : 'Select and copy';
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 2000);
+});
+for (const a of document.querySelectorAll('.menu-panel a')) a.addEventListener('click', () => { a.closest('details').open = false; });
+
+/* The time bucket stops a browser or edge copy up to four hours old from being shown as current. */
+async function load() {
+  const bucket = Math.floor(Date.now() / 300000);
+  const [board, stats] = await Promise.all([cached('/api/v1/intel/top10.json', 300000), cached('/api/platform/stats?t=' + bucket, 300000)]);
+  renderBoard(board); renderStats(stats);
+}
+$('retry').addEventListener('click', load);
+$('cve-form').hidden = false;
+load().then(() => { const q = new URLSearchParams(location.search).get('cve'); if (q) lookup(q); });
+})();
+</script>
+</body>
+</html>

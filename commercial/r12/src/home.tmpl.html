@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#05100f">
+<meta name="description" content="See which vulnerabilities are being exploited, CISA fix-by dates and known ransomware use. Check any CVE free, then get the full feed by API, STIX or TAXII.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{SCRIPT_HASH}}'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="canonical" href="https://intel.cyberdudebivash.com/">
+<link rel="icon" href="/favicon.ico">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;">
+<meta property="og:title" content="Know what is being exploited. Fix that first.">
+<meta property="og:description" content="Live board of exploited vulnerabilities with CISA fix-by dates, a free CVE check and browser-local malware analysis.">
+<meta property="og:url" content="https://intel.cyberdudebivash.com/">
+<meta property="og:image" content="https://intel.cyberdudebivash.com/assets/sentinel-apex-og-banner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<title>Live Exploited Vulnerabilities | CYBERDUDEBIVASH&reg; SENTINEL APEX&trade;</title>
+<script type="application/ld+json">{{JSONLD}}</script>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="brand" href="/">SENTINEL APEX&trade;<small>CYBERDUDEBIVASH&reg; ECOSYSTEM</small></a>
+<nav class="nav-desktop" aria-label="Main navigation">{{NAV}}</nav>
+<div class="bar-actions">
+<a class="btn btn-primary" href="/get-api-key.html?plan=community">Start free</a>
+<details class="menu"><summary><i aria-hidden="true"></i>Menu</summary>
+<nav class="menu-panel" aria-label="Mobile navigation">{{NAV}}<a class="btn btn-primary" href="/get-api-key.html?plan=community">Start free</a></nav>
+</details>
+</div>
+</div>
+</header>
+<main id="main-content" tabindex="-1">
+<section class="hero" aria-labelledby="hero-title">
+<div class="wrap hero-grid">
+<div class="hero-copy">
+<h1 id="hero-title">Know what is being exploited. Fix that first.</h1>
+<p class="lead">SENTINEL APEX turns advisories from named sources into a ranked, source-linked list your security team can act on.</p>
+<div class="check" id="check">
+<form id="cve-form" hidden>
+<label for="cve">Check any CVE, free</label>
+<div class="check-row"><input id="cve" name="cve" type="text" placeholder="CVE-2021-44228" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"><button class="btn btn-primary" type="submit">Check</button></div>
+<p class="hint">No account needed. Try <button type="button" class="linkbtn" id="example">CVE-2021-44228</button></p>
+</form>
+<div class="result" id="result" role="status" hidden></div>
+</div>
+<div class="actions"><a class="btn btn-ghost" href="#board">See the live board</a><a class="btn btn-quiet" href="#plans">Compare plans</a></div>
+</div>
+<section class="status" aria-labelledby="status-title">
+<div class="status-top"><h2 id="status-title">Current intelligence</h2><span class="live" id="live">Loading</span></div>
+<p class="big"><span id="total">&ndash;</span><small>advisories in the current set</small></p>
+<div class="sevbar" id="sevbar" role="img" aria-label="Advisories by severity, loading"><i style="flex:1"></i></div>
+<ul class="sevkey"><li><b id="n-critical">&ndash;</b><span class="critical">Critical</span></li><li><b id="n-high">&ndash;</b><span class="high">High</span></li><li><b id="n-medium">&ndash;</b><span class="medium">Medium</span></li><li><b id="n-low">&ndash;</b><span class="low">Low</span></li></ul>
+<p class="hint" id="status-note" hidden></p>
+<div class="next" id="next-wrap"><h3>Next CISA deadlines</h3><ol id="next"><li>&nbsp;</li><li>&nbsp;</li><li>&nbsp;</li></ol></div>
+<dl class="facts"><div><dt>Active sources</dt><dd id="f-sources">&ndash;</dd></div><div><dt>Newest advisory</dt><dd id="f-newest">&ndash;</dd></div><div><dt>Threat level</dt><dd id="f-level">&ndash;</dd></div></dl>
+</section>
+</div>
+</section>
+
+<section class="section alt" id="board" aria-labelledby="board-title">
+<div class="wrap">
+<div class="board-head"><div><h2 id="board-title">Exploited vulnerabilities to fix now</h2><p>Newest first, from the public top ten. The fix-by date is the one CISA sets for US federal agencies, and a useful deadline for everyone else.</p></div>
+<div class="seg" id="seg" role="group" aria-label="Filter the board" hidden><button type="button" data-f="all" aria-pressed="true">All<span></span></button><button type="button" data-f="critical" aria-pressed="false">Critical<span></span></button><button type="button" data-f="due" aria-pressed="false">Due or overdue<span></span></button></div></div>
+<noscript><p class="board-msg">The live board and the CVE check need JavaScript. The same data is at <a href="/api/v1/intel/top10.json">/api/v1/intel/top10.json</a>.</p></noscript>
+<div id="board-wrap">
+<p class="sr" id="board-count" role="status"></p>
+<table class="board"><caption class="sr">Exploited and high-priority vulnerabilities</caption><thead><tr><th scope="col">Vulnerability</th><th scope="col">Severity</th><th scope="col">Date</th><th scope="col">CISA fix by</th><th scope="col">Signals</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+<tbody id="rows">{{SKELETON}}</tbody></table>
+<button class="btn btn-ghost" type="button" id="all" hidden>Show all</button>
+<p class="board-msg" id="board-none" hidden>Nothing on the board matches this filter.</p>
+</div>
+<div class="board-msg" id="board-err" hidden><p><strong>The live board is not available right now.</strong> <span id="board-why"></span></p><button class="btn btn-ghost" type="button" id="retry">Try again</button></div>
+<div class="more-row"><p><strong id="more-count"></strong>Pro opens the full feed with indicators, actor attribution, Sigma and KQL detection starters and PDF reports.</p><a class="btn btn-primary" href="/upgrade.html?plan=pro">Get Pro for ${{PRO_USD}} a month</a></div>
+</div>
+</section>
+
+<section class="section" id="tools" aria-labelledby="tools-title">
+<div class="wrap">
+<div class="head"><h2 id="tools-title">Use it now, without an account</h2></div>
+<div class="tools">
+<article class="tool"><h3>Analyse a suspicious file in your browser</h3><p>MALWARE TITAN inspects a file on your own device. The file is never uploaded and never run.</p>
+<ul class="ticks"><li><strong>Static file analysis</strong> that points out suspicious traits</li><li><strong>Malware family and ransomware research</strong> with techniques and defences</li><li><strong>Hunting queries</strong> written from your own indicators, plus a Sigma rule pack</li></ul>
+<p>Static analysis finds warning signs. It cannot prove that a file is safe, and MALWARE TITAN says so in its results.</p>
+<a class="btn btn-primary" href="/malware-titan.html">Open MALWARE TITAN</a></article>
+<article class="tool"><h3>Pull the live board into your own tools</h3><p>The board above is one keyless request. Community access allows {{FREE_DAY}} requests a day.</p>
+<div class="code"><div class="cap"><span>Request</span><button type="button" id="copy">Copy</button></div><pre tabindex="0"><code id="curl">curl https://intel.cyberdudebivash.com/api/v1/intel/top10.json</code></pre></div>
+<div class="code"><div class="cap"><span>Fields in each record</span></div><pre tabindex="0"><code>{ "cve": "CVE-YYYY-NNNNN",
+  "title": "...", "severity": "HIGH", "kev": true,
+  "date_added": "YYYY-MM-DD", "due_date": "YYYY-MM-DD",
+  "ransomware_use": "Known", "source_url": "https://..." }</code></pre></div>
+<a class="btn btn-ghost" href="/api-docs.html">Read the API documentation</a></article>
+</div>
+</div>
+</section>
+
+<section class="section alt" id="platform" aria-labelledby="platform-title">
+<div class="wrap">
+<div class="head"><h2 id="platform-title">When you need more than a list</h2></div>
+<ul class="rows">
+<li><h3>Agent Swarms</h3><p>Eight specialist agents work one mission together, from indicator triage to incident response. Reports export as Markdown, JSON or STIX 2.1.</p><a href="/swarm/">See Agent Swarms</a></li>
+<li><h3>Detection starters</h3><p>Sigma rules and KQL queries attached to advisories, with MITRE ATT&amp;CK mapping. Use them as a baseline and tune them to your environment.</p><a href="/pricing.html">See what each plan includes</a></li>
+<li><h3>Feeds for your SIEM and TIP</h3><p>REST API, STIX 2.1 bundles and TAXII 2.1. Enterprise SOC adds webhook push to your SIEM and bulk export.</p><a href="/api-docs.html">Read the integration guide</a></li>
+<li><h3>White-label intelligence for MSSPs</h3><p>Deliver intelligence under your own brand, with an API key for each client.</p><a href="/mssp.html">Explore the MSSP program</a></li>
+<li><h3>AI and LLM security</h3><p>Threat intelligence and assessment services for AI applications, agents and model supply chains.</p><a href="/contact-enterprise.html">Discuss AI security</a></li>
+<li><h3>Monitoring and SOC workflows</h3><p>Hosted monitoring and analyst triage, scoped with you before you commit.</p><a href="/contact-enterprise.html">Plan a deployment</a></li>
+</ul>
+</div>
+</section>
+
+<section class="section" id="plans" aria-labelledby="plans-title">
+<div class="wrap">
+<div class="head"><h2 id="plans-title">Start free. Upgrade when your team needs the full feed.</h2><p>Pay yearly and get twelve months for the price of ten.</p></div>
+<div class="plans">
+{{PLANS}}
+</div>
+<p class="fine">Prices are in US dollars. Razorpay subscriptions are charged in Indian rupees at the amount shown at checkout. There is no free trial on paid plans. Uptime, latency and outage-credit terms are set out in the <a href="/sla.html">service level terms</a>.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Plan comparison"><table class="matrix"><caption>Compare plans</caption>
+{{MATRIX}}
+</table></div>
+</div>
+</section>
+
+<section class="section alt" id="security" aria-labelledby="sec-title">
+<div class="wrap split">
+<div>
+<h2 id="sec-title">Intelligence you can check yourself</h2>
+<p class="lead">We describe what the platform does, not certifications it does not hold. Independent third-party attestation is not currently held.</p>
+<div class="actions"><a class="btn btn-quiet" href="/status.html">Service status</a><a class="btn btn-quiet" href="/security.txt">Security disclosure</a><a class="btn btn-quiet" href="/privacy.html">Privacy policy</a></div>
+</div>
+<ul class="ticks">
+<li><strong>Every advisory links to its source.</strong> Open the original and judge it yourself.</li>
+<li><strong>Old data is withheld.</strong> When the feed passes its freshness window, this page says so and shows none of it.</li>
+<li><strong>Access is enforced on the server.</strong> Every request for paid intelligence is checked against your plan.</li>
+<li><strong>Open standards.</strong> STIX 2.1, TAXII 2.1, MITRE ATT&amp;CK and Traffic Light Protocol markings.</li>
+</ul>
+</div>
+</section>
+
+<section class="section" id="faq" aria-labelledby="faq-title">
+<div class="wrap">
+<div class="head"><h2 id="faq-title">Questions buyers ask</h2></div>
+<div class="faq">
+{{FAQ}}
+</div>
+</div>
+</section>
+
+<section class="section alt" aria-labelledby="ent-title">
+<div class="wrap">
+<div class="band">
+<div><h2 id="ent-title">Need custom coverage, tenants or a service agreement?</h2><p>Tell us about your environment. We confirm coverage, delivery terms and support with you before you commit.</p><div class="actions" style="margin-top:22px"><a class="btn btn-primary" href="/contact-enterprise.html">Talk to sales</a><a class="btn btn-quiet" href="/login.html">Sign in</a></div></div>
+<p>Sales and support:<br><a href="mailto:contact@cyberdudebivash.in?subject=SENTINEL%20APEX%20enterprise%20enquiry">contact@cyberdudebivash.in</a></p>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="site-footer">
+<div class="wrap">
+<div class="foot">
+<div><p><strong>CYBERDUDEBIVASH&reg; ECOSYSTEM &middot; SENTINEL APEX&trade;</strong></p><p>Threat intelligence, AI security and enterprise security services.</p></div>
+<div><h2>Product</h2><ul><li><a href="/pricing.html">Pricing</a></li><li><a href="/malware-titan.html">MALWARE TITAN</a></li><li><a href="/swarm/">Agent Swarms</a></li><li><a href="/api-docs.html">API documentation</a></li><li><a href="/get-api-key.html">Get API access</a></li></ul></div>
+<div><h2>Company</h2><ul><li><a href="/about.html">About</a></li><li><a href="/contact-enterprise.html">Enterprise contact</a></li><li><a href="/mssp.html">MSSP program</a></li><li><a href="/sla.html">Service level terms</a></li></ul></div>
+<div><h2>Legal</h2><ul><li><a href="/terms.html">Terms of service</a></li><li><a href="/privacy.html">Privacy policy</a></li><li><a href="/terms.html#refunds">Refund policy</a></li><li><a href="/security.txt">Security disclosure</a></li></ul></div>
+</div>
+<p class="legal">Known Exploited Vulnerabilities data comes from CISA, vulnerability records from NVD and EPSS scores from FIRST. None of them endorses this service. ATT&amp;CK&reg; is a registered trademark of The MITRE Corporation.</p>
+</div>
+</footer>
+<script>{{SCRIPT}}</script>
+</body>
+</html>

@@ -72,7 +72,8 @@ def test_root_assets_are_the_promoted_r11_blobs_and_the_r10_blobs_stay_recoverab
     manifest = json.loads((DIST / "MANIFEST.json").read_text(encoding="utf-8"))["files"]
     for rel, approved in CB.APPROVED.items():
         assert CB.matches((REPO / rel).read_bytes(), approved), f"{rel} no longer matches the approved R11 blob"
-        assert rel in manifest and approved == manifest[rel]["git_blob_sha1"], f"{rel}: the approved blob is not the staged R11 blob"
+        promoted = CB.PREVIOUS_HOMEPAGE if rel == "public.html" else approved      # the homepage moved on to R12 (tests/test_r12_homepage.py)
+        assert rel in manifest and promoted == manifest[rel]["git_blob_sha1"], f"{rel}: the approved blob is not the staged R11 blob"
     for rel, want in CB.PREVIOUS_RELEASE["approved"].items():
         got = subprocess.run(["git", "-C", str(REPO), "cat-file", "blob", want], capture_output=True)
         assert got.returncode == 0 and CB.matches(got.stdout, want), f"{rel}: the superseded R10 blob {want} is not readable from git (rollback would be impossible)"
