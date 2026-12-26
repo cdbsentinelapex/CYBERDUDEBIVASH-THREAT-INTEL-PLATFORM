@@ -1,6 +1,6 @@
 # Publish the reviewed gateway version: check, upload, test it on the live site while customers still get the current version, then switch over.
 # Goes back to the current version by itself if a check fails. Uses no Git. Needs PowerShell 7, Python 3 and Node.js. See docs/ops/GATEWAY_RELEASE_20261226.md.
-# -CheckOnly stops before the upload. The last four parameters exist for the automated test.
+# -CheckOnly stops before the upload. The last six parameters exist for the automated test.
 param(
     [string]$Sha = '74350e78cbcafe2cc310a1874326146820cc3df5',
     [string]$Tree = '89339fcc00aa14eeb4d944c334283e0f9ac8b293',
@@ -11,7 +11,9 @@ param(
     [string]$SourceDir = '',
     [string]$Site = 'https://intel.cyberdudebivash.com',
     [int]$Tries = 4,
-    [int]$Wait = 65    # one try per clock minute: the gateway allows 30 anonymous requests per minute
+    [int]$Wait = 65,    # one try per clock minute: the gateway allows 30 anonymous requests per minute
+    [string]$ToolUrl = 'https://registry.npmjs.org/esbuild-wasm/-/esbuild-wasm-0.28.1.tgz',
+    [string]$ToolHash = 'a7f183e04f286118e0de48dd2ab9cc6f4b383f35e0245e367b4305e07d3e002c8afe4225151a777b47f33a57881bec01066e8c3375d0adba5eeeca0403ebc920'
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -24,9 +26,11 @@ $Work = Join-Path $Root ('gateway-' + (Get-Date -Format yyyyMMdd-HHmmss-fff))
 $Pkg = Join-Path $Work 'gateway'
 $null = New-Item -ItemType Directory -Path $Pkg -Force
 $env:WRANGLER_SEND_METRICS = 'false'
+$Here = "Set-Location '$Pkg'; $Npx --no-install "    # this folder has the tools that Windows lets run
+$GoBack = "${Here}wrangler versions deploy $ExpectedLive@100 --name $Worker --env= --yes"
 
 $Python = @'
-import hashlib, json, os, re, sys, time, urllib.error, urllib.request
+import hashlib, io, json, os, re, shutil, sys, tarfile, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -81,6 +85,24 @@ def prepare(sha, tree, run_id, pkg, source=""):
         text = text.replace(old, new)
     info.write_bytes(text.encode("utf-8"))
     print(f"{len(files)} files checked")
+
+
+def buildtool(pkg, url, want):
+    """Smart App Control refuses esbuild.exe, which is not signed. The makers' own WebAssembly edition of the same version runs inside Node.js instead."""
+    body = download(url)
+    if hashlib.sha512(body).hexdigest() != want:
+        stop("the build tool is not the reviewed file")
+    home = Path(pkg) / "node_modules" / "esbuild"
+    shutil.rmtree(home, ignore_errors=True)
+    with tarfile.open(fileobj=io.BytesIO(body), mode="r:gz") as tar:
+        for member in tar:
+            parts = member.name.split("/")
+            if not member.isfile() or parts[0] != "package" or ".." in parts:
+                stop("the build tool has an unexpected form")
+            path = home.joinpath(*parts[1:])
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(tar.extractfile(member).read())
+    print("the build tool is the reviewed one")
 
 
 def digest(folder, want):
@@ -198,7 +220,7 @@ def after(site, file, sha, run_id, version=""):
     print("all addresses answer as before" + ("" if key else "; paid pages were not tested (no key given)"))
 
 
-{"prepare": prepare, "digest": digest, "bindings": bindings, "before": before, "after": after}[sys.argv[1]](*sys.argv[2:])
+{"prepare": prepare, "buildtool": buildtool, "digest": digest, "bindings": bindings, "before": before, "after": after}[sys.argv[1]](*sys.argv[2:])
 '@
 $Tool = Join-Path $Work 'gateway_release.py'
 [IO.File]::WriteAllText($Tool, $Python)
@@ -210,7 +232,7 @@ function Invoke-Tool([string]$Fail) {
 function Get-Json([string[]]$Command) {
     $Err = Join-Path $Work 'wrangler-error.txt'
     $Text = & $Npx --no-install wrangler @Command --json 2>$Err | Out-String
-    if ($LASTEXITCODE -ne 0 -or $Text -notmatch '[\[{]') { Write-Host $Text; Get-Content $Err | Out-Host; throw 'Cloudflare did not answer. If this is a sign-in problem, run: npx.cmd --yes wrangler@4.142.0 login' }
+    if ($LASTEXITCODE -ne 0 -or $Text -notmatch '[\[{]') { Write-Host $Text; Get-Content $Err | Out-Host; throw 'Cloudflare did not answer. If this is a sign-in problem, run: ' + $Here + 'wrangler login' }
     $Text.Substring($Text.IndexOfAny([char[]]'[{'))
 }
 function Get-Live {
@@ -226,7 +248,7 @@ function Undo-Release([string]$Why) {
     Write-Host "$Why Going back to $ExpectedLive."
     $Back = $false
     try { $Back = Set-Live @("$ExpectedLive@100") 'gateway-release-rollback' } catch { Write-Host $_ }
-    if (-not $Back) { throw "ROLLBACK NOT CONFIRMED. Run: npx.cmd --yes wrangler@4.142.0 versions deploy $ExpectedLive@100 --name $Worker --yes" }
+    if (-not $Back) { throw "ROLLBACK NOT CONFIRMED. Run: $GoBack" }
     throw "ROLLED BACK. $Why The previous version is live."
 }
 function Test-New([string]$Version) {
@@ -245,6 +267,7 @@ try {
     Invoke-Tool 'NOT PUBLISHED: the files could not be prepared' prepare $Sha $Tree $RunId $Pkg $SourceDir
     & $Npm ci --ignore-scripts --no-audit --no-fund | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'NOT PUBLISHED: the build tools could not be installed' }
+    Invoke-Tool 'NOT PUBLISHED: the build tool could not be prepared' buildtool $Pkg $ToolUrl $ToolHash
     $Out = Join-Path $Work 'bundle'
     $Log = & $Npx --no-install wrangler deploy --dry-run --env production --outdir $Out 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) { Write-Host $Log; throw 'NOT PUBLISHED: the build failed' }
@@ -281,5 +304,6 @@ try {
     if (-not $Ok) { Undo-Release 'The switch was not confirmed.' }
     if (-not (Test-New '')) { Undo-Release 'The live check did not pass.' }
     Write-Host "PUBLISHED. COMMIT=$Sha NEW=$New ROLLBACK=$ExpectedLive"
+    Write-Host "Only if you ever need the previous version again: $GoBack"
 }
 finally { Pop-Location }
