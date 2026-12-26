@@ -16,6 +16,11 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+try:  # run as `python scripts/<name>.py`
+    from cdb_safe_http import safe_urlopen
+except ImportError:  # imported as `scripts.<name>`
+    from scripts.cdb_safe_http import safe_urlopen
+
 NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 NVD_BATCH, NVD_PAUSE = 100, 6.5                       # NVD's limits without a key: 100 CVEs a request, 5 requests in 30 seconds
 SCORED_HOURS, UNSCORED_HOURS, EPSS_HOURS, KEEP_DAYS = 72, 6, 12, 45
@@ -53,7 +58,6 @@ def official_cvss(metrics: dict) -> list | None:
 
 def ask_nvd(cves: list[str], timeout: int = 30) -> dict | None:
     """{cve: [score, vector, source] or None} for the CVEs NVD knows, or None when it cannot be reached."""
-    from cdb_safe_http import safe_urlopen
     req = urllib.request.Request(f"{NVD_URL}?{urllib.parse.urlencode({'cveIds': ','.join(cves)}, safe=',')}", headers={"User-Agent": "CDB-SENTINEL-APEX/official-scores"})
     try:
         with safe_urlopen(req, timeout=timeout, allowed_schemes={"https"}) as resp:

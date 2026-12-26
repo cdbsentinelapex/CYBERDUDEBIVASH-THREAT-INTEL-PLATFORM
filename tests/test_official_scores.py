@@ -115,5 +115,5 @@ def test_cisa_rows_are_left_alone():
 @pytest.mark.parametrize("body", [b"not json", b"[]", b'{"vulnerabilities": [{}]}'])
 def test_a_bad_answer_counts_as_unreachable(monkeypatch, body):
     import io
-    monkeypatch.setattr("cdb_safe_http.safe_urlopen", lambda *a, **k: io.BytesIO(body))
+    monkeypatch.setattr("official_scores.safe_urlopen", lambda *a, **k: io.BytesIO(body))
     assert Q.ask_nvd([cve(1)]) is None
