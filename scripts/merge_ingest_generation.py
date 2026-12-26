@@ -34,6 +34,7 @@ TITLE_ONLY = re.compile(r"\s*CVE-\d{4}-\d{4,}\s*")   # an identifier without a d
 CAP = 500                                              # same public cap as p0_r44_publication_boundary
 CAPTURED = ("source_url", "source_name", "retrieval_timestamp", "publication_timestamp", "content_hash", "content_hash_scope", "evidence_count", "evidence_basis")
 MANIFEST = "data/stix/feed_manifest.json"
+DETAIL = ("report_url", "internal_report_url", "pdf_url", "iocs", "ttps", "mitre_techniques", "kill_chain_phases", "apex_ai", "stix_bundle", "stix_bundle_url", "confidence")
 
 
 class Refused(Exception):
@@ -65,6 +66,11 @@ def generation(state_dir: Path) -> tuple[dict, list]:
 
 def is_kev(item: dict) -> bool:
     return str(item.get("id") or "").startswith("kev--")
+
+
+def is_detailed(item: dict) -> bool:
+    """Carries analysis customers use (a report, indicators, ATT&CK mapping or a confidence score), which a newly collected row does not have."""
+    return any(item.get(k) for k in DETAIL)
 
 
 def when(value) -> datetime | None:
@@ -121,9 +127,9 @@ def is_api_record(item: dict) -> bool:                 # one record about its ow
 
 
 def select(feed: list, added: list, repo: Path, now: datetime) -> list:
-    """The rows to publish from the current feed plus the new ones: every CISA row, then the newest others up to the cap.
+    """The rows to publish from the current feed plus the new ones: every CISA row, the rows with analysis, then the newest others up to the cap.
 
-    No source may pass the platform's own share limit. When one offers more, its most severe recent rows are kept (the collector's own
+    A row with analysis only gives way to a newer row with analysis, never to one without. Among the rest, no source may pass the platform's own share limit. When one offers more, its most severe recent rows are kept (the collector's own
     backlog order). The result depends only on the rows, so new advisories always enter and repeating it changes nothing.
     """
     from source_publication_age import is_stale_source
@@ -135,25 +141,49 @@ def select(feed: list, added: list, repo: Path, now: datetime) -> list:
     def source(item):                                  # old and new rows name the same source differently; the link does not
         return diversity.source_of({"source_url": item.get("source_url")})
     protected = [i for i in feed if is_kev(i)]
+    others = [i for i in feed if not is_kev(i)] + added
+    detailed = sorted((i for i in others if is_detailed(i)), key=lambda i: (published(i), str(i.get("id"))), reverse=True)
+    protected += detailed[:max(CAP - len(protected), 0)]
+    held = Counter(source(i) for i in detailed)
     groups: dict = {}
-    for item in [i for i in feed if not is_kev(i)] + added:
+    for item in [i for i in others if not is_detailed(i)]:
         groups.setdefault(source(item), []).append(item)
     total, had = len(feed) + len(added), Counter(source(i) for i in feed if not is_kev(i))
     kept = []
     for name, rows in groups.items():
-        limit = int(min(share * CAP, share / (1 - share) * (total - len(rows))))
+        limit = int(min(share * CAP, share / (1 - share) * (total - len(rows) - held[name])))
         rows.sort(key=lambda i: (is_stale_source(i, now=now), diversity._prio(i)))
-        kept += rows[:max(limit, had[name])]           # a small feed never shrinks because of the limit
+        kept += rows[:max(max(limit, had[name]) - held[name], 0)]           # a small feed never shrinks because of the limit
     kept.sort(key=lambda i: (published(i), str(i.get("id"))), reverse=True)
     out = protected + kept[:max(CAP - len(protected), 0)]
     return sorted(out, key=lambda i: (published(i), str(i.get("id"))), reverse=True)
 
 
-def merge(feed: list, collected: list, now: datetime, repo: Path) -> tuple[list, dict]:
+def bring_back(feed: list, earlier: list) -> tuple[list, list]:
+    """Rows with analysis that an earlier merge pushed out of the feed, and the feed without newer rows about the same thing."""
+    from intel_dedup_engine import _get_cve_ids, enforce_manifest_uniqueness
+    from p0_r35_feed_prewrite_guard import select_publishable
+    have, lost = {str(i.get("id")) for i in feed}, {}
+    for item in earlier:
+        if item.get("id") and str(item["id"]) not in have and not is_kev(item) and is_detailed(item):
+            lost.setdefault(str(item["id"]), item)
+    back = select_publishable(list(lost.values()), limit=len(lost))[0] if lost else []
+    if not back:
+        return feed, []
+    cves = {c for i in back for c in _get_cve_ids(i)}
+    stay = [i for i in feed if not is_kev(i) and (is_detailed(i) or cves.isdisjoint(_get_cve_ids(i)))]
+    unique = {id(i) for i in enforce_manifest_uniqueness(back + stay)[0]}
+    return [i for i in feed if is_kev(i) or is_detailed(i) or id(i) in unique], back
+
+
+def merge(feed: list, collected: list, now: datetime, repo: Path, earlier: list | None = None) -> tuple[list, dict]:
     from intel_dedup_engine import _get_cve_ids, enforce_manifest_uniqueness
     from p0_r35_feed_prewrite_guard import select_publishable
     from source_publication_age import is_stale_source
 
+    published_now = {id(i) for i in feed}
+    kept, back = bring_back(feed, earlier or [])
+    feed = kept + back
     have = {str(i.get(k)) for i in feed for k in ("id", "stix_id") if i.get(k)}
     unseen = [standard_names(i) for i in collected if i.get("id") and str(i["id"]) not in have and str(i.get("stix_id")) not in have]
     recent = [i for i in unseen if not is_stale_source(i, now=now)]
@@ -172,12 +202,12 @@ def merge(feed: list, collected: list, now: datetime, repo: Path) -> tuple[list,
     out = select(feed, added, repo, now)
     final = {id(i) for i in out}
     return out, {
-        "feed_before": len(feed), "collected": len(collected), "already_published": len(collected) - len(unseen),
+        "feed_before": len(published_now), "collected": len(collected), "returned": sum(id(i) in final for i in back), "already_published": len(collected) - len(unseen),
         "too_old": len(unseen) - len(recent), "held": len(held),
         "held_reasons": dict(Counter(f"{h['reason_code']}: {h['reason'][:140]}" for h in held).most_common(8)),
         "title_only": len(eligible) - len(described), "duplicates": len(described) - len(added),
         "not_selected": sum(id(i) not in final for i in added), "added": sum(id(i) in final for i in added),
-        "replaced": sum(id(i) not in final for i in feed), "feed_after": len(out),
+        "replaced": sum(i not in final for i in published_now), "feed_after": len(out),
         "added_sources": dict(Counter(str(i.get("feed_source") or i.get("source"))[:40] for i in added if id(i) in final).most_common(12)),
         "sample": [str(i.get("title"))[:100] for i in added if id(i) in final][:5],
     }
@@ -211,6 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--state-dir", type=Path)
     ap.add_argument("--evidence-root", type=Path, help="folder with agent/p0_r39_evidence.py and the trust registry; default: --repo")
     ap.add_argument("--backup-dir", type=Path)
+    ap.add_argument("--earlier", type=Path, nargs="*", default=[], help="earlier copies of the feed: their rows with analysis come back if they are gone")
     ap.add_argument("--max-age-hours", type=float, default=24)
     a = ap.parse_args(argv)
     if a.cmd != "age" and not a.state_dir or a.cmd == "apply" and not a.backup_dir:
@@ -235,9 +266,9 @@ def main(argv: list[str] | None = None) -> int:
             last = collected_at(collected)
             report.update(info, collection_newest=last and last.isoformat())
             report["trust_restored"] = restore_trust(collected, a.evidence_root or a.repo)
-            rows, counts = merge(feed, collected, now, a.repo)
+            rows, counts = merge(feed, collected, now, a.repo, [i for p in a.earlier for i in load_list(p.read_bytes(), p.name)])
             report.update(counts)
-            if a.cmd == "apply" and counts["added"]:
+            if a.cmd == "apply" and (counts["added"] or counts["returned"]):
                 report["backup"] = str(replace(path, rows, hashlib.sha256(raw).hexdigest(), a.backup_dir, now))
                 report["written"] = True
     except (Refused, OSError, ValueError, KeyError, ImportError, AttributeError) as err:

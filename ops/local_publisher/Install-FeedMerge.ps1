@@ -1,12 +1,13 @@
 # Connects the feed merge to the local publisher (p0_autopilot.ps1). Needs PowerShell 7.
 #   (no switch)   checks only: downloads the pinned files, tries the merge and the real manifest build on a copy. Changes nothing live.
 #   -Apply        the same checks, then installs. The next scheduled publisher run publishes the result.
+#                 When it is already installed, only its files are updated; the publisher script is not touched.
 #   -Rollback     removes the two added blocks from the publisher. The published feed stays as it is.
 #   -Rollback -RestoreFeed   also puts back the feed from before the install.
 param(
     [switch]$Apply, [switch]$Rollback, [switch]$RestoreFeed,
     [string]$Cdb = 'C:\CDB',
-    [string]$Sha = 'db95890a26c5392b74573c9a8d6a2ce984ed9948',
+    [string]$Sha = '1b4ca3b4bf4710aed247ae28a7445d8e369dd9ef',
     [string]$Repo = (Join-Path $Cdb 'repos/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM'),
     [string]$StateDir = (Join-Path $Cdb 'factory-live/portable/state')
 )
@@ -89,7 +90,9 @@ if ($Rollback) {
     return
 }
 
-if ($Text.Contains('CDB-FEED-MERGE')) { throw 'The feed merge is already installed. Roll it back first' }
+$Installed = $Text.Contains('CDB-FEED-MERGE')
+$Current = $Text
+$Text = Remove-Blocks $Text
 $At1 = [regex]::Matches($Text, $Anchor1)
 $At2 = [regex]::Matches($Text, $Anchor2)
 if ($At1.Count -ne 1 -or $At2.Count -ne 1 -or $At1[0].Index -gt $At2[0].Index -or -not $Text.Contains('sync_kev_provenance.py')) {
@@ -103,6 +106,7 @@ if ($At1.Count -ne 1 -or $At2.Count -ne 1 -or $At1[0].Index -gt $At2[0].Index -o
 $New = $Text.Insert($At2[0].Index, ($Block2 -replace "`r?`n", $At2[0].Groups['nl'].Value)).Insert($At1[0].Index, ($Block1 -replace "`r?`n", $At1[0].Groups['nl'].Value))
 Test-Script $New
 if ((Remove-Blocks $New) -cne $Text) { throw 'BLOCKED: the rollback would not restore the exact publisher. Nothing was changed' }
+if ($Installed -and $New -cne $Current) { throw 'BLOCKED: the installed blocks are not the expected ones. Nothing was changed' }
 if ($Text -notmatch "(?m)^\`$PythonExe\s*=\s*'([^']+)'") { throw 'BLOCKED: the publisher Python was not found' }
 $Python = $Matches[1]
 
@@ -112,8 +116,8 @@ $null = New-Item -ItemType Directory -Path $Files -Force
 $Download = @'
 import hashlib, sys, urllib.request
 from pathlib import Path
-FILES = {"scripts/merge_ingest_generation.py": "ee934b260e9aee4f7ce2d43e49c288a9531280e4",
-         "ops/local_publisher/feed_merge_step.py": "89dba4f9f43c1a94558e8e0d52546b7df6de3f14",
+FILES = {"scripts/merge_ingest_generation.py": "c680b12c2c91ff272a9128e9e1d949f7dda193b8",
+         "ops/local_publisher/feed_merge_step.py": "8a1af47dbf7b11a4cc6791ca07639b53fa69b36b",
          "agent/p0_r39_evidence.py": "30ec3dc2034026d238f9315f7cb87c546ef66d3b",
          "data/quality/source_trust_scores.json": "a94d0b0065497096350bcd16513e92b69d533065"}
 for name, want in FILES.items():
@@ -137,14 +141,15 @@ if ($TrialExit -ne 0) { throw 'TRIAL FAILED. Nothing was changed' }
 if (-not $Apply) { Write-Host "CHECKS PASSED. NOTHING LIVE WAS CHANGED. PUBLISHER_SHA256=$((Get-FileHash $Publisher).Hash)"; return }
 
 Invoke-Locked {
-    if ((Get-Text) -cne $Text) { throw 'The publisher changed while this ran. Nothing was installed' }
-    $Before = Join-Path $Safe ('install-' + (Get-Date -Format yyyyMMdd-HHmmss))
+    if ((Get-Text) -cne $Current) { throw 'The publisher changed while this ran. Nothing was installed' }
+    $Before = Join-Path $Safe ($(if ($Installed) { 'update-' } else { 'install-' }) + (Get-Date -Format yyyyMMdd-HHmmss))
     $null = New-Item -ItemType Directory -Path $Before -Force
     Copy-Item $Publisher, $Feed, $Green $Before
+    if ($Installed) { Copy-Item $Home2 (Join-Path $Before 'feed-merge') -Recurse }
     $null = New-Item -ItemType Directory -Path $Home2 -Force
     Copy-Item (Join-Path $Files '*') $Home2 -Recurse -Force
     if (-not (Test-Path $Step)) { throw 'The merge files could not be copied. The publisher was not changed' }
-    Set-Publisher $New
-    Write-Host "INSTALLED. BACKUP=$Before"
+    if (-not $Installed) { Set-Publisher $New }
+    Write-Host "$(if ($Installed) { 'UPDATED' } else { 'INSTALLED' }). BACKUP=$Before"
 }
-Write-Host 'The next scheduled publisher run (within 45 minutes) publishes the new advisories.'
+Write-Host 'The next scheduled publisher run (within 45 minutes) publishes the result.'
