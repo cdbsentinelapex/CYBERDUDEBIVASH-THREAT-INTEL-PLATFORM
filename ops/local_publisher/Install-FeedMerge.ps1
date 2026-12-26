@@ -7,7 +7,7 @@
 param(
     [switch]$Apply, [switch]$Rollback, [switch]$RestoreFeed,
     [string]$Cdb = 'C:\CDB',
-    [string]$Sha = 'e93cdeb794fdca75de98d8c3be7da7274ea48096',
+    [string]$Sha = '0fcf595995e39eaf2e476815138df45f85ed99de',
     [string]$Repo = (Join-Path $Cdb 'repos/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM'),
     [string]$StateDir = (Join-Path $Cdb 'factory-live/portable/state')
 )
@@ -116,10 +116,10 @@ $null = New-Item -ItemType Directory -Path $Files -Force
 $Download = @'
 import hashlib, sys, urllib.request
 from pathlib import Path
-FILES = {"scripts/merge_ingest_generation.py": "161e3f1450faf0ea12e40a2d0ec063a4628ecae0",
-         "ops/local_publisher/feed_merge_step.py": "d848974fdd09552fd443cf71c85d76a004d34396",
+FILES = {"scripts/merge_ingest_generation.py": "45d9dbb14e50b72c824a7089553017abb0f54f0c",
+         "ops/local_publisher/feed_merge_step.py": "0d54dfb9bbbd9603b0a132872d9825c8d580115f",
          "scripts/official_scores.py": "acd6912be70945be50ab44fa64e37d9a667398da",
-         "scripts/attack_evidence.py": "PIN",
+         "scripts/attack_evidence.py": "74410596bbc05f71e0140e0b1f66d03a87ed50f6",
          "agent/p0_r39_evidence.py": "30ec3dc2034026d238f9315f7cb87c546ef66d3b",
          "data/quality/source_trust_scores.json": "a94d0b0065497096350bcd16513e92b69d533065"}
 for name, want in FILES.items():
