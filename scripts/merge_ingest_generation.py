@@ -216,23 +216,52 @@ def replace_factors(item: dict, kinds: tuple, new: list, why: str) -> dict:
     old = [f for f in factors if isinstance(f, dict) and str(f.get("factor")).startswith(kinds)]
     if old == new:
         return item
-    from confidence_corroboration_engine import CONFIDENCE_THRESHOLDS, build_sla_recommendation
+    from confidence_corroboration_engine import CONFIDENCE_THRESHOLDS
     out = {**item, "confidence_factors": [f for f in factors if f not in old] + new}
     score = out["confidence_score_v2"] = max(out.get("confidence_score_v2", 0) - sum(f["weight"] for f in old) + sum(f["weight"] for f in new), 0)
     label = next((name for name, least in sorted(CONFIDENCE_THRESHOLDS.items(), key=lambda t: -t[1]) if score >= least), "UNVERIFIED")
     if label != out.get("confidence_label"):
         out.update(confidence_label=label, confidence_rationale=why)
-        sla = build_sla_recommendation(out, label)
-        out.update(sla_priority=sla["sla_priority"], action_deadline_hours=sla["action_deadline_hours"], recommended_sla_action=sla["recommended_action"])
+        out.update(deadline(out))
     return out
+
+
+def deadline(item: dict) -> dict:
+    """The platform's patch deadline for a row. Its two most urgent texts speak of confirmed exploitation, so they need evidence of exploitation, not only a high confidence."""
+    from confidence_corroboration_engine import build_sla_recommendation
+    from severity_epss_truth import kev_confirmed
+    exploited = kev_confirmed(item) or any(isinstance(f, dict) and f.get("factor") in ("kev_present", "active_exploitation") for f in item.get("confidence_factors") or [])
+    label = item.get("confidence_label")
+    sla = build_sla_recommendation({**item, "kev_present": kev_confirmed(item)}, label if exploited or label not in ("CONFIRMED", "HIGH_CONFIDENCE") else "MEDIUM_CONFIDENCE")
+    return {"sla_priority": sla["sla_priority"], "action_deadline_hours": sla["action_deadline_hours"], "recommended_sla_action": sla["recommended_action"]}
+
+
+def evidence(item: dict, index: dict) -> dict:
+    """What the platform's confidence engine finds in a row. The engine reads EPSS as a fraction; the feed stores a percentage."""
+    from confidence_corroboration_engine import score_item_evidence
+    from severity_epss_truth import epss_percent
+    share = epss_percent(item)
+    return score_item_evidence({**item, "epss": None, "epss_score": share and share / 100}, index)
+
+
+def add_confidence(items: list) -> int:
+    """Label rows that have no confidence yet, in place, with the reasons. ``confidence`` itself stays empty: it marks rows with full analysis (DETAIL)."""
+    from confidence_corroboration_engine import build_corroboration_index
+    rows = [i for i in items if not is_kev(i) and not i.get("confidence_label")]
+    index = build_corroboration_index(items) if rows else {}
+    for item in rows:
+        found = evidence(item, index)
+        item.update(confidence_label=found["label"], confidence_score_v2=found["score"], confidence_rationale=found["rationale"], confidence_factors=found["factors"],
+                    sources_reporting=found["sources_count"], corroborating_sources=found["corroborating_sources"])
+        item.update(deadline(item))
+    return len(rows)
 
 
 def official(items: list, book: dict) -> int:
     """Rate rows in place from the remembered official scores, then apply the publisher's own limit on risk. Returns how many changed."""
-    from confidence_corroboration_engine import score_item_evidence
     from official_scores import rate
     from p0_r44_publication_boundary import enforce_public_risk_truth
-    from severity_epss_truth import apply_severity, epss_percent
+    from severity_epss_truth import apply_severity
     changed = 0
     for item in items:
         if is_kev(item):
@@ -242,10 +271,10 @@ def official(items: list, book: dict) -> int:
             item.update(enforce_public_risk_truth([item])[0][0])
             if "severity_basis" in item:               # a verified CVSS rating decides the severity; the limit applies to the risk score
                 apply_severity(item)
-            if item.get("confidence_factors"):         # the engine reads EPSS as a fraction, the feed stores a percentage
-                share = epss_percent(item)
-                found = score_item_evidence({**item, "epss": None, "epss_score": share and share / 100}, {})["factors"]
-                item.update(replace_factors(item, ("cvss_", "epss_"), [f for f in found if f["factor"].startswith(("cvss_", "epss_"))], "Recalculated from official CVSS and EPSS scores"))
+            if item.get("confidence_label"):
+                found = [f for f in evidence(item, {})["factors"] if f["factor"].startswith(("cvss_", "epss_"))]
+                item.update(replace_factors(item, ("cvss_", "epss_"), found, "Recalculated from official CVSS and EPSS scores"))
+                item.update(deadline(item))            # it also depends on the severity
         changed += json.dumps(item, sort_keys=True) != before
     return changed
 
@@ -283,8 +312,9 @@ def merge(feed: list, collected: list, now: datetime, repo: Path, earlier: list 
     out = select(feed, added, repo, now)
     final = {id(i) for i in out}
     clean = [true_indicators(i) for i in out]
+    labelled = add_confidence(clean) if book else 0
     return clean, {
-        "scores_updated": scored, "with_cvss": sum(i.get("cvss_score") is not None for i in clean), "with_epss": sum(i.get("epss_score") is not None for i in clean),
+        "scores_updated": scored, "confidence_added": labelled, "with_cvss": sum(i.get("cvss_score") is not None for i in clean), "with_epss": sum(i.get("epss_score") is not None for i in clean),
         "indicators_corrected": sum(a is not b for a, b in zip(out, clean)),
         "feed_before": len(published_now), "collected": len(collected), "returned": sum(id(i) in final for i in back), "already_published": len(collected) - len(unseen),
         "too_old": len(unseen) - len(recent), "held": len(held),
@@ -354,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
             rows, counts = merge(feed, collected, now, a.repo, [i for p in a.earlier for i in load_list(p.read_bytes(), p.name)],
                                  json.loads(a.scores.read_text(encoding="utf-8")) if a.scores and a.scores.is_file() else None)
             report.update(counts)
-            if a.cmd == "apply" and (counts["added"] or counts["returned"] or counts["indicators_corrected"] or counts["scores_updated"]):
+            if a.cmd == "apply" and (counts["added"] or counts["returned"] or counts["indicators_corrected"] or counts["scores_updated"] or counts["confidence_added"]):
                 report["backup"] = str(replace(path, rows, hashlib.sha256(raw).hexdigest(), a.backup_dir, now))
                 report["written"] = True
     except (Refused, OSError, ValueError, KeyError, ImportError, AttributeError) as err:

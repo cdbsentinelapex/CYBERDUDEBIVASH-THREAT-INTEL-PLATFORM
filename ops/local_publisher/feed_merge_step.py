@@ -97,7 +97,7 @@ def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, ea
         result["scores"] = refresh_scores(repo, state_dir, scores, now, earlier)
         r = tool("apply", "--repo", repo, "--state-dir", state_dir, "--evidence-root", HOME, "--backup-dir", backups,
                  "--scores", scores, "--earlier", *earlier)
-        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "indicators_corrected", "scores_updated", "with_cvss", "with_epss", "held", "feed_after", "refused") if k in r})
+        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "indicators_corrected", "scores_updated", "confidence_added", "with_cvss", "with_epss", "held", "feed_after", "refused") if k in r})
         if r["written"]:
             write(record, {"applied_at": now.isoformat(timespec="seconds"), "attempts": last["attempts"] if unpublished else 1,
                            "backup": last["backup"] if unpublished else r["backup"]})
@@ -140,7 +140,9 @@ def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
         from severity_epss_truth import cvss_rating, verified_cvss
         rated = [(i, verified_cvss(i)) for i in pro["items"] if i.get("cvss_vector")]
         result["wrong_ratings"] = sum(score is None or i.get("severity") not in (cvss_rating(score), "CRITICAL" if merge_tool.is_kev(i) or i.get("severity_basis") == "cisa_kev" else None) for i, score in rated)
-        checks = {"the official scores could not be read": not result["scores"].get("error") and not result["scores"].get("unreachable"),
+        result["false_alarms"] = sum("exploitation confirmed" in str(i.get("recommended_sla_action")) and merge_tool.deadline(i)["recommended_sla_action"] != i["recommended_sla_action"] for i in pro["items"])
+        checks = {"a patch deadline claims exploitation without evidence": result["false_alarms"] == 0,
+                  "the official scores could not be read": not result["scores"].get("error") and not result["scores"].get("unreachable"),
                   "a severity contradicts its CVSS score": result["wrong_ratings"] == 0,
                   "the next run would swap entries again": result["next_run_swaps"] == 0,
                   "an entry still lists a false indicator": result["false_indicators"] == 0,

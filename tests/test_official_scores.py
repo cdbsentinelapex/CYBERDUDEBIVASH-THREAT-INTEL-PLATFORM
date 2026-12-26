@@ -106,6 +106,21 @@ def test_a_small_epss_percentage_is_not_read_as_a_high_probability():
     assert (item["confidence_score_v2"], item["confidence_label"], [f["factor"] for f in item["confidence_factors"]]) == (8, "LOW_CONFIDENCE", ["high_trust_source"])
 
 
+def test_confidence_comes_with_reasons_and_never_claims_exploitation_without_evidence():
+    nvd = dict(source_name="nvd.nist.gov", source="nvd.nist.gov", source_url=f"https://nvd.nist.gov/vuln/detail/{cve(1)}")
+    rows = [row(1, **nvd), row(2, title="Weekly security news", source="news.example", source_url="https://news.example/a")]
+    M.official(rows, book(1, [9.8, V98, "NVD"]))
+    assert M.add_confidence(rows) == 2 and M.add_confidence(rows) == 0
+    a, b = rows
+    assert (a["confidence_label"], a["sla_priority"], a["severity"]) == ("HIGH_CONFIDENCE", "P1", "CRITICAL") and "confirmed" not in a["recommended_sla_action"]
+    assert a["confidence_score_v2"] == sum(f["weight"] for f in a["confidence_factors"]) and not M.is_detailed(a)
+    assert b["confidence_label"] == "UNVERIFIED" and "cvss_score" not in b
+    M.official(rows, book(1, [4.3, V43, "NVD"]))                                                # a new official rating updates label and deadline
+    assert (a["confidence_label"], a["sla_priority"], a["severity"]) == ("MEDIUM_CONFIDENCE", "P3", "MEDIUM")
+    known = row(3, kev_present=True, severity="HIGH", confidence_label="HIGH_CONFIDENCE")
+    assert M.deadline(known)["sla_priority"] == "P0"
+
+
 def test_cisa_rows_are_left_alone():
     item = row(1, id="kev--cve-2026-10001")
     before = dict(item)
