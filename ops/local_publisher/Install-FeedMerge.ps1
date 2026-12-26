@@ -119,6 +119,7 @@ from pathlib import Path
 FILES = {"scripts/merge_ingest_generation.py": "161e3f1450faf0ea12e40a2d0ec063a4628ecae0",
          "ops/local_publisher/feed_merge_step.py": "d848974fdd09552fd443cf71c85d76a004d34396",
          "scripts/official_scores.py": "acd6912be70945be50ab44fa64e37d9a667398da",
+         "scripts/attack_evidence.py": "PIN",
          "agent/p0_r39_evidence.py": "30ec3dc2034026d238f9315f7cb87c546ef66d3b",
          "data/quality/source_trust_scores.json": "a94d0b0065497096350bcd16513e92b69d533065"}
 for name, want in FILES.items():

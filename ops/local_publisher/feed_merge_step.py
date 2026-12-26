@@ -97,7 +97,7 @@ def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, ea
         result["scores"] = refresh_scores(repo, state_dir, scores, now, earlier)
         r = tool("apply", "--repo", repo, "--state-dir", state_dir, "--evidence-root", HOME, "--backup-dir", backups,
                  "--scores", scores, "--earlier", *earlier)
-        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "indicators_corrected", "scores_updated", "confidence_added", "with_cvss", "with_epss", "held", "feed_after", "refused") if k in r})
+        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "indicators_corrected", "scores_updated", "confidence_added", "techniques_updated", "with_techniques", "with_cvss", "with_epss", "held", "feed_after", "refused") if k in r})
         if r["written"]:
             write(record, {"applied_at": now.isoformat(timespec="seconds"), "attempts": last["attempts"] if unpublished else 1,
                            "backup": last["backup"] if unpublished else r["backup"]})
@@ -113,7 +113,7 @@ def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, ea
 def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
     copy, fake = work / "repo", work / "ops"
     skip = shutil.ignore_patterns("__pycache__", ".git", "node_modules")
-    for name in ("scripts", "config", "agent", "core", "ops/portable_pipeline", "data/quality", "data/cache"):
+    for name in ("scripts", "config", "agent", "core", "ops/portable_pipeline", "data/quality", "data/cache", "data/attck"):
         if (repo / name).is_dir():
             shutil.copytree(repo / name, copy / name, ignore=skip)
     for name in ("VERSION", "feed.json", "api/feed.json", "data/stix/feed_manifest.json"):
@@ -140,11 +140,18 @@ def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
         again = tool("preview", "--repo", copy, "--state-dir", state_dir, "--evidence-root", HOME, "--scores", fake / "state" / "official_scores.json", "--earlier", *before_install(ops))
         result["next_run_swaps"] = again.get("added")
         result["false_indicators"] = sum(merge_tool.true_indicators(i) is not i for i in pro["items"])
+        result["next_run_techniques"] = again.get("techniques_updated")
+        import attack_evidence
+        ours = [i for i in pro["items"] if attack_evidence.ours(i)]
+        result["wrong_techniques"] = sum(i["attck_techniques"] != attack_evidence.techniques(i) for i in ours)
         from severity_epss_truth import cvss_rating, verified_cvss
         rated = [(i, verified_cvss(i)) for i in pro["items"] if i.get("cvss_vector")]
         result["wrong_ratings"] = sum(score is None or i.get("severity") not in (cvss_rating(score), "CRITICAL" if merge_tool.is_kev(i) or i.get("severity_basis") == "cisa_kev" else None) for i, score in rated)
         result["false_alarms"] = sum("exploitation confirmed" in str(i.get("recommended_sla_action")) and merge_tool.deadline(i)["recommended_sla_action"] != i["recommended_sla_action"] for i in pro["items"])
-        checks = {"a patch deadline claims exploitation without evidence": result["false_alarms"] == 0,
+        checks = {"new entries got no ATT&CK techniques": len(ours) > 0,
+                  "a technique has no basis in the published entry": result["wrong_techniques"] == 0,
+                  "the next run would change techniques again": result["next_run_techniques"] == 0,
+                  "a patch deadline claims exploitation without evidence": result["false_alarms"] == 0,
                   "the official scores could not be read": not result["scores"].get("error") and (bool(remembered) or not result["scores"].get("unreachable")),
                   "a severity contradicts its CVSS score": result["wrong_ratings"] == 0,
                   "the next run would swap entries again": result["next_run_swaps"] == 0,
