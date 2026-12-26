@@ -1,7 +1,7 @@
-"""Phone alerts for the local automation computer (Telegram). Read-only for everything that it watches.
+"""Phone alerts for the local automation computer (email or Telegram). Read-only for everything that it watches.
 
-  setup --home DIR   connect the phone once: asks for the bot token, confirms the chat with a code
-  tick  --home DIR   one pass, run by the scheduled task every 10 minutes
+  setup --home DIR --by mail|telegram   connect the phone once and confirm it with a code
+  tick  --home DIR                      one pass, run by the scheduled task every 10 minutes
 
 A tick looks at the public health address, the publisher log, the scheduled jobs and its own last pass. A gap in its own
 passes means that the computer slept or was off. It reports a problem once and then again at intervals, says when it is
@@ -15,10 +15,13 @@ import getpass
 import json
 import re
 import secrets
+import smtplib
+import ssl
 import sys
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from pathlib import Path
 
 if __package__ in (None, ""):  # run as a script under `python -I`
@@ -62,6 +65,26 @@ def job_problem(job, now):
     return ""
 
 
+def send_mail(config, text, smtp=smtplib.SMTP_SSL):
+    """From the owner's Gmail address with an app password. The server certificate is always checked."""
+    message = EmailMessage()
+    message["From"], message["To"], message["Subject"] = config["mail"], config["to"], " ".join(text.split("\n")[0].split())[:150]
+    message.set_content(text)
+    with smtp("smtp.gmail.com", 465, timeout=30, context=ssl.create_default_context()) as server:
+        server.login(config["mail"], config["password"])
+        server.send_message(message)
+
+
+def mail_sender(config):
+    def send(_token, _chat, text):
+        try:
+            send_mail(config, text)
+            return True
+        except (smtplib.SMTPException, OSError):
+            return False
+    return send
+
+
 def local(when):
     return when.astimezone(IST).strftime("%d %b %H:%M") + " IST"
 
@@ -72,6 +95,8 @@ class Watch:
         self.probe, self.jobs = probe, jobs
         self.log_path = Path(log_path) if log_path else self.home.parent / "logs" / "p0_autopilot.log"
         config = json.loads((self.home / "phone.json").read_text(encoding="utf-8"))
+        if "mail" in config:   # the notifier only needs to know that a channel is set
+            sender, config = sender or mail_sender(config), {"token": "mail", "chat": "mail"}
         self.store = Store(self.home / "watch.sqlite3")
         self.sent = False
         self.notifier = Notifier(self.store, self.journal, repeat_warn_min=180, repeat_critical_min=60, sender=sender,
@@ -212,13 +237,36 @@ def setup(home, api=telegram, ask=input, ask_hidden=getpass.getpass):
     print("PHONE CONNECTED")
 
 
+def setup_mail(home, send=send_mail, ask=input, ask_hidden=getpass.getpass):
+    address = r"[^@\s]+@[^@\s]+\.[^@\s]+"
+    mail = ask("Your Gmail address (it sends the alerts): ").strip()
+    to = ask("Address that receives them (Enter = the same): ").strip() or mail
+    if not re.fullmatch(address, mail) or not re.fullmatch(address, to):
+        sys.exit("SETUP STOPPED: this is not an email address")
+    password = re.sub(r"\s", "", ask_hidden("Google app password, 16 letters (it stays invisible): "))
+    if not re.fullmatch(r"[a-z]{16}", password):
+        sys.exit("SETUP STOPPED: this is not an app password. Do not use your normal Google password")
+    config, code = {"mail": mail, "to": to, "password": password}, f"{secrets.randbelow(10 ** 6):06d}"
+    try:
+        send(config, f"CDB factory: connect your phone\n\nCode: {code}")
+    except smtplib.SMTPAuthenticationError:
+        sys.exit("SETUP STOPPED: Google refused the address or the app password. Nothing was saved")
+    except (smtplib.SMTPException, OSError) as err:
+        sys.exit(f"SETUP STOPPED: the email could not be sent ({type(err).__name__}). Nothing was saved")
+    if ask("Type the code from the email (look in Spam too): ").strip() != code:
+        sys.exit("SETUP STOPPED: the code is not right. Nothing was saved")
+    (Path(home) / "phone.json").write_text(json.dumps(config), encoding="utf-8")
+    print("PHONE CONNECTED")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["setup", "tick"])
     parser.add_argument("--home", required=True)
+    parser.add_argument("--by", choices=["mail", "telegram"], default="mail")
     args = parser.parse_args()
     if args.command == "setup":
-        return setup(args.home)
+        return setup_mail(args.home) if args.by == "mail" else setup(args.home)
     lock = FileLock(Path(args.home) / "watch.lock")
     if not lock.try_acquire():
         return print("Another pass is running")

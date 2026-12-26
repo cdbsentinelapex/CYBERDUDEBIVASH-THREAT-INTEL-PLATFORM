@@ -117,3 +117,40 @@ def test_setup_saves_only_after_the_right_code(tmp_path):
     assert json.loads((tmp_path / "phone.json").read_text()) == {"token": token, "chat": 5}
     with pytest.raises(SystemExit):
         fw.setup(tmp_path, api, lambda _: "", lambda _: "rubbish")
+
+
+def test_mail_setup_and_delivery(tmp_path, monkeypatch):
+    texts, typed = [], ["me@example.com", ""]
+
+    def ask(question):
+        return texts[-1][-6:] if "code" in question else typed.pop(0)
+    with pytest.raises(SystemExit):
+        fw.setup_mail(tmp_path, None, lambda _: "me@example.com", lambda _: "MyNormalPassword1")
+    with pytest.raises(SystemExit) as stop:
+        fw.setup_mail(tmp_path, lambda *_: (_ for _ in ()).throw(fw.smtplib.SMTPAuthenticationError(535, b"no")), lambda _: "me@example.com", lambda _: "a" * 16)
+    assert "refused" in str(stop.value) and "a" * 16 not in str(stop.value) and not (tmp_path / "phone.json").exists()
+    fw.setup_mail(tmp_path, lambda config, text: texts.append(text), ask, lambda _: "abcd efgh ijkl mnop")
+    config = json.loads((tmp_path / "phone.json").read_text())
+    assert config == {"mail": "me@example.com", "to": "me@example.com", "password": "abcdefghijklmnop"}
+
+    seen = []
+
+    class Smtp:
+        def __init__(self, host, port, timeout, context):
+            assert (host, port) == ("smtp.gmail.com", 465) and context.check_hostname and context.verify_mode == fw.ssl.CERT_REQUIRED
+        __enter__ = lambda self: self
+        __exit__ = lambda self, *_: None
+        login = lambda self, *who: seen.append(who)
+        send_message = lambda self, m: seen.append((m["Subject"], m.get_content()))
+    fw.send_mail(config, "Title\nBody", Smtp)
+    assert seen == [("me@example.com", "abcdefghijklmnop"), ("Title", "Title\nBody\n")]
+
+    sent = []
+    monkeypatch.setattr(fw, "send_mail", lambda c, text: sent.append(text))
+    (tmp_path / "p.log").write_text("")
+    watch = fw.Watch(tmp_path, T0.replace(hour=5), None, lambda *_: Health(200, 60, None, None, ""), lambda: [], tmp_path / "p.log")
+    watch.tick()
+    watch.close()
+    assert len(sent) == 1 and "Daily summary" in sent[0] and "abcdefghijklmnop" not in (tmp_path / "watch.log").read_text()
+    monkeypatch.setattr(fw, "send_mail", lambda *_: (_ for _ in ()).throw(OSError("offline")))
+    assert fw.mail_sender(config)("", "", "x") is False
