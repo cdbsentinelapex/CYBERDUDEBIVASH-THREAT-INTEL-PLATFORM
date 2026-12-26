@@ -2,7 +2,7 @@
 # Uses no Git: it downloads 5 small files at one commit and checks each against a pinned hash. Needs PowerShell 7, Python 3, Node.js.
 # -CheckOnly stops before the deploy. To paste it into a console, wrap the whole file in & { ... }.
 param(
-    [string]$Sha = '@SHA@',
+    [string]$Sha = '00287228486f318d5ae93b80167fb131f458e720',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
 )
