@@ -118,20 +118,36 @@ def test_package_is_exact_and_detects_changes(package, tmp_path):
 
 
 def test_live_check_tells_before_from_after(monkeypatch):
+    old = {}
+    for rel, blob in PP.PREVIOUS.items():
+        r = subprocess.run(["git", "cat-file", "blob", blob], cwd=REPO, capture_output=True)
+        if r.returncode:
+            pytest.skip("a previously live blob is not in this clone")
+        old[rel] = r.stdout
+    first = {f"{n}.html" for n in PP.FIRST}
+    assert not first & set(old) and all(PP.pins()[r] != b for r, b in PP.PREVIOUS.items())
+
     def site(state):
         def fetch(path, base):
-            if path.lstrip("/") in PP.pins():
-                if state == "before":
-                    return (404 if path[1:] in PP.SHARED else 200), {}, b"old"
-                return 200, {"x-content-type-options": "nosniff"}, (REPO / path[1:]).read_bytes()
+            rel = path.lstrip("/")
+            if rel in PP.pins():
+                if state == "before" and rel in first:
+                    return 200, {}, b"static site"
+                body = old[rel] if state == "before" and rel in old else (REPO / rel).read_bytes()
+                return 200, {"x-content-type-options": "nosniff"}, body
             if path in PP.REDIRECTS:
-                return (200, {}, b"") if state == "before" else (302, {"location": PP.REDIRECTS[path]}, b"")
+                return (200, {}, b"") if state == "before" and rel in PP.FIRST else (302, {"location": PP.REDIRECTS[path]}, b"")
             return PP.NEIGHBOURS[path], {}, b""
         return fetch
     for actual in ("before", "after"):
         monkeypatch.setattr(PP, "fetch", site(actual))
         for asked in ("before", "after"):
             assert PP.live(asked)["ok"] == (actual == asked)
+
+
+def test_rollback_routes_are_the_routes_before_this_release():
+    new, old = ({r["pattern"] for r in c["routes"]} for c in (PP.PAGES_CONFIG, PP.PREVIOUS_CONFIG))
+    assert old < new and new - old == {f"{PP.HOST}/{n}{x}" for n in PP.FIRST for x in ("", ".html*")} and len(old) == 78
 
 
 def test_publish_script_pins_the_committed_tool():
@@ -144,40 +160,39 @@ def test_publish_script_pins_the_committed_tool():
 PYTHON_STUB = """#!/bin/sh
 case "$*" in
   *download.py*) exit ${FAIL_DOWNLOAD:-0};;
-  *"build "*) for d; do :; done; mkdir -p "$d/pages" "$d/corrections";;
-  *"state before") [ ! -f "$STUB/up" ] && [ ! -f "$STUB/new" ];;
-  *"state after") [ -z "$FAIL_AFTER" ] && [ -f "$STUB/up" ] && [ -f "$STUB/new" ];;
+  *"build "*) for d; do :; done; mkdir -p "$d/pages";;
+  *"state before") [ ! -f "$STUB/new" ] && [ ! -f "$STUB/routes" ];;
+  *"state after") [ -z "$FAIL_AFTER" ] && [ -f "$STUB/new" ] && [ -f "$STUB/routes" ];;
 esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=4021bbbc-8b1d-4bf6-8d38-b4f60e4913fa; NEW=11111111-2222-3333-4444-555555555555
+OLD=bbf0d513-bc1e-4870-b154-288d456d843b; NEW=11111111-2222-3333-4444-555555555555
 case "$*" in
-  *"status --name cdb-apex-page-corrections"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
-  *"status --name cdb-apex-public-pages"*) [ -n "$EXISTS" ];;
+  *"status --name cdb-apex-public-pages"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
   *"versions upload"*) [ -n "$FAIL_UPLOAD" ] && exit 1; echo "Version ID: $NEW";;
   *"versions deploy"*) touch "$STUB/new"; exit ${FAIL_VERSION:-0};;
-  *rollback*) rm -f "$STUB/new";;
-  *" deploy "*) touch "$STUB/up"; exit ${FAIL_DEPLOY:-0};;
-  *" delete "*) [ -n "$FAIL_DELETE" ] || rm -f "$STUB/up";;
+  *"triggers deploy --config wrangler.previous.json"*) rm -f "$STUB/routes";;
+  *"triggers deploy --config wrangler.json"*) touch "$STUB/routes"; exit ${FAIL_ROUTES:-0};;
+  *"rollback $OLD "*) [ -n "$FAIL_ROLLBACK" ] || rm -f "$STUB/new";;
 esac
 """
-UNDO = ["rollback", "delete"]
+GO = ["versions upload", "versions deploy", "triggers deploy --config wrangler.json"]
+UNDO = ["triggers deploy --config wrangler.previous.json", "rollback"]
 
 
 @pytest.mark.parametrize("env,want,writes", [
-    ({}, "PUBLISHED. WORKER=", ["deploy", "versions upload", "versions deploy"]),
+    ({}, "PUBLISHED. NEW=1111", GO),
     ({"CHECK": "1"}, "CHECKS PASSED", []),
     ({"FAIL_DOWNLOAD": "1"}, "NOT PUBLISHED: the files", []),
     ({"FAIL_AUTH": "1"}, "wrangler@4.177.0 login", []),
-    ({"EXISTS": "1"}, "already exists", []),
     ({"OTHER": "99999999-2222-3333-4444-555555555555"}, "NOT PUBLISHED: the live version", []),
-    ({"FAIL_DEPLOY": "1"}, "ROLLED BACK", ["deploy", *UNDO]),
-    ({"FAIL_UPLOAD": "1"}, "ROLLED BACK", ["deploy", "versions upload", *UNDO]),
-    ({"FAIL_VERSION": "1"}, "ROLLED BACK", ["deploy", "versions upload", "versions deploy", *UNDO]),
-    ({"FAIL_AFTER": "1"}, "ROLLED BACK", ["deploy", "versions upload", "versions deploy", *UNDO]),
-    ({"FAIL_AFTER": "1", "FAIL_DELETE": "1"}, "ROLLBACK NOT CONFIRMED", ["deploy", "versions upload", "versions deploy", *UNDO]),
-], ids=["ok", "check-only", "download", "auth", "exists", "other-version", "deploy", "upload", "version", "acceptance", "delete"])
+    ({"FAIL_UPLOAD": "1"}, "NOT PUBLISHED: the upload failed", GO[:1]),
+    ({"FAIL_VERSION": "1"}, "ROLLED BACK", [*GO[:2], *UNDO]),
+    ({"FAIL_ROUTES": "1"}, "ROLLED BACK", [*GO, *UNDO]),
+    ({"FAIL_AFTER": "1"}, "ROLLED BACK", [*GO, *UNDO]),
+    ({"FAIL_AFTER": "1", "FAIL_ROLLBACK": "1"}, "ROLLBACK NOT CONFIRMED", [*GO, *UNDO]),
+], ids=["ok", "check-only", "download", "auth", "other-version", "upload", "version", "routes", "acceptance", "rollback"])
 def test_publish_script_paths(tmp_path, env, want, writes):
     pwsh = shutil.which("pwsh")
     if not pwsh or sys.platform == "win32":
@@ -192,5 +207,5 @@ def test_publish_script_paths(tmp_path, env, want, writes):
     calls = (tmp_path / "calls").read_text() if (tmp_path / "calls").exists() else ""
     out = re.sub(r"\s+", " ", re.sub(r"\x1b\[[\d;]*m|\s*\n\s*\|?\s*", " ", r.stdout + r.stderr))
     assert want in out, out
-    assert re.findall(r"4\.177\.0 (versions upload|versions deploy|deploy|rollback|delete)\b ", calls) == writes
+    assert re.findall(r"4\.177\.0 (versions upload|versions deploy|triggers deploy --config [\w.]+|rollback|deploy|delete)\b", calls) == writes
     assert (r.returncode == 0) == (want.startswith(("PUBLISHED", "CHECKS")))
