@@ -78,7 +78,7 @@ def test_new_rows_are_added_and_nothing_is_lost(host, tmp_path, capsys):
 def test_cap_keeps_every_cisa_row_and_the_newest_others(monkeypatch):
     monkeypatch.setattr(M, "CAP", 4)
     out, r = M.merge([kev(1), kev(2), row(3, 450)], [row(4, 5), row(5, 6), row(6, 7)], NOW, REPO)
-    assert {i["id"] for i in out} == {kev(1)["id"], kev(2)["id"], row(4)["id"], row(5)["id"]} and (r["added"], r["dropped_over_cap"]) == (2, 1)
+    assert {i["id"] for i in out} == {kev(1)["id"], kev(2)["id"], row(4)["id"], row(5)["id"]} and (r["added"], r["replaced"]) == (2, 1)
 
 
 def test_missing_trust_is_filled_only_from_the_registry_and_only_on_captured_rows():
@@ -106,7 +106,18 @@ def test_one_large_source_cannot_flood_the_feed():
     nvd = [row(1000 + n, source_url=f"https://nvd.nist.gov/vuln/detail/CVE-2026-{21000 + n}", source_name="nvd.nist.gov") for n in range(400)]
     out, r = M.merge([row(n, 450) for n in range(100)], nvd + [row(500 + n) for n in range(20)], NOW, REPO)
     share = sum("nvd.nist.gov" in i["source_url"] for i in out) / len(out)
-    assert 0.4 < share <= 0.45 and r["waiting_for_balance"] == 400 - (r["added"] - 20) and r["dropped_over_cap"] == 0
+    assert 0.4 < share <= 0.45 and r["not_selected"] == 400 - (r["added"] - 20) and r["replaced"] == 0
+
+
+def test_new_rows_enter_a_full_feed_of_recent_rows_and_repeating_is_stable(monkeypatch):
+    monkeypatch.setattr(M, "CAP", 20)
+    full = [row(n, 24 + n) for n in range(20)]
+    new = [row(100, 1), row(101, 2), row(102, 300)]
+    out, r = M.merge(full, new, NOW, REPO)
+    assert {row(100)["id"], row(101)["id"]} < {i["id"] for i in out} and row(102)["id"] not in {i["id"] for i in out}
+    assert (len(out), r["added"], r["replaced"], r["not_selected"]) == (20, 2, 2, 1)
+    again, r = M.merge(out, new + full, NOW, REPO)
+    assert r["added"] == 0 and [i["id"] for i in again] == [i["id"] for i in out]
 
 
 def test_the_sealed_collector_folder_includes_the_trust_registry(tmp_path):
@@ -167,9 +178,56 @@ def test_a_collected_article_reaches_the_public_feed(host, tmp_path, capsys, mon
     assert "Example Gateway" in (repo / "api" / "feed.json").read_text()
 
 
-def test_preview_script_pins_the_committed_tool_and_only_previews():
-    text = (REPO / "ops" / "local_publisher" / "Invoke-FeedMergePreview.ps1").read_text(encoding="utf-8")
-    for name in ("scripts/merge_ingest_generation.py", "agent/p0_r39_evidence.py", "data/quality/source_trust_scores.json"):
-        body = (REPO / name).read_bytes()
-        assert f'"{name}": "{hashlib.sha1(b"blob %d" % len(body) + bytes(1) + body).hexdigest()}"' in text
-    assert "$Tool preview" in text and "$Tool apply" not in text
+def test_scripts_pin_the_committed_files_and_the_preview_never_applies():
+    import re
+    for script, count in (("Invoke-FeedMergePreview.ps1", 3), ("Install-FeedMerge.ps1", 4)):
+        text = (REPO / "ops" / "local_publisher" / script).read_text(encoding="utf-8")
+        pins = re.findall(r'"([a-z0-9_/]+\.(?:py|json))": "([0-9a-f]{40})"', text)
+        assert len(pins) == count
+        for name, want in pins:
+            body = (REPO / name).read_bytes()
+            assert hashlib.sha1(b"blob %d" % len(body) + bytes(1) + body).hexdigest() == want, name
+        assert "$Tool apply" not in text
+
+
+@pytest.fixture()
+def publisher(host, tmp_path, monkeypatch):
+    sys.path.insert(0, str(REPO / "ops" / "local_publisher"))
+    import feed_merge_step
+    monkeypatch.setattr(feed_merge_step, "HOME", REPO)
+    repo, state = host([kev(1), kev(2), row(3, 450)], [row(4)])
+    ops = tmp_path / "ops"
+    (ops / "state").mkdir(parents=True)
+
+    def go(hours, green=None):
+        if green is not None:
+            (ops / "state" / "last_green.json").write_text(json.dumps({"uploaded_at_utc": (NOW + timedelta(hours=green)).isoformat()}))
+        return feed_merge_step.step(repo, state, ops, NOW + timedelta(hours=hours)), {i["id"] for i in json.loads((repo / "api" / "feed.json").read_text())}
+    return go
+
+
+def test_a_published_merge_is_settled_and_repeated_runs_change_nothing(publisher):
+    r, ids = publisher(0)
+    assert (r["added"], r["stale"]) == (1, False) and row(4)["id"] in ids
+    for hours in range(1, 6):
+        r, ids = publisher(hours, green=0.5)
+        assert (r["added"], "paused" in r) == (0, False) and row(4)["id"] in ids
+
+
+def test_a_merge_that_never_gets_published_is_undone_then_tried_again_later(publisher):
+    publisher(0, green=-1)
+    for hours in (1, 2):
+        assert "paused" not in publisher(hours)[0]
+    r, ids = publisher(3)
+    assert r["paused"] and r["stale"] and row(4)["id"] not in ids and row(3)["id"] in ids
+    assert publisher(8)[0]["paused"]
+    r, ids = publisher(9.5)
+    assert r["added"] == 1 and row(4)["id"] in ids
+
+
+def test_the_step_never_stops_the_publisher(tmp_path, capsys):
+    import feed_merge_step
+    (tmp_path / "state").mkdir()
+    assert feed_merge_step.main(["step", "--repo", str(tmp_path), "--state-dir", str(tmp_path), "--ops", str(tmp_path)]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["stale"] is True and out["refused"]

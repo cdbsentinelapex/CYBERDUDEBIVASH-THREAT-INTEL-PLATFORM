@@ -1,0 +1,142 @@
+# Connects the feed merge to the local publisher (p0_autopilot.ps1). Needs PowerShell 7.
+#   (no switch)   checks only: downloads the pinned files, tries the merge and the real manifest build on a copy. Changes nothing live.
+#   -Apply        the same checks, then installs. The next scheduled publisher run publishes the result.
+#   -Rollback     removes the two added blocks from the publisher. The published feed stays as it is.
+#   -Rollback -RestoreFeed   also puts back the feed from before the install.
+param(
+    [switch]$Apply, [switch]$Rollback, [switch]$RestoreFeed,
+    [string]$Cdb = 'C:\CDB',
+    [string]$Sha = '@SHA@',
+    [string]$Repo = (Join-Path $Cdb 'repos/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM'),
+    [string]$StateDir = (Join-Path $Cdb 'factory-live/portable/state')
+)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use PowerShell 7 (pwsh)' }
+if ($Apply -and $Rollback) { throw 'Use -Apply or -Rollback, not both' }
+$Ops = Join-Path $Cdb 'ops'
+$Publisher = Join-Path $Ops 'p0_autopilot.ps1'
+$Home2 = Join-Path $Ops 'feed-merge'
+$Step = Join-Path $Home2 'ops/local_publisher/feed_merge_step.py'
+$Safe = Join-Path $Ops 'backups/feed-merge'
+$Feed = Join-Path $Repo 'api/feed.json'
+$Green = Join-Path $Ops 'state/last_green.json'
+$Record = Join-Path $Ops 'state/feed_merge.json'
+$Bytes = [Text.Encoding]::Latin1                    # one character per byte: the rest of the publisher keeps its exact bytes
+
+$Begin = '    # CDB-FEED-MERGE BEGIN'
+$End = '    # CDB-FEED-MERGE END'
+$Block1 = @"
+$Begin (B2. bring newly collected advisories into api/feed.json; a problem here never stops publishing)
+    `$feedStale = `$true
+    try {
+        `$mergeOut = (& `$PythonExe -X utf8 -B '$Step' step --repo `$RepoRoot --state-dir '$StateDir' --ops `$OpsDir 2>&1) -join ' '
+        Write-Log ("FEED_MERGE " + `$mergeOut.Substring(0, [Math]::Min(700, `$mergeOut.Length)))
+        `$feedStale = `$mergeOut -notmatch '"stale":false'
+    } catch { Write-Log "FEED_MERGE skipped: `$(`$_.Exception.Message)" }
+$End
+
+"@
+$Block2 = @"
+$Begin (the feed is published, but its newest advisory is over 24 hours old: report it like a failed SLA check)
+    if (`$feedStale) { Write-Log 'FEED_STALE newest collected advisory is over 24 hours old, or its age is unknown'; exit 2 }
+$End
+
+"@
+$Anchor1 = '    # C. Generate manifests and preserve warnings/withheld lines in log'
+$Anchor2 = '    exit 0' + '@NL@' + '}' + '@NL@' + 'catch {'
+
+function Get-Text { $Bytes.GetString([IO.File]::ReadAllBytes($Publisher)) }
+function Test-Script([string]$Text) {
+    $Errors = $null
+    $null = [Management.Automation.Language.Parser]::ParseInput($Text, [ref]$null, [ref]$Errors)
+    if ($Errors) { throw "The changed publisher would not parse: $($Errors[0].Message)" }
+}
+function Set-Publisher([string]$Text) {
+    Test-Script $Text
+    $Tmp = "$Publisher.new"
+    [IO.File]::WriteAllBytes($Tmp, $Bytes.GetBytes($Text))
+    [IO.File]::Replace($Tmp, $Publisher, [NullString]::Value)
+    if ((Get-Text) -cne $Text) { throw 'The publisher file could not be verified after writing' }
+}
+function Remove-Blocks([string]$Text) { [regex]::Replace($Text, '(?ms)^    # CDB-FEED-MERGE BEGIN.*?^    # CDB-FEED-MERGE END\r?\n', '') }
+function Invoke-Locked([scriptblock]$Do) {
+    $Lock = [Threading.Mutex]::new($false, 'Global\CDB_P0_AUTOPILOT_LOCK')
+    $Held = $false
+    try {
+        try { $Held = $Lock.WaitOne(600000) } catch [Threading.AbandonedMutexException] { $Held = $true }
+        if (-not $Held) { throw 'The publisher has been running for over 10 minutes. Nothing was changed; try again later' }
+        & $Do
+    } finally { if ($Held) { $Lock.ReleaseMutex() }; $Lock.Dispose() }
+}
+
+$Text = Get-Text
+if ($Rollback) {
+    $Clean = Remove-Blocks $Text
+    if ($Clean -ceq $Text) { throw 'The feed merge is not installed' }
+    $Before = Get-ChildItem $Safe -Directory -Filter 'install-*' | Sort-Object Name | Select-Object -Last 1
+    if ($RestoreFeed -and -not ($Before -and (Test-Path (Join-Path $Before.FullName 'feed.json')))) { throw 'The feed from before the install was not found. Nothing was changed' }
+    Invoke-Locked {
+        Set-Publisher $Clean
+        if ($RestoreFeed) {
+            Copy-Item (Join-Path $Before.FullName 'feed.json') $Feed -Force
+            Copy-Item (Join-Path $Before.FullName 'last_green.json') $Green -Force   # its count is the publisher's minimum feed size
+        }
+        Remove-Item $Record -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host "ROLLED BACK. PUBLISHER_SHA256=$((Get-FileHash $Publisher).Hash) FEED_RESTORED=$([bool]$RestoreFeed)"
+    return
+}
+
+if ($Text.Contains('CDB-FEED-MERGE')) { throw 'The feed merge is already installed. Roll it back first' }
+$NL = if ($Text.Contains("`r`n")) { "`r`n" } else { "`n" }
+$Anchor2 = $Anchor2.Replace('@NL@', $NL)
+foreach ($A in $Anchor1, $Anchor2) { if ($Text.Split([string[]]@($A), 'None').Count -ne 2) { throw 'BLOCKED: the publisher is not the version this was written for. Nothing was changed' } }
+$New = $Text.Replace($Anchor1, ($Block1 -replace "`r?`n", $NL) + $Anchor1).Replace($Anchor2, ($Block2 -replace "`r?`n", $NL) + $Anchor2)
+Test-Script $New
+if ((Remove-Blocks $New) -cne $Text) { throw 'BLOCKED: the rollback would not restore the exact publisher. Nothing was changed' }
+if ($Text -notmatch "(?m)^\`$PythonExe\s*=\s*'([^']+)'") { throw 'BLOCKED: the publisher Python was not found' }
+$Python = $Matches[1]
+
+$Work = Join-Path $Cdb ('tmp/feed-merge-install-' + (Get-Date -Format yyyyMMdd-HHmmss))
+$Files = Join-Path $Work 'files'
+$null = New-Item -ItemType Directory -Path $Files -Force
+$Download = @'
+import hashlib, sys, urllib.request
+from pathlib import Path
+FILES = {"scripts/merge_ingest_generation.py": "ee934b260e9aee4f7ce2d43e49c288a9531280e4",
+         "ops/local_publisher/feed_merge_step.py": "89dba4f9f43c1a94558e8e0d52546b7df6de3f14",
+         "agent/p0_r39_evidence.py": "30ec3dc2034026d238f9315f7cb87c546ef66d3b",
+         "data/quality/source_trust_scores.json": "a94d0b0065497096350bcd16513e92b69d533065"}
+for name, want in FILES.items():
+    url = f"https://raw.githubusercontent.com/cdbsentinelapex/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM/{sys.argv[1]}/{name}"
+    body = urllib.request.urlopen(url, timeout=30).read()
+    if hashlib.sha1(b"blob %d\0" % len(body) + body).hexdigest() != want:
+        sys.exit(f"BLOCKED: {name} is not the expected file")
+    target = Path(sys.argv[2]) / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(body)
+'@
+$Out = $Download | & $Python -X utf8 -I - $Sha $Files 2>&1
+if ($LASTEXITCODE -ne 0) { throw "The files could not be downloaded: $Out" }
+
+Write-Host 'Trying the merge and the manifest build on a copy...'
+$Trial = & $Python -X utf8 -B (Join-Path $Files 'ops/local_publisher/feed_merge_step.py') trial --repo $Repo --state-dir $StateDir --ops $Ops --work (Join-Path $Work 'trial') 2>&1
+$TrialExit = $LASTEXITCODE
+Remove-Item (Join-Path $Work 'trial') -Recurse -Force -ErrorAction SilentlyContinue
+$Trial | Out-Host
+if ($TrialExit -ne 0) { throw 'TRIAL FAILED. Nothing was changed' }
+if (-not $Apply) { Write-Host "CHECKS PASSED. NOTHING LIVE WAS CHANGED. PUBLISHER_SHA256=$((Get-FileHash $Publisher).Hash)"; return }
+
+Invoke-Locked {
+    if ((Get-Text) -cne $Text) { throw 'The publisher changed while this ran. Nothing was installed' }
+    $Before = Join-Path $Safe ('install-' + (Get-Date -Format yyyyMMdd-HHmmss))
+    $null = New-Item -ItemType Directory -Path $Before -Force
+    Copy-Item $Publisher, $Feed, $Green $Before
+    $null = New-Item -ItemType Directory -Path $Home2 -Force
+    Copy-Item (Join-Path $Files '*') $Home2 -Recurse -Force
+    if (-not (Test-Path $Step)) { throw 'The merge files could not be copied. The publisher was not changed' }
+    Set-Publisher $New
+    Write-Host "INSTALLED. BACKUP=$Before"
+}
+Write-Host 'The next scheduled publisher run (within 45 minutes) publishes the new advisories.'

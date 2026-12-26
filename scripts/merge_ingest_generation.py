@@ -120,26 +120,33 @@ def is_api_record(item: dict) -> bool:                 # one record about its ow
     return "_api" in str(item.get("evidence_basis"))
 
 
-def balance(base: list, fresh: list, repo: Path, now: datetime) -> list:
-    """Admit new rows without letting one source pass the platform's own share limit. Held-over rows are offered again next time."""
+def select(feed: list, added: list, repo: Path, now: datetime) -> list:
+    """The rows to publish from the current feed plus the new ones: every CISA row, then the newest others up to the cap.
+
+    No source may pass the platform's own share limit. When one offers more, its most severe recent rows are kept (the collector's own
+    backlog order). The result depends only on the rows, so new advisories always enter and repeating it changes nothing.
+    """
     from source_publication_age import is_stale_source
     spec = importlib.util.spec_from_file_location("cdb_diversity", repo / "ops" / "portable_pipeline" / "diversity.py")
     diversity = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(diversity)
-    share = diversity.load_thresholds(repo)["WARN_DOMINANCE_PCT"]
+    share = diversity.load_thresholds(repo)["WARN_DOMINANCE_PCT"] / 100
 
-    def by_link(item):                                 # old and new rows name the same source differently; the link does not
-        return {"source_url": item.get("source_url")}
-    seen, groups = [by_link(i) for i in base], {}
-    for item in fresh:
-        groups.setdefault(diversity.source_of(by_link(item)), []).append(item)
-    room = CAP - len(base) + sum(not is_kev(i) and is_stale_source(i, now=now) for i in base)     # old rows give way, recent ones do not
-    out = []
-    for source, rows in sorted(groups.items(), key=lambda g: (len(g[1]), g[0])):
-        admitted, _, _ = diversity.shape_backlog(seen, rows, source, share, max(room - len(out), 0))
-        out += admitted
-        seen += [by_link(i) for i in admitted]
-    return out
+    def source(item):                                  # old and new rows name the same source differently; the link does not
+        return diversity.source_of({"source_url": item.get("source_url")})
+    protected = [i for i in feed if is_kev(i)]
+    groups: dict = {}
+    for item in [i for i in feed if not is_kev(i)] + added:
+        groups.setdefault(source(item), []).append(item)
+    total, had = len(feed) + len(added), Counter(source(i) for i in feed if not is_kev(i))
+    kept = []
+    for name, rows in groups.items():
+        limit = int(min(share * CAP, share / (1 - share) * (total - len(rows))))
+        rows.sort(key=lambda i: (is_stale_source(i, now=now), diversity._prio(i)))
+        kept += rows[:max(limit, had[name])]           # a small feed never shrinks because of the limit
+    kept.sort(key=lambda i: (published(i), str(i.get("id"))), reverse=True)
+    out = protected + kept[:max(CAP - len(protected), 0)]
+    return sorted(out, key=lambda i: (published(i), str(i.get("id"))), reverse=True)
 
 
 def merge(feed: list, collected: list, now: datetime, repo: Path) -> tuple[list, dict]:
@@ -152,7 +159,7 @@ def merge(feed: list, collected: list, now: datetime, repo: Path) -> tuple[list,
     recent = [i for i in unseen if not is_stale_source(i, now=now)]
     eligible, held = select_publishable(recent, limit=max(len(recent), 1)) if recent else ([], [])
     described = [i for i in eligible if not TITLE_ONLY.fullmatch(str(i.get("title") or ""))]
-    # Rows customers already have always stay: a CVE in the feed is not added again, and CISA rows all share one source link, so the
+    # The row customers already have wins over a new one for the same thing: a CVE in the feed is not added again, and CISA rows all share one source link, so the
     # duplicate check compares new rows with the other rows only.
     cves, fresh = {c for i in feed for c in _get_cve_ids(i)}, []
     for item in sorted(sorted(described, key=published, reverse=True), key=lambda i: i.get("source_name") == "nvd.nist.gov"):
@@ -162,19 +169,15 @@ def merge(feed: list, collected: list, now: datetime, repo: Path) -> tuple[list,
     others = [i for i in feed if not is_kev(i)]
     known = {id(i) for i in others}
     added = [i for i in enforce_manifest_uniqueness(others + fresh)[0] if id(i) not in known]
-    waiting = len(added)
-    added = balance(feed, added, repo, now)
-    rows = feed + added
-    protected = [i for i in rows if is_kev(i)]
-    others = sorted((i for i in rows if not is_kev(i)), key=published, reverse=True)[:max(CAP - len(protected), 0)]
-    out = sorted(protected + others, key=lambda i: (published(i), str(i.get("id"))), reverse=True)
+    out = select(feed, added, repo, now)
     final = {id(i) for i in out}
     return out, {
         "feed_before": len(feed), "collected": len(collected), "already_published": len(collected) - len(unseen),
         "too_old": len(unseen) - len(recent), "held": len(held),
         "held_reasons": dict(Counter(f"{h['reason_code']}: {h['reason'][:140]}" for h in held).most_common(8)),
-        "title_only": len(eligible) - len(described), "duplicates": len(described) - waiting, "waiting_for_balance": waiting - len(added), "added": sum(id(i) in final for i in added),
-        "dropped_over_cap": len(rows) - len(out), "feed_after": len(out),
+        "title_only": len(eligible) - len(described), "duplicates": len(described) - len(added),
+        "not_selected": sum(id(i) not in final for i in added), "added": sum(id(i) in final for i in added),
+        "replaced": sum(id(i) not in final for i in feed), "feed_after": len(out),
         "added_sources": dict(Counter(str(i.get("feed_source") or i.get("source"))[:40] for i in added if id(i) in final).most_common(12)),
         "sample": [str(i.get("title"))[:100] for i in added if id(i) in final][:5],
     }

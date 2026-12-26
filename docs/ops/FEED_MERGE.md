@@ -1,6 +1,6 @@
 # Collected advisories to the public feed
 
-**Status: built and tested offline. Not installed on the publishing host. Nothing published.**
+**Status: publisher connection built and tested offline. Installing it needs the owner's approval.**
 
 ## Cause
 
@@ -21,11 +21,22 @@ The host preview the same day showed collection was running (generation 248) but
 - Source: only the committed collection, and only when its bytes match the committed hash. Refused while `HOLD.json` exists.
 - Gates: the publisher checkout's own provenance, TLP, rejected CVE, 14-day source age and duplicate checks. The publisher's final boundary still runs afterwards.
 - Backlog: `trust_score` is filled from the same registry when it is the missing field on a row with captured evidence. Nothing else is filled.
-- Balance: new rows of one source stop at the platform's 45% share. The rest wait for the next run.
+- Balance: no source passes the platform's 45% share. When one offers more, its most severe recent rows are kept.
 - Also held: rows whose title is only a CVE number.
-- Existing rows stay until the feed reaches 500. Then rows older than 14 days give way to new ones, oldest first. CISA rows always stay.
-- Rollback: copy the backup named in the output over `api/feed.json` and publish again.
+- Above 500 rows the oldest non-CISA rows give way to newer ones. CISA rows always stay.
 
-`ops/local_publisher/Invoke-FeedMergePreview.ps1` runs the preview on the host and writes a report. It changes nothing.
+## In the publisher
 
-Open: connecting `apply` and `age` to the host publisher, which is not in this repository.
+`ops/local_publisher/Install-FeedMerge.ps1` adds two marked blocks to `C:\CDB\ops\p0_autopilot.ps1`:
+
+1. Between the CISA sync (B) and the manifest build (C): run `feed_merge_step.py`. It always exits 0, so a problem never stops publishing.
+2. After a successful publish: exit 2, like a failed SLA check, when the newest non-CISA advisory was collected over 24 hours ago.
+
+| Command | Effect |
+|---|---|
+| no switch | Tries the merge and the real manifest build on a copy. Nothing live changes |
+| `-Apply` | The same trial, then a backup and the install, under the publisher's own lock |
+| `-Rollback` | Removes the two blocks; the publisher returns to its exact earlier bytes |
+| `-Rollback -RestoreFeed` | Also restores the feed and the publisher's minimum-size record from before the install |
+
+If a merged feed is not published within three runs, the step restores the earlier feed, pauses for 6 hours and then tries again. Look for `FEED_MERGE` and `FEED_STALE` in `C:\CDB\ops\logs\p0_autopilot.log`.
