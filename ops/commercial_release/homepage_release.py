@@ -69,11 +69,12 @@ def verify(out: Path, expect: str | None = None) -> dict:
 
 
 def live(out: Path, state: str, base: str = f"https://{HOST}") -> dict:
-    """before: the previous homepage and the seven unchanged pages are live. after: every page equals the package."""
+    """before: the pages of the previous deployment are live (CB.PREVIOUS_LIVE). after: every page equals the package."""
     verify(out)
     failures = []
-    home = CB.PREVIOUS_HOMEPAGE if state == "before" else CB.APPROVED[HOME]
-    for path, want in [(p, home) for p in HOME_PATHS] + [("/" + r, b) for r, b in sorted(CB.APPROVED.items()) if r != HOME]:
+    want_live = {**CB.APPROVED, **(CB.PREVIOUS_LIVE if state == "before" else {})}
+    home = want_live[HOME]
+    for path, want in [(p, home) for p in HOME_PATHS] + [("/" + r, b) for r, b in sorted(want_live.items()) if r != HOME]:
         status, headers, body = fetch(path, base)
         if status != 200 or CB.blob_sha1(body) != want:
             failures.append(f"{path}: status {status}, " + ("content differs" if status == 200 else "expected 200"))

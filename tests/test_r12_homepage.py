@@ -115,22 +115,35 @@ def test_package_has_eight_pages_no_routes_and_detects_changes(package, tmp_path
 
 def test_live_check_tells_before_from_after(package, monkeypatch):
     pkg = package[2]
-    old = subprocess.run(["git", "cat-file", "blob", CB.PREVIOUS_HOMEPAGE], cwd=REPO, capture_output=True)
-    if old.returncode:
-        pytest.skip("previous homepage blob is not in this clone")
-    home = {"now": old.stdout}
+    new = {rel: (pkg / "assets" / rel).read_bytes() for rel in CB.APPROVED}
+    old = {}
+    for rel, blob in CB.PREVIOUS_LIVE.items():
+        r = subprocess.run(["git", "cat-file", "blob", blob], cwd=REPO, capture_output=True)
+        if r.returncode:
+            pytest.skip("a previously live blob is not in this clone")
+        old[rel] = r.stdout
+    pages = {**new, **old}
 
     def fake(path, base):
-        p = path.split("?")[0]
-        if p in ("/", "/index.html", "/public.html"):
-            return 200, {"content-type": "text/html"}, home["now"]
-        if p.lstrip("/") in CB.APPROVED:
-            return 200, {"content-type": "text/html"}, (pkg / "assets" / p.lstrip("/")).read_bytes()
-        return HR.NEIGHBOURS.get(p, 200), {}, b""
+        p = path.split("?")[0].lstrip("/")
+        p = "public.html" if p in ("", "index.html") else p
+        return (200, {"content-type": "text/html"}, pages[p]) if p in pages else (HR.NEIGHBOURS.get("/" + p, 200), {}, b"")
     monkeypatch.setattr(HR, "fetch", fake)
     assert HR.live(pkg, "before")["ok"] and not HR.live(pkg, "after")["ok"]
-    home["now"] = (pkg / "assets" / "public.html").read_bytes()
+    pages.update(new)
     assert HR.live(pkg, "after")["ok"] and not HR.live(pkg, "before")["ok"]
+
+
+def test_pricing_states_one_limit_per_plan_and_the_contracted_support():
+    page = (REPO / "pricing.html").read_text(encoding="utf-8")
+    assert not re.search(r"advisories\s*(per|/)\s*day|daily advisories|unlimited", page, re.I)
+    row = re.search(r"<tr><td>Advisories in the current feed</td>(.*?)</tr>", page).group(1)
+    assert re.findall(r"<td[^>]*>([^<]+)", row) == ["Live top ten", "All", "All"]
+    for tier in ("enterprise", "mssp"):
+        assert CONTRACT["tiers"][tier]["support"].rstrip(".") + "</li>" in page
+    for t in ("pro", "enterprise"):
+        assert f"{CONTRACT['tiers'][t]['requests_per_day']:,}/day</td>" in page
+    assert not [c for c in CONTRACT["_forbidden_claims"] if c.lower() in page.lower()]
 
 
 BROWSER = r"""

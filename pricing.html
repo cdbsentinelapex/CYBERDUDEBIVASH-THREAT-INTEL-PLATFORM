@@ -123,21 +123,21 @@ footer{text-align:center;padding:32px 20px;color:#8494ab;font-size:12px;border-t
       "name": "Free Tier",
       "price": "0",
       "priceCurrency": "USD",
-      "description": "10 advisories/day, 50 API calls/day. No credit card required."
+      "description": "Live top ten exploited vulnerabilities and a free CVE check, 50 API calls/day. No credit card required."
     },
     {
       "@type": "Offer",
       "name": "PRO / SOC",
       "price": "49",
       "priceCurrency": "USD",
-      "description": "Monthly subscription via Razorpay (charged in INR), renews until cancelled. 167 advisories, 5000 API calls/day, full IOC + STIX 2.1 access."
+      "description": "Monthly subscription via Razorpay (charged in INR), renews until cancelled. Full current feed, 5,000 API calls/day, IOC and STIX 2.1 access."
     },
     {
       "@type": "Offer",
       "name": "Enterprise SOC",
       "price": "499",
       "priceCurrency": "USD",
-      "description": "Monthly subscription via Razorpay (charged in INR), renews until cancelled. 50,000 API calls/day, full AI enrichment, 99.9% SLA."
+      "description": "Monthly subscription via Razorpay (charged in INR), renews until cancelled. Full current feed, 50,000 API calls/day, full AI enrichment, 99.9% SLA."
     },
     {
       "@type": "Offer",
@@ -234,15 +234,16 @@ footer{text-align:center;padding:32px 20px;color:#8494ab;font-size:12px;border-t
     <div class="plan-desc">Get started with real-time threat visibility. No credit card required.</div>
     <a href="/get-api-key.html?plan=community" class="plan-btn plan-btn-outline">Explore Community Access →</a>
     <ul class="features-list">
-      <li><span class="feature-check">✓</span> 25 advisories per day</li>
+      <li><span class="feature-check">✓</span> Live top ten exploited vulnerabilities</li>
       <li><span class="feature-check">✓</span> Live threat dashboard</li>
-      <li><span class="feature-check">✓</span> STIX 2.1 feed (public)</li>
-      <li><span class="feature-check">✓</span> MITRE ATT&amp;CK mapping</li>
+      <li><span class="feature-check">✓</span> Free CVE check</li>
+      <li><span class="feature-check">✓</span> MALWARE TITAN file analysis in your browser</li>
       <li><span class="feature-check">✓</span> CISA KEV indicators</li>
       <li><span class="feature-cross">–</span> <span style="color:#8494ab;">Actor attribution (PRO)</span></li>
       <li><span class="feature-cross">–</span> <span style="color:#8494ab;">Sigma/KQL detection rules (PRO)</span></li>
       <li><span class="feature-cross">–</span> <span style="color:#8494ab;">IOC feeds &amp; hashes (PRO)</span></li>
       <li><span class="feature-check">✓</span> API access (50 req/day · public endpoints)</li>
+      <li><span class="feature-cross">–</span> <span style="color:#8494ab;">STIX 2.1 bundles and MITRE ATT&amp;CK mapping (PRO)</span></li>
       <li><span class="feature-cross">–</span> <span style="color:#8494ab;">Weekly email brief (PRO)</span></li>
     </ul>
   </div>
@@ -255,7 +256,7 @@ footer{text-align:center;padding:32px 20px;color:#8494ab;font-size:12px;border-t
     <div class="plan-desc">Full CTI platform for SOC analysts, threat hunters and security researchers.</div>
     <a href="/upgrade.html?plan=pro" class="plan-btn plan-btn-primary" data-plan="pro">Choose PRO / SOC →</a>
     <ul class="features-list">
-      <li><span class="feature-check">✓</span> <strong>500 advisories per day</strong></li>
+      <li><span class="feature-check">✓</span> <strong>Full current feed: every advisory in the set</strong></li>
       <li><span class="feature-check">✓</span> Everything in Community</li>
       <li><span class="feature-check">✓</span> <strong>Actor attribution (APT groups)</strong></li>
       <li><span class="feature-check">✓</span> <strong>Sigma rules — deploy to Splunk/Elastic</strong></li>
@@ -286,7 +287,7 @@ footer{text-align:center;padding:32px 20px;color:#8494ab;font-size:12px;border-t
       <li><span class="feature-check">✓</span> 50,000 API req/day</li>
       <li><span class="feature-check">✓</span> SIEM webhook push (Splunk/Sentinel/QRadar)</li>
       <li><span class="feature-check">✓</span> Custom feed filters &amp; TLP controls</li>
-      <li><span class="feature-check">✓</span> 4-hour SLA for HIGH severity</li>
+      <li><span class="feature-check">✓</span> Email and chat support, 4h response</li>
       <li><span class="feature-check">✓</span> Multi-user access (10 seats)</li>
       <li><span class="feature-check">✓</span> Historical data (12 months)</li>
       <li><span class="feature-check">✓</span> Bulk export (CSV, JSON, STIX 2.1)</li>
@@ -306,7 +307,7 @@ footer{text-align:center;padding:32px 20px;color:#8494ab;font-size:12px;border-t
       <li><span class="feature-check">✓</span> Everything in Enterprise</li>
       <li><span class="feature-check">✓</span> Per-tenant API key management</li>
       <li><span class="feature-check">✓</span> Partner revenue sharing (up to 25%)</li>
-      <li><span class="feature-check">✓</span> 15-minute CRITICAL SLA</li>
+      <li><span class="feature-check">✓</span> Dedicated CSM, 1h response</li>
       <li><span class="feature-check">✓</span> Custom webhook delivery per tenant</li>
       <li><span class="feature-check">✓</span> MSSP partner portal &amp; tenant dashboard</li>
     </ul>
@@ -332,16 +333,6 @@ footer{text-align:center;padding:32px 20px;color:#8494ab;font-size:12px;border-t
       <span style="font-size:18px;">🏛️</span>
       <span style="font-size:11px;font-weight:700;color:#22c55e;letter-spacing:0.5px;">NIST CSF 2.0</span>
       <span style="font-size:9px;color:#8b9ab0;">ID &amp; Detect Functions</span>
-    </div>
-    <div style="background:#1e293b;border:1px solid #22c55e33;border-radius:8px;padding:12px 18px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:120px;">
-      <span style="font-size:18px;">🔒</span>
-      <span style="font-size:11px;font-weight:700;color:#22c55e;letter-spacing:0.5px;">ISO 27001</span>
-      <span style="font-size:9px;color:#8b9ab0;">Annex A.8 Mapped</span>
-    </div>
-    <div style="background:#1e293b;border:1px solid #f59e0b33;border-radius:8px;padding:12px 18px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:120px;">
-      <span style="font-size:18px;">📋</span>
-      <span style="font-size:11px;font-weight:700;color:#f59e0b;letter-spacing:0.5px;">SOC 2 Type II</span>
-      <span style="font-size:9px;color:#8b9ab0;">Readiness · Not Attested</span>
     </div>
     <div style="background:#1e293b;border:1px solid #22c55e33;border-radius:8px;padding:12px 18px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:120px;">
       <span style="font-size:18px;">🌐</span>
@@ -377,10 +368,10 @@ footer{text-align:center;padding:32px 20px;color:#8494ab;font-size:12px;border-t
       </tr>
     </thead>
     <tbody>
-      <tr><td>Daily advisories</td><td>25</td><td class="yes">100</td><td class="yes">Unlimited</td></tr>
+      <tr><td>Advisories in the current feed</td><td>Live top ten</td><td class="yes">All</td><td class="yes">All</td></tr>
       <tr><td>Live threat dashboard</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
-      <tr><td>STIX 2.1 bundles</td><td>Public only</td><td class="yes">Full</td><td class="yes">Full</td></tr>
-      <tr><td>MITRE ATT&amp;CK v15 mapping</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+      <tr><td>STIX 2.1 bundles</td><td class="no">✗</td><td class="yes">Full</td><td class="yes">Full</td></tr>
+      <tr><td>MITRE ATT&amp;CK v15 mapping</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
       <tr><td>CISA KEV indicators</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
       <tr><td>Threat actor attribution</td><td class="no">✗</td><td class="pro-only">✓ PRO</td><td class="yes">✓</td></tr>
       <tr><td>Sigma detection rules</td><td class="no">✗</td><td class="pro-only">✓ PRO</td><td class="yes">✓</td></tr>
@@ -392,8 +383,8 @@ footer{text-align:center;padding:32px 20px;color:#8494ab;font-size:12px;border-t
       <tr><td>Weekly email threat brief</td><td class="no">✗</td><td class="pro-only">✓ PRO</td><td class="yes">✓</td></tr>
       <tr><td>REST API access</td><td>50/day</td><td class="yes">5,000/day</td><td class="yes">50,000/day</td></tr>
       <tr><td>SIEM webhook</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
-      <tr><td>Historical data</td><td>7 days</td><td>90 days</td><td class="yes">12 months</td></tr>
-      <tr><td>SLA / Priority support</td><td class="no">✗</td><td>Email</td><td class="yes">Priority</td></tr>
+      <tr><td>Historical data</td><td class="no">✗</td><td>90 days</td><td class="yes">12 months</td></tr>
+      <tr><td>Support response</td><td>Community forum</td><td>Email, 48h</td><td class="yes">Email and chat, 4h</td></tr>
       <tr><td>GST invoice</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
       <tr><td>Payment methods</td><td>—</td><td>Razorpay (UPI/Cards/NetBanking); Gumroad when offered on the checkout page</td><td>Invoice, Razorpay; Gumroad when offered on the checkout page</td></tr>
     </tbody>
@@ -413,7 +404,7 @@ footer{text-align:center;padding:32px 20px;color:#8494ab;font-size:12px;border-t
   <h2>Frequently Asked Questions</h2>
   <div class="faq-item">
     <div class="faq-q">Is there a free trial for PRO, Enterprise, or MSSP? <span>+</span></div>
-    <div class="faq-a">No. There is no free trial on any plan. The FREE tier is available without payment so you can evaluate the live feed and API first; for Enterprise or MSSP, <a href="/contact-enterprise.html" style="color:#38bdf8;">talk to sales</a> about a scoped evaluation. When you do subscribe, PRO, Enterprise, and MSSP are billed the full listed price immediately at checkout via Razorpay (or Gumroad, when the checkout page offers it); that payment is your first month, not a separate trial charge. Your API key is provisioned automatically the moment payment is confirmed — no manual review, no card-verification hold. Razorpay subscriptions renew automatically each billing period; you can cancel at any time, and access runs to the end of the period already paid for. Gumroad memberships renew until cancelled in Gumroad; Gumroad access grants do not auto-renew.</div>
+    <div class="faq-a">No. There is no free trial on any plan. The FREE tier is available without payment so you can evaluate the live top ten and the public API first; for Enterprise or MSSP, <a href="/contact-enterprise.html" style="color:#38bdf8;">talk to sales</a> about a scoped evaluation. When you do subscribe, PRO, Enterprise, and MSSP are billed the full listed price immediately at checkout via Razorpay (or Gumroad, when the checkout page offers it); that payment is your first month, not a separate trial charge. Your API key is provisioned automatically the moment payment is confirmed — no manual review, no card-verification hold. Razorpay subscriptions renew automatically each billing period; you can cancel at any time, and access runs to the end of the period already paid for. Gumroad memberships renew until cancelled in Gumroad; Gumroad access grants do not auto-renew.</div>
   </div>
   <div class="faq-item">
     <div class="faq-q">What payment methods are accepted? <span>+</span></div>
