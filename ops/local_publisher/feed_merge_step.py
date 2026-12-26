@@ -121,6 +121,9 @@ def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
             (copy / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(repo / name, copy / name)
     before = merge_tool.load_list((copy / "api" / "feed.json").read_bytes(), "api/feed.json")
+    remembered = read(ops / "state" / "official_scores.json")        # start from what the host already knows, as the real run will
+    if remembered:
+        write(fake / "state" / "official_scores.json", remembered)
     result = step(copy, state_dir, fake, earlier=before_install(ops))
     env = {**{k: v for k, v in os.environ.items() if not k.startswith("CLOUDFLARE_")}, "PYTHONPATH": str(copy), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1"}
     build = subprocess.run([sys.executable, "-m", "scripts.generate_api_manifests"], cwd=copy, env=env, capture_output=True, timeout=600)
@@ -142,7 +145,7 @@ def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
         result["wrong_ratings"] = sum(score is None or i.get("severity") not in (cvss_rating(score), "CRITICAL" if merge_tool.is_kev(i) or i.get("severity_basis") == "cisa_kev" else None) for i, score in rated)
         result["false_alarms"] = sum("exploitation confirmed" in str(i.get("recommended_sla_action")) and merge_tool.deadline(i)["recommended_sla_action"] != i["recommended_sla_action"] for i in pro["items"])
         checks = {"a patch deadline claims exploitation without evidence": result["false_alarms"] == 0,
-                  "the official scores could not be read": not result["scores"].get("error") and not result["scores"].get("unreachable"),
+                  "the official scores could not be read": not result["scores"].get("error") and (bool(remembered) or not result["scores"].get("unreachable")),
                   "a severity contradicts its CVSS score": result["wrong_ratings"] == 0,
                   "the next run would swap entries again": result["next_run_swaps"] == 0,
                   "an entry still lists a false indicator": result["false_indicators"] == 0,

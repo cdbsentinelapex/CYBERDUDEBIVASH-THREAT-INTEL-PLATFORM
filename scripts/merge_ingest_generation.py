@@ -154,13 +154,22 @@ def select(feed: list, added: list, repo: Path, now: datetime) -> list:
     for item in [i for i in others if not is_detailed(i)]:
         groups.setdefault(source(item), []).append(item)
     total, had = len(feed) + len(added), Counter(source(i) for i in feed if not is_kev(i))
+    limits = {name: max(int(min(share * CAP, share / (1 - share) * (total - len(rows) - held[name]))), had[name]) - held[name] for name, rows in groups.items()}
+    # Go back in time only until the feed is full, then choose the most severe rows of a large source within that period. Older severe rows would otherwise use up
+    # the source's share, miss the cap by their age, and leave its newest rows out as well.
+    room, period = max(CAP - len(protected), 0), Counter()
     kept = []
-    for name, rows in groups.items():
-        limit = int(min(share * CAP, share / (1 - share) * (total - len(rows) - held[name])))
+    for item in sorted((i for rows in groups.values() for i in rows), key=lambda i: (published(i), str(i.get("id"))), reverse=True):
+        name = source(item)
+        if sum(min(n, max(limits[k], 0)) for k, n in period.items()) >= room:
+            break
+        period[name] += 1
+    for name, rows in groups.items():                  # a small feed never shrinks because of the limit
+        rows.sort(key=lambda i: (published(i), str(i.get("id"))), reverse=True)
+        rows = rows[:period[name]]
         rows.sort(key=lambda i: (is_stale_source(i, now=now), diversity._prio(i)))
-        kept += rows[:max(max(limit, had[name]) - held[name], 0)]           # a small feed never shrinks because of the limit
-    kept.sort(key=lambda i: (published(i), str(i.get("id"))), reverse=True)
-    out = protected + kept[:max(CAP - len(protected), 0)]
+        kept += rows[:max(limits[name], 0)]
+    out = protected + kept
     return sorted(out, key=lambda i: (published(i), str(i.get("id"))), reverse=True)
 
 
