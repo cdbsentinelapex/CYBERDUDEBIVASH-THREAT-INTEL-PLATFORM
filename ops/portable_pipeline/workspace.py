@@ -26,7 +26,8 @@ from .util import atomic_write_json, canonical_json, iso, read_json_or, sha256_b
 SCHEMA = "cdb_workspace/1"
 SEAL_NAME = ".cdb-workspace.json"
 FILES_NAME = ".cdb-workspace.files.json"
-DEFAULT_PATHS: Tuple[str, ...] = ("scripts", "agent", "config", "ops")
+# The trust registry is a reviewed input of the collectors: without it every captured record lacks trust_score and is held at publication.
+DEFAULT_PATHS: Tuple[str, ...] = ("scripts", "agent", "config", "ops", "data/quality/source_trust_scores.json")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 SYNTHETIC_COMMIT = "0" * 40
 EXCLUDE_PARTS = {"__pycache__"}
@@ -144,7 +145,7 @@ def verify(dest: Path) -> Dict[str, Any]:
 
 def prepare(repo: Path, rev: str, dest: Path, *, paths: Sequence[str] = DEFAULT_PATHS, max_files: int = 60000, max_bytes: int = 512 * 1024 * 1024,
             timeout_s: float = 300.0, whole_tree: bool = False, exclude: Sequence[str] = ()) -> Dict[str, Any]:
-    """Export ``paths`` of one commit (default: scripts, agent, config, ops) into a sealed ``dest``.
+    """Export ``paths`` of one commit (default: DEFAULT_PATHS) into a sealed ``dest``.
 
     ``whole_tree=True`` (the *publisher layout*) exports the commit's entire tree except the ``exclude`` prefixes, because the publisher job was written
     for a full checkout (``VERSION``, ``.github/workflows``, ``data/``, ``api/``, ``workers/``, ``tests/`` ...). ``paths`` is then ignored. ``exclude`` entries
