@@ -7,7 +7,7 @@ pipeline stopped on 7 December 2026, so only CISA entries were added while the f
 This is a selection step, not a new policy. It uses the publisher checkout's own gates: provenance, TLP and rejected CVEs
 (select_publishable), source age (is_stale_source), duplicates (enforce_manifest_uniqueness) and source balance (diversity).
 The only value it fills is a missing trust_score, from the reviewed registry (see restore_trust); standard_names repeats the
-collector's values under the public field names.
+collector's values under the public field names. true_indicators removes values that are not indicators of compromise.
 The publisher applies its full boundary again afterwards.
 
   preview  read only: what would be added, what is held back and why, and how old the collection is
@@ -35,6 +35,11 @@ CAP = 500                                              # same public cap as p0_r
 CAPTURED = ("source_url", "source_name", "retrieval_timestamp", "publication_timestamp", "content_hash", "content_hash_scope", "evidence_count", "evidence_basis")
 MANIFEST = "data/stix/feed_manifest.json"
 DETAIL = ("report_url", "internal_report_url", "pdf_url", "iocs", "ttps", "mitre_techniques", "kill_chain_phases", "apex_ai", "stix_bundle", "stix_bundle_url", "confidence")
+INDICATOR_CLAIMS = ("iocs_by_type", "ioc_types", "ioc_counts", "indicator_count", "ioc_confidence", "ioc_threat_level", "ioc_paywall", "ioc_extraction_meta", "pseudo_iocs",
+                    "pseudo_ioc_count", "_ioc_hardened", "_ioc_hardened_at")
+CLAIM_TEXT = re.compile(r"\s*\b\d+ indicators? detected - upgrade to Pro for full IOC access\.")
+HASH = re.compile(r"(?:[0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64})")
+DEFANGED = re.compile(r"\[\.\]|\(\.\)|\[dot\]", re.I)
 
 
 class Refused(Exception):
@@ -176,6 +181,45 @@ def bring_back(feed: list, earlier: list) -> tuple[list, list]:
     return [i for i in feed if is_kev(i) or is_detailed(i) or id(i) in unique], back
 
 
+def is_named(value: str, item: dict) -> bool:
+    """The advisory's own text gives this value as an indicator: a file hash written out, or an address made unclickable (evil[.]com, hxxp://)."""
+    value = value.strip().lower()
+    text = " ".join(str(item.get(k) or "") for k in ("title", "description", "summary")).lower()
+    if HASH.fullmatch(value):
+        return value != str(item.get("content_hash")).lower() and bool(re.search(rf"(?<![0-9a-f]){value}(?![0-9a-f])", text))
+    marked = [DEFANGED.sub(".", w).replace("hxxp", "http") for w in text.split() if DEFANGED.search(w) or "hxxp" in w]
+    return bool(value) and any(re.search(rf"(?<![\w.-]){re.escape(value)}(?![\w-]|\.\w)", w) for w in marked)
+
+
+def true_indicators(item: dict) -> dict:
+    """The row with only the indicators its source names, and without counts, scores and sentences made from any others.
+
+    Automatic extraction can mistake a content hash, a code expression or a product name for an indicator. Such a value must not be published.
+    """
+    old = item.get("iocs") or []
+    kept = [o for o in old if is_named(str(o.get("value") or "") if isinstance(o, dict) else str(o), item)]
+    if len(kept) == len(old) and (kept or not any(item.get(k) for k in INDICATOR_CLAIMS if k[0] != "_")):
+        return item
+    out = {k: v for k, v in item.items() if k not in INDICATOR_CLAIMS}
+    out.update(iocs=kept, ioc_count=len(kept))
+    if isinstance(out.get("apex_ai_summary"), str):
+        out["apex_ai_summary"] = CLAIM_TEXT.sub("", out["apex_ai_summary"]).strip()
+    if isinstance(out.get("apex"), dict) and isinstance(out["apex"].get("ai_summary"), str):
+        out["apex"] = {**out["apex"], "ai_summary": CLAIM_TEXT.sub("", out["apex"]["ai_summary"]).strip()}
+    factors = out.get("confidence_factors") or []
+    counted = [f for f in factors if isinstance(f, dict) and str(f.get("factor")).startswith("iocs_")]
+    if counted:                                        # the score is the sum of its factors; its label follows from the same thresholds
+        from confidence_corroboration_engine import CONFIDENCE_THRESHOLDS, build_sla_recommendation
+        out["confidence_factors"] = [f for f in factors if f not in counted]
+        score = out["confidence_score_v2"] = max(out.get("confidence_score_v2", 0) - sum(f["weight"] for f in counted), 0)
+        label = next((name for name, least in sorted(CONFIDENCE_THRESHOLDS.items(), key=lambda t: -t[1]) if score >= least), "UNVERIFIED")
+        if label != out.get("confidence_label"):
+            out.update(confidence_label=label, confidence_rationale="Recalculated without indicators that the source does not name")
+            sla = build_sla_recommendation(out, label)
+            out.update(sla_priority=sla["sla_priority"], action_deadline_hours=sla["action_deadline_hours"], recommended_sla_action=sla["recommended_action"])
+    return out
+
+
 def merge(feed: list, collected: list, now: datetime, repo: Path, earlier: list | None = None) -> tuple[list, dict]:
     from intel_dedup_engine import _get_cve_ids, enforce_manifest_uniqueness
     from p0_r35_feed_prewrite_guard import select_publishable
@@ -205,7 +249,9 @@ def merge(feed: list, collected: list, now: datetime, repo: Path, earlier: list 
     added = [i for i in enforce_manifest_uniqueness(others + fresh)[0] if id(i) not in known]
     out = select(feed, added, repo, now)
     final = {id(i) for i in out}
-    return out, {
+    clean = [true_indicators(i) for i in out]
+    return clean, {
+        "indicators_corrected": sum(a is not b for a, b in zip(out, clean)),
         "feed_before": len(published_now), "collected": len(collected), "returned": sum(id(i) in final for i in back), "already_published": len(collected) - len(unseen),
         "too_old": len(unseen) - len(recent), "held": len(held),
         "held_reasons": dict(Counter(f"{h['reason_code']}: {h['reason'][:140]}" for h in held).most_common(8)),
@@ -272,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
             report["trust_restored"] = restore_trust(collected, a.evidence_root or a.repo)
             rows, counts = merge(feed, collected, now, a.repo, [i for p in a.earlier for i in load_list(p.read_bytes(), p.name)])
             report.update(counts)
-            if a.cmd == "apply" and (counts["added"] or counts["returned"]):
+            if a.cmd == "apply" and (counts["added"] or counts["returned"] or counts["indicators_corrected"]):
                 report["backup"] = str(replace(path, rows, hashlib.sha256(raw).hexdigest(), a.backup_dir, now))
                 report["written"] = True
     except (Refused, OSError, ValueError, KeyError, ImportError, AttributeError) as err:
