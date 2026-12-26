@@ -7,7 +7,7 @@
 param(
     [switch]$Apply, [switch]$Rollback, [switch]$RestoreFeed,
     [string]$Cdb = 'C:\CDB',
-    [string]$Sha = 'f73e4a634ea194f9401496a93fe3a8c2df2d2f8c',
+    [string]$Sha = '79ee9de330cafe0b543c437fef731a4e7756efd9',
     [string]$Repo = (Join-Path $Cdb 'repos/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM'),
     [string]$StateDir = (Join-Path $Cdb 'factory-live/portable/state')
 )
@@ -116,7 +116,7 @@ $null = New-Item -ItemType Directory -Path $Files -Force
 $Download = @'
 import hashlib, sys, urllib.request
 from pathlib import Path
-FILES = {"scripts/merge_ingest_generation.py": "c4bd41420fc6301700e3e8c9885aa1672daf21e6",
+FILES = {"scripts/merge_ingest_generation.py": "90a1b1754b24470ee6bdc24f2350c5891bf441c4",
          "ops/local_publisher/feed_merge_step.py": "30ec84c3cbd9d67c84fb8fccdf3048bc20d0d921",
          "agent/p0_r39_evidence.py": "30ec3dc2034026d238f9315f7cb87c546ef66d3b",
          "data/quality/source_trust_scores.json": "a94d0b0065497096350bcd16513e92b69d533065"}
