@@ -180,7 +180,7 @@ def test_a_collected_article_reaches_the_public_feed(host, tmp_path, capsys, mon
 
 def test_scripts_pin_the_committed_files_and_the_preview_never_applies():
     import re
-    for script, count in (("Invoke-FeedMergePreview.ps1", 3), ("Install-FeedMerge.ps1", 5)):
+    for script, count in (("Invoke-FeedMergePreview.ps1", 3), ("Install-FeedMerge.ps1", 6)):
         text = (REPO / "ops" / "local_publisher" / script).read_text(encoding="utf-8")
         pins = re.findall(r'"([a-z0-9_/]+\.(?:py|json))": "([0-9a-f]{40})"', text)
         assert len(pins) == count
