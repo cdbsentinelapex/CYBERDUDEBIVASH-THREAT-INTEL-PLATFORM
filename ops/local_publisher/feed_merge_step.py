@@ -112,7 +112,10 @@ def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
         floor = max(100, int((read(ops / "state" / "last_green.json").get("latest_count") or 100) * 0.9))
         ids = {i["id"] for i in pro["items"]}
         result.update(published=latest["count"], floor=floor, with_report=sum(bool(i.get("report_url")) for i in pro["items"]), cisa_lost=sum(merge_tool.is_kev(i) and i["id"] not in ids for i in before))
-        checks = {"too few advisories": min(latest["count"], pro["count"]) >= floor,
+        again = tool("preview", "--repo", copy, "--state-dir", state_dir, "--evidence-root", HOME, "--earlier", *before_install(ops))
+        result["next_run_swaps"] = again.get("added")
+        checks = {"the next run would swap entries again": result["next_run_swaps"] == 0,
+                  "too few advisories": min(latest["count"], pro["count"]) >= floor,
                   "the two public files disagree on time": pro["generated_at"] == manifest["generated_at"],
                   "a paid field is in the free file": not any(k in i for i in latest["items"] for k in PREMIUM),
                   "an advisory has no TLP label": all(i.get("tlp") for i in pro["items"]),
