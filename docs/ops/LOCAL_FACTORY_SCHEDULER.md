@@ -51,6 +51,9 @@ A monitor task may exit non-zero by design (for example a freshness checker retu
 
 Shipped example, from reading the real monitor: `CDB-APEX-INTEL-FRESHNESS-V1` (`apex_freshness_monitor_v1_0_1.py`) exits with the *production* state: 0 fresh, 2 warning (>= 4 h), 3 outage (non-200) or stale (>= 6 h), 4 unknown (bad schema / transport failure), 5 HOLD (wrong identity, STOP marker, local failure). So `ok_results` is `[0, 2, 3]`; 4 and 5 still alert because they mean the monitor itself is unhealthy. Production-state alerts come from the factory's `freshness-watchdog`, so the two do not double-alert.
 
+## Health check of the whole computer
+`ops/local_factory/windows/Get-CdbFactoryHealth.ps1` checks jobs, sleep and restarts, publisher gaps, security state, secure connections, alerts, backups and disk, and lists findings by urgency. It is read-only: its only write is its own report in `C:\CDB\tmp`. `tests/test_factory_health.py` allows only the reviewed commands and checks the masking. Run it in an elevated PowerShell 7 window and read the report before you share it.
+
 ## Not covered yet (honest list)
 - Verified on the Windows host (2026-12-02): selftest, registry, NTFS locking, the task-listing adapter, the production health probe over the host's TLS. **Not yet run on Windows:** `Start-ScheduledTask` triggering (`run_and_wait`), `Register-CdbFactoryTasks.ps1 -Apply`, alert delivery.
 - The P1 customer-data jobs in the takeover doc (dashboard feeds, AI tracker, status.json, detection rules, SLA heartbeat) are not implemented here; add them as jobs once their commands are known.
