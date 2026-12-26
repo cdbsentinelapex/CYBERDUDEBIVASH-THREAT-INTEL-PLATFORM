@@ -305,6 +305,12 @@ def add_techniques(items: list) -> int:
     return sum(map_item(i) for i in items if not is_kev(i) and not is_detailed(i))
 
 
+def add_nvd_content(items: list, book: dict) -> int:
+    """What the NVD record says about the one CVE a row is about: description, weakness type, affected products and links, in place. Returns how many changed."""
+    from nvd_content import describe
+    return sum(describe(i, book) for i in items if not is_kev(i))
+
+
 def merge(feed: list, collected: list, now: datetime, repo: Path, earlier: list | None = None, book: dict | None = None) -> tuple[list, dict]:
     from intel_dedup_engine import _get_cve_ids, enforce_manifest_uniqueness
     from p0_r35_feed_prewrite_guard import select_publishable
@@ -340,8 +346,9 @@ def merge(feed: list, collected: list, now: datetime, repo: Path, earlier: list 
     clean = [true_indicators(i) for i in out]
     labelled = add_confidence(clean) if book else 0
     mapped = add_techniques(clean) if book else 0      # after the scores: some techniques follow from the CVSS vector
+    detailed = add_nvd_content(clean, book) if book else 0
     return clean, {
-        "scores_updated": scored, "confidence_added": labelled, "techniques_updated": mapped, "with_techniques": sum(bool(i.get("attck_technique_ids")) for i in clean), "with_cvss": sum(i.get("cvss_score") is not None for i in clean), "with_epss": sum(i.get("epss_score") is not None for i in clean),
+        "nvd_content_updated": detailed, "with_nvd_content": sum(bool(i.get("nvd_record")) for i in clean), "scores_updated": scored, "confidence_added": labelled, "techniques_updated": mapped, "with_techniques": sum(bool(i.get("attck_technique_ids")) for i in clean), "with_cvss": sum(i.get("cvss_score") is not None for i in clean), "with_epss": sum(i.get("epss_score") is not None for i in clean),
         "indicators_corrected": sum(a is not b for a, b in zip(out, clean)),
         "feed_before": len(published_now), "collected": len(collected), "returned": sum(id(i) in final for i in back), "already_published": len(collected) - len(unseen),
         "too_old": len(unseen) - len(recent), "held": len(held),
@@ -411,7 +418,7 @@ def main(argv: list[str] | None = None) -> int:
             rows, counts = merge(feed, collected, now, a.repo, [i for p in a.earlier for i in load_list(p.read_bytes(), p.name)],
                                  json.loads(a.scores.read_text(encoding="utf-8")) if a.scores and a.scores.is_file() else None)
             report.update(counts)
-            if a.cmd == "apply" and (counts["added"] or counts["returned"] or counts["indicators_corrected"] or counts["scores_updated"] or counts["confidence_added"] or counts["techniques_updated"]):
+            if a.cmd == "apply" and (counts["added"] or counts["returned"] or counts["indicators_corrected"] or counts["scores_updated"] or counts["confidence_added"] or counts["techniques_updated"] or counts["nvd_content_updated"]):
                 report["backup"] = str(replace(path, rows, hashlib.sha256(raw).hexdigest(), a.backup_dir, now))
                 report["written"] = True
     except (Refused, OSError, ValueError, KeyError, ImportError, AttributeError) as err:

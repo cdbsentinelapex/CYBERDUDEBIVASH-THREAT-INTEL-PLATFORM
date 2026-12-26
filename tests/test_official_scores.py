@@ -69,7 +69,7 @@ def test_answers_are_remembered_and_failures_change_nothing():
 
     def nvd(cves):
         calls.append(cves)
-        return {cve(1): [9.8, V98, "NVD"], cve(2): None}
+        return {cve(1): {"row": [9.8, V98, "NVD"], "info": {"status": "Analyzed"}}, cve(2): {"row": None, "info": None}}
 
     def go(b, now, nvd=nvd, epss=lambda c: {cve(1): {"epss": 0.1, "date": "2026-12-25"}}, n=3, **k):
         return Q.refresh(b, [cve(i) for i in range(1, n + 1)], now, nvd=nvd, epss=epss, pause=0, **k)
