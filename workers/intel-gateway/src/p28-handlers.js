@@ -330,7 +330,7 @@ export function buildP28ActionCenterBlock(item) {
     huntItems.push({ priority, action: "Review available network/identity/endpoint telemetry for lateral-movement evidence.", owner: "Threat Hunting" });
   }
   if ((item.mitre_tactics || []).length > 0) {
-    const tactics = item.mitre_tactics.slice(0, 3).join(", ");
+    const tactics = item.mitre_tactics.slice(0, 3).map(t => (t && typeof t === 'object' ? t.id || t.tactic || t.name || '' : t)).join(", ");
     huntItems.push({ priority: "STANDARD", action: `Validate ATT&CK mappings against customer telemetry for: ${tactics}.`, owner: "Threat Hunting" });
   }
   if (huntItems.length === 0) {
@@ -373,12 +373,13 @@ export function buildP28ActionCenterBlock(item) {
     </div>`;
   };
 
-  const actLabel = actScore >= 80 ? "HIGH ACTIONABILITY" : actScore >= 50 ? "MEDIUM ACTIONABILITY" : "LOW ACTIONABILITY";
-  const actColor = actScore >= 80 ? "#22c55e" : actScore >= 50 ? "#f59e0b" : "#ef4444";
+  const actTotal = actScore.total ?? actScore;
+  const actLabel = actTotal >= 80 ? "HIGH ACTIONABILITY" : actTotal >= 50 ? "MEDIUM ACTIONABILITY" : "LOW ACTIONABILITY";
+  const actColor = actTotal >= 80 ? "#22c55e" : actTotal >= 50 ? "#f59e0b" : "#ef4444";
   const body = `
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
       <span style="color:${actColor};font-size:12px;font-weight:700;">${actLabel}</span>
-      <span style="color:#374151;font-size:11px;">Actionability Score: ${actScore}/100</span>
+      <span style="color:#374151;font-size:11px;">Actionability Score: ${actTotal}/100</span>
     </div>
     ${_queueSection("Remediation Validation Queue", _QUEUE_COLORS.patch, patchItems)}
     ${_queueSection("Threat Hunt Queue", _QUEUE_COLORS.hunt, huntItems)}
@@ -418,7 +419,7 @@ function _buildRoleGuidance(item) {
   const hasCve = (item.cve_ids || []).length > 0 || String(item.title || "").includes("CVE-");
   const hasIoc = Number.parseInt(item.ioc_count || 0, 10) > 0;
   const hasSig = Boolean((item.apex && item.apex.sigma_rule) || item.sigma_rule);
-  const tactics = (item.mitre_tactics || []).slice(0, 4).join(", ") || "see advisory";
+  const tactics = (item.mitre_tactics || []).slice(0, 4).map(t => (t && typeof t === 'object' ? t.id || t.tactic || t.name || '' : t)).join(", ") || "see advisory";
   const cveList = (item.cve_ids || []).slice(0, 3).join(", ") || "advisory reference";
   const metric = cvss != null ? `CVSS ${cvss.toFixed(1)}`
     : risk != null ? `APEX risk ${risk.toFixed(1)}/10 (not CVSS)`

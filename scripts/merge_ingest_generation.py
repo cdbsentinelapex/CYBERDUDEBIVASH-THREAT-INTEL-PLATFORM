@@ -311,6 +311,33 @@ def add_nvd_content(items: list, book: dict) -> int:
     return sum(describe(i, book) for i in items if not is_kev(i))
 
 
+REPORT_LINKS = {"patch", "vendor_advisory", "code_change", "release"}
+
+
+def add_report_evidence(items: list) -> int:
+    """The evidence record that the gateway's publication check reads, for collected rows with a vendor advisory, patch, code change or release link.
+
+    It only restates what the row already holds, and the check itself decides whether a report opens. Rows that lose their link lose it again.
+    Returns how many changed.
+    """
+    from official_scores import own_cve
+    from p20_evidence_chain_enricher import build_evidence_chain
+    names, changed = ("evidence_chain", "cve", "ttp_count"), 0
+    for item in items:
+        if is_kev(item) or is_detailed(item):
+            continue
+        before = json.dumps([item.get(k) for k in names], sort_keys=True)
+        cve, links = own_cve(item), (item.get("nvd_record") or {}).get("references", [])
+        for k in names:
+            item.pop(k, None)
+        if cve and any(r["kind"] in REPORT_LINKS for r in links):
+            item.update(evidence_chain=build_evidence_chain(item), cve=[cve])
+            if item.get("attck_techniques"):
+                item["ttp_count"] = len(item["attck_techniques"])
+        changed += json.dumps([item.get(k) for k in names], sort_keys=True) != before
+    return changed
+
+
 def merge(feed: list, collected: list, now: datetime, repo: Path, earlier: list | None = None, book: dict | None = None) -> tuple[list, dict]:
     from intel_dedup_engine import _get_cve_ids, enforce_manifest_uniqueness
     from p0_r35_feed_prewrite_guard import select_publishable
@@ -347,8 +374,9 @@ def merge(feed: list, collected: list, now: datetime, repo: Path, earlier: list 
     labelled = add_confidence(clean) if book else 0
     mapped = add_techniques(clean) if book else 0      # after the scores: some techniques follow from the CVSS vector
     detailed = add_nvd_content(clean, book) if book else 0
+    evidenced = add_report_evidence(clean)             # last: it restates the finished row
     return clean, {
-        "nvd_content_updated": detailed, "with_nvd_content": sum(bool(i.get("nvd_record")) for i in clean), "scores_updated": scored, "confidence_added": labelled, "techniques_updated": mapped, "with_techniques": sum(bool(i.get("attck_technique_ids")) for i in clean), "with_cvss": sum(i.get("cvss_score") is not None for i in clean), "with_epss": sum(i.get("epss_score") is not None for i in clean),
+        "report_evidence_updated": evidenced, "with_report_evidence": sum(bool(i.get("evidence_chain")) and not is_detailed(i) for i in clean), "nvd_content_updated": detailed, "with_nvd_content": sum(bool(i.get("nvd_record")) for i in clean), "scores_updated": scored, "confidence_added": labelled, "techniques_updated": mapped, "with_techniques": sum(bool(i.get("attck_technique_ids")) for i in clean), "with_cvss": sum(i.get("cvss_score") is not None for i in clean), "with_epss": sum(i.get("epss_score") is not None for i in clean),
         "indicators_corrected": sum(a is not b for a, b in zip(out, clean)),
         "feed_before": len(published_now), "collected": len(collected), "returned": sum(id(i) in final for i in back), "already_published": len(collected) - len(unseen),
         "too_old": len(unseen) - len(recent), "held": len(held),
@@ -418,7 +446,7 @@ def main(argv: list[str] | None = None) -> int:
             rows, counts = merge(feed, collected, now, a.repo, [i for p in a.earlier for i in load_list(p.read_bytes(), p.name)],
                                  json.loads(a.scores.read_text(encoding="utf-8")) if a.scores and a.scores.is_file() else None)
             report.update(counts)
-            if a.cmd == "apply" and (counts["added"] or counts["returned"] or counts["indicators_corrected"] or counts["scores_updated"] or counts["confidence_added"] or counts["techniques_updated"] or counts["nvd_content_updated"]):
+            if a.cmd == "apply" and (counts["added"] or counts["returned"] or counts["indicators_corrected"] or counts["scores_updated"] or counts["confidence_added"] or counts["techniques_updated"] or counts["nvd_content_updated"] or counts["report_evidence_updated"]):
                 report["backup"] = str(replace(path, rows, hashlib.sha256(raw).hexdigest(), a.backup_dir, now))
                 report["written"] = True
     except (Refused, OSError, ValueError, KeyError, ImportError, AttributeError) as err:

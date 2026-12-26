@@ -122,7 +122,7 @@ export function buildP29EINBlock(item) {
       <span style="color:#94a3b8;font-size:10px;min-width:180px;">${esc(e.label)}</span>
       <div style="flex:1;">${_meter(e.score, color)}</div>
       <span style="color:${color};font-size:10px;font-weight:700;min-width:34px;text-align:right;">${e.score}%</span>
-      <span style="color:#6b7280;font-size:9px;min-width:80px;text-align:right;">${esc(e.tier)}</span>
+      <span style="color:#6b7280;font-size:9px;min-width:80px;text-align:right;">${esc(e.tier?.label || e.tier)}</span>
     </div>`;
   }).join("");
 

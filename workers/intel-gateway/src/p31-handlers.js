@@ -701,7 +701,7 @@ export function buildP31KnowledgeGraphBlock(item) {
   const tacticNodes = en.tactics.slice(0, 5).map(t =>
     `<div style="display:inline-flex;align-items:center;gap:4px;background:#8b5cf611;border:1px solid #8b5cf633;border-radius:4px;padding:3px 8px;margin:2px;">
       <span style="color:#8b5cf6;font-size:9px;">? TACTIC</span>
-      <span style="color:#c4b5fd;font-size:10px;">${esc(String(t))}</span>
+      <span style="color:#c4b5fd;font-size:10px;">${esc(String((t && typeof t === 'object' ? t.tactic || t.name || t.id : t) || ''))}</span>
     </div>`).join("");
 
   const iocNodes = en.iocTypes.slice(0, 5).map(t =>

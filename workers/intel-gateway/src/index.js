@@ -197,6 +197,7 @@ import {
 // MALWARE TITAN: indicator reputation and saved analyses; see malware-titan.js.
 import { TITAN_DO_PREFIX, TITAN_PREFIX, readBoundedJson, routeMalwareTitan, titanEnabled } from './malware-titan.js';
 import { enforceScopeMiddleware as titanScopeCheck } from './api-extensions.js';
+import { reportItem, buildNvdRecordBlock, buildTechniqueBlock, withReportLinks, addFeedReports } from './report-content.js';
 // Issue #288: Durable Object class the Workers runtime instantiates via the
 // GUMROAD_PROVISIONING_LOCK binding (wrangler.toml). Must be a named export
 // of the Worker's main module -- see gumroad-provisioning-lock.js's header
@@ -1437,7 +1438,10 @@ async function buildCertifiedReportsFeed(env, ctx, { limit, feedType }) {
     }
   }
 
-  const customerReady = evaluated.filter(e => e.publication_status === "CUSTOMER_READY").map(e => e.entry);
+  // The stored list only grows when the report files are rebuilt. Advisories whose report opens straight from the feed belong in it as well.
+  const isPublic = item => (Object.hasOwn(item, "tlp") || Object.hasOwn(item, "tlp_label")) && publicTlpJsonVerified(item);
+  const added = addFeedReports(byId, new Set(raw.reports.map(r => String(r?.id || "").replace(/\.html?$/, ""))), isPublic);
+  const customerReady = evaluated.filter(e => e.publication_status === "CUSTOMER_READY").map(e => e.entry).concat(added);
   // Deterministic ordering: newest first by timestamp, ties broken by id --
   // Test Matrix item 26 (no arbitrary/unstable ordering). An unparseable
   // timestamp yields NaN from getTime(); `|| 0` normalizes it so such
@@ -1457,9 +1461,9 @@ async function buildCertifiedReportsFeed(env, ctx, { limit, feedType }) {
     generated_at: raw.generated_at || null,
     validated_at: new Date().toISOString(),
     policy_version: CERTIFICATION_POLICY_VERSION,
-    total_candidates: raw.reports.length,
+    total_candidates: raw.reports.length + added.length,
     customer_ready_count: customerReady.length,
-    withheld_count: raw.reports.length - customerReady.length,
+    withheld_count: raw.reports.length + added.length - customerReady.length,
     // total_reports: UNCHANGED historical meaning -- the true report-catalog
     // size (scripts/build_reports_index.py's len(all_report_paths), passed
     // through from the registry raw.total_reports), NOT the gated count.
@@ -1469,7 +1473,7 @@ async function buildCertifiedReportsFeed(env, ctx, { limit, feedType }) {
     // customer-ready count would silently break that comparison and regress
     // the displayed catalogue size. Use customer_ready_count/withheld_count
     // above for the gated numbers this fix introduces.
-    total_reports: (typeof raw.total_reports === "number") ? raw.total_reports : raw.reports.length,
+    total_reports: ((typeof raw.total_reports === "number") ? raw.total_reports : raw.reports.length) + added.length,
     reports_listed: listed.length,
     reports: listed,
   };
@@ -1588,9 +1592,12 @@ function generateIntelReport(item, reqPath, items = []) {
   const tKev = kev ? secTitle("Known Exploited Vulnerability") : "";
   const tRisk = secTitle("Risk Assessment");
   const tSurface = (threatType || threatCat || attackVector || products.length || tags.length) ? secTitle("Attack Surface") : "";
+  const techniqueBlock = buildTechniqueBlock(item, "");
   const tKill = ttps.length ? secTitle("MITRE ATT&CK") : "";
+  const tInferred = techniqueBlock ? secTitle("Possible MITRE ATT&CK Techniques") : "";
   const tActor = secTitle("Threat Actor Attribution");
   const tIoc = iocCount > 0 ? secTitle("Indicators of Compromise") : "";
+  const tNvd = buildNvdRecordBlock(item, "") ? secTitle("Affected Versions, Weakness and Links") : "";
   const tAction = secTitle("Recommended Actions");
   const tMeta = secTitle("Provenance");
   const tLinks = secTitle("Distribution");
@@ -1765,6 +1772,7 @@ ${commercialGateBanner}
   </div>` : ""}
 
   <!-- S5: MITRE ATT&CK Kill Chain -->
+  ${techniqueBlock ? buildTechniqueBlock(item, tInferred) : ""}
   ${ttps.length ? `
   <div class="sec">
     <div class="sec-title">${tKill}</div>
@@ -1806,6 +1814,8 @@ ${commercialGateBanner}
       Public TAXII discovery is <a href="/taxii/">/taxii/</a>. Paid STIX collections and the Enterprise MISP export are in <a href="/api-docs.html#taxii">the API reference</a>.
     </div>
   </div>` : ""}
+
+  ${buildNvdRecordBlock(item, tNvd)}
 
   <!-- S8: Recommended Actions & Remediation -->
   <div class="sec" style="border-color:rgba(0,212,170,.15);">
@@ -7424,6 +7434,7 @@ async function handleRequest(request, env, ctx) {
       }
       const unavailable = denyNonFreshLiveFeed(data);
       if (unavailable) return jsonResp(unavailable.body, unavailable.status, unavailable.headers);
+      if (Array.isArray(data.items)) data = { ...data, items: withReportLinks(data.items, env.ADVISORY_PDF_DELIVERY === 'enabled') };
       return jsonResp(data, 200, { "Cache-Control": "private, no-store" });
     }
     data = await r2Get(env, LATEST_JSON_KEY);
@@ -8143,7 +8154,7 @@ async function handleRequest(request, env, ctx) {
         // rules, and actor attribution never get baked into the public cache.
         // The `items` context array is masked too: some block builders (e.g.
         // P31 campaign/entity blocks) cross-reference it for attribution.
-        const maskedLegacyItem  = applyTierGateV2(legacyItem, "free", null);
+        const maskedLegacyItem  = reportItem(applyTierGateV2(legacyItem, "free", null), legacyItem);
         const maskedLegacyItems = (legacyFeed.items || []).map(i => applyTierGateV2(i, "free", null));
         // RX-PUB-A0 FIX: this Worker-side JS render is a distinct, independent
         // implementation from the authoritative Python generator
@@ -8212,7 +8223,7 @@ async function handleRequest(request, env, ctx) {
       const fallbackFeed = await loadFeedItems(env);
       // Same reasoning as the legacy-slug branch above: public, permanently
       // cached HTML with no per-viewer variation -- always mask.
-      const maskedFallbackItem  = applyTierGateV2(fallbackItem, "free", null);
+      const maskedFallbackItem  = reportItem(applyTierGateV2(fallbackItem, "free", null), fallbackItem);
       const maskedFallbackItems = (fallbackFeed.items || []).map(i => applyTierGateV2(i, "free", null));
       // RX-PUB-A0 FIX: see matching comment in the legacy-slug branch above --
       // this Worker-side JS render must never write into the canonical R2

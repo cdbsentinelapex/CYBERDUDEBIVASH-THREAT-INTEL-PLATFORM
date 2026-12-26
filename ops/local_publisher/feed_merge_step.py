@@ -97,7 +97,7 @@ def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, ea
         result["scores"] = refresh_scores(repo, state_dir, scores, now, earlier)
         r = tool("apply", "--repo", repo, "--state-dir", state_dir, "--evidence-root", HOME, "--backup-dir", backups,
                  "--scores", scores, "--earlier", *earlier)
-        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "indicators_corrected", "scores_updated", "confidence_added", "techniques_updated", "with_techniques", "nvd_content_updated", "with_nvd_content", "with_cvss", "with_epss", "held", "feed_after", "refused") if k in r})
+        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "indicators_corrected", "scores_updated", "confidence_added", "techniques_updated", "with_techniques", "nvd_content_updated", "with_nvd_content", "report_evidence_updated", "with_report_evidence", "with_cvss", "with_epss", "held", "feed_after", "refused") if k in r})
         if r["written"]:
             write(record, {"applied_at": now.isoformat(timespec="seconds"), "attempts": last["attempts"] if unpublished else 1,
                            "backup": last["backup"] if unpublished else r["backup"]})
@@ -108,6 +108,10 @@ def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, ea
         if str(old) != keep and old.stat().st_mtime < (now - timedelta(days=KEEP_DAYS)).timestamp():
             old.unlink()
     return result
+
+
+def values(x) -> int:
+    return 1 + sum(map(values, x if isinstance(x, list) else x.values() if isinstance(x, dict) else ()))
 
 
 def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
@@ -142,6 +146,12 @@ def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
         result["false_indicators"] = sum(merge_tool.true_indicators(i) is not i for i in pro["items"])
         result["next_run_techniques"] = again.get("techniques_updated")
         result["next_run_content"] = again.get("nvd_content_updated")
+        result["next_run_evidence"] = again.get("report_evidence_updated")
+        result["feed_values"] = max(values(pro), values(read(copy / "api" / "v1" / "intel" / "apex.json")))
+        result["wrong_evidence"] = sum(
+            i["evidence_chain"]["source_url"] != i.get("source_url") or i.get("cve") != [i["nvd_record"]["cve_id"]] or i.get("ttp_count", 0) != len(i.get("attck_techniques") or [])
+            or not any(r["kind"] in merge_tool.REPORT_LINKS for r in i["nvd_record"].get("references", []))
+            for i in pro["items"] if i.get("evidence_chain") and not merge_tool.is_detailed(i) and not merge_tool.is_kev(i))
         import attack_evidence
         import nvd_content
         import official_scores
@@ -155,7 +165,11 @@ def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
         rated = [(i, verified_cvss(i)) for i in pro["items"] if i.get("cvss_vector")]
         result["wrong_ratings"] = sum(score is None or i.get("severity") not in (cvss_rating(score), "CRITICAL" if merge_tool.is_kev(i) or i.get("severity_basis") == "cisa_kev" else None) for i, score in rated)
         result["false_alarms"] = sum("exploitation confirmed" in str(i.get("recommended_sla_action")) and merge_tool.deadline(i)["recommended_sla_action"] != i["recommended_sla_action"] for i in pro["items"])
-        checks = {"no entry got content from NVD": len(told) > 0,
+        checks = {"the feed is too large for the gateway": result["feed_values"] <= MAX_VALUES,
+                  "no entry got report evidence": result.get("with_report_evidence", 0) > 0,
+                  "report evidence does not match its entry": result["wrong_evidence"] == 0,
+                  "the next run would change report evidence again": result["next_run_evidence"] == 0,
+                  "no entry got content from NVD": len(told) > 0,
                   "an entry differs from its NVD record": result["wrong_content"] == 0,
                   "NVD content is in the free file": not any("nvd_record" in i or "affected_products" in i for i in latest["items"]),
                   "the next run would change NVD content again": result["next_run_content"] == 0,

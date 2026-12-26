@@ -120,3 +120,21 @@ def test_damaged_records_do_not_stop_the_step(monkeypatch):
     monkeypatch.setattr("official_scores.safe_urlopen", lambda *a, **k: io.BytesIO(body))
     assert Q.ask_nvd([CVE]) == {CVE: {"row": None, "info": None}}
     assert N.read({"id": CVE})["links"] == []
+
+
+def test_report_evidence_only_with_a_real_link_and_gone_again_with_it():
+    fix, plain = N.read(record()), N.read(record(references=[link("https://blog.example.com/post")]))
+    item, unlinked, plainrow = row(published_at="2026-12-25T00:00:00Z", attck_techniques=[{"id": "T1059"}]), row(id="intel--2"), row(id="intel--3")
+    M.add_nvd_content([item], book(fix))
+    M.add_nvd_content([unlinked], book(plain))
+    kev, detailed = row(id="kev--cve-2026-10001"), row(id="intel--4", report_url="https://intel.example/r", nvd_record=item["nvd_record"], evidence_chain={"theirs": 1})
+    rows = [item, unlinked, plainrow, kev, detailed]
+    assert M.is_detailed(detailed) and M.add_report_evidence(rows) == 1 and M.add_report_evidence(rows) == 0
+    chain = item["evidence_chain"]
+    assert item["cve"] == [CVE] and item["ttp_count"] == 1 and chain["source_url"] == item["source_url"] and chain["corroboration_count"] == 0
+    assert not M.is_detailed(item) and "report_url" not in item                              # still a collected row for the next run
+    assert detailed["evidence_chain"] == {"theirs": 1} and not any("evidence_chain" in i for i in (unlinked, plainrow, kev))
+    del item["attck_techniques"]
+    assert M.add_report_evidence(rows) == 1 and "ttp_count" not in item
+    item["nvd_record"]["references"] = []
+    assert M.add_report_evidence(rows) == 1 and not {"evidence_chain", "cve", "ttp_count"} & set(item)
