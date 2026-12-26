@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Official CVSS (NVD) and EPSS (FIRST.org) scores for collected advisories, kept in one small file between runs.
+"""Official CVSS (NVD) and EPSS (FIRST.org) scores for collected advisories, kept in one file between runs, with the rest of the NVD record.
 
   refresh  asks NVD and FIRST.org about CVEs that have no recent answer. Bounded by time; a failed request changes nothing.
   rate     writes the remembered answers into advisories, by the rules of severity_epss_truth (the platform's one place for them).
@@ -18,7 +18,9 @@ from datetime import datetime, timedelta, timezone
 
 try:  # run as `python scripts/<name>.py`
     from cdb_safe_http import safe_urlopen
+    import nvd_content
 except ImportError:  # imported as `scripts.<name>`
+    from scripts import nvd_content
     from scripts.cdb_safe_http import safe_urlopen
 
 NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
@@ -56,13 +58,20 @@ def official_cvss(metrics: dict) -> list | None:
     return min(found, key=lambda f: f[0])[1] if found else None
 
 
+def content_of(record: dict) -> dict | None:           # an odd record must not cost its whole batch the scores
+    try:
+        return nvd_content.read(record)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def ask_nvd(cves: list[str], timeout: int = 30) -> dict | None:
-    """{cve: [score, vector, source] or None} for the CVEs NVD knows, or None when it cannot be reached."""
+    """{cve: {"row": [score, vector, source] or None, "info": nvd_content.read}} for the CVEs NVD knows, or None when it cannot be reached."""
     req = urllib.request.Request(f"{NVD_URL}?{urllib.parse.urlencode({'cveIds': ','.join(cves)}, safe=',')}", headers={"User-Agent": "CDB-SENTINEL-APEX/official-scores"})
     try:
         with safe_urlopen(req, timeout=timeout, allowed_schemes={"https"}) as resp:
             doc = json.loads(resp.read(32 * 1024 * 1024).decode("utf-8"))
-        rows = {str(v["cve"]["id"]).upper(): official_cvss(v["cve"].get("metrics") or {}) for v in doc["vulnerabilities"]}
+        rows = {str(v["cve"]["id"]).upper(): {"row": official_cvss(v["cve"].get("metrics") or {}), "info": content_of(v["cve"])} for v in doc["vulnerabilities"]}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
     return {c: rows[c] for c in cves if c in rows}
@@ -87,7 +96,7 @@ def refresh(book: dict, cves: list[str], now: datetime, budget: float = 75.0, nv
             asked["epss"] = len(want)
             book["epss"].update({c: {"at": stamp, "row": rows.get(c)} for c in want})
     known = book.setdefault("cvss", {})
-    want = [c for c in cves if due(known.get(c), SCORED_HOURS if (known.get(c) or {}).get("row") else UNSCORED_HOURS)]
+    want = [c for c in cves if "info" not in known.get(c, {}) or due(known[c], SCORED_HOURS if known[c].get("row") else UNSCORED_HOURS)]
     for n in range(0, len(want), NVD_BATCH):
         if n and time.monotonic() - started + pause > budget:
             break
@@ -99,8 +108,9 @@ def refresh(book: dict, cves: list[str], now: datetime, budget: float = 75.0, nv
             asked["unreachable"].append("NVD")
             break
         asked["cvss"] += len(batch)
-        for c in batch:                                # a rating that was there stays until NVD gives another
-            known[c] = {"at": stamp, "row": rows.get(c) or (known.get(c) or {}).get("row")}
+        for c in batch:                                # what was there stays until NVD gives something else
+            new, old = rows.get(c) or {}, known.get(c) or {}
+            known[c] = {"at": stamp, "row": new.get("row") or old.get("row"), "info": new.get("info") or old.get("info")}
     asked["waiting"] = sum(c not in known for c in cves)
     for part in ("epss", "cvss"):
         for c in [c for c, e in book[part].items() if c not in cves and due(e, KEEP_DAYS * 24)]:

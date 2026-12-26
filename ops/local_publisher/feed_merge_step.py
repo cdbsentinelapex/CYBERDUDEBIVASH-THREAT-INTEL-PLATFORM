@@ -97,7 +97,7 @@ def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, ea
         result["scores"] = refresh_scores(repo, state_dir, scores, now, earlier)
         r = tool("apply", "--repo", repo, "--state-dir", state_dir, "--evidence-root", HOME, "--backup-dir", backups,
                  "--scores", scores, "--earlier", *earlier)
-        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "indicators_corrected", "scores_updated", "confidence_added", "techniques_updated", "with_techniques", "with_cvss", "with_epss", "held", "feed_after", "refused") if k in r})
+        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "indicators_corrected", "scores_updated", "confidence_added", "techniques_updated", "with_techniques", "nvd_content_updated", "with_nvd_content", "with_cvss", "with_epss", "held", "feed_after", "refused") if k in r})
         if r["written"]:
             write(record, {"applied_at": now.isoformat(timespec="seconds"), "attempts": last["attempts"] if unpublished else 1,
                            "backup": last["backup"] if unpublished else r["backup"]})
@@ -141,14 +141,25 @@ def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
         result["next_run_swaps"] = again.get("added")
         result["false_indicators"] = sum(merge_tool.true_indicators(i) is not i for i in pro["items"])
         result["next_run_techniques"] = again.get("techniques_updated")
+        result["next_run_content"] = again.get("nvd_content_updated")
         import attack_evidence
+        import nvd_content
+        import official_scores
+        kept = read(fake / "state" / "official_scores.json").get("cvss", {})
+        told = [(i, (kept.get(official_scores.own_cve(i)) or {}).get("info")) for i in pro["items"] if i.get("nvd_record")]
+        result["with_link"] = sum(any(r["kind"] != "other" for r in i["nvd_record"].get("references", [])) for i, _ in told)
+        result["wrong_content"] = sum(not info or i["nvd_record"] != nvd_content.record_for(i, official_scores.own_cve(i), info) for i, info in told)
         ours = [i for i in pro["items"] if attack_evidence.ours(i)]
         result["wrong_techniques"] = sum(i["attck_techniques"] != attack_evidence.techniques(i) for i in ours)
         from severity_epss_truth import cvss_rating, verified_cvss
         rated = [(i, verified_cvss(i)) for i in pro["items"] if i.get("cvss_vector")]
         result["wrong_ratings"] = sum(score is None or i.get("severity") not in (cvss_rating(score), "CRITICAL" if merge_tool.is_kev(i) or i.get("severity_basis") == "cisa_kev" else None) for i, score in rated)
         result["false_alarms"] = sum("exploitation confirmed" in str(i.get("recommended_sla_action")) and merge_tool.deadline(i)["recommended_sla_action"] != i["recommended_sla_action"] for i in pro["items"])
-        checks = {"new entries got no ATT&CK techniques": len(ours) > 0,
+        checks = {"no entry got content from NVD": len(told) > 0,
+                  "an entry differs from its NVD record": result["wrong_content"] == 0,
+                  "NVD content is in the free file": not any("nvd_record" in i or "affected_products" in i for i in latest["items"]),
+                  "the next run would change NVD content again": result["next_run_content"] == 0,
+                  "new entries got no ATT&CK techniques": len(ours) > 0,
                   "a technique has no basis in the published entry": result["wrong_techniques"] == 0,
                   "the next run would change techniques again": result["next_run_techniques"] == 0,
                   "a patch deadline claims exploitation without evidence": result["false_alarms"] == 0,
