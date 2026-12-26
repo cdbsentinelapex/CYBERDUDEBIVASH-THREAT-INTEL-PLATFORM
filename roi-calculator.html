@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ROI Calculator — SENTINEL APEX Threat Intelligence</title>
-<meta name="description" content="Calculate your ROI from SENTINEL APEX threat intelligence. Quantify time savings, breach cost reduction, and analyst efficiency gains.">
+<title>ROI Calculator — CYBERDUDEBIVASH SENTINEL APEX Threat Intelligence</title>
+<meta name="description" content="Calculate your ROI from CYBERDUDEBIVASH SENTINEL APEX threat intelligence. Quantify time savings, breach cost reduction, and analyst efficiency gains.">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/roi-calculator.html">
 <link rel="icon" href="/favicon.ico">
 <style>
-:root{--bg:#050c18;--bg2:#090f1e;--border:#162030;--accent:#00ffc6;--accent2:#7c3aed;--text:#e2e8f0;--muted:#64748b;--green:#10b981;--red:#ef4444;--yellow:#f59e0b;--card:#0b1422;--blue:#3b82f6;}
+:root{--bg:#050c18;--bg2:#090f1e;--border:#162030;--accent:#00ffc6;--accent2:#7c3aed;--text:#e2e8f0;--muted:#94a3b8;--green:#10b981;--red:#ef4444;--yellow:#f59e0b;--card:#0b1422;--blue:#3b82f6;}
 *{box-sizing:border-box;margin:0;padding:0;}
 body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;}
 nav{display:flex;align-items:center;justify-content:space-between;padding:14px 32px;background:rgba(5,12,24,0.97);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
@@ -61,10 +61,12 @@ input[type=number]:focus{border-color:var(--accent);}
 .tier-btn{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;transition:all 0.15s;}
 .tier-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,255,198,0.08);}
 </style>
+<link rel="stylesheet" href="/css/public-pages.css">
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
 </head>
 <body>
 <nav>
-  <a href="/" class="nav-logo">⬡ SENTINEL APEX</a>
+  <a href="/" class="nav-logo">⬡ CYBERDUDEBIVASH SENTINEL APEX</a>
   <div class="nav-links">
     <a href="/platform-capabilities.html">Capabilities</a>
     <a href="/enterprise-use-cases.html">Use Cases</a>
@@ -74,7 +76,7 @@ input[type=number]:focus{border-color:var(--accent);}
 </nav>
 <div class="hero">
   <div class="hero-badge">● ENTERPRISE ROI CALCULATOR</div>
-  <h1>Quantify Your <span>SENTINEL APEX</span> ROI</h1>
+  <h1>Quantify Your <span>CYBERDUDEBIVASH SENTINEL APEX</span> ROI</h1>
   <p class="hero-sub">Calculate time savings, breach cost reduction, and analyst efficiency gains. Based on IBM CODB 2025, Ponemon Institute, and real SOC operational benchmarks.</p>
 </div>
 <div class="main">
@@ -94,38 +96,38 @@ input[type=number]:focus{border-color:var(--accent);}
       <div class="card" style="margin-bottom:20px;">
         <div class="card-title">Your Organization</div>
         <div class="input-group">
-          <div class="input-label">Number of Security Analysts <span id="vAnalysts">5</span></div>
+          <label class="input-label" for="analysts">Number of Security Analysts <span id="vAnalysts">5</span></label>
           <input type="range" id="analysts" min="1" max="50" value="5" oninput="calc()">
         </div>
         <div class="input-group">
-          <div class="input-label">Analyst Hourly Cost (USD) <span id="vHourly">$85</span></div>
+          <label class="input-label" for="hourly">Analyst Hourly Cost (USD) <span id="vHourly">$85</span></label>
           <input type="range" id="hourly" min="50" max="200" value="85" step="5" oninput="calc()">
         </div>
         <div class="input-group">
-          <div class="input-label">Hours/week per analyst on manual threat research <span id="vHours">12</span>h</div>
+          <label class="input-label" for="hours">Hours/week per analyst on manual threat research <span id="vHours">12</span>h</label>
           <input type="range" id="hours" min="1" max="40" value="12" oninput="calc()">
         </div>
         <div class="input-group">
-          <div class="input-label">Annual revenue at risk (USD millions) <span id="vRevenue">$50</span>M</div>
+          <label class="input-label" for="revenue">Annual revenue at risk (USD millions) <span id="vRevenue">$50</span>M</label>
           <input type="range" id="revenue" min="1" max="500" value="50" step="5" oninput="calc()">
         </div>
         <div class="input-group">
-          <div class="input-label">Incidents per year (historical average) <span id="vIncidents">4</span></div>
+          <label class="input-label" for="incidents">Incidents per year (historical average) <span id="vIncidents">4</span></label>
           <input type="range" id="incidents" min="1" max="20" value="4" oninput="calc()">
         </div>
       </div>
       <div class="card">
         <div class="card-title">Current Detection Posture</div>
         <div class="input-group">
-          <div class="input-label">Current Mean Time to Detect (days) <span id="vMTTD">21</span>d</div>
+          <label class="input-label" for="mttd">Current Mean Time to Detect (days) <span id="vMTTD">21</span>d</label>
           <input type="range" id="mttd" min="1" max="90" value="21" oninput="calc()">
         </div>
         <div class="input-group">
-          <div class="input-label">Detection rules written per month (manually) <span id="vRules">8</span></div>
+          <label class="input-label" for="rules">Detection rules written per month (manually) <span id="vRules">8</span></label>
           <input type="range" id="rules" min="0" max="50" value="8" oninput="calc()">
         </div>
         <div class="input-group">
-          <div class="input-label">Hours per detection rule (research + writing) <span id="vRuleHours">4</span>h</div>
+          <label class="input-label" for="ruleHours">Hours per detection rule (research + writing) <span id="vRuleHours">4</span>h</label>
           <input type="range" id="ruleHours" min="1" max="12" value="4" oninput="calc()">
         </div>
       </div>
@@ -148,7 +150,7 @@ input[type=number]:focus{border-color:var(--accent);}
             <span style="font-size:18px;font-weight:900;font-family:monospace;color:var(--green);" id="totalSavings">—</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
-            <span style="font-size:12px;color:var(--muted);">Annual SENTINEL APEX Cost</span>
+            <span style="font-size:12px;color:var(--muted);">Annual CYBERDUDEBIVASH SENTINEL APEX Cost</span>
             <span style="font-size:14px;font-weight:700;font-family:monospace;color:var(--red);" id="apexCost">—</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
@@ -167,7 +169,7 @@ input[type=number]:focus{border-color:var(--accent);}
           <div class="result-card"><div class="result-val positive" id="iocsCovered">—</div><div class="result-label">IOCs Covered/month</div></div>
         </div>
         <div class="assumption-note">
-          <strong><strong style="color:#f8fafc;">This is a projection from the values you entered, not measured customer results.</strong> No figure on this page describes an outcome any customer has reported to us. Methodology:</strong> Analyst time savings based on 65% reduction in manual threat research time (industry benchmark). Breach cost reduction uses IBM CODB 2025 average of $4.88M, scaled by revenue and incident frequency. Detection rule savings at $300/rule average consultant rate. MTTD improvement modeled at 45% reduction from automated feed correlation. IOC coverage from live SENTINEL APEX feed data (156+ advisories, 500+ IOCs/month).
+          <strong><strong style="color:#f8fafc;">This is a projection from the values you entered, not measured customer results.</strong> No figure on this page describes an outcome any customer has reported to us. Methodology:</strong> Analyst time savings based on 65% reduction in manual threat research time (industry benchmark). Breach cost reduction uses IBM CODB 2025 average of $4.88M, scaled by revenue and incident frequency. Detection rule savings at $300/rule average consultant rate. MTTD improvement modeled at 45% reduction from automated feed correlation. IOC coverage from live CYBERDUDEBIVASH SENTINEL APEX feed data (156+ advisories, 500+ IOCs/month).
         </div>
       </div>
     </div>
@@ -258,5 +260,6 @@ function calc() {
 
 calc();
 </script>
+<footer aria-label="Platform attribution"><div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 </body>
 </html>

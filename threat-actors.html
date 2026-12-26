@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Threat Actor Profiles — CYBERDUDEBIVASH SENTINEL APEX | APT Groups & Nation-State Actors</title>
-<meta name="description" content="SENTINEL APEX Threat Actor Intelligence — source-linked APT and cybercrime activity, attribution with evidence context, and MITRE ATT&CK mappings when supported. By CYBERDUDEBIVASH.">
+<meta name="description" content="CYBERDUDEBIVASH SENTINEL APEX Threat Actor Intelligence — source-linked APT and cybercrime activity, attribution with evidence context, and MITRE ATT&CK mappings when supported. By CYBERDUDEBIVASH SENTINEL APEX.">
 <meta name="keywords" content="threat actor profiles, APT groups, nation-state actors, cybercrime groups, ransomware operators, threat actor TTP, APT intelligence, threat actor campaigns, MITRE ATT&CK actors, attribution intelligence, cyber threat actors">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/threat-actors.html">
@@ -15,11 +15,10 @@
 <meta property="og:description" content="Source-linked threat actor intelligence — APT groups, ransomware operators, activity and evidence-conditioned MITRE ATT&CK mappings.">
 <meta property="og:url" content="https://intel.cyberdudebivash.com/threat-actors.html">
 <meta property="og:image" content="https://intel.cyberdudebivash.com/assets/sentinel-apex-thumbnail.jpg">
-<meta property="og:site_name" content="CYBERDUDEBIVASH® SENTINEL APEX">
+<meta property="og:site_name" content="CYBERDUDEBIVASH SENTINEL APEX Threat Intel Platform">
 
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@CDBSENTINELAPEX">
-<meta name="twitter:title" content="Threat Actor Intelligence — SENTINEL APEX | Evidence &amp; Attribution">
+<meta name="twitter:title" content="Threat Actor Intelligence — CYBERDUDEBIVASH SENTINEL APEX | Evidence &amp; Attribution">
 <meta name="twitter:description" content="Evidence-linked APT and cybercrime intelligence with transparent attribution and available MITRE ATT&CK mapping.">
 <meta name="twitter:image" content="https://intel.cyberdudebivash.com/assets/sentinel-apex-thumbnail.jpg">
 
@@ -57,7 +56,7 @@
 </script>
 
 <style>
-:root{--bg:#060d19;--panel:#0b1425;--panel2:#0e1930;--border:#162035;--border2:#1e2d45;--accent:#00d4aa;--text:#e8eef8;--muted:#7a8499;--muted2:#9aabb8;--crit:#ff3b3b;--high:#ff7c1a;--mono:'JetBrains Mono',Menlo,Consolas,monospace;--radius:6px}
+:root{--bg:#060d19;--panel:#0b1425;--panel2:#0e1930;--border:#162035;--border2:#1e2d45;--accent:#00d4aa;--text:#e8eef8;--muted:#8b95a9;--muted2:#9aabb8;--crit:#ff3b3b;--high:#ff7c1a;--mono:'JetBrains Mono',Menlo,Consolas,monospace;--radius:6px}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;font-size:15px;line-height:1.7}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
@@ -112,11 +111,13 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
 .cdb-ioc-box button:hover{opacity:.9}
 .cdb-ioc-result{margin-top:16px;font-family:var(--mono);font-size:12px;color:var(--muted)}
 </style>
+<link rel="stylesheet" href="/css/public-pages.css">
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
 </head>
 <body>
 <div class="tlp">TLP:WHITE — THREAT ACTOR INTELLIGENCE — CYBERDUDEBIVASH SENTINEL APEX</div>
 <nav class="nav">
-  <div class="nav-brand">SENTINEL APEX</div>
+  <div class="nav-brand">CYBERDUDEBIVASH SENTINEL APEX</div>
   <div class="nav-links">
     <a href="https://intel.cyberdudebivash.com/">Home</a>
     <a href="threats.html">Threats</a>
@@ -142,25 +143,20 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
 
   <div class="section" id="cdb-live-actors">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px">
-      <h2 style="border:none;margin:0;padding:0">Live APT Actor Tracker</h2>
-      <span class="cdb-live-badge"><span class="cdb-live-dot"></span>LIVE</span>
+      <h2 style="border:none;margin:0;padding:0">Actor attribution in the current public list</h2>
+      <span class="cdb-live-updated" id="cdb-apt-updated" data-live-status aria-live="polite">Loading&hellip;</span>
     </div>
-    <div class="cdb-live-updated" id="cdb-apt-updated">Loading live data&hellip;</div>
     <div class="stats-grid" style="margin:16px 0">
-      <div class="stat"><div class="stat-val" id="cdb-apt-tracked">&mdash;</div><div class="stat-label">APT Groups Tracked</div></div>
-      <div class="stat"><div class="stat-val" id="cdb-apt-sectors">&mdash;</div><div class="stat-label">Active Sectors</div></div>
-      <div class="stat"><div class="stat-val" id="cdb-apt-ttps">&mdash;</div><div class="stat-label">TTPs Mapped</div></div>
+      <div class="stat"><div class="stat-val" data-live="listed">&ndash;</div><div class="stat-label">Entries in the public list</div></div>
+      <div class="stat"><div class="stat-val" id="cdb-apt-tracked" data-live="actor">&ndash;</div><div class="stat-label">With an actor named by a source</div></div>
+      <div class="stat"><div class="stat-val" data-live="advisories">&ndash;</div><div class="stat-label">Advisories in the full set</div></div>
     </div>
-    <div class="cdb-live-cols">
-      <div class="cdb-live-col">
-        <h3>Top Tracked Actors</h3>
-        <div id="cdb-apt-list"><div class="cdb-live-empty">Loading&hellip;</div></div>
-      </div>
-      <div class="cdb-live-col">
-        <h3>Recent Actor-Linked Activity</h3>
-        <div id="cdb-apt-activity"><div class="cdb-live-empty">Loading&hellip;</div></div>
-      </div>
+    <div class="cdb-live-col cdb-live-list">
+      <h3>Entries with a named actor</h3>
+      <div data-live-list="actor"><div class="cdb-live-empty">Loading&hellip;</div></div>
     </div>
+    <p class="cdb-live-empty">This is the free public list of ten. An actor appears only when a source names one. <a href="/upgrade.html">Compare plans</a> &middot; <a href="/login.html">Sign in</a></p>
+    <noscript><p class="cdb-live-empty">This list needs JavaScript. The same data is at <a href="/api/v1/intel/top10.json">/api/v1/intel/top10.json</a>.</p></noscript>
   </div>
 
   <div class="section">
@@ -214,11 +210,11 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
     <h2>Frequently Asked Questions</h2>
     <div class="faq-item">
       <div class="faq-q">What is an APT group?</div>
-      <div class="faq-a">An Advanced Persistent Threat (APT) group is a sophisticated, typically nation-state-sponsored threat actor that conducts sustained, targeted cyberattack campaigns against specific organizations or sectors. APT groups use advanced techniques, maintain long-term access to compromised networks, and are motivated by espionage, sabotage, or financial gain. SENTINEL APEX displays only actor records currently supported by its published sources.</div>
+      <div class="faq-a">An Advanced Persistent Threat (APT) group is a sophisticated, typically nation-state-sponsored threat actor that conducts sustained, targeted cyberattack campaigns against specific organizations or sectors. APT groups use advanced techniques, maintain long-term access to compromised networks, and are motivated by espionage, sabotage, or financial gain. CYBERDUDEBIVASH SENTINEL APEX displays only actor records currently supported by its published sources.</div>
     </div>
     <div class="faq-item">
-      <div class="faq-q">How does SENTINEL APEX attribute threat actors?</div>
-      <div class="faq-a">SENTINEL APEX uses multi-source attribution including TTP correlation with MITRE ATT&CK framework, malware code similarity analysis, infrastructure reuse patterns, victimology overlap, operational timing analysis, and corroboration with government advisories (CISA, NCSC, FBI). Attribution is always expressed with a confidence level and does not go beyond what evidence supports.</div>
+      <div class="faq-q">How does CYBERDUDEBIVASH SENTINEL APEX attribute threat actors?</div>
+      <div class="faq-a">CYBERDUDEBIVASH SENTINEL APEX does not attribute attacks itself. An advisory carries an actor only when its source, such as a government advisory or a published research report, names one; the source is linked. Without such a source the record says that no actor is known.</div>
     </div>
     <div class="faq-item">
       <div class="faq-q">How can threat actor intelligence help my SOC?</div>
@@ -243,120 +239,8 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
     <div>&copy; 2026 CYBERDUDEBIVASH ECOSYSTEM® — All Rights Reserved</div>
     <div><a href="about.html">About</a> &nbsp;&middot;&nbsp; <a href="methodology.html">Methodology</a> &nbsp;&middot;&nbsp; <a href="editorial-policy.html">Editorial Policy</a> &nbsp;&middot;&nbsp; <a href="privacy.html">Privacy</a> &nbsp;&middot;&nbsp; <a href="contact-enterprise.html">Contact</a></div>
   </div>
-</footer>
+<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 
-<script>
-// Live APT Actor Tracker -- reuses /api/v1/intel/apt, the same public
-// endpoint (and its backend engine, unchanged) already serving the
-// homepage's APT gadget (js/sentinel-live-feeds.js, loadAPT()). Note:
-// /api/actors (the full per-actor profile API) requires an authenticated
-// scope (read:actors, confirmed via live curl -- HTTP 403 unauthenticated)
-// and is deliberately NOT called from this public page's client-side JS,
-// since that would mean either exposing an API key in public page source
-// or silently failing for every visitor -- /api/v1/intel/apt is the
-// correct, already-public data source for this page. Self-contained:
-// does not touch the shared script or index.html.
-(function () {
-  "use strict";
-  var API_BASE = "https://intel.cyberdudebivash.com";
-  var REFRESH_MS = 600000; // 10 min, matches sentinel-live-feeds.js's own loadAPT interval
-
-  function esc(s) {
-    if (s === null || s === undefined) return "";
-    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
-  }
-
-  function timeAgo(iso) {
-    if (!iso) return "";
-    var diffSec = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-    if (!isFinite(diffSec) || diffSec < 0) return "";
-    if (diffSec < 60) return "just now";
-    if (diffSec < 3600) return Math.floor(diffSec / 60) + "m ago";
-    if (diffSec < 86400) return Math.floor(diffSec / 3600) + "h ago";
-    return Math.floor(diffSec / 86400) + "d ago";
-  }
-
-  function renderActors(actors) {
-    var el = document.getElementById("cdb-apt-list");
-    if (!el) return;
-    if (!actors || !actors.length) {
-      el.innerHTML = '<div class="cdb-live-empty">No tracked actors in this window</div>';
-      return;
-    }
-    el.innerHTML = actors.slice(0, 6).map(function (a) {
-      var sector = (a.sector || "").split(",")[0];
-      var label = a.alias ? (a.id + " / " + a.alias) : a.id;
-      return '<div class="cdb-live-row">' +
-        '<span class="name">' + esc(label) + '</span>' +
-        '<span class="meta">' + esc(sector) + '</span>' +
-        '<span class="meta">' + esc(a.nation || "") + '</span>' +
-        '<span class="pill">' + esc(String(a.ttps != null ? a.ttps : 0)) + ' TTPs</span>' +
-        '</div>';
-    }).join("");
-  }
-
-  function renderActivity(items) {
-    var el = document.getElementById("cdb-apt-activity");
-    if (!el) return;
-    if (!items || !items.length) {
-      el.innerHTML = '<div class="cdb-live-empty">No recent activity in this window</div>';
-      return;
-    }
-    el.innerHTML = items.slice(0, 6).map(function (it) {
-      var meta = [it.source ? esc(it.source) : null, it.severity ? esc(it.severity) : null, it.published ? timeAgo(it.published) : null].filter(Boolean).join(" &middot; ");
-      return '<div class="cdb-live-adv">' +
-        '<div class="t">' + esc(it.title) + '</div>' +
-        '<div class="m">' + meta + '</div>' +
-        '</div>';
-    }).join("");
-  }
-
-  function setUnavailable() {
-    var updated = document.getElementById("cdb-apt-updated");
-    if (updated) updated.textContent = "Live data temporarily unavailable";
-    ["cdb-apt-tracked", "cdb-apt-sectors", "cdb-apt-ttps"].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) el.textContent = "N/A";
-    });
-    var list = document.getElementById("cdb-apt-list");
-    if (list) list.innerHTML = '<div class="cdb-live-empty">Unable to reach live intelligence feed</div>';
-    var act = document.getElementById("cdb-apt-activity");
-    if (act) act.innerHTML = '<div class="cdb-live-empty">Unable to reach live intelligence feed</div>';
-  }
-
-  function load() {
-    var ctrl = new AbortController();
-    var timer = setTimeout(function () { ctrl.abort(); }, 12000);
-    fetch(API_BASE + "/api/v1/intel/apt", { signal: ctrl.signal, headers: { Accept: "application/json" }, cache: "no-cache" })
-      .then(function (resp) {
-        if (!resp.ok) throw new Error("HTTP " + resp.status);
-        return resp.json();
-      })
-      .then(function (data) {
-        var trackedEl = document.getElementById("cdb-apt-tracked");
-        var sectorsEl = document.getElementById("cdb-apt-sectors");
-        var ttpsEl = document.getElementById("cdb-apt-ttps");
-        if (trackedEl) trackedEl.textContent = data.tracked_apts != null ? data.tracked_apts : 0;
-        if (sectorsEl) sectorsEl.textContent = data.active_sectors != null ? data.active_sectors : 0;
-        if (ttpsEl) ttpsEl.textContent = data.total_ttps != null ? data.total_ttps : 0;
-        renderActors(data.top_actors);
-        renderActivity(data.recent_activity);
-        var updated = document.getElementById("cdb-apt-updated");
-        if (updated) updated.textContent = data.generated_at ? ("Updated " + timeAgo(data.generated_at)) : "Live";
-      })
-      .catch(function () {
-        setUnavailable();
-      })
-      .finally(function () { clearTimeout(timer); });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", load);
-  } else {
-    load();
-  }
-  setInterval(load, REFRESH_MS);
-})();
-</script>
+<script src="/js/public-live-panels.js" defer></script>
 </body>
 </html>

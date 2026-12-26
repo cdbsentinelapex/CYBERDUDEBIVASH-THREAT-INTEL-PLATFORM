@@ -1,3 +1,4 @@
+# DEPRECATED 2026-12-26: this release is live. Later versions of the two pages are published by Publish-PublicPages.ps1; kept as the record of the first release.
 # Publish the corrected dashboard and executive briefing, and redirect four outdated addresses. Removes the release by itself if the live check fails.
 # Uses no Git: it downloads 5 small files at one commit and checks each against a pinned hash. Needs PowerShell 7, Python 3, Node.js.
 # -CheckOnly stops before the deploy. To paste it into a console, wrap the whole file in & { ... }.

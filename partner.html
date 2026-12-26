@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Partner &amp; Reseller Program | CYBERDUDEBIVASH® SENTINEL APEX</title>
+<title>Partner &amp; Reseller Program | CYBERDUDEBIVASH SENTINEL APEX</title>
 <meta name="description" content="Join the CYBERDUDEBIVASH SENTINEL APEX global partner and reseller program. Earn commissions, access partner portal, white-label threat intel feeds, and grow your security business globally.">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/partner.html">
-<meta property="og:title" content="Partner &amp; Reseller Program — SENTINEL APEX">
+<meta property="og:title" content="Partner &amp; Reseller Program — CYBERDUDEBIVASH SENTINEL APEX">
 <meta property="og:description" content="Global partner program for VARs, MSSPs, consultants, and distributors. Earn 20–30% revenue share. NDA-friendly.">
 <meta property="og:url" content="https://intel.cyberdudebivash.com/partner.html">
 <link rel="icon" href="/favicon.ico">
@@ -14,7 +14,7 @@
 :root{
 --bg:#060d1a;--panel:#0b1628;--border:#1a2744;--border2:#1e2f50;
 --accent:#00f5c4;--purple:#8b5cf6;--blue:#3b82f6;--high:#f59e0b;
---critical:#ef4444;--green:#22c55e;--text:#e2e8f0;--text-muted:#64748b;
+--critical:#ef4444;--green:#22c55e;--text:#e2e8f0;--text-muted:#94a3b8;
 --font-mono:'JetBrains Mono','Fira Code',monospace;
 --font-main:'Inter','Segoe UI',sans-serif;
 --radius:6px;
@@ -106,11 +106,13 @@ a:hover{text-decoration:underline;}
 .footer-text{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);letter-spacing:1px;line-height:2;}
 @media(max-width:640px){.commission-grid{grid-template-columns:1fr;}.form-grid{grid-template-columns:1fr;}}
 </style>
+<link rel="stylesheet" href="/css/public-pages.css">
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
 </head>
 <body>
 
 <nav class="topbar">
-  <div class="topbar-brand">CYBERDUDEBIVASH® SENTINEL APEX</div>
+  <div class="topbar-brand">CYBERDUDEBIVASH SENTINEL APEX</div>
   <div class="topbar-nav">
     <a href="/index.html">Platform</a>
     <a href="/mssp.html">MSSP</a>
@@ -139,7 +141,7 @@ a:hover{text-decoration:underline;}
     <div class="partner-type">
       <div class="partner-type-icon">🔁</div>
       <div class="partner-type-name">VALUE-ADDED RESELLER</div>
-      <div class="partner-type-desc">Resell SENTINEL APEX to your clients with your own margin. Full co-sell support, deal registration, and partner pricing.</div>
+      <div class="partner-type-desc">Resell CYBERDUDEBIVASH SENTINEL APEX to your clients with your own margin. Full co-sell support, deal registration, and partner pricing.</div>
     </div>
     <div class="partner-type">
       <div class="partner-type-icon">🏢</div>
@@ -175,7 +177,7 @@ a:hover{text-decoration:underline;}
     <div class="commission-card">
       <div class="commission-pct">20%</div>
       <div class="commission-label">REFERRAL PARTNER</div>
-      <div class="commission-detail">Refer clients to SENTINEL APEX and earn 20% of their MRR for the first 12 months. No integration required.</div>
+      <div class="commission-detail">Refer clients to CYBERDUDEBIVASH SENTINEL APEX and earn 20% of their MRR for the first 12 months. No integration required.</div>
     </div>
     <div class="commission-card">
       <div class="commission-pct">25%</div>
@@ -234,7 +236,7 @@ a:hover{text-decoration:underline;}
 <div class="section">
   <div class="section-title">GLOBAL PARTNER NETWORK</div>
   <h2 class="section-h2">Active Partners &amp; Open Territories</h2>
-  <p class="section-desc">SENTINEL APEX partners operate across 2,144 CVE &amp; threat pages. We are actively seeking exclusive regional distributors in key growth markets.</p>
+  <p class="section-desc">CYBERDUDEBIVASH SENTINEL APEX partners operate across 2,144 CVE &amp; threat pages. We are actively seeking exclusive regional distributors in key growth markets.</p>
   <div class="regions-grid">
     <div class="region"><div class="region-flag">🇮🇳</div><div class="region-name">INDIA</div><div class="region-status">● ACTIVE</div></div>
     <div class="region"><div class="region-flag">🇸🇬</div><div class="region-name">SINGAPORE</div><div class="region-status seeking">◎ SEEKING</div></div>
@@ -262,24 +264,24 @@ a:hover{text-decoration:underline;}
       <input type="hidden" name="form_type" value="partner_application">
       <div class="form-grid">
         <div class="form-group">
-          <label class="form-label">Your Name</label>
-          <input type="text" name="name" class="form-input" placeholder="Full name" required>
+          <label class="form-label" for="f-name">Your Name</label>
+          <input type="text" id="f-name" name="name" class="form-input" placeholder="Full name" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Work Email</label>
-          <input type="email" name="email" class="form-input" placeholder="you@company.com" required>
+          <label class="form-label" for="f-email">Work Email</label>
+          <input type="email" id="f-email" name="email" class="form-input" placeholder="you@company.com" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Company / Organisation</label>
-          <input type="text" name="company" class="form-input" placeholder="Company name" required>
+          <label class="form-label" for="f-company">Company / Organisation</label>
+          <input type="text" id="f-company" name="company" class="form-input" placeholder="Company name" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Country / Region</label>
-          <input type="text" name="country" class="form-input" placeholder="e.g. India, UAE, UK">
+          <label class="form-label" for="f-country">Country / Region</label>
+          <input type="text" id="f-country" name="country" class="form-input" placeholder="e.g. India, UAE, UK">
         </div>
         <div class="form-group">
-          <label class="form-label">Partnership Type</label>
-          <select name="partner_type" class="form-select form-input" required>
+          <label class="form-label" for="f-partner_type">Partnership Type</label>
+          <select id="f-partner_type" name="partner_type" class="form-select form-input" required>
             <option value="">Select type...</option>
             <option value="referral">Referral Partner</option>
             <option value="reseller">Value-Added Reseller (VAR)</option>
@@ -290,8 +292,8 @@ a:hover{text-decoration:underline;}
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Estimated Annual Client Seats</label>
-          <select name="client_seats" class="form-select form-input">
+          <label class="form-label" for="f-client_seats">Estimated Annual Client Seats</label>
+          <select id="f-client_seats" name="client_seats" class="form-select form-input">
             <option value="">Select range...</option>
             <option value="1-10">1–10 clients</option>
             <option value="11-50">11–50 clients</option>
@@ -300,8 +302,8 @@ a:hover{text-decoration:underline;}
           </select>
         </div>
         <div class="form-group full">
-          <label class="form-label">Brief Description of Your Business &amp; Use Case</label>
-          <textarea name="description" class="form-input" style="height:100px;resize:vertical;" placeholder="Tell us about your business and how you plan to use or resell SENTINEL APEX..." required></textarea>
+          <label class="form-label" for="f-description">Brief Description of Your Business &amp; Use Case</label>
+          <textarea id="f-description" name="description" class="form-input" style="height:100px;resize:vertical;" placeholder="Tell us about your business and how you plan to use or resell SENTINEL APEX..." required></textarea>
         </div>
       </div>
       <button type="submit" class="form-submit">⚡ SUBMIT PARTNER APPLICATION →</button>
@@ -319,13 +321,13 @@ a:hover{text-decoration:underline;}
 
 <footer class="footer">
   <div class="footer-text">
-    CYBERDUDEBIVASH® SENTINEL APEX · GLOBAL PARTNER PROGRAM<br>
+    CYBERDUDEBIVASH SENTINEL APEX · GLOBAL PARTNER PROGRAM<br>
     CYBERDUDEBIVASH ECOSYSTEM® · Jajpur Road, Odisha, India 755019 · GSTIN: 21ARKPN8270G1ZP<br>
     contact@cyberdudebivash.in · +91 8179881447<br>
     <a href="/index.html">Platform</a> · <a href="/mssp.html">MSSP</a> · <a href="/pricing.html">Pricing</a> · <a href="/enterprise.html">Enterprise</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a><br>
     © 2026 CYBERDUDEBIVASH ECOSYSTEM® · All Rights Reserved
   </div>
-</footer>
+<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 
 </body>
 </html>

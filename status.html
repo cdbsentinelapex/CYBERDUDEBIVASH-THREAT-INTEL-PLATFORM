@@ -12,7 +12,7 @@
   --border:#162035;--border2:#1e2d45;--border3:#243554;
   --accent:#00d4aa;--accent2:#0099ff;--accent3:#7c3aed;
   --green:#22c55e;--yellow:#f59e0b;--red:#ef4444;--orange:#f97316;
-  --text:#e8eef8;--muted:#7a8499;--muted2:#9aabb8;
+  --text:#e8eef8;--muted:#8b95a9;--muted2:#9aabb8;
   --mono:'JetBrains Mono',Menlo,Consolas,monospace;--radius:6px;
   --font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;
 }
@@ -101,10 +101,12 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 .footer{border-top:1px solid var(--border);padding:28px 0;text-align:center;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:2}
 @media(max-width:700px){.uptime-banner{grid-template-columns:repeat(2,1fr)}.feed-grid,.sla-grid{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="/css/public-pages.css">
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
 </head>
 <body>
 <nav class="nav">
-  <a href="https://intel.cyberdudebivash.com" class="nav-brand"><span class="live-dot"></span>SENTINEL APEX</a>
+  <a href="https://intel.cyberdudebivash.com" class="nav-brand"><span class="live-dot"></span>CYBERDUDEBIVASH SENTINEL APEX</a>
   <div class="nav-links">
     <a href="https://intel.cyberdudebivash.com">Platform</a>
     <a href="https://intel.cyberdudebivash.com/api-docs.html">API</a>
@@ -199,14 +201,14 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
     <div class="subscribe-title">Subscribe to Status Updates</div>
     <p class="subscribe-sub">Receive email notifications for incidents, maintenance windows, and monthly SLA reports.</p>
     <div class="subscribe-form">
-      <input type="email" class="subscribe-input" placeholder="security@yourorg.com">
+      <input type="email" aria-label="Email address" class="subscribe-input" placeholder="security@yourorg.com">
       <button class="subscribe-btn" onclick="this.textContent='Subscribed ✓';this.style.background='#16a34a'">Subscribe →</button>
     </div>
   </div>
 </div>
 
 <div class="footer">
-  <div>CYBERDUDEBIVASH® SENTINEL APEX v201.0 — System Status</div>
+  <div>CYBERDUDEBIVASH SENTINEL APEX v201.0 — System Status</div>
   <div><a href="https://intel.cyberdudebivash.com">Platform</a> · <a href="https://intel.cyberdudebivash.com/enterprise.html">Enterprise</a> · <a href="https://intel.cyberdudebivash.com/trust-center.html">Trust Center</a> · <a href="mailto:contact@cyberdudebivash.in">Support</a></div>
 </div>
 
@@ -400,5 +402,6 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
   setInterval(fetchSLAStatus, 120000);
 })();
 </script>
+<footer aria-label="Platform attribution"><div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 </body>
 </html>

@@ -31,9 +31,21 @@ def test_pages_state_no_daily_advisory_cap_and_only_contracted_support():
     assert TIERS["enterprise"]["support"] in brief and f"{TIERS['free']['requests_per_day']} API requests/day" in brief
 
 
+@pytest.fixture(autouse=True)
+def first_release_files(tmp_path_factory, monkeypatch):
+    """The release tool is checked with the bytes it was approved for; later versions of the pages are in test_public_pages.py."""
+    src = tmp_path_factory.mktemp("first-release")
+    for name in PC.APPROVED:
+        blob = subprocess.run(["git", "-C", str(REPO), "cat-file", "blob", PC.APPROVED[name]], capture_output=True)
+        if blob.returncode:
+            pytest.skip("the clone does not hold the first release")
+        (src / name).write_bytes(blob.stdout)
+    monkeypatch.setattr(sys.modules[__name__], "SRC", src, raising=False)
+
+
 @pytest.fixture()
 def package(tmp_path):
-    PC.build(REPO, tmp_path / "p")
+    PC.build(SRC, tmp_path / "p")
     return tmp_path / "p"
 
 
@@ -47,7 +59,7 @@ def test_package_is_exact_and_detects_changes(package, tmp_path):
         PC.verify(package)
     (tmp_path / "src").mkdir()
     for name in PC.APPROVED:
-        (tmp_path / "src" / name).write_bytes((REPO / name).read_bytes().replace(b"\n", b"\r\n"))
+        (tmp_path / "src" / name).write_bytes((SRC / name).read_bytes().replace(b"\n", b"\r\n"))
     with pytest.raises(PC.ReleaseError):
         PC.build(tmp_path / "src", tmp_path / "q")
 
@@ -57,7 +69,7 @@ def test_live_check_tells_before_from_after(monkeypatch):
         def fetch(path, base):
             name = path.split("?")[0]
             if name.lstrip("/") in PC.APPROVED:
-                body = PC.OUTDATED[name[1:]] if state == "before" else (REPO / name[1:]).read_bytes()
+                body = PC.OUTDATED[name[1:]] if state == "before" else (SRC / name[1:]).read_bytes()
                 return 200, {"x-content-type-options": "nosniff"}, body
             if name in PC.REDIRECTS:
                 return (200, {}, b"") if state == "before" else (302, {"location": PC.REDIRECTS[name]}, b"")
@@ -74,7 +86,7 @@ def test_publish_script_pins_the_committed_files():
     pins = dict(re.findall(r'"([\w/.-]+)": "([0-9a-f]{40})"', text))
     assert len(pins) == 5 and set(PC.APPROVED) < set(pins)
     for rel, blob in pins.items():
-        assert PC.blob_sha1((REPO / rel).read_bytes()) == blob, rel
+        assert PC.blob_sha1(((SRC if rel in PC.APPROVED else REPO) / rel).read_bytes()) == blob, rel
 
 
 PYTHON_STUB = """#!/bin/sh

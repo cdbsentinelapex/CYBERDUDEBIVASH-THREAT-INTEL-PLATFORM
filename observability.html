@@ -3,14 +3,15 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Enterprise Observability &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX v201.0</title>
-<meta name="description" content="Real-time enterprise observability dashboard for SENTINEL APEX. AI engine health, pipeline latency, SLA uptime metrics, feed freshness, worker diagnostics."/>
+<link rel="canonical" href="https://intel.cyberdudebivash.com/observability.html">
+<title>Enterprise Observability &mdash; CYBERDUDEBIVASH SENTINEL APEX v201.0</title>
+<meta name="description" content="Real-time enterprise observability dashboard for CYBERDUDEBIVASH SENTINEL APEX. AI engine health, pipeline latency, SLA uptime metrics, feed freshness, worker diagnostics."/>
 <meta name="robots" content="noindex"/>
 <style>
 :root{
   --bg:#050810;--surface:#0a0f1e;--surface2:#0d1428;--border:#1a2040;
   --accent:#00d4aa;--accent2:#6366f1;--red:#ef4444;--orange:#f97316;
-  --text:#e2e8f0;--muted:#64748b;--mono:'JetBrains Mono',monospace;
+  --text:#e2e8f0;--muted:#94a3b8;--mono:'JetBrains Mono',monospace;
   --green:#22c55e;--gold:#ffd700;--yellow:#eab308;--blue:#3b82f6;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -73,11 +74,13 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
 .btn{display:inline-flex;align-items:center;gap:8px;background:rgba(0,212,170,.1);border:1px solid rgba(0,212,170,.3);color:var(--accent);padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;transition:.2s}
 .btn:hover{background:rgba(0,212,170,.2)}
 </style>
+<link rel="stylesheet" href="/css/public-pages.css">
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
 </head>
 <body>
 
 <div class="topbar">
-  <div class="brand">CYBERDUDEBIVASH&reg; SENTINEL APEX <span>v201.0</span></div>
+  <div class="brand">CYBERDUDEBIVASH SENTINEL APEX <span>v201.0</span></div>
   <nav class="nav-links">
     <a href="/">Dashboard</a>
     <a href="/api-docs.html">API Docs</a>
@@ -99,7 +102,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
     <div class="status-indicator loading" id="overall-indicator"></div>
     <div class="status-text" id="overall-status">Fetching platform status&hellip;</div>
     <div class="status-sub">
-      <span id="platform-version">SENTINEL APEX v201.0</span> &middot;
+      <span id="platform-version">CYBERDUDEBIVASH SENTINEL APEX v201.0</span> &middot;
       <span id="advisory-count">&mdash;</span> advisories &middot;
       <span id="last-sync">&mdash;</span>
     </div>
@@ -196,7 +199,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
   <!-- PIPELINE LOG -->
   <div class="section-header"><div class="line"></div><h2>Live Pipeline Log</h2><div class="line"></div></div>
   <div class="log-box" id="pipeline-log">
-    <span class="log-info">Initializing SENTINEL APEX Observability Engine v201.0&hellip;</span>
+    <span class="log-info">Initializing CYBERDUDEBIVASH SENTINEL APEX Observability Engine v201.0&hellip;</span>
   </div>
   <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
     <button class="btn" onclick="refreshAll()">&#8635; Refresh Now</button>
@@ -207,13 +210,13 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
 </div>
 
 <footer>
-  <p>&copy; 2026 CYBERDUDEBIVASH ECOSYSTEM® &mdash; SENTINEL APEX Enterprise Observability &mdash; Internal / Enterprise Use</p>
+  <p>&copy; 2026 CYBERDUDEBIVASH ECOSYSTEM® &mdash; CYBERDUDEBIVASH SENTINEL APEX Enterprise Observability &mdash; Internal / Enterprise Use</p>
   <p style="margin-top:8px">
     <a href="/trust-center.html" style="color:var(--accent)">Trust Center</a> &middot;
     <a href="/api-docs.html" style="color:var(--accent)">API Docs</a> &middot;
     <a href="/upgrade.html" style="color:var(--accent)">Upgrade</a>
   </p>
-</footer>
+<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 
 <script>
 // ============================================================================
@@ -327,7 +330,7 @@ function renderTelemetry(health) {
 async function renderApiDiag() {
   const probeList = [
     ['/api/health',              '/api/health',                      200, 'PUBLIC'],
-    ['/api/preview',             '/api/preview',                     200, 'FREE'],
+    ['/api/v1/intel/top10',      '/api/v1/intel/top10.json',         200, 'FREE'],
     ['/api/v1/intel/apex',       '/api/v1/intel/apex.json',          200, 'PRO'],
     ['/api/ai/tracker',          '/api/ai/tracker.json',             200, 'PRO'],
     ['/api/ai/health',           '/api/ai/health.json',              200, 'PUBLIC'],

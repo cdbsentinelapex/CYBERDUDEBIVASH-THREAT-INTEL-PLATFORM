@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Reference Architecture — SENTINEL APEX Platform Design | CYBERDUDEBIVASH</title>
-<meta name="description" content="SENTINEL APEX reference architecture: feed ingestion pipeline, AI enrichment engine, STIX 2.1 delivery, SIEM integration, MSSP multi-tenant topology, and security control layers.">
-<meta property="og:title" content="SENTINEL APEX Reference Architecture — Platform Design Documentation">
-<meta property="og:description" content="Technical architecture diagram for SENTINEL APEX: 74-feed ingestion, AI enrichment, REST API / TAXII 2.1, SIEM webhook push, and MSSP white-label multi-tenant design.">
+<title>Reference Architecture — CYBERDUDEBIVASH SENTINEL APEX Platform Design | CYBERDUDEBIVASH SENTINEL APEX</title>
+<meta name="description" content="CYBERDUDEBIVASH SENTINEL APEX reference architecture: feed ingestion pipeline, AI enrichment engine, STIX 2.1 delivery, SIEM integration, MSSP multi-tenant topology, and security control layers.">
+<meta property="og:title" content="CYBERDUDEBIVASH SENTINEL APEX Reference Architecture — Platform Design Documentation">
+<meta property="og:description" content="Technical architecture diagram for CYBERDUDEBIVASH SENTINEL APEX: multi-source ingestion, AI enrichment, REST API / TAXII 2.1, SIEM webhook push, and MSSP white-label multi-tenant design.">
 <meta property="og:url" content="https://intel.cyberdudebivash.com/reference-architecture.html">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/reference-architecture.html">
 <link rel="icon" href="/favicon.ico">
 <style>
-:root{--bg:#050c18;--card:#0b1422;--border:#162030;--accent:#00ffc6;--purple:#7c3aed;--blue:#3b82f6;--text:#e2e8f0;--muted:#64748b;--green:#10b981;--yellow:#f59e0b;--red:#ef4444;}
+:root{--bg:#050c18;--card:#0b1422;--border:#162030;--accent:#00ffc6;--purple:#7c3aed;--blue:#3b82f6;--text:#e2e8f0;--muted:#94a3b8;--green:#10b981;--yellow:#f59e0b;--red:#ef4444;}
 *{box-sizing:border-box;margin:0;padding:0;}
 body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;line-height:1.6;}
 nav{display:flex;align-items:center;justify-content:space-between;padding:14px 32px;background:rgba(5,12,24,0.97);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
@@ -48,9 +48,9 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .abox-sec{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);color:#fca5a5;}
 .abox-store{background:rgba(100,116,139,0.12);border:1px solid rgba(100,116,139,0.25);color:#94a3b8;}
 /* Arrow */
-.arrow-down{text-align:center;color:rgba(0,255,198,0.4);font-size:18px;line-height:1;padding:4px 0;}
+.arrow-down{text-align:center;color:rgba(0,255,198,0.75);font-size:18px;line-height:1;padding:4px 0;}
 .arrow-row{display:flex;gap:10px;justify-content:center;padding:4px 0;}
-.arrow-item{flex:1;min-width:100px;text-align:center;color:rgba(0,255,198,0.3);font-size:16px;}
+.arrow-item{flex:1;min-width:100px;text-align:center;color:rgba(0,255,198,0.75);font-size:16px;}
 /* Component detail cards */
 .comp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-bottom:56px;}
 .comp-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;}
@@ -79,11 +79,13 @@ footer{border-top:1px solid var(--border);padding:28px 24px;text-align:center;fo
 footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
 @media(max-width:768px){nav .nav-links{display:none;}}
 </style>
+<link rel="stylesheet" href="/css/public-pages.css">
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
 </head>
 <body>
 
 <nav>
-  <a href="/" class="nav-logo">CDB® SENTINEL APEX</a>
+  <a href="/" class="nav-logo">CYBERDUDEBIVASH SENTINEL APEX</a>
   <div class="nav-links">
     <a href="/">Dashboard</a>
     <a href="/api-docs.html">API Docs</a>
@@ -95,7 +97,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
 
 <div class="hero">
   <div class="eyebrow">🏗️ PLATFORM ARCHITECTURE</div>
-  <h1>SENTINEL APEX<br/><span>Reference Architecture</span></h1>
+  <h1>CYBERDUDEBIVASH SENTINEL APEX<br/><span>Reference Architecture</span></h1>
   <p class="hero-sub">End-to-end design documentation: feed ingestion, AI enrichment pipeline, STIX 2.1 delivery layers, SIEM integration patterns, and MSSP multi-tenant topology. v201.0.</p>
   <div class="hero-btns">
     <a href="#architecture" class="btn-primary">View Architecture →</a>
@@ -114,7 +116,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
 
     <!-- LAYER 0: Intelligence Sources -->
     <div class="tier">
-      <div class="tier-label">Layer 0 — Intelligence Sources (74 Live Feeds)</div>
+      <div class="tier-label">Layer 0 — Intelligence Sources</div>
       <div class="tier-row">
         <div class="abox abox-feed"><div class="abox-label">GOV</div><div class="abox-title">CISA KEV / NVD</div></div>
         <div class="abox abox-feed"><div class="abox-label">THREAT INTEL</div><div class="abox-title">AlienVault OTX</div></div>
@@ -123,7 +125,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
         <div class="abox abox-feed"><div class="abox-label">MALWARE</div><div class="abox-title">MalwareBazaar</div></div>
         <div class="abox abox-feed"><div class="abox-label">CERT</div><div class="abox-title">RSS / Atom Feeds</div></div>
         <div class="abox abox-feed"><div class="abox-label">FRAMEWORK</div><div class="abox-title">MITRE ATT&amp;CK</div></div>
-        <div class="abox abox-feed" style="background:rgba(59,130,246,0.06);border-style:dashed;"><div class="abox-label">+67 MORE</div><div class="abox-title">See Feed List</div></div>
+        <div class="abox abox-feed" style="background:rgba(59,130,246,0.06);border-style:dashed;"><div class="abox-label">MORE</div><div class="abox-title">See Feed List</div></div>
       </div>
     </div>
 
@@ -195,7 +197,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
       </div>
     </div>
 
-    <div class="arrow-down" style="color:rgba(239,68,68,0.4);">↕ Security Controls (all layers) ↕</div>
+    <div class="arrow-down" style="color:#f87171;">↕ Security Controls (all layers) ↕</div>
 
     <!-- LAYER 6: Security -->
     <div class="tier">
@@ -219,9 +221,9 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
   <div class="arch-wrap" style="margin-bottom:56px;">
   <div class="arch">
     <div class="tier">
-      <div class="tier-label">SENTINEL APEX Core Platform</div>
+      <div class="tier-label">CYBERDUDEBIVASH SENTINEL APEX Core Platform</div>
       <div class="tier-row">
-        <div class="abox abox-ai" style="flex:3;"><div class="abox-title">SENTINEL APEX Enrichment + Delivery Engine<br/><span style="font-size:10px;font-weight:400;">intel.cyberdudebivash.com · api.intel.cyberdudebivash.com</span></div></div>
+        <div class="abox abox-ai" style="flex:3;"><div class="abox-title">CYBERDUDEBIVASH SENTINEL APEX Enrichment + Delivery Engine<br/><span style="font-size:10px;font-weight:400;">intel.cyberdudebivash.com · api.intel.cyberdudebivash.com</span></div></div>
         <div class="abox abox-api" style="flex:1;"><div class="abox-title">MSSP Partner API<br/>/api/v1/mssp/</div></div>
       </div>
     </div>
@@ -336,7 +338,8 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
 
   <!-- FEED LIST -->
   <div class="section-label">FEED CATALOGUE</div>
-  <h2 class="section-h2">Active Intelligence Feeds (74)</h2>
+  <h2 class="section-h2">Supported Intelligence Sources</h2>
+  <p style="color:var(--muted);margin-bottom:18px;">Sources the pipeline can read. Not every source contributes to every set; each advisory names its own source.</p>
   <div class="feed-grid">
     <div class="feed-item"><span class="feed-dot"></span>CISA KEV</div>
     <div class="feed-item"><span class="feed-dot"></span>NVD / CVE</div>
@@ -402,7 +405,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
   <a href="/">Dashboard</a><a href="/api-docs.html">API Docs</a><a href="/enterprise.html">Enterprise</a>
   <a href="/security-compliance.html">Security</a><a href="/mssp.html">MSSP</a>
   <a href="/executive-briefing.html">Executive Briefing</a>
-  <p style="margin-top:14px;">© 2026 CYBERDUDEBIVASH® SENTINEL APEX v201.0</p>
-</footer>
+  <p style="margin-top:14px;">© 2026 CYBERDUDEBIVASH SENTINEL APEX v201.0</p>
+<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 </body>
 </html>
