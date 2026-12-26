@@ -1,8 +1,8 @@
-# Publish the corrected public pages: 38 pages with their shared style and script (new Worker), dashboard and executive briefing (new version of their Worker).
+# Publish the corrected public pages: 39 pages with their shared style and script (new Worker), dashboard and executive briefing (new version of their Worker).
 # Takes both back by itself if the live check fails. Uses no Git: it downloads the files at one commit and checks each against a pinned hash.
 # Needs PowerShell 7, Python 3, Node.js. -CheckOnly stops before the deploy. To paste it into a console, wrap the whole file in & { ... }.
 param(
-    [string]$Sha = 'fca19289f7d9db6a1554d55be46e6185c0e164e5',
+    [string]$Sha = 'a47f3dac94c6ac000a2ef092e764e2d0fea6ab70',
     [string]$ExpectedLive = '4021bbbc-8b1d-4bf6-8d38-b4f60e4913fa',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
@@ -27,8 +27,8 @@ TOOL = {
     "ops/malware_titan/__init__.py": "ed9e88bbd98f2f0fa293bb67fee9b6b1fcd85a47",
     "ops/malware_titan/static_release.py": "844b5c43a0a5418584e7d59b4c4a788a3c4fb674",
     "ops/commercial_release/page_corrections.py": "8841e9f5d8a478fb103c2ff2d47596c93d5d6035",
-    "ops/commercial_release/public_pages.py": "506524db8189ef1b9ba8a029ec5694f25f517ce2",
-    "ops/commercial_release/public_pages_pins.json": "d41a2451ce3adbd05d8b5112a576f14f7d0bde9d",
+    "ops/commercial_release/public_pages.py": "0e0c41131eb445abe7ce3e63e23b2d83955a684c",
+    "ops/commercial_release/public_pages_pins.json": "71ec3019c81da85e4b57e2f30237e3ab75c8b184",
 }
 def get(item):
     rel, want = item
@@ -108,7 +108,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'NOT PUBLISHED: production is not in the expected state' }
     if ($CheckOnly) { Write-Host 'CHECKS PASSED. Nothing was published.'; return }
 
-    Write-Host '3/5 Publish the 38 pages'
+    Write-Host '3/5 Publish the 39 pages'
     Set-Location (Join-Path $Pkg 'pages')
     npx.cmd --yes wrangler@4.177.0 deploy --config wrangler.json | Out-Host
     if ($LASTEXITCODE -ne 0) { Undo-Release 'The deploy of the pages failed.' }

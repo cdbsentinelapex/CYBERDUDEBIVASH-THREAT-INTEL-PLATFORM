@@ -49,22 +49,25 @@ PREVIOUS_RELEASE: Dict[str, Any] = {
     },
 }
 
-#: Homepage release R12 (live public dashboard, built by scripts/build_r12_homepage.py). Pricing was corrected after R12 (PREVIOUS_LIVE); the other six pages stay at R11. Rollback is this blob.
+#: Homepage release R12 (live public dashboard, built by scripts/build_r12_homepage.py). Pricing, the API key page and the API reference were corrected after R12 (R11_REPLACED); the other five pages stay at R11. Rollback is this blob.
 HOMEPAGE_RELEASE = "R12"
 PREVIOUS_HOMEPAGE = "92f5551624729f79fa45a2ab6fb85f39958b276a"
 
 #: Pages approved since the last deployment, with the blob that is live until the next one. The release check uses it for its "before" state.
-PREVIOUS_LIVE: Dict[str, str] = {"pricing.html": "141bcd7b479b01d7cb89476e571778aa55f3b13d"}
+PREVIOUS_LIVE: Dict[str, str] = {"get-api-key.html": "a4283d67778fb4837149082e9bca0f41e322fb17", "api-docs.html": "be8c8c41cc45d983e9e2acdd2832cc3bdaee675b"}
+
+#: The R11 blob of every page, other than the homepage, that was corrected later.
+R11_REPLACED: Dict[str, str] = {"pricing.html": "141bcd7b479b01d7cb89476e571778aa55f3b13d", **PREVIOUS_LIVE}
 
 APPROVED: Dict[str, str] = {
     "public.html": "577198700f944dab0c24afcafbd408a22ad1d829",
     "pricing.html": "7e99e94070ca66a3eeb42f28b4314b10abc821a0",
-    "get-api-key.html": "a4283d67778fb4837149082e9bca0f41e322fb17",
+    "get-api-key.html": "ac96a29b974d15da078ad5d55887f87a4a1584af",
     "contact-enterprise.html": "b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e",
     "upgrade.html": "5c99aaf3f84251a48e83bb0f86fc285f57b923ac",
     "login.html": "08a3758211d245b6ae4b74a91975d97a0ad830a3",
     "api-key-manager.html": "9fc78f0ee0d32069b45b714c5e1c8b0c05cf4d12",
-    "api-docs.html": "be8c8c41cc45d983e9e2acdd2832cc3bdaee675b",
+    "api-docs.html": "ace55df71bd16e72537e170e500fc33a68a8c2a4",
 }
 MAX_BYTES = 8 * 1024 * 1024
 

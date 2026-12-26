@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Security &amp; Compliance — SENTINEL APEX v201.0</title>
-<meta name="description" content="SENTINEL APEX platform security architecture, SOC 2 Type II readiness (not attested), NIST CSF 2.0 mapping, data handling, TLP compliance, STIX 2.1 conformance, incident response SLA, and enterprise trust posture.">
-<meta property="og:title" content="Security &amp; Compliance — CYBERDUDEBIVASH® SENTINEL APEX">
+<title>Security &amp; Compliance — CYBERDUDEBIVASH SENTINEL APEX v201.0</title>
+<meta name="description" content="CYBERDUDEBIVASH SENTINEL APEX platform security architecture, SOC 2 Type II readiness (not attested), NIST CSF 2.0 mapping, data handling, TLP compliance, STIX 2.1 conformance, incident response SLA, and enterprise trust posture.">
+<meta property="og:title" content="Security &amp; Compliance — CYBERDUDEBIVASH SENTINEL APEX">
 <meta property="og:description" content="Enterprise-grade threat intelligence security architecture. SOC 2 Type II and ISO 27001 alignment in progress. NIST CSF 2.0 mapped, STIX 2.1 / TAXII 2.1, TLP compliant.">
 <meta property="og:url" content="https://intel.cyberdudebivash.com/security-compliance.html">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/security-compliance.html">
 <link rel="icon" href="/favicon.ico">
 <style>
-:root{--bg:#050c18;--bg2:#090f1e;--border:#162030;--accent:#00ffc6;--accent2:#7c3aed;--text:#e2e8f0;--muted:#64748b;--green:#10b981;--red:#ef4444;--yellow:#f59e0b;--card:#0b1422;--blue:#3b82f6;}
+:root{--bg:#050c18;--bg2:#090f1e;--border:#162030;--accent:#00ffc6;--accent2:#7c3aed;--text:#e2e8f0;--muted:#8b9bb0;--green:#10b981;--red:#ef4444;--yellow:#f59e0b;--card:#0b1422;--blue:#60a5fa;}
 *{box-sizing:border-box;margin:0;padding:0;}body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;line-height:1.6;}
 nav{display:flex;align-items:center;justify-content:space-between;padding:14px 32px;background:rgba(5,12,24,0.97);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
 .nav-logo{font-family:monospace;font-weight:900;font-size:13px;color:var(--accent);letter-spacing:2px;text-decoration:none;}
@@ -21,7 +21,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .hero h1{font-size:clamp(28px,4vw,48px);font-weight:900;margin-bottom:14px;}
 .hero h1 span{color:var(--accent);}
 .hero-sub{font-size:16px;color:var(--muted);max-width:640px;margin:0 auto 24px;}
-.hero-meta{font-size:11px;color:#334155;font-family:monospace;}
+.hero-meta{font-size:11px;color:#8b9bb0;font-family:monospace;}
 .main{max-width:1100px;margin:0 auto;padding:64px 24px;}
 .section-label{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-family:monospace;margin-bottom:8px;}
 .section-h2{font-size:clamp(20px,3vw,28px);font-weight:900;margin-bottom:32px;}
@@ -103,10 +103,12 @@ footer{border-top:1px solid var(--border);padding:32px;text-align:center;font-si
 footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
 @media(max-width:768px){nav .nav-links{display:none;}.main{padding:40px 16px;}}
 </style>
+<link rel="stylesheet" href="/css/public-pages.css">
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
 </head>
 <body>
 <nav>
-  <a href="/" class="nav-logo">CDB® SENTINEL APEX</a>
+  <a href="/" class="nav-logo">CYBERDUDEBIVASH SENTINEL APEX</a>
   <div class="nav-links">
     <a href="/">Dashboard</a>
     <a href="/enterprise.html">Enterprise</a>
@@ -128,7 +130,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
     <a href="mailto:contact@cyberdudebivash.in?subject=Security%20Questionnaire%20Request" style="border:1px solid rgba(0,255,198,0.3);color:#00ffc6;padding:12px 26px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;background:rgba(0,255,198,0.04);">Request SOC 2 Summary</a>
     <a href="/executive-briefing.html" style="border:1px solid rgba(255,255,255,0.1);color:#94a3b8;padding:12px 26px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;background:rgba(255,255,255,0.02);">CISO Briefing Pack</a>
   </div>
-  <p style="font-size:11px;color:#64748b;margin-top:14px;">SOC 2 Type II readiness &bull; ISO 27001:2022 aligned, not certified &bull; NIST CSF 2.0 mapped &bull; not independently attested</p>
+  <p style="font-size:11px;color:#8b9bb0;margin-top:14px;">SOC 2 Type II readiness &bull; ISO 27001:2022 aligned, not certified &bull; NIST CSF 2.0 mapped &bull; not independently attested</p>
 </div>
 
 <div class="main">
@@ -222,7 +224,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
       <h3>📦 Data We Collect</h3>
       <ul class="check-list">
         <li>Email address and plan tier (registration/billing)</li>
-        <li>API key hash (never stored in plain text)</li>
+        <li>API key (held in Cloudflare Workers KV, not hashed by the platform)</li>
         <li>API call logs: key hash, endpoint path, timestamp, response code</li>
         <li>Feed subscription preferences and webhook URLs</li>
         <li>Billing records: amount, currency, date, invoice reference</li>
@@ -372,7 +374,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
     <div class="csf-card">
       <div class="csf-fn" style="color:#ef4444;">RS</div>
       <div class="csf-label">RESPOND</div>
-      <p>NIST SP 800-61 Incident Response Plan. 4-hour notification SLA for HIGH severity security events (Enterprise/MSSP). Post-incident RCA within 72 hours.</p>
+      <p>NIST SP 800-61 Incident Response Plan. 4-hour notification target for HIGH severity security events (Enterprise/MSSP). Post-incident RCA within 72 hours.</p>
     </div>
     <div class="csf-card">
       <div class="csf-fn" style="color:#00ffc6;">RC</div>
@@ -405,7 +407,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
   <!-- INCIDENT RESPONSE -->
   <div class="section-label">INCIDENT RESPONSE</div>
   <h2 class="section-h2">Incident Response &amp; Notification SLA</h2>
-  <p style="font-size:14px;color:var(--muted);margin-bottom:32px;">All security incidents are handled under NIST SP 800-61 (Computer Security Incident Handling Guide). Notification timelines below apply to Enterprise and MSSP plan holders.</p>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:32px;">All security incidents are handled under NIST SP 800-61 (Computer Security Incident Handling Guide). The times below are our working targets for Enterprise and MSSP customers. The binding response times and credits are in the <a href="/sla.html" style="color:inherit">service level agreement</a>.</p>
   <ul class="ir-timeline">
     <li>
       <div class="ir-time">T+0 — Detection</div>
@@ -418,14 +420,9 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
       <div class="ir-desc">Severity levels: CRITICAL (platform down / active breach), HIGH (data integrity / access control), MEDIUM (degraded performance), LOW (cosmetic / logging).</div>
     </li>
     <li>
-      <div class="ir-time">T+4 hours — Customer Notification (SLA)</div>
+      <div class="ir-time">T+4 hours — Customer Notification</div>
       <div class="ir-title">HIGH and CRITICAL security incidents: customer notification</div>
       <div class="ir-desc">Enterprise and MSSP customers notified within 4 hours via email and (if configured) webhook. Notification includes: incident summary, affected scope, current status, and preliminary remediation steps.</div>
-    </li>
-    <li>
-      <div class="ir-time">T+15 min — CRITICAL Platform SLA</div>
-      <div class="ir-title">CRITICAL advisory delivery to MSSP tenants</div>
-      <div class="ir-desc">CRITICAL-severity threat intelligence pushed to MSSP partner webhooks within 15 minutes of pipeline publish. Covered under MSSP SLA contract.</div>
     </li>
     <li>
       <div class="ir-time">T+72 hours — RCA Report</div>
@@ -434,7 +431,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
     </li>
   </ul>
   <div class="highlight-box" style="margin-bottom:60px;">
-    <strong>Uptime SLA by tier:</strong> Community — best effort · PRO — 99.5% monthly · Enterprise — 99.9% monthly · MSSP — 99.9% monthly with 15-min CRITICAL SLA. SLA credits apply per contract terms. Email contact@cyberdudebivash.in for SLA documentation.
+    <strong>Uptime SLA by tier:</strong> Community — best effort · PRO — 99.5% monthly · Enterprise — 99.9% monthly · MSSP — 99.9% monthly. Measurement, exclusions and credits are set out in the <a href="/sla.html" style="color:inherit">service level agreement</a>.
   </div>
 
   <!-- RESPONSIBLE DISCLOSURE -->
@@ -442,7 +439,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
   <h2 class="section-h2">Responsible Disclosure Policy</h2>
   <div class="disclosure-box">
     <h3>🔍 Report a Security Vulnerability</h3>
-    <p>We welcome responsible disclosure from security researchers. If you discover a vulnerability in SENTINEL APEX, the API, or any infrastructure at <code>intel.cyberdudebivash.com</code>, please report it to us before public disclosure so we can triage and remediate.</p>
+    <p>We welcome responsible disclosure from security researchers. If you discover a vulnerability in CYBERDUDEBIVASH SENTINEL APEX, the API, or any infrastructure at <code>intel.cyberdudebivash.com</code>, please report it to us before public disclosure so we can triage and remediate.</p>
     <p><strong>Contact:</strong> Email <code>bivash@cyberdudebivash.com</code> with subject line <code>[VULN] Brief description</code>. PGP encryption is not currently available for vulnerability reports — for highly sensitive findings, request a secure channel in your initial email before sharing details.</p>
     <p><strong>What to include:</strong> Affected endpoint or component, reproduction steps, impact assessment, and any proof-of-concept (non-destructive). We do not currently operate a bug bounty program but we do provide public acknowledgment (if desired) and will work collaboratively on remediation.</p>
     <p><strong>Our commitments:</strong> Acknowledge within 2 business days. Provide triage outcome within 7 business days. Notify you before deploying the fix. Request coordinated disclosure before any public communication.</p>
@@ -471,6 +468,6 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
   <a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
   <a href="/.well-known/security.txt">security.txt</a>
   <p style="margin-top:16px;color:var(--muted)">© 2026 CYBERDUDEBIVASH® SENTINEL APEX v201.0 · GSTIN: 21ARKPN8270G1ZP</p>
-</footer>
+<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 </body>
 </html>

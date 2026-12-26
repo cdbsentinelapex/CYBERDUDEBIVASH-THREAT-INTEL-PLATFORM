@@ -2,7 +2,7 @@
 """The corrected public pages as assets-only Workers (no code, bindings, secrets or schedule). Never deploys.
 
 The static site was last built on 7 December 2026. Two Workers answer for the pages that changed since:
-  pages        38 topic, product and policy pages with their shared style and script; a new Worker, removed again to roll back
+  pages        39 topic, product and policy pages with their shared style and script; a new Worker, removed again to roll back
   corrections  dashboard and executive briefing; an existing Worker (page_corrections.py), which goes back to its earlier version
 
   build   read the files from a source folder, check them against public_pages_pins.json, write one package folder for each Worker
@@ -26,7 +26,7 @@ PINS = Path(__file__).with_name("public_pages_pins.json")
 NAMES = """about advisories alternative-to-mandiant alternative-to-recorded-future compare compliance cves demo developer-portal editorial-policy
 enterprise enterprise-compliance enterprise-homepage enterprise-knowledge-center enterprise-pricing enterprise-use-cases global-deployment
 integration-catalog iocs kev methodology mssp observability onboarding partner platform-capabilities ransomware reference-architecture
-roi-calculator services sla soc-integrations status terms threat-actors threats trust-center vulnerabilities""".split()
+roi-calculator security-compliance services sla soc-integrations status terms threat-actors threats trust-center vulnerabilities""".split()
 SHARED = ["css/public-pages.css", "js/public-live-panels.js"]
 #: The static site also answers without ".html", past the page routes. 302, so browsers do not keep it after a rollback.
 REDIRECTS = {f"/{n}": f"/{n}.html" for n in NAMES}

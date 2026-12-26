@@ -9,6 +9,8 @@
 
 ## 1. Overview
 
+> The published agreement at https://intel.cyberdudebivash.com/sla.html is binding. Where a figure here differs, sla.html applies.
+
 This Service Level Agreement (SLA) governs service commitments for **CYBERDUDEBIVASH(R) SENTINEL APEX**, the AI-Powered Global Threat Intelligence Platform operated by CyberDudeBivash Pvt. Ltd. ("Provider") for subscribing customers ("Customer").
 
 Applies to all paid tiers: **PRO**, **ENTERPRISE**, and **MSSP / WHITE-LABEL**.

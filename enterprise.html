@@ -135,9 +135,6 @@ tr:last-child td{border-bottom:none}
 tr:hover td{background:rgba(255,255,255,0.015)}
 .sla-val{font-family:var(--mono);font-size:12px}
 .sla-good{color:var(--green)}
-.sla-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:3px;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
-.sla-badge.g{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.25);color:var(--green)}
-.sla-badge.y{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.25);color:var(--yellow)}
 
 /* ── ONBOARDING STEPS ── */
 .onboard-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:40px;position:relative}
@@ -288,9 +285,9 @@ tr:hover td{background:rgba(255,255,255,0.015)}
         <div class="stat-sub">Report Archive</div>
       </div>
       <div class="stat-card">
-        <div class="stat-num">&lt;4h</div>
-        <div class="stat-label">CRITICAL CVE SLA</div>
-        <div class="stat-sub">From Disclosure to Intel</div>
+        <div class="stat-num">4h</div>
+        <div class="stat-label">Incident Response</div>
+        <div class="stat-sub">Email or Chat</div>
       </div>
       <div class="stat-card">
         <div class="stat-num">99.9%</div>
@@ -586,7 +583,7 @@ tr:hover td{background:rgba(255,255,255,0.015)}
       <div class="ob-step">
         <div class="ob-num">04</div>
         <div class="ob-title">Go Live &amp; Monitoring</div>
-        <p class="ob-desc">Production activation with 30-day hypercare. SLA monitoring active. Dedicated Slack channel for priority support.</p>
+        <p class="ob-desc">Production activation with 30-day hypercare. Email and chat support with a 4-hour response.</p>
       </div>
     </div>
   </div>
@@ -597,65 +594,39 @@ tr:hover td{background:rgba(255,255,255,0.015)}
   <div class="wrap">
     <div class="section-tag">Service Level Agreement</div>
     <div class="section-title">Contractual SLA Commitments</div>
-    <p class="section-sub">Enterprise subscriptions include legally binding SLA commitments with financial credits for any breach. No caveats.</p>
+    <p class="section-sub">These are the Enterprise commitments of our <a href="/sla.html" style="color:var(--accent)">service level agreement</a>. The agreement sets out how each one is measured, what is excluded and how to claim a credit. Current uptime is on the <a href="/status.html" style="color:var(--accent)">status page</a>.</p>
     <div class="sla-table-wrap">
       <table>
         <thead>
           <tr>
-            <th>SLA Metric</th>
             <th>Commitment</th>
-            <th>Breach Credit</th>
-            <th>Status</th>
+            <th>Enterprise</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>CRITICAL CVE (CVSS 9.0+) advisory SLA</td>
-            <td><span class="sla-val sla-good">≤ 4 hours</span> from public disclosure</td>
-            <td>10% credit per breach</td>
-            <td><span class="sla-badge g"><span style="width:5px;height:5px;background:var(--green);border-radius:50%;display:inline-block"></span> MEETING</span></td>
-          </tr>
-          <tr>
-            <td>HIGH CVE (CVSS 7.0–8.9) advisory SLA</td>
-            <td><span class="sla-val sla-good">≤ 24 hours</span> from public disclosure</td>
-            <td>5% credit per breach</td>
-            <td><span class="sla-badge g"><span style="width:5px;height:5px;background:var(--green);border-radius:50%;display:inline-block"></span> MEETING</span></td>
-          </tr>
-          <tr>
-            <td>Platform uptime SLA</td>
-            <td><span class="sla-val sla-good">99.9%</span> monthly</td>
-            <td>Service credit applied</td>
-            <td><span class="sla-badge g"><span style="width:5px;height:5px;background:var(--green);border-radius:50%;display:inline-block"></span> MEETING</span></td>
+            <td>Platform uptime</td>
+            <td><span class="sla-val sla-good">99.9%</span> rolling 30 days</td>
           </tr>
           <tr>
             <td>API response time (P95)</td>
-            <td><span class="sla-val sla-good">&lt; 200ms</span></td>
-            <td>Monitored continuously</td>
-            <td><span class="sla-badge g"><span style="width:5px;height:5px;background:var(--green);border-radius:50%;display:inline-block"></span> MEETING</span></td>
+            <td><span class="sla-val sla-good">&lt; 500 ms</span> target</td>
           </tr>
           <tr>
-            <td>P1 CRITICAL support response</td>
-            <td><span class="sla-val sla-good">≤ 4 hours</span></td>
-            <td>Dedicated escalation path</td>
-            <td><span class="sla-badge g"><span style="width:5px;height:5px;background:var(--green);border-radius:50%;display:inline-block"></span> MEETING</span></td>
+            <td>Data freshness</td>
+            <td><span class="sla-val sla-good">Every 4 hours</span></td>
           </tr>
           <tr>
-            <td>General support response</td>
-            <td><span class="sla-val sla-good">≤ 24 hours</span></td>
-            <td>N/A</td>
-            <td><span class="sla-badge g"><span style="width:5px;height:5px;background:var(--green);border-radius:50%;display:inline-block"></span> MEETING</span></td>
+            <td>Incident response</td>
+            <td><span class="sla-val sla-good">4 hours</span> by email or chat</td>
           </tr>
           <tr>
-            <td>SIEM onboarding completion</td>
-            <td><span class="sla-val sla-good">≤ 5 business days</span></td>
-            <td>Extended trial if missed</td>
-            <td><span class="sla-badge g"><span style="width:5px;height:5px;background:var(--green);border-radius:50%;display:inline-block"></span> MEETING</span></td>
+            <td>P0 outage credit</td>
+            <td><span class="sla-val sla-good">10% per hour</span> applied to the next billing cycle</td>
           </tr>
           <tr>
-            <td>AI feed freshness (live intel refresh)</td>
-            <td><span class="sla-val sla-good">≤ 30 seconds</span> polling cycle</td>
-            <td>Monitored by observability</td>
-            <td><span class="sla-badge g"><span style="width:5px;height:5px;background:var(--green);border-radius:50%;display:inline-block"></span> MEETING</span></td>
+            <td>STIX feed</td>
+            <td><span class="sla-val sla-good">TAXII push</span> on update</td>
           </tr>
         </tbody>
       </table>
