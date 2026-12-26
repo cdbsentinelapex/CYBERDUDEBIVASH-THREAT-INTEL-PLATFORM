@@ -27,10 +27,11 @@ import os
 import re
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 TITLE_ONLY = re.compile(r"\s*CVE-\d{4}-\d{4,}\s*")   # an identifier without a description tells a customer nothing
+CRITICAL_DAYS = 7                                      # how long a critical advisory stays while newer, less severe ones arrive
 CAP = 500                                              # same public cap as p0_r44_publication_boundary
 CAPTURED = ("source_url", "source_name", "retrieval_timestamp", "publication_timestamp", "content_hash", "content_hash_scope", "evidence_count", "evidence_basis")
 MANIFEST = "data/stix/feed_manifest.json"
@@ -131,8 +132,12 @@ def is_api_record(item: dict) -> bool:                 # one record about its ow
     return "_api" in str(item.get("evidence_basis"))
 
 
+def is_critical(item: dict) -> bool:                   # by an official CVSS rating or known exploitation, not by a collector's own estimate
+    return item.get("severity") == "CRITICAL" and item.get("severity_basis") in ("cvss_v3_base", "cisa_kev")
+
+
 def select(feed: list, added: list, repo: Path, now: datetime) -> list:
-    """The rows to publish from the current feed plus the new ones: every CISA row, the rows with analysis, then the newest others up to the cap.
+    """The rows to publish from the current feed plus the new ones: every CISA row, the rows with analysis, the critical rows of the last days, then the newest others up to the cap.
 
     A row with analysis only gives way to a newer row with analysis, never to one without. Among the rest, no source may pass the platform's own share limit. When one offers more, its most severe recent rows are kept (the collector's own
     backlog order). The result depends only on the rows, so new advisories always enter and repeating it changes nothing.
@@ -155,10 +160,16 @@ def select(feed: list, added: list, repo: Path, now: datetime) -> list:
         groups.setdefault(source(item), []).append(item)
     total, had = len(feed) + len(added), Counter(source(i) for i in feed if not is_kev(i))
     limits = {name: max(int(min(share * CAP, share / (1 - share) * (total - len(rows) - held[name]))), had[name]) - held[name] for name, rows in groups.items()}
+    # Critical rows of the last days stay, the newest first. They count towards their source's share and take at most half of the room, so the feed stays current.
+    room, kept, since = max(CAP - len(protected), 0), [], (now - timedelta(days=CRITICAL_DAYS)).isoformat()
+    for item in sorted((i for rows in groups.values() for i in rows if is_critical(i) and published(i) >= since), key=lambda i: (published(i), str(i.get("id"))), reverse=True):
+        if len(kept) < room // 2 and limits[source(item)] > 0:
+            kept.append(item)
+            limits[source(item)] -= 1
+    room, chosen, period = room - len(kept), {id(i) for i in kept}, Counter()
+    groups = {name: [i for i in rows if id(i) not in chosen] for name, rows in groups.items()}
     # Go back in time only until the feed is full, then choose the most severe rows of a large source within that period. Older severe rows would otherwise use up
     # the source's share, miss the cap by their age, and leave its newest rows out as well.
-    room, period = max(CAP - len(protected), 0), Counter()
-    kept = []
     for item in sorted((i for rows in groups.values() for i in rows), key=lambda i: (published(i), str(i.get("id"))), reverse=True):
         name = source(item)
         if sum(min(n, max(limits[k], 0)) for k, n in period.items()) >= room:

@@ -22,6 +22,7 @@ The host preview the same day showed collection was running (generation 248) but
 - Gates: the publisher checkout's own provenance, TLP, rejected CVE, 14-day source age and duplicate checks. The publisher's final boundary still runs afterwards.
 - Backlog: `trust_score` is filled from the same registry when it is the missing field on a row with captured evidence. Nothing else is filled.
 - Balance: no source passes the platform's 45% share. When one offers more, its most severe recent rows are kept.
+- Critical rows (official CVSS 9.0 or higher, or in CISA's exploited list) stay for 7 days after publication. They count towards their source's share and take at most half of the room left by CISA rows and rows with analysis; the newest win.
 - Severity: the publisher lowers a critical claim without enough evidence (`enforce_public_risk_truth`). The merge applies the same rule before ranking. Without it, the live feed swapped 46 NVD rows on every run on 26 December. The trial checks that a second run changes nothing.
 - Also held: rows whose title is only a CVE number.
 - Above 500 rows the oldest rows give way to newer ones. CISA rows always stay. A row with analysis (report, PDF, indicators, ATT&CK mapping, confidence) only gives way to a newer row with analysis.
