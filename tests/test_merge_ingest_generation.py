@@ -231,3 +231,13 @@ def test_the_step_never_stops_the_publisher(tmp_path, capsys):
     assert feed_merge_step.main(["step", "--repo", str(tmp_path), "--state-dir", str(tmp_path), "--ops", str(tmp_path)]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["stale"] is True and out["refused"]
+
+
+@pytest.mark.parametrize("ending", ["\n", "\r\n", "  \r\n"])
+def test_the_installer_finds_its_two_places_whatever_the_line_endings(ending):
+    """The live publisher mixes line endings; matching exact text blocked the first install."""
+    import re
+    text = (REPO / "ops" / "local_publisher" / "Install-FeedMerge.ps1").read_text(encoding="utf-8")
+    first, second = (re.search(rf"(?m)^\$Anchor{n} = '(.*)'$", text)[1].replace("(?<nl>", "(?P<nl>") for n in (1, 2))
+    script = "    if ($x) {\r\n        exit 0\r\n    }\r\n    # C. Generate manifests and more" + ending + "    exit 2 }\n    exit 0" + ending + "}" + ending + "catch {\n"
+    assert len(re.findall(first, script)) == len(re.findall(second, script)) == 1

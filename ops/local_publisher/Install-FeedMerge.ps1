@@ -43,8 +43,9 @@ $Begin (the feed is published, but its newest advisory is over 24 hours old: rep
 $End
 
 "@
-$Anchor1 = '    # C. Generate manifests and preserve warnings/withheld lines in log'
-$Anchor2 = '    exit 0' + '@NL@' + '}' + '@NL@' + 'catch {'
+# Line endings and trailing spaces may differ from line to line: match around them, and give each block the ending of the line it precedes.
+$Anchor1 = '(?m)^[ \t]*# C\. Generate manifests[^\r\n]*(?<nl>\r?\n)'
+$Anchor2 = '(?m)^[ \t]*exit 0[ \t]*(?<nl>\r?\n)(?:[ \t]*\r?\n)*\}[ \t]*(?:\r?\n[ \t]*)*catch[ \t]*(?:\r?\n[ \t]*)*\{'
 
 function Get-Text { $Bytes.GetString([IO.File]::ReadAllBytes($Publisher)) }
 function Test-Script([string]$Text) {
@@ -89,10 +90,17 @@ if ($Rollback) {
 }
 
 if ($Text.Contains('CDB-FEED-MERGE')) { throw 'The feed merge is already installed. Roll it back first' }
-$NL = if ($Text.Contains("`r`n")) { "`r`n" } else { "`n" }
-$Anchor2 = $Anchor2.Replace('@NL@', $NL)
-foreach ($A in $Anchor1, $Anchor2) { if ($Text.Split([string[]]@($A), 'None').Count -ne 2) { throw 'BLOCKED: the publisher is not the version this was written for. Nothing was changed' } }
-$New = $Text.Replace($Anchor1, ($Block1 -replace "`r?`n", $NL) + $Anchor1).Replace($Anchor2, ($Block2 -replace "`r?`n", $NL) + $Anchor2)
+$At1 = [regex]::Matches($Text, $Anchor1)
+$At2 = [regex]::Matches($Text, $Anchor2)
+if ($At1.Count -ne 1 -or $At2.Count -ne 1 -or $At1[0].Index -gt $At2[0].Index -or -not $Text.Contains('sync_kev_provenance.py')) {
+    Write-Host "PLACES FOUND: before the manifest build $($At1.Count), after publishing $($At2.Count). Lines that should match, with hidden characters shown:"
+    $Lines = $Text -split '(?<=\n)'
+    for ($i = 0; $i -lt $Lines.Count; $i++) {
+        if ($Lines[$i] -match 'Generate manifests|exit 0|^\s*catch|generate_api_manifests') { Write-Host ('  {0}: {1}' -f ($i + 1), ($Lines[$i] -replace "`r", '<CR>' -replace "`n", '<LF>' -replace "`t", '<TAB>' -replace '[^\x20-\x7e]', '<?>')) }
+    }
+    throw 'BLOCKED: the publisher is not the version this was written for. Nothing was changed'
+}
+$New = $Text.Insert($At2[0].Index, ($Block2 -replace "`r?`n", $At2[0].Groups['nl'].Value)).Insert($At1[0].Index, ($Block1 -replace "`r?`n", $At1[0].Groups['nl'].Value))
 Test-Script $New
 if ((Remove-Blocks $New) -cne $Text) { throw 'BLOCKED: the rollback would not restore the exact publisher. Nothing was changed' }
 if ($Text -notmatch "(?m)^\`$PythonExe\s*=\s*'([^']+)'") { throw 'BLOCKED: the publisher Python was not found' }
