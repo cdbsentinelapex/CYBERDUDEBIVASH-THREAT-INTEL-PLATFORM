@@ -27,6 +27,9 @@ The host preview the same day showed collection was running (generation 248) but
 - Above 500 rows the oldest rows give way to newer ones. CISA rows always stay. A row with analysis (report, PDF, indicators, ATT&CK mapping, confidence) only gives way to a newer row with analysis.
 - The first live run replaced all 118 rows with analysis by newer rows without any. `--earlier` brings such rows back from the feed the installer saved.
 - Indicators: a value stays only when the advisory's own text gives it as one: a file hash written out, or an address made unclickable (`evil[.]com`, `hxxp://`). `true_indicators` also removes the counts, scores and sentences built on the others, and recalculates the confidence label and patch priority with the platform's own thresholds. The trial fails if a published row still lists a false one. `-RestoreFeed` and the feed backups bring the uncorrected values back.
+- Official scores (`scripts/official_scores.py`): before the merge, the step asks NVD (CVSS v3) and FIRST.org (EPSS) about the CVEs in the feed and then about recently collected ones, for at most about 75 seconds plus one request. Answers are kept in `C:\CDB\ops\state\official_scores.json` and asked again after 72 hours (rated), 6 hours (not rated yet) or 12 hours (EPSS). If a source cannot be reached, the remembered scores are used. A CVSS score must equal the score of its own vector. NVD's own rating wins over the CVE issuer's. An advisory gets a CVSS score only when it is about one CVE. CISA rows are not rated.
+- A verified CVSS rating decides the severity. The publisher's evidence limit still applies to the risk score, so a CVSS 9.8 advisory without known exploitation is CRITICAL with a risk score of at most 8.5.
+- NVD asks services that use its API to show: "This product uses the NVD API but is not endorsed or certified by the NVD."
 
 ## In the publisher
 

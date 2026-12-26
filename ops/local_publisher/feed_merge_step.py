@@ -54,6 +54,25 @@ def before_install(ops: Path) -> list[Path]:
     return sorted((ops / "backups" / "feed-merge").glob("install-*/feed.json"))
 
 
+def refresh_scores(repo: Path, state_dir: Path, path: Path, now: datetime, earlier: list[Path]) -> dict:
+    """Ask NVD and FIRST about the CVEs in the feed, then about recently collected ones. Any problem here leaves the remembered scores as they are."""
+    try:
+        sys.path.insert(0, str(repo / "scripts"))
+        import official_scores
+        rows = merge_tool.load_list((repo / "api" / "feed.json").read_bytes(), "api/feed.json")
+        for p in earlier:
+            rows += merge_tool.load_list(p.read_bytes(), p.name)
+        since = (now - timedelta(days=14)).isoformat()
+        fresh = [i for i in merge_tool.generation(state_dir)[1] if merge_tool.published(i) >= since]
+        fresh.sort(key=merge_tool.published, reverse=True)
+        book = read(path)
+        asked = official_scores.refresh(book, [c for i in rows + fresh if not merge_tool.is_kev(i) for c in official_scores.cves_of(i)], now)
+        write(path, book)
+        return asked
+    except Exception as err:                                     # noqa: BLE001 - scores are an addition; the merge runs without new ones
+        return {"error": f"{type(err).__name__}: {err}"[:200]}
+
+
 def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, earlier: list[Path] | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     record, backups = ops / "state" / "feed_merge.json", ops / "backups" / "feed-merge"
@@ -73,9 +92,12 @@ def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, ea
         if unpublished:
             last["attempts"] += 1
             write(record, last)
+        earlier = before_install(ops) if earlier is None else earlier
+        scores = ops / "state" / "official_scores.json"
+        result["scores"] = refresh_scores(repo, state_dir, scores, now, earlier)
         r = tool("apply", "--repo", repo, "--state-dir", state_dir, "--evidence-root", HOME, "--backup-dir", backups,
-                 "--earlier", *(before_install(ops) if earlier is None else earlier))
-        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "indicators_corrected", "held", "feed_after", "refused") if k in r})
+                 "--scores", scores, "--earlier", *earlier)
+        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "indicators_corrected", "scores_updated", "with_cvss", "with_epss", "held", "feed_after", "refused") if k in r})
         if r["written"]:
             write(record, {"applied_at": now.isoformat(timespec="seconds"), "attempts": last["attempts"] if unpublished else 1,
                            "backup": last["backup"] if unpublished else r["backup"]})
@@ -112,10 +134,15 @@ def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
         floor = max(100, int((read(ops / "state" / "last_green.json").get("latest_count") or 100) * 0.9))
         ids = {i["id"] for i in pro["items"]}
         result.update(published=latest["count"], floor=floor, with_report=sum(bool(i.get("report_url")) for i in pro["items"]), cisa_lost=sum(merge_tool.is_kev(i) and i["id"] not in ids for i in before))
-        again = tool("preview", "--repo", copy, "--state-dir", state_dir, "--evidence-root", HOME, "--earlier", *before_install(ops))
+        again = tool("preview", "--repo", copy, "--state-dir", state_dir, "--evidence-root", HOME, "--scores", fake / "state" / "official_scores.json", "--earlier", *before_install(ops))
         result["next_run_swaps"] = again.get("added")
         result["false_indicators"] = sum(merge_tool.true_indicators(i) is not i for i in pro["items"])
-        checks = {"the next run would swap entries again": result["next_run_swaps"] == 0,
+        from severity_epss_truth import cvss_rating, verified_cvss
+        rated = [(i, verified_cvss(i)) for i in pro["items"] if i.get("cvss_vector")]
+        result["wrong_ratings"] = sum(score is None or i.get("severity") not in (cvss_rating(score), "CRITICAL" if merge_tool.is_kev(i) or i.get("severity_basis") == "cisa_kev" else None) for i, score in rated)
+        checks = {"the official scores could not be read": not result["scores"].get("error") and not result["scores"].get("unreachable"),
+                  "a severity contradicts its CVSS score": result["wrong_ratings"] == 0,
+                  "the next run would swap entries again": result["next_run_swaps"] == 0,
                   "an entry still lists a false indicator": result["false_indicators"] == 0,
                   "too few advisories": min(latest["count"], pro["count"]) >= floor,
                   "the two public files disagree on time": pro["generated_at"] == manifest["generated_at"],

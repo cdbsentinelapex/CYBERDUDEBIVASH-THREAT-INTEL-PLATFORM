@@ -180,7 +180,7 @@ def test_a_collected_article_reaches_the_public_feed(host, tmp_path, capsys, mon
 
 def test_scripts_pin_the_committed_files_and_the_preview_never_applies():
     import re
-    for script, count in (("Invoke-FeedMergePreview.ps1", 3), ("Install-FeedMerge.ps1", 4)):
+    for script, count in (("Invoke-FeedMergePreview.ps1", 3), ("Install-FeedMerge.ps1", 5)):
         text = (REPO / "ops" / "local_publisher" / script).read_text(encoding="utf-8")
         pins = re.findall(r'"([a-z0-9_/]+\.(?:py|json))": "([0-9a-f]{40})"', text)
         assert len(pins) == count
@@ -195,6 +195,7 @@ def publisher(host, tmp_path, monkeypatch):
     sys.path.insert(0, str(REPO / "ops" / "local_publisher"))
     import feed_merge_step
     monkeypatch.setattr(feed_merge_step, "HOME", REPO)
+    monkeypatch.setattr("official_scores.refresh", lambda *a, **k: {})            # no network in tests
     repo, state = host([kev(1), kev(2), row(3, 450)], [row(4)])
     ops = tmp_path / "ops"
     (ops / "state").mkdir(parents=True)
@@ -303,6 +304,8 @@ def test_rows_whose_critical_claim_the_publisher_lowers_do_not_swap_places_on_ev
     ("it calls notevil[.]com", "evil.com", False),
     ("payload SHA-256 " + "ab" * 32 + ".", "ab" * 32, True),
     ("payload SHA-256 " + "ab" * 32, "ab" * 16, False),
+    ("fixed in commit " + "ab" * 20, "ab" * 20, False),                                  # source code, not malware
+    ("dropper SHA-1: " + "ab" * 20, "ab" * 20, True),
 ])
 def test_only_values_the_source_gives_as_indicators_count(text, value, named):
     assert M.is_named(value, row(1, description=text)) is named
