@@ -49,7 +49,12 @@ def tool(*args) -> dict:
     return json.loads(out.getvalue())
 
 
-def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None) -> dict:
+def before_install(ops: Path) -> list[Path]:
+    """The feeds saved by the installer. Rows with analysis that the first version of the merge pushed out come back from here."""
+    return sorted((ops / "backups" / "feed-merge").glob("install-*/feed.json"))
+
+
+def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, earlier: list[Path] | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     record, backups = ops / "state" / "feed_merge.json", ops / "backups" / "feed-merge"
     feed, last = repo / "api" / "feed.json", read(record)
@@ -68,8 +73,9 @@ def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None) ->
         if unpublished:
             last["attempts"] += 1
             write(record, last)
-        r = tool("apply", "--repo", repo, "--state-dir", state_dir, "--evidence-root", HOME, "--backup-dir", backups)
-        result.update({k: r[k] for k in ("generation", "added", "replaced", "held", "feed_after", "refused") if k in r})
+        r = tool("apply", "--repo", repo, "--state-dir", state_dir, "--evidence-root", HOME, "--backup-dir", backups,
+                 "--earlier", *(before_install(ops) if earlier is None else earlier))
+        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "held", "feed_after", "refused") if k in r})
         if r["written"]:
             write(record, {"applied_at": now.isoformat(timespec="seconds"), "attempts": last["attempts"] if unpublished else 1,
                            "backup": last["backup"] if unpublished else r["backup"]})
@@ -93,24 +99,25 @@ def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
             (copy / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(repo / name, copy / name)
     before = merge_tool.load_list((copy / "api" / "feed.json").read_bytes(), "api/feed.json")
-    result = step(copy, state_dir, fake)
+    result = step(copy, state_dir, fake, earlier=before_install(ops))
     env = {**{k: v for k, v in os.environ.items() if not k.startswith("CLOUDFLARE_")}, "PYTHONPATH": str(copy), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1"}
     build = subprocess.run([sys.executable, "-m", "scripts.generate_api_manifests"], cwd=copy, env=env, capture_output=True, timeout=600)
     failed = [] if build.returncode == 0 else [f"manifest build exit {build.returncode}: {build.stderr.decode('utf-8', 'replace')[-600:]}"]
-    if result.get("refused") or not result.get("added"):
-        failed.append("the merge added nothing")
+    if "added" not in result or result.get("refused"):
+        failed.append("the merge did not run")
     if result["stale"]:
         failed.append("the newest advisory is still too old")
     if not failed:
         latest, pro, manifest = (read(copy / "api" / "v1" / "intel" / f"{n}.json") for n in ("latest", "latest_pro", "manifest"))
         floor = max(100, int((read(ops / "state" / "last_green.json").get("latest_count") or 100) * 0.9))
         ids = {i["id"] for i in pro["items"]}
-        result.update(published=latest["count"], floor=floor, cisa_lost=sum(merge_tool.is_kev(i) and i["id"] not in ids for i in before))
+        result.update(published=latest["count"], floor=floor, with_report=sum(bool(i.get("report_url")) for i in pro["items"]), cisa_lost=sum(merge_tool.is_kev(i) and i["id"] not in ids for i in before))
         checks = {"too few advisories": min(latest["count"], pro["count"]) >= floor,
                   "the two public files disagree on time": pro["generated_at"] == manifest["generated_at"],
                   "a paid field is in the free file": not any(k in i for i in latest["items"] for k in PREMIUM),
                   "an advisory has no TLP label": all(i.get("tlp") for i in pro["items"]),
-                  "new advisories did not reach the public file": len(ids - {i.get("id") for i in before}) >= result["added"] * 0.9}
+                  "new advisories did not reach the public file": len(ids - {i.get("id") for i in before}) >= (result["added"] + result["returned"]) * 0.9,
+                  "entries with a report were lost": result["with_report"] >= sum(bool(i.get("report_url")) for i in before)}
         failed += [name for name, ok in checks.items() if not ok]
     return {**result, "failed": failed, "trial": "FAILED" if failed else "PASSED"}
 

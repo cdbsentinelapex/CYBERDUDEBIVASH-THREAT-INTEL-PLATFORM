@@ -2,7 +2,7 @@
 # Writes one report file and its own work folder; changes no feed, state, task or cloud object. Needs PowerShell 7 and Python 3.
 param(
     [string]$Cdb = 'C:\CDB',
-    [string]$Sha = 'db95890a26c5392b74573c9a8d6a2ce984ed9948',
+    [string]$Sha = '@SHA@',
     [string]$Repo = (Join-Path $Cdb 'repos/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM'),
     [string]$StateDir = (Join-Path $Cdb 'factory-live/portable/state')
 )
@@ -17,7 +17,7 @@ $Tool = Join-Path $Work 'scripts/merge_ingest_generation.py'
 $Download = @'
 import hashlib, sys, urllib.request
 from pathlib import Path
-FILES = {"scripts/merge_ingest_generation.py": "ee934b260e9aee4f7ce2d43e49c288a9531280e4",
+FILES = {"scripts/merge_ingest_generation.py": "c680b12c2c91ff272a9128e9e1d949f7dda193b8",
          "agent/p0_r39_evidence.py": "30ec3dc2034026d238f9315f7cb87c546ef66d3b",
          "data/quality/source_trust_scores.json": "a94d0b0065497096350bcd16513e92b69d533065"}
 for name, want in FILES.items():

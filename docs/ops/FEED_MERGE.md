@@ -1,6 +1,6 @@
 # Collected advisories to the public feed
 
-**Status: publisher connection built and tested offline. Installing it needs the owner's approval.**
+**Status: live on the publishing host since 26 December 2026, 05:16 UTC. The rule that keeps rows with analysis is built and tested offline; the host needs the update below.**
 
 ## Cause
 
@@ -23,7 +23,8 @@ The host preview the same day showed collection was running (generation 248) but
 - Backlog: `trust_score` is filled from the same registry when it is the missing field on a row with captured evidence. Nothing else is filled.
 - Balance: no source passes the platform's 45% share. When one offers more, its most severe recent rows are kept.
 - Also held: rows whose title is only a CVE number.
-- Above 500 rows the oldest non-CISA rows give way to newer ones. CISA rows always stay.
+- Above 500 rows the oldest rows give way to newer ones. CISA rows always stay. A row with analysis (report, PDF, indicators, ATT&CK mapping, confidence) only gives way to a newer row with analysis.
+- The first live run replaced all 118 rows with analysis by newer rows without any. `--earlier` brings such rows back from the feed the installer saved.
 
 ## In the publisher
 
@@ -35,7 +36,7 @@ The host preview the same day showed collection was running (generation 248) but
 | Command | Effect |
 |---|---|
 | no switch | Tries the merge and the real manifest build on a copy. Nothing live changes |
-| `-Apply` | The same trial, then a backup and the install, under the publisher's own lock |
+| `-Apply` | The same trial, then a backup and the install, under the publisher's own lock. When already installed: updates its files only |
 | `-Rollback` | Removes the two blocks; the publisher returns to its exact earlier bytes |
 | `-Rollback -RestoreFeed` | Also restores the feed and the publisher's minimum-size record from before the install |
 

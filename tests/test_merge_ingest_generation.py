@@ -241,3 +241,38 @@ def test_the_installer_finds_its_two_places_whatever_the_line_endings(ending):
     first, second = (re.search(rf"(?m)^\$Anchor{n} = '(.*)'$", text)[1].replace("(?<nl>", "(?P<nl>") for n in (1, 2))
     script = "    if ($x) {\r\n        exit 0\r\n    }\r\n    # C. Generate manifests and more" + ending + "    exit 2 }\n    exit 0" + ending + "}" + ending + "catch {\n"
     assert len(re.findall(first, script)) == len(re.findall(second, script)) == 1
+
+
+def test_rows_with_analysis_are_never_pushed_out_by_rows_without(host, tmp_path, capsys):
+    detailed = [row(n, 450, report_url=f"https://intel.example/reports/{n}.html") for n in range(1, 21)]
+    repo, state = host([kev(900)] + detailed + [row(n, 400) for n in range(21, 500)], [row(n) for n in range(1000, 1300)])
+    code, r = run(capsys, "apply", "--repo", repo, "--state-dir", state, "--backup-dir", tmp_path / "b")
+    ids = {i["id"] for i in json.loads((repo / "api" / "feed.json").read_text())}
+    assert code == 0 and r["added"] == r["replaced"] == 300 and len(ids) == 500 and {i["id"] for i in detailed} | {kev(900)["id"]} <= ids
+
+
+def test_rows_with_analysis_give_way_to_newer_ones_with_analysis():
+    rows = [row(n, 10 + n, iocs=[{"value": "x"}]) for n in range(520)]
+    out = M.select([kev(900)] + rows[20:], rows[:20], REPO, NOW)
+    assert [i["id"] for i in out if not i["id"].startswith("kev--")] == [i["id"] for i in rows[:499]]
+
+
+def test_rows_pushed_out_earlier_come_back_once_and_replace_a_newer_row_on_the_same_cve(host, tmp_path, capsys):
+    gone, plain, bad = row(1, 450, iocs=[{"value": "x"}]), row(2, 450), row(3, 450, iocs=[{"value": "x"}], tlp="TLP:AMBER")
+    repo, state = host([kev(900), row(50, cve_id="CVE-2026-20001", cve_ids=["CVE-2026-20001"], title="Another report CVE-2026-20001"), row(51)], [row(52)])
+    saved = tmp_path / "saved.json"
+    saved.write_text(json.dumps([kev(901), gone, plain, bad]))
+    args = ("apply", "--repo", repo, "--state-dir", state, "--backup-dir", tmp_path / "b", "--earlier", saved, saved)
+    code, r = run(capsys, *args)
+    assert (code, r["returned"], r["added"], r["replaced"]) == (0, 1, 1, 1)
+    assert {i["id"] for i in json.loads((repo / "api" / "feed.json").read_text())} == {kev(900)["id"], gone["id"], row(51)["id"], row(52)["id"]}
+    code, r = run(capsys, *args)
+    assert (code, r["returned"], r["added"], r["written"]) == (0, 0, 0, False)
+
+
+def test_the_step_reads_the_feed_saved_by_the_installer(publisher, tmp_path):
+    saved = tmp_path / "ops" / "backups" / "feed-merge" / "install-20261226-104310"
+    saved.mkdir(parents=True)
+    (saved / "feed.json").write_text(json.dumps([row(70, 450, pdf_url="/reports/pdf/x.pdf")]))
+    r, ids = publisher(0)
+    assert r["returned"] == 1 and row(70)["id"] in ids
