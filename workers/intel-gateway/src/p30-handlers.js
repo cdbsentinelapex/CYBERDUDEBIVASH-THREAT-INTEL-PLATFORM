@@ -43,6 +43,7 @@ import { computeEnterpriseTrustScore } from './p25-handlers.js';
 import { computeP26Grade }             from './p26-handlers.js';
 import { extractDetectionArtifacts }    from './detection-registry.js';
 import { explicitCvss, explicitRiskScore, hasExplicitCvss } from './metric-semantics.js';
+import { epssProbability } from './watchdog-priority.js';   // the feed stores EPSS as a percentage
 
 export const P30_VERSION = "P30.0";
 
@@ -184,7 +185,7 @@ function _computeTimeline(item) {
     events.push({ label: "Added to CISA KEV", ts: "active", epoch: 0, color: "#ef4444" });
   }
   if (item.epss_score != null && item.epss_score !== "") {
-    events.push({ label: "EPSS Score Assigned", ts: `EPSS: ${parseFloat(item.epss_score || 0).toFixed(3)}`, epoch: 0, color: "#f59e0b" });
+    events.push({ label: "EPSS Score Assigned", ts: `EPSS: ${parseFloat(item.epss_score || 0).toFixed(2)}%`, epoch: 0, color: "#f59e0b" });
   }
   const detectionArtifactCount = _detectionArtifactCount(item);
   if (detectionArtifactCount > 0) {
@@ -224,7 +225,7 @@ function _computeChangeTracking(item) {
     changes.push({ type: "SEVERITY_DRIFT", detail: `CVSS ${cvss} maps to ${cvssToSev} but severity=${severity}`, impact: "HIGH" });
   }
 
-  const epss = parseFloat(item.epss_score || 0);
+  const epss = epssProbability(item) ?? 0;
   if (epss > 0.5 && !item.kev_present) {
     changes.push({ type: "KEV_CANDIDATE", detail: `EPSS ${epss.toFixed(3)} > 0.5 but not in CISA KEV`, impact: "MEDIUM" });
   }
@@ -294,7 +295,7 @@ function _computeItemSLA(item) {
   const cvss  = explicitCvss(item);
   const risk  = explicitRiskScore(item);
   const isKev = Boolean(item.kev_present || (item.apex || {}).kev_listed);
-  const epss  = parseFloat(item.epss_score || 0);
+  const epss  = epssProbability(item) ?? 0;
   const sev   = String(item.severity || "").toUpperCase();
 
   const explicitDeadlineRaw =

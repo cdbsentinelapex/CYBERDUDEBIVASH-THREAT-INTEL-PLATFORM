@@ -27,6 +27,7 @@
 import { computeActionabilityScore } from './p23-handlers.js';
 import { computeP26Grade }           from './p26-handlers.js';
 import { explicitCvss, explicitRiskScore } from './metric-semantics.js';
+import { epssProbability } from './watchdog-priority.js';   // the feed stores EPSS as a percentage
 
 export const P28_VERSION = "P28.0";
 
@@ -155,7 +156,7 @@ function _deriveFinancialBand(item) {
   const cvss  = explicitCvss(item);
   const risk  = explicitRiskScore(item);
   const kev   = Boolean(item.kev_present || (item.apex && item.apex.kev_listed));
-  const epss  = parseFloat(item.epss_score || 0);
+  const epss  = epssProbability(item) ?? 0;
   const sev   = String(item.severity || "").toUpperCase();
   let score   = 0;
   if (sev === "CRITICAL") score += 40;
@@ -222,7 +223,7 @@ export function buildP28BusinessImpactBlock(item) {
   const compliance = _deriveComplianceImplications(item);
   const sev        = String(item.severity || "UNKNOWN").toUpperCase();
   const kev        = Boolean(item.kev_present || (item.apex && item.apex.kev_listed));
-  const epss       = parseFloat(item.epss_score || 0);
+  const epss       = epssProbability(item) ?? 0;
   const cvss       = explicitCvss(item);
   const risk       = explicitRiskScore(item);
 
@@ -411,7 +412,7 @@ const _ROLES = [
 function _buildRoleGuidance(item) {
   const sev   = String(item.severity || "").toUpperCase();
   const kev   = Boolean(item.kev_present || (item.apex && item.apex.kev_listed));
-  const epss  = parseFloat(item.epss_score || 0);
+  const epss  = epssProbability(item) ?? 0;
   const cvss  = explicitCvss(item);
   const risk  = explicitRiskScore(item);
   const hasCve = (item.cve_ids || []).length > 0 || String(item.title || "").includes("CVE-");
@@ -644,7 +645,7 @@ export function buildP28FeedbackBlock(item) {
 
 export function buildP28MetricsBlock(item) {
   const cvss  = (explicitCvss(item) ?? 0);
-  const epss  = parseFloat(item.epss_score || 0);
+  const epss  = epssProbability(item) ?? 0;
   const conf  = parseFloat(item.confidence || item.confidence_score || 0.5);
   const enrichScore = parseFloat(item.enrichment_score || 0);
   const srcQ  = parseFloat(item.source_quality || 0);

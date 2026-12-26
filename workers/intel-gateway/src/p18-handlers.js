@@ -176,7 +176,7 @@ export function buildEvidenceAttribution(item) {
     chain_of_evidence: [
       processedAt ? `[${processedAt}] Item ingested by SENTINEL APEX ingest pipeline` : null,
       publishedAt ? `[${publishedAt}] Advisory published by ${src || "source"}` : null,
-      item.source_url ? `Source URL verified: ${item.source_url}` : null,
+      item.source_url ? `Source URL: ${item.source_url}` : null,
       item.kev_present ? `CISA KEV confirmation: active exploitation verified` : null,
       verifiedEpssPercent(item) !== null ? `EPSS score ${verifiedEpssPercent(item)}% assigned by FIRST.org model` : null,
       cveArr.length > 0 ? `CVE references: ${cveArr.join(", ")} (traceable to NVD)` : null,

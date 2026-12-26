@@ -452,6 +452,8 @@ def _extract_product(title: str) -> str:
     return ' '.join(words[:4]) if len(words) > 4 else clean
 
 
+# DEPRECATED for published reports: generate_intel_reports.py uses scripts/report_evidence_text.py instead, because these sentences and
+# techniques come from templates and not from the record. Kept for importers; remove in the next layer once none is left.
 def generate_technical_narrative(item: Dict[str, Any]) -> str:
     """
     MODULE 1: Generate unique, threat-specific technical analysis HTML.
@@ -684,6 +686,8 @@ _VULN_CLASS_TO_ATTCK: Dict[str, List[Tuple[str, str, str]]] = {
 }
 
 
+# DEPRECATED for published reports: generate_intel_reports.py uses scripts/report_evidence_text.py instead, because these sentences and
+# techniques come from templates and not from the record. Kept for importers; remove in the next layer once none is left.
 def _infer_ttps_from_vuln_class(item: Dict[str, Any]) -> List[Dict[str, Any]]:
     """
     Infer ATT&CK techniques from vulnerability class when raw TTPs are empty.
@@ -778,6 +782,8 @@ def enrich_ttps_with_evidence(ttps: list, item: Dict[str, Any]) -> list:
         return ttps
 
 
+# DEPRECATED for published reports: generate_intel_reports.py uses scripts/report_evidence_text.py instead, because these sentences and
+# techniques come from templates and not from the record. Kept for importers; remove in the next layer once none is left.
 def render_ttps_premium(ttps: list, item: Dict[str, Any]) -> str:
     """
     MODULE 2: Render ATT&CK table with full operational intelligence.
@@ -2586,6 +2592,8 @@ def _render_no_kev_paragraph(epss, seed_hash: int) -> str:
     return _NO_KEV_VARIANTS[seed_hash % len(_NO_KEV_VARIANTS)]
 
 
+# DEPRECATED for published reports: generate_intel_reports.py uses scripts/report_evidence_text.py instead, because these sentences and
+# techniques come from templates and not from the record. Kept for importers; remove in the next layer once none is left.
 def generate_executive_summary(item):
     """MODULE 8: Generate analyst-authored executive summary HTML. Never raises."""
     try:

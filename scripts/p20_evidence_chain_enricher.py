@@ -197,7 +197,7 @@ def _build_verification_events(item: Dict) -> List[str]:
         src_lbl = item.get("feed_source") or item.get("source") or "source"
         events.append(f"[{ts_published}] Advisory published by {src_lbl}")
     if source_url:
-        events.append(f"Source URL verified: {source_url}")
+        events.append(f"Source URL: {source_url}")
     if ghsa_id:
         events.append(f"GitHub Security Advisory: {ghsa_id}")
     if cve_ids:

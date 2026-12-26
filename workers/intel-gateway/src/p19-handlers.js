@@ -383,7 +383,7 @@ export function buildDetectionBlock(item) {
     item.kev_present ? "CISA KEV: prioritize patching  -  confirmed active exploitation in the wild" : null,
     item.epss_score > 10 ? `EPSS: ${item.epss_score}% exploitation probability  -  accelerate patch schedule` : null,
     "Review and test all detection rules in staging environment before production deployment",
-    "Enable enhanced EDR telemetry on affected asset classes during active exploitation window",
+    "Enable enhanced EDR telemetry on affected asset classes until they are fixed",
   ].filter(Boolean);
 
   return `
@@ -481,16 +481,16 @@ export function buildExecutiveBlock(item) {
   // Business impact assessment
   const businessImpact =
     kev     ? "CRITICAL  -  Confirmed active exploitation. Immediate executive action required." :
-    sev === "CRITICAL" || risk >= 9  ? "HIGH  -  Critical-severity vulnerability with significant breach potential." :
-    sev === "HIGH"     || risk >= 7  ? "HIGH  -  Elevated risk requiring prioritized remediation within one business cycle." :
+    sev === "CRITICAL" || risk >= 9  ? "HIGH  -  Critical severity rating. The effect on your business depends on whether you run an affected version." :
+    sev === "HIGH"     || risk >= 7  ? "HIGH  -  High severity rating. Prioritize by your own exposure." :
     sev === "MEDIUM"   || risk >= 5  ? "MODERATE  -  Standard risk requiring scheduled remediation." :
     "LOW  -  Minimal immediate business impact. Routine patching applies.";
 
   const financialImpact =
-    kev     ? "Active exploitation risk. Breach scenario costs typically $4M+ (IBM Cost of Data Breach 2024). Incident response retainer activation recommended." :
-    risk >= 8 ? "High-severity vulnerability. Unpatched systems carry significant breach cost exposure. Prioritize remediation before end of business cycle." :
-    risk >= 6 ? "Medium financial exposure. Prioritize in next patching cycle. Compensating controls reduce risk." :
-    "Low direct financial exposure. Standard operational risk mitigation applies.";
+    kev     ? "Not quantified. The cost depends on your own systems, data and downtime, which this report cannot see." :
+    risk >= 8 ? "Not quantified. The cost depends on your own systems, data and downtime, which this report cannot see." :
+    risk >= 6 ? "Not quantified. The cost depends on your own systems, data and downtime, which this report cannot see." :
+    "Not quantified. The cost depends on your own systems, data and downtime, which this report cannot see.";
 
   const regulatoryImpact = [];
   const threatType = (item.threat_type || item.apex?.threat_category || "").toLowerCase();
@@ -508,16 +508,16 @@ export function buildExecutiveBlock(item) {
 
   // Executive talking points (board-level language)
   const talkingPoints = [
-    `A ${_esc(sev.toLowerCase())}-severity ${_esc(item.threat_type || "security")} vulnerability has been identified affecting ${products.length > 0 ? products.slice(0,2).map(_esc).join(" and ") : "widely deployed infrastructure"}.`,
-    kev ? "This vulnerability is confirmed to be actively exploited by threat actors in the wild, which elevates operational urgency." : null,
-    epss > 10 ? `The exploitation probability model assigns ${epss.toFixed(1)}% probability of exploitation within 30 days, placing this above baseline risk.` : null,
+    `A ${_esc(sev.toLowerCase())}-severity ${_esc(item.threat_type || "security")} vulnerability has been identified affecting ${products.length > 0 ? products.slice(0,2).map(_esc).join(" and ") : "the products named in the source"}.`,
+    kev ? "This vulnerability is listed by CISA as known to be exploited, which makes it more urgent." : null,
+    epss > 10 ? `The exploitation probability model assigns ${epss.toFixed(1)}% probability of exploitation within 30 days, which is a model estimate and not proof of exploitation.` : null,
     actor ? `Adversary group ${_esc(actor)} has been associated with this threat category based on available intelligence.` : null,
     cveArr.length > 0 ? `Tracked as ${cveArr.map(_esc).join(", ")} in the National Vulnerability Database.` : null,
   ].filter(Boolean);
 
   // Top 5 executive actions
   const execActions = [
-    kev ? "IMMEDIATE: Direct IT Security to apply vendor patch or implement network isolation for affected systems" : `PRIORITY: Schedule remediation of ${_esc(sev)}-severity finding within ${risk >= 7 ? "one business cycle" : "standard maintenance window"}`,
+    kev ? "IMMEDIATE: Direct IT Security to apply vendor patch or implement network isolation for affected systems" : `PRIORITY: Schedule remediation of ${_esc(sev)}-severity finding within ${risk >= 7 ? "your process for urgent changes" : "your standard maintenance window"}`,
     "Confirm your organization's exposure  -  identify all systems running affected software versions",
     kev || risk >= 8 ? "Brief CISO and Legal on breach risk profile and regulatory notification thresholds" : "Monitor vendor advisory for patch availability and updated severity assessments",
     "Verify cyber insurance policy coverage is current and incident response retainer is activated",

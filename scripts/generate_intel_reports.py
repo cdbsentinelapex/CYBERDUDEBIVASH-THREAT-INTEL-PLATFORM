@@ -91,6 +91,7 @@ _di_dir = os.path.dirname(os.path.abspath(__file__))
 if _di_dir not in sys.path:
     sys.path.insert(0, _di_dir)
 import dossier_integrity as _di  # noqa: E402
+import report_evidence_text as _evidence  # noqa: E402
 import ecosystem_showcase as _eco  # noqa: E402 (presentation only; no publication authority)
 import tlp_policy as _tlp  # noqa: E402  (fail-closed anonymous-publication authority)
 import public_report_actor as _public_actor  # noqa: E402 (shared S1/catalog public masking)
@@ -154,8 +155,6 @@ try:
     if _repo_root not in _apex_sys.path:
         _apex_sys.path.insert(0, _repo_root)
     from agent.apex_intelligence_upgrade import (
-        generate_technical_narrative   as _apex_technical_narrative,
-        render_ttps_premium            as _apex_render_ttps,
         generate_actor_intelligence    as _apex_actor_intel,
         generate_campaign_intelligence as _apex_campaign_intel,
         generate_ai_insight_premium    as _apex_ai_insight,
@@ -164,7 +163,6 @@ try:
         enrich_advisory                as _apex_enrich,
         filter_operational_iocs        as _apex_filter_iocs,
         # Phase 1-3: Enterprise intelligence transformation
-        generate_executive_summary     as _apex_exec_summary,
         generate_actor_intelligence_v2 as _apex_actor_intel_v2,
         generate_ioc_intelligence_table as _apex_ioc_table,
         resolve_actor_cluster          as _apex_resolve_actor,
@@ -1809,12 +1807,12 @@ def build_report_sections(item: dict, *, render_metrics: dict | None = None) -> 
     if _APEX_UPGRADE_AVAILABLE:
         try:
             item = _apex_enrich(item)
-            # Re-read enriched TTPs
-            ttps, _ttp_rejected = _di.filter_valid_techniques(
-                item.get("ttps") or item.get("mitre_tactics") or [])
         except Exception as _enrich_exc:
             log(f"APEX enrich warn (non-fatal): {_enrich_exc}", "warning")
 
+    # The enrichment above adds techniques from templates per weakness class when a record has none. Only techniques with a
+    # basis in the advisory, or already on the record, are published.
+    ttps = _evidence.techniques(item, ttps)
     item["ttps"] = ttps   # item is the masked copy here -- renderers see validated techniques only
     # Same post-mask, post-enrichment, pinned-ATT&CK validated set drives ALL
     # public dossier TTP counts.  Pass only the numeric count, never gated
@@ -1969,33 +1967,8 @@ def build_report_sections(item: dict, *, render_metrics: dict | None = None) -> 
         "</table></div>"
     )
 
-    if _APEX_UPGRADE_AVAILABLE:
-        try:
-            _s2_body = _apex_exec_summary(item)
-        except Exception as _s2_exc:
-            _s2_body = f"<p>{_h(desc)}</p>"
-    else:
-        kev_txt = (
-            "Active exploitation confirmed via CISA KEV catalogue - treat as IMMINENT threat."
-            if kev else
-            "CISA KEV listing is not verified by this advisory record; no negative exploitation claim is established."
-        )
-        cvss_txt = f"CVSS base score: <strong>{_h(cvss)}</strong>" if cvss is not None else "CVSS score: <strong style='color:var(--muted)'>N/A</strong>"
-        epss_txt = f"EPSS probability (30-day): <strong>{_h(epss)}%</strong>" if epss is not None else "EPSS: <strong style='color:var(--muted)'>N/A</strong>"
-        _s2_body = (
-            f"<p>CYBERDUDEBIVASH SENTINEL APEX has detected, correlated, and validated a "
-            f"<strong>{_h(sev)}</strong> severity {_h(threat_type).lower()} advisory: "
-            f"<em>&ldquo;{_h(title)}&rdquo;</em>. Intelligence was sourced from "
-            f"<strong>{_h(feed)}</strong> and enriched across CVE, EPSS, CISA KEV, "
-            f"MITRE ATT&amp;CK, and threat-actor tracking pipelines.</p>"
-            f"<p>{_h(desc)}</p>"
-            f"<div class='callout{chr(32)}{'critical' if sev in ('CRITICAL','HIGH') else ''}'>"
-            f"<strong>Threat Status:</strong> {kev_txt}<br>"
-            f"{cvss_txt} &nbsp;|&nbsp; {epss_txt} &nbsp;|&nbsp; "
-            f"Risk Score: <strong>{risk}/10</strong> &nbsp;|&nbsp; "
-            f"IOC observables: <strong>{ioc_count}</strong> (validated as malicious: <strong>{ioc_validated}</strong>)"
-            f"</div>"
-        )
+    _s2_body = _evidence.summary_html(item, cvss=cvss, epss=epss, kev=kev, techniques_count=len(ttps),
+                                      ioc_count=ioc_count, ioc_validated=ioc_validated)
     # Prepend the CEO/CISO/Board executive layer
     _s2_body = _exec_layer + _s2_body
     sections.append(_section(2, "Executive Summary", _s2_body))
@@ -2047,117 +2020,11 @@ def build_report_sections(item: dict, *, render_metrics: dict | None = None) -> 
     ))
 
     # -- S5: Technical Analysis  -  APEX Intelligence Upgrade v148.1 ---------
-    # v161.1: Enrich item for better vuln class detection.
-    # 67% of feed items had bare CVE titles (e.g. "CVE-2026-9347") with no
-    # class keywords, causing _detect_vuln_class() to return "generic" for all
-    # of them -> identical _DEFAULT_NARRATIVE boilerplate for every advisory.
-    # Fix: fold tags + threat_type text into description so existing regex
-    # patterns in _VULN_CLASS_MAP fire correctly, producing unique per-class
-    # analysis for SSRF, RCE, SQLi, buffer overflow, command injection, etc.
-    # Priority-ordered tag-to-vuln-class expansion table.
-    # Most specific vuln class keywords FIRST so that e.g. SQLi beats
-    # the generic "Exploit Public-Facing Application" -> RCE mapping.
-    # Only the FIRST match (highest priority) is used per item.
-    _PRIORITY_TAG_MAP = [
-        ("sql injection",                  "SQL injection SQLi database injection"),
-        ("sqli",                           "SQL injection SQLi"),
-        ("xss",                            "XSS cross-site scripting script injection"),
-        ("cross-site scripting",           "XSS cross-site scripting"),
-        ("ssrf",                           "SSRF server-side request forgery"),
-        ("csrf",                           "cross-site request forgery CSRF"),
-        ("path traversal",                 "path traversal directory traversal LFI RFI"),
-        ("directory traversal",            "path traversal directory traversal"),
-        ("lfi",                            "path traversal LFI local file include"),
-        ("auth bypass",                    "auth bypass authentication bypass unauthenticated"),
-        ("authentication bypass",          "auth bypass authentication bypass unauthenticated"),
-        ("privilege escalation",           "privilege escalation privilege elevation"),
-        ("deserialization",                "deserialization object injection"),
-        ("buffer overflow",                "buffer overflow memory corruption heap stack"),
-        ("heap overflow",                  "buffer overflow heap overflow memory corruption"),
-        ("stack overflow",                 "buffer overflow stack overflow memory corruption"),
-        ("use-after-free",                 "use-after-free UAF memory corruption"),
-        ("memory corruption",              "memory corruption buffer overflow"),
-        ("os command injection",           "os command injection command injection RCE"),
-        ("command injection",              "command injection os command injection RCE"),
-        ("denial of service",              "DoS denial of service OOM exhaustion"),
-        ("ransomware",                     "ransomware encrypt files ransom"),
-        ("infostealer",                    "infostealer credential stealer"),
-        ("phishing",                       "phishing credential harvest spear phish"),
-        ("zero day",                       "zero-day 0day unpatch"),
-        ("zero-day",                       "zero-day 0day unpatch"),
-        ("apt",                            "APT threat actor state sponsor nation state"),
-        ("supply chain compromise",        "supply chain compromise"),
-        # Generic tags last -- only used when nothing more specific found
-        ("remote code execution",          "remote code execution RCE arbitrary code"),
-        ("rce",                            "remote code execution RCE arbitrary code"),
-        ("command and scripting interpreter", "remote code execution RCE arbitrary code"),
-        ("exploit public-facing application", "remote code execution RCE exploit"),
-    ]
-
-    def _enrich_item_for_analysis(_item):
-        """Build enriched copy of item with tags/threat_type folded into
-        description for better vuln class detection.
-        Priority order: specific (SQLi/XSS/SSRF) beats generic (RCE/Exploit).
-        Only the FIRST (highest-priority) match is appended to avoid
-        generic tags overriding specific vulnerability classifications."""
-        _orig_desc = str(_item.get("description") or "")
-        # Collect all signal strings (tags + threat_type) lowercased
-        _signals = [str(_t).lower() for _t in (_item.get("tags") or [])]
-        _tt = str(_item.get("threat_type") or "").strip().lower()
-        if _tt:
-            _signals.append(_tt)
-        # Find the first (most specific) matching expansion
-        _expansion = ""
-        for _kw, _exp in _PRIORITY_TAG_MAP:
-            if any(_kw in _sig for _sig in _signals):
-                _expansion = _exp
-                break
-        if not _expansion:
-            return _item
-        _copy = dict(_item)
-        _copy["description"] = (_orig_desc + " " + _expansion).strip()
-        return _copy
-
-    _analysis_item = _enrich_item_for_analysis(item)
-
-    if _APEX_UPGRADE_AVAILABLE:
-        _s5_body = _apex_technical_narrative(_analysis_item)
-    else:
-        delivery = item.get("delivery_vector") or "Multi-stage; refer to IOC section for observed infrastructure."
-        priv_req = item.get("privilege_required") or "unprivileged user"
-        _s5_body = (
-            f"<p>Behavioural and structural analysis of <em>&ldquo;{_h(title)}&rdquo;</em> "
-            "reveals the following technical characteristics:</p>"
-            "<ul>"
-            f"<li><strong>Delivery vector:</strong> {_h(delivery)}</li>"
-            f"<li><strong>ATT&amp;CK mapping:</strong> {len(ttps)} technique(s) inferred "
-            "from the advisory text (analyst inference, not observed adversary activity).</li>"
-            f"<li><strong>Privilege context:</strong> Exploit path requires {_h(priv_req)} privileges.</li>"
-            f"<li><strong>Indicators:</strong> {_di.ioc_count_phrase(ioc_count, ioc_validated)} at analysis time.</li>"
-            f"<li><strong>KEV status:</strong> {'Actively exploited - CISA KEV confirmed.' if kev else 'CISA KEV listing not verified in this advisory record; review each CVE against the current CISA catalog.'}</li>"
-            f"<li><strong>Threat actor:</strong> "
-            + (f"internal cluster label <strong>{_h(actor)}</strong> (not a verified attribution)."
-               if not _is_real_attribution(actor) else f"cluster <strong>{_h(actor)}</strong>.")
-            + "</li>"
-            "</ul>"
-            "<p>Defenders should correlate the IOC table (Section 7) against 30-day "
-            "SIEM retention, proxy logs, EDR process telemetry, and authentication "
-            "events. Absence of a match does not rule out compromise.</p>"
-        )
+    _s5_body = _evidence.technical_html(item, ioc_count=ioc_count, ioc_validated=ioc_validated)
     sections.append(_section(5, "Technical Analysis", _s5_body))
 
-    # ── S6: MITRE ATT&CK  -  APEX Premium ATT&CK Engine v148.1 ─────────────
-    if _APEX_UPGRADE_AVAILABLE:
-        _s6_body = _apex_render_ttps(ttps, item)
-    else:
-        _s6_body = (
-            "<p>The following ATT&amp;CK techniques are analyst inferences from the advisory text "
-            "(validated against the pinned MITRE dataset); they are not observed adversary activity. "
-            "Enterprise subscribers receive a Navigator layer (.json) for direct overlay "
-            "onto your detection coverage matrix.</p>"
-            + _render_ttps(ttps)
-        )
-    sections.append(_section(6, "MITRE ATT&amp;CK Mapping", _s6_body))
+    # ── S6: MITRE ATT&CK, with the basis of each technique ─────────────────
+    sections.append(_section(6, "MITRE ATT&amp;CK Mapping", _evidence.techniques_html(ttps)))
 
     # ── S7: IOC Table  -  APEX Enterprise IOC Classification Engine v149.0 ──
     # SEC-2026-07-18: this is the public artifact — `iocs` is always masked
@@ -2177,11 +2044,7 @@ def build_report_sections(item: dict, *, render_metrics: dict | None = None) -> 
         _s7_ioc_body = _render_iocs([])
 
     sections.append(_section(7, "Indicators of Compromise",
-        "<p>Hunt these indicators across SIEM, EDR, DNS, proxy, and firewall "
-        "telemetry. APEX delivers IOCs in STIX 2.1, MISP, Sigma, and YARA "
-        "formats via the enterprise API (<code>/api/stix/{id}</code>). "
-        "Each indicator includes trust scoring and deploy action guidance.</p>"
-        + _s7_ioc_body
+        _s7_ioc_body
     ))
 
     # ── S8: CVSS / EPSS Deep Dive ──────────────────────────────────────────
@@ -2199,9 +2062,7 @@ def build_report_sections(item: dict, *, render_metrics: dict | None = None) -> 
         + "</div>"
         "</div>"
         "<p style='margin-top:14px'>CVSS measures inherent severity. EPSS models real-world exploitation "
-        "probability. Combined with KEV catalogue status, these signals drive "
-        "APEX's composite risk score. EPSS &gt;10% combined with KEV listing "
-        "triggers APEX's IMMINENT classification - immediate patching required.</p>"
+        "probability. The composite risk score is an APEX-internal heuristic, separate from both.</p>"
     ))
 
     # ── S9: Kill Chain Analysis  -  evidence-gated (P0 #721) ───────────────────
@@ -2258,7 +2119,7 @@ def build_report_sections(item: dict, *, render_metrics: dict | None = None) -> 
         "<div class='playbook-label'>Short-term (4 - 24 hours)</div>"
         "<div class='playbook-steps'>"
         "<div class='step'><p>Apply vendor patch or configuration workaround per the vendor advisory.</p></div>"
-        "<div class='step'><p>Run 30-day retro-hunt across all telemetry using APEX hunt queries (hunt.hql / hunt.kql).</p></div>"
+        "<div class='step'><p>Search the logs you retain for signs of exploitation that fit the source's description.</p></div>"
         "<div class='step'><p>Review third-party and supply-chain exposure; confirm upstream providers are patched.</p></div>"
         "</div></div>"
         "<div class='playbook-phase'>"
@@ -2371,7 +2232,7 @@ def build_report_sections(item: dict, *, render_metrics: dict | None = None) -> 
             "<div class='plv2-header'>"
             "<div class='plv2-icon'>&#x1F916;</div>"
             "<div><div class='plv2-title'>APEX ENTERPRISE  -  ADVANCED AI INTELLIGENCE</div>"
-            "<div class='plv2-sub'>Unlock full 30-day predictive modelling, SOAR playbook export &amp; dedicated SOC uplift</div></div>"
+            "<div class='plv2-sub'>See what each plan includes before you upgrade</div></div>"
             "</div>"
             "<div class='plv2-actions'>"
             f"<a class='cta cta-enterprise' href='https://intel.cyberdudebivash.com/upgrade.html?plan=enterprise&utm_source=report-ai&utm_medium=unlock-btn' target='_blank' rel='noopener'>&#9733; Unlock Enterprise &rarr;</a>"
@@ -2428,7 +2289,7 @@ def build_report_sections(item: dict, *, render_metrics: dict | None = None) -> 
     sections.append(_section(16, "References, Remediation &amp; Enterprise Access",
         "<ul>" + "".join(refs) + "</ul>"
         "<div class='cta-row'>"
-        "<a class='cta cta-primary' href='https://intel.cyberdudebivash.com'>â† Back to Platform</a>"
+        "<a class='cta cta-primary' href='https://intel.cyberdudebivash.com'>&larr; Back to Platform</a>"
         "<a class='cta cta-secondary' href='https://intel.cyberdudebivash.com/upgrade.html?plan=pro&utm_source=report-s16&utm_medium=cta'>&#9650; Upgrade to Pro</a>"
         "<a class='cta cta-enterprise' href='https://intel.cyberdudebivash.com/upgrade.html?plan=enterprise&utm_source=report-s16&utm_medium=cta'>&#9733; Enterprise Access</a>"
         "</div>"

@@ -54,6 +54,7 @@ import { computeActionabilityScore }   from './p23-handlers.js';
 import { computeEnterpriseTrustScore } from './p25-handlers.js';
 import { computeP26Grade }             from './p26-handlers.js';
 import { explicitCvss, explicitRiskScore, hasExplicitCvss } from './metric-semantics.js';
+import { epssProbability } from './watchdog-priority.js';   // the feed stores EPSS as a percentage
 
 export const P32_VERSION = "P32.0";
 
@@ -243,12 +244,12 @@ const _STRATEGIC_DECISIONS = [
     color: "#f97316",
     test: (item) => {
       const hasCVE = (item.cve_ids || []).length > 0 || String(item.title || "").includes("CVE-");
-      const epss = parseFloat(item.epss_score || 0);
+      const epss = epssProbability(item) ?? 0;
       return hasCVE && epss > 0.5;
     },
     evidence: (item) => {
       const cves = (item.cve_ids || []).join(", ") || "CVE in title";
-      const epss = parseFloat(item.epss_score || 0);
+      const epss = epssProbability(item) ?? 0;
       return `${cves}  -  EPSS ${(epss * 100).toFixed(1)}% exploitation probability. Vendor patch timeline needed.`;
     },
   },
@@ -327,7 +328,7 @@ const _STRATEGIC_DECISIONS = [
       const sev = String(item.severity || "").toUpperCase();
       const cvss = explicitCvss(item);
       const risk = explicitRiskScore(item);
-      const epss = parseFloat(item.epss_score || 0);
+      const epss = epssProbability(item) ?? 0;
       const kev = Boolean(item.kev_present || (item.apex || {}).kev_listed);
       const lowTechnicalSignal = (cvss != null && cvss < 4.0) ||
         (cvss == null && risk != null && risk < 4.0);
@@ -336,7 +337,7 @@ const _STRATEGIC_DECISIONS = [
     evidence: (item) => {
       const cvss = explicitCvss(item);
       const risk = explicitRiskScore(item);
-      const epss = parseFloat(item.epss_score || 0);
+      const epss = epssProbability(item) ?? 0;
       const metric = cvss != null
         ? `explicit CVSS ${cvss.toFixed(1)}`
         : risk != null
@@ -414,7 +415,7 @@ export function buildP32DecisionBlock(item) {
 
 function _computeDelta(item) {
   const cvss = (explicitCvss(item) ?? 0);
-  const epss = parseFloat(item.epss_score || 0);
+  const epss = epssProbability(item) ?? 0;
   const kev  = Boolean(item.kev_present || (item.apex || {}).kev_listed);
   const sev  = String(item.severity || "").toUpperCase();
   const iocCnt = parseInt(item.ioc_count || 0);
@@ -652,7 +653,7 @@ function _computeEnvSimulation(item) {
     aws:       desc.includes("aws") || desc.includes("amazon") || desc.includes("s3") || desc.includes("ec2"),
     gcp:       desc.includes("gcp") || desc.includes("google cloud") || desc.includes("compute engine"),
     k8s:       desc.includes("kubernetes") || desc.includes("container") || desc.includes("docker") || desc.includes("pod"),
-    o365:      desc.includes("office 365") || desc.includes("teams") || desc.includes("sharepoint") || ttps.some(t => t.startsWith("T1566")),
+    o365:      desc.includes("office 365") || desc.includes("teams") || desc.includes("sharepoint") || ttps.some(t => String(t?.id || t).startsWith("T1566")),
     identity:  ttps.some(t => ["T1078","T1110","T1558","T1003","T1134"].includes(t)) || desc.includes("active directory"),
     email:     ttps.some(t => ["T1566","T1566.001","T1566.002","T1598"].includes(t)) || desc.includes("phishing"),
     network:   av.includes("network") || av.includes("remote") || ttps.some(t => ["T1021","T1046","T1040"].includes(t)),
@@ -716,7 +717,7 @@ export function buildP32EnvironmentSimulatorBlock(item) {
 
 function _computeDriftSignals(item) {
   const cvss  = (explicitCvss(item) ?? 0);
-  const epss  = parseFloat(item.epss_score || 0);
+  const epss  = epssProbability(item) ?? 0;
   const conf  = parseFloat(item.confidence || 0);
   const iocCnt = parseInt(item.ioc_count || 0);
   const ttps  = Array.isArray(item.ttps) ? item.ttps : [];
@@ -764,7 +765,7 @@ function _computeDriftSignals(item) {
   const hasSrc = Boolean(item.source_url);
   signals.push({ dim: "Source", status: hasSrc ? "STABLE" : "DEGRADED",
     color: hasSrc ? "#22c55e" : "#ef4444",
-    explanation: hasSrc ? "Source URL verified  -  primary attribution traceable."
+    explanation: hasSrc ? "Source URL recorded."
       : "Source URL absent  -  attribution cannot be independently verified." });
 
   // Narrative drift (EPSS vs severity alignment)
@@ -890,7 +891,7 @@ export function computeP32EvidenceClaims(item) {
   }
 
   // EPSS claim.
-  const epss = parseFloat(item.epss_score || 0);
+  const epss = epssProbability(item) ?? 0;
   if (epss > 0) {
     claims.push({
       claim: `${(epss * 100).toFixed(1)}% modeled probability of exploitation within 30 days`,
@@ -1119,30 +1120,27 @@ function _computeOperationalMetrics(item) {
 export function buildP32MetricsBlock(item) {
   const m = _computeOperationalMetrics(item);
 
-  const _metric = (label, value, unit, benchmark, color) => {
+  const _metric = (label, value, color) => {
     const display = value != null ? `${value < 24 ? value.toFixed(1) + "h" : Math.round(value / 24) + "d"}` : "N/A";
-    const bDisplay = `benchmark: ${benchmark < 24 ? benchmark + "h" : Math.round(benchmark / 24) + "d"}`;
-    const better = value != null && value < benchmark;
     return `<div style="padding:10px 14px;background:#0a0f1a;border:1px solid ${color}22;border-radius:4px;margin:4px 0;">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <span style="color:#6b7280;font-size:11px;">${esc(label)}</span>
         <span style="color:${color};font-size:14px;font-weight:800;">${display}</span>
       </div>
-      ${value != null ? `<div style="color:${better ? "#22c55e" : "#f59e0b"};font-size:9px;margin-top:2px;">${better ? "? BETTER" : "? BELOW"} INDUSTRY AVG  -  ${bDisplay}</div>` : ""}
     </div>`;
   };
 
   const body = `
-  ${_metric("MTTI  -  Mean Time To Intelligence", m.mtti, "h", m.benchmarks.mtti, "#06b6d4")}
-  ${_metric("MTTD  -  Mean Time To Detection", m.mttd, "h", m.benchmarks.mttd, "#22c55e")}
-  ${_row("MTTR (SLA Target)", `${m.patchDays} days (${m.mttr}h)`, "#f59e0b")}
+  ${_metric("Time From Source To Platform", m.mtti, "#06b6d4")}
+  ${_metric("Time To Detection Rule", m.mttd, "#22c55e")}
+  ${_row("Suggested Fix Window", `${m.patchDays} days (${m.mttr}h)`, "#f59e0b")}
   ${_row("Time In Pipeline", m.ttop != null ? (m.ttop < 24 ? m.ttop.toFixed(1) + "h" : Math.round(m.ttop / 24) + "d") : "N/A", "#94a3b8")}
   ${_row("Detection Available", m.hasDet ? "YES" : "PENDING", m.hasDet ? "#22c55e" : "#ef4444")}
-  <div style="color:#4b5563;font-size:9px;margin-top:8px;">MTTR is SLA target derived from severity/KEV status. MTTI/MTTD computed from pipeline timestamps. Industry benchmarks from CISA/DBIR 2024.</div>`;
+  <div style="color:#4b5563;font-size:9px;margin-top:8px;">The suggested window depends only on severity and KEV status. Your own policy applies first. The other values come from this record's timestamps.</div>`;
 
   return _block(`p32-metrics-${esc(item.id || "x")}`,
     "P32.9  -  Operational Metrics", "#3b82f6", body,
-    "MTTI * MTTD * MTTR per advisory  -  compared against CISA/DBIR 2024 industry benchmarks");
+    "Times taken from this record");
 }
 
 // -- P32.13: Operational Completeness Gate --------------------------------------
