@@ -110,6 +110,9 @@ def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, ea
     return result
 
 
+MAX_VALUES = 90_000   # the gateway refuses to serve a feed with more than 100,000 values
+
+
 def values(x) -> int:
     return 1 + sum(map(values, x if isinstance(x, list) else x.values() if isinstance(x, dict) else ()))
 
