@@ -2,10 +2,10 @@
 # Goes back to the current version by itself if a check fails. Uses no Git. Needs PowerShell 7, Python 3 and Node.js. See docs/ops/GATEWAY_RELEASE_20261226.md.
 # -CheckOnly stops before the upload. The last four parameters exist for the automated test.
 param(
-    [string]$Sha = '129b693e14406d109a57e2339c15e9386cb79ab1',
-    [string]$Tree = '134cb7409769cb07a1d212699e78f31012f27c10',
-    [string]$Bundle = '9a4383b1070f6c6c9b3608c838f33544e0834342038f3a2a33cdfae3b67effe1',
-    [string]$ExpectedLive = 'ab2e33ab-3438-4067-9e64-550bed68473c',
+    [string]$Sha = '74350e78cbcafe2cc310a1874326146820cc3df5',
+    [string]$Tree = '89339fcc00aa14eeb4d944c334283e0f9ac8b293',
+    [string]$Bundle = '4f538cb5b17c239e0d9be4b848aaa96d7b5dad55987f11b38136648761c036d1',
+    [string]$ExpectedLive = '97702148-afa2-4e3f-ac7a-4ce5d6661046',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly,
     [string]$SourceDir = '',
@@ -32,6 +32,7 @@ from pathlib import Path
 
 REPO = "cdbsentinelapex/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM"
 WORKER = "sentinel-apex-gateway"
+LIVE = "129b693e14406d109a57e2339c15e9386cb79ab1"  # the source of the version that is live now
 AGENT = "sentinel-apex-readonly-check/1"
 stop = lambda text: sys.exit("BLOCKED: " + text)
 
@@ -90,16 +91,15 @@ def digest(folder, want):
 
 
 def bindings(old_file, new_file):
-    """The new version keeps every setting, secret and storage connection. Only the MALWARE TITAN switch is added, and it is off. Names and values are not printed."""
+    """The new version keeps every setting, secret and storage connection. Nothing is added. Names and values are not printed."""
     def read(file):
         text = Path(file).read_text(encoding="utf-8-sig")
         rows = json.loads(text[text.index("{"):])["resources"]["bindings"]
         return {(b["type"], b["name"]): {k: v for k, v in b.items() if k in ("text", "namespace_id", "bucket_name", "service", "environment", "class_name")} for b in rows}
     old, new = read(old_file), read(new_file)
-    added = {k: new[k] for k in new.keys() - old.keys()}
     if old.keys() - new.keys():
         stop(f"{len(old.keys() - new.keys())} settings of the live version are missing in the new one")
-    if added not in ({}, {("plain_text", "MALWARE_TITAN_ENABLED"): {"text": "false"}}):
+    if new.keys() - old.keys():
         stop("the new version has settings that were not reviewed")
     if any(old[k] != new[k] for k in old):
         stop("a setting differs from the live version")
@@ -148,7 +148,7 @@ def commit(site, version=None):
 
 def before(site, file):
     status, sha, _ = commit(site)
-    if (status, sha) != (200, "development"):
+    if (status, sha) != (200, LIVE):
         stop(f"the live gateway reports version {sha!r} (status {status}); expected the one that was compared")
     shot = snapshot(site)
     if shot["/api/health"][0] != 200:

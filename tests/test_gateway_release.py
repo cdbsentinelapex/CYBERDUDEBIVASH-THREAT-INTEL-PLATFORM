@@ -20,6 +20,7 @@ TEXT = SCRIPT.read_text(encoding="utf-8")
 PIN = dict(re.findall(r"\[string\]\$(\w+) = '([^']*)'", TEXT))
 NEW = "11111111-2222-4333-8444-555555555555"
 OLD = PIN["ExpectedLive"]
+LIVE = re.search(r'^LIVE = "([0-9a-f]{40})"', TEXT, re.M)[1]
 PWSH = os.environ.get("CDB_PWSH") or shutil.which("pwsh")
 SETTINGS = [{"type": "secret_text", "name": "A"}, {"type": "plain_text", "name": "V", "text": "1"}, {"type": "kv_namespace", "name": "K", "namespace_id": "n"},
             {"type": "durable_object_namespace", "name": "D", "class_name": "C", "namespace_id": "d"}]
@@ -54,7 +55,7 @@ def test_prepare_stamps_the_version_and_refuses_an_unexpected_file(tool, tmp_pat
 
 
 @pytest.mark.parametrize("new, ok", [
-    (SETTINGS, True), (SETTINGS + [SWITCH], True), (SETTINGS[1:], False), (SETTINGS + [{**SWITCH, "text": "true"}], False),
+    (SETTINGS, True), (SETTINGS + [SWITCH], False), (SETTINGS[1:], False),
     (SETTINGS + [{"type": "plain_text", "name": "OTHER", "text": "x"}], False), ([{**b, "text": "2"} if b["name"] == "V" else b for b in SETTINGS], False)])
 def test_settings_must_stay_the_same(tool, tmp_path, new, ok):
     for name, rows in (("old", SETTINGS), ("new", new)):
@@ -101,7 +102,7 @@ def test_whole_script(case, tmp_path):
             new = NEW in override or [v["version_id"] for v in main if v["percentage"] == 100] == [NEW]
             code, body = (200, {"status": "ok"}) if path in ("/api/health", "/api/health/live") else (401, {"error": "authentication_required"})
             if path == "/api/health/live":
-                body = {"deploy_commit_sha": PIN["Sha"] if new else "development", "deploy_run_id": f"gateway-release-{PIN['Sha'][:9]}" if new else "local"}
+                body = {"deploy_commit_sha": PIN["Sha"] if new else LIVE, "deploy_run_id": f"gateway-release-{PIN['Sha'][:9]}" if new else "local"}
             elif new and path.endswith("malware-titan/capabilities"):
                 code, body = 200, {"enabled": False}
             elif new and path == "/feed.json" and (case == "bad test" or case == "bad live" and not override):
