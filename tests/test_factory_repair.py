@@ -63,7 +63,7 @@ def test_plan_apply_undo(tmp_path):
     (tmp_path / "repair.ps1").write_text(text)
     python = tmp_path / "python"   # the real Python for the download check, a stand-in for the watcher itself
     python.write_text(f"""#!/bin/sh
-case "$*" in *" setup "*) echo '{{}}' > '{ops}/factory-watch/phone.json'; echo PHONE CONNECTED;; *" tick "*) echo TICK DONE; exit $(cat '{tmp_path}/tick');; *) exec python3 "$@";; esac""")
+case "$*" in *" setup "*"--by mail"*) echo '{{}}' > '{ops}/factory-watch/phone.json'; echo PHONE CONNECTED;; *" tick "*) echo TICK DONE; exit $(cat '{tmp_path}/tick');; *) exec python3 "$@";; esac""")
     python.chmod(0o755)
     (tmp_path / "tick").write_text("0")
 
@@ -78,7 +78,7 @@ case "$*" in *" setup "*) echo '{{}}' > '{ops}/factory-watch/phone.json'; echo P
 
     (tmp_path / "tick").write_text("1")
     code, out, now = run("-Apply")
-    assert code != 0 and "No setting was changed" in out and (now["lid"], now["battery"], now["job"]) == (1, 600, None)
+    assert code != 0 and "ALERTS NOT INSTALLED" in out and (now["lid"], now["battery"], now["job"]) == (0, 7200, None)
 
     (tmp_path / "tick").write_text("0")
     code, out, now = run("-Apply")

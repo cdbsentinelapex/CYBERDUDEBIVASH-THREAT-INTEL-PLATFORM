@@ -6,13 +6,16 @@
   (no switch)  shows what would change, why the computer slept, and the cipher policy. Changes nothing.
   -Apply       closing the lid while plugged in does nothing; on battery the computer sleeps after 2 hours;
                installs the watcher (factory_watch.py) as the job CDB-Factory-Watch-V1, after connecting the phone.
+               Alerts go by email (Gmail with an app password), or with -Alerts Telegram through a Telegram bot.
+               The power settings come first, so they stay even when the alerts cannot be connected.
   -Undo        puts the two power settings back and removes that job. Its folder stays.
   It changes no other job, no publisher file and no security setting. Run it in an elevated PowerShell 7 window.
 #>
 [CmdletBinding()]
 param(
     [switch]$Apply, [switch]$Undo,
-    [string]$Sha = 'fd80fb365e93ef57b58c78c9a661d5afa2064d7d',
+    [ValidateSet('Mail', 'Telegram')][string]$Alerts = 'Mail',
+    [string]$Sha = '0435c7b6bd35b15823c22cdd941ab20d09d62e76',
     [string]$Ops = 'C:\CDB\ops',
     [string]$Python = 'C:\Program Files\CDB-APEX-Python314\python.exe',
     [string]$SourceDir = ''    # for the automated test
@@ -25,7 +28,7 @@ $Watch = Join-Path $Ops 'factory-watch'
 $Script = Join-Path $Watch 'local_factory/factory_watch.py'
 $Before = Join-Path $Watch 'before.json'
 $Files = [ordered]@{    # git blob of each file at $Sha
-    'factory_watch.py' = 'cdd24d5ac52a237f0800117deb637047e5226bf9'
+    'factory_watch.py' = 'e986e29c8e502f9c05852a2a2dee9dd0e14b9096'
     'alerts.py' = '3acc5951ebca2d4467c3ccd364f77f9f83cc5fc3'
     'health.py' = '169102a68316e4595bb257fd8093c9e4a1189ed9'
     'locking.py' = '4d88a4e3a83f62bd2a97c34f496cb373740465d9'
@@ -68,7 +71,7 @@ if ($Undo) {
 Write-Host '== What changes =='
 foreach ($Item in $Power) { Write-Host "$($Item.Text): $(Show-Power $Item (Get-Power $Item)) -> $(Show-Power $Item $Item.New)" }
 Write-Host "Watcher job ${Job}: $(if (Get-Job) { 'installed, its files are updated' } else { 'new, every 10 minutes, also when signed out' })"
-Write-Host "Phone: $(if (Test-Path -LiteralPath (Join-Path $Watch 'phone.json')) { 'connected' } else { 'asks for your Telegram bot token during -Apply' })"
+Write-Host "Phone: $(if (Test-Path -LiteralPath (Join-Path $Watch 'phone.json')) { 'connected' } else { "asks for your $(if ($Alerts -eq 'Mail') { 'Gmail address and an app password' } else { 'Telegram bot token' }) during -Apply" })"
 
 if (-not $Apply) {
     Write-Host ''
@@ -110,26 +113,27 @@ $New = Join-Path ([IO.Path]::GetTempPath()) "cdb-watch-$([guid]::NewGuid().ToStr
 & $Python -I -c $Fetch $Base $New @($Files.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" })
 if ($LASTEXITCODE -ne 0) { throw 'NOTHING CHANGED: the watcher files could not be downloaded or are not the reviewed ones' }
 
-# 2. A folder that only this account, administrators and Windows can open: it holds the bot token and code that runs with full rights.
+# 2. A folder that only this account, administrators and Windows can open: it holds the alert password and code that runs with full rights.
 New-Item -ItemType Directory -Force -Path (Join-Path $Watch 'local_factory') | Out-Null
 icacls.exe $Watch /inheritance:r /grant:r "*$($Me.User.Value):(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'STOPPED: the watcher folder could not be protected. No setting was changed' }
 Copy-Item -Path (Join-Path $New '*.py') -Destination (Join-Path $Watch 'local_factory') -Force
 
-# 3. Phone and one real pass, before the job exists.
-if (-not (Test-Path -LiteralPath (Join-Path $Watch 'phone.json'))) {
-    & $Python -I -B $Script setup --home $Watch
-    if ($LASTEXITCODE -ne 0) { throw 'STOPPED: the phone is not connected. No setting was changed; you can run -Apply again' }
-}
-& $Python -I -B $Script tick --home $Watch
-if ($LASTEXITCODE -ne 0) { throw 'STOPPED: the watcher did not work. No setting was changed' }
-
-# 4. Settings. The first values are kept for -Undo.
+# 3. Settings. The first values are kept for -Undo.
 if (-not (Test-Path -LiteralPath $Before)) {
     $Old = @{}; foreach ($Item in $Power) { $Old[$Item.Key] = Get-Power $Item }
     $Old | ConvertTo-Json | Set-Content -LiteralPath $Before -Encoding utf8
 }
 foreach ($Item in $Power) { Set-Power $Item $Item.New }
+foreach ($Item in $Power) { Write-Host "$($Item.Text): $(Show-Power $Item (Get-Power $Item))" }
+
+# 4. Phone and one real pass, before the job exists.
+if (-not (Test-Path -LiteralPath (Join-Path $Watch 'phone.json'))) {
+    & $Python -I -B $Script setup --home $Watch --by $Alerts.ToLowerInvariant()
+    if ($LASTEXITCODE -ne 0) { throw 'ALERTS NOT INSTALLED: the phone is not connected. The power settings are done; run -Apply again for the alerts' }
+}
+& $Python -I -B $Script tick --home $Watch
+if ($LASTEXITCODE -ne 0) { throw 'ALERTS NOT INSTALLED: the watcher did not work. The power settings are done' }
 
 # 5. The job. S4U: runs signed out too, and no password is stored.
 $Task = @{
@@ -144,5 +148,4 @@ $Start = Get-Date
 Start-ScheduledTask -TaskName $Job
 do { Start-Sleep -Seconds 2; $State = "$((Get-Job).State)"; $Info = Get-Job | Get-ScheduledTaskInfo } until (($State -ne 'Running' -and $Info.LastTaskResult -notin 267009, 267011) -or ((Get-Date) - $Start).TotalSeconds -gt 180)
 if ($Info.LastTaskResult -ne 0) { throw "INSTALLED, BUT THE JOB FAILED with code $($Info.LastTaskResult). Send this output, or run -Undo" }
-foreach ($Item in $Power) { Write-Host "$($Item.Text): $(Show-Power $Item (Get-Power $Item))" }
 Write-Host "APPLIED. The watcher runs every 10 minutes. To go back: run this script with -Undo"
