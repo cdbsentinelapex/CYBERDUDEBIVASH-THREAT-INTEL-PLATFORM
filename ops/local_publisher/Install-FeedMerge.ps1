@@ -6,7 +6,7 @@
 param(
     [switch]$Apply, [switch]$Rollback, [switch]$RestoreFeed,
     [string]$Cdb = 'C:\CDB',
-    [string]$Sha = '@SHA@',
+    [string]$Sha = 'db95890a26c5392b74573c9a8d6a2ce984ed9948',
     [string]$Repo = (Join-Path $Cdb 'repos/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM'),
     [string]$StateDir = (Join-Path $Cdb 'factory-live/portable/state')
 )
