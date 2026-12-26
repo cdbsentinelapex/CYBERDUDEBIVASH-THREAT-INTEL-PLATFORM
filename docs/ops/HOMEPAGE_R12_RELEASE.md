@@ -33,3 +33,17 @@ For a later release, update the commit, package digest, live version and file ha
 ### Why it does not use Git
 
 The first attempt on 26 December 2026 used a partial clone (`--filter=blob:none`). On the release host each file was downloaded on demand, then Git reported `unable to read sha1 file` and the checkout failed before anything was uploaded. A full clone is about 3 GB of files. The script downloads the 13 files it needs instead and checks each against its pinned hash.
+
+## Page corrections: dashboard and executive briefing
+
+`dashboard.html`, `executive-briefing.html` and every address without `.html` come from the static site, last built on 7 December 2026. They still state daily advisory limits that no plan has. The static site is published by a GitHub Actions build, which is not used, so the corrected pages get their own assets-only Worker, `cdb-apex-page-corrections`.
+
+| Address | Answer |
+|---|---|
+| `/dashboard.html`, `/executive-briefing.html` | The corrected pages |
+| `/dashboard`, `/executive-briefing`, `/pricing`, `/index` | 302 to the current page |
+
+- The route matches the exact address, so an old address with a query string still reaches the static site.
+- `ops/commercial_release/page_corrections.py` builds and checks the package and never deploys. `Publish-PageCorrections.ps1` checks, deploys and verifies; `-CheckOnly` changes nothing.
+- Rollback is `npx.cmd --yes wrangler@4.177.0 delete --name cdb-apex-page-corrections --force`. It removes the routes and the static site answers again. The script does this itself when the live check fails.
+- After a full static site build, delete this Worker once that build carries the corrected pages.
