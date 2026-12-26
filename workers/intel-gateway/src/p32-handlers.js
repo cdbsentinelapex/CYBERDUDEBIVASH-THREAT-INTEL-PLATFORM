@@ -729,7 +729,7 @@ function _computeDriftSignals(item) {
   const confNorm = conf > 1 ? conf / 100 : conf;
   if (confNorm > 0 && confNorm < 0.5) {
     signals.push({ dim: "Confidence", status: "DEGRADED", color: "#ef4444",
-      explanation: `Confidence at ${(confNorm * 100).toFixed(0)}%  -  below enterprise threshold. Review source reliability and corroboration count.` });
+      explanation: `Confidence at ${(confNorm * 100).toFixed(0)}%, which is low. Check how reliable the source is and how many sources confirm it.` });
   } else if (confNorm >= 0.5) {
     signals.push({ dim: "Confidence", status: "STABLE", color: "#22c55e",
       explanation: `Confidence at ${(confNorm * 100).toFixed(0)}%  -  above operational threshold.` });

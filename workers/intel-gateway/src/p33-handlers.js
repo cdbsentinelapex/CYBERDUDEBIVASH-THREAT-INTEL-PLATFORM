@@ -166,7 +166,6 @@ export function buildP33CaseBlock(item) {
     ${_row('EPSS', epssText, '#f97316')}
     ${_row('KEV Listed', kev ? '[OK] YES' : 'No', kev ? '#ef4444' : '#64748b')}
     ${_row('IOC Count', String(iocCount), '#06b6d4')}
-    ${_row('Publication Stage', stage, '#94a3b8')}
   </div>
   <div>
     <div style="font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:6px">INTELLIGENCE READINESS (${readyCount}/${readiness.length})</div>
@@ -643,7 +642,7 @@ export function buildP33ExplorerBlock(item) {
   </div>
   <div style="background:#0a0c10;border:1px solid #1f2937;border-radius:6px;padding:12px">
     <div style="font-size:11px;font-weight:700;color:#8b5cf6;margin-bottom:8px">GRAPH NAVIGATION</div>
-    <div style="font-size:11px;color:#64748b;margin-bottom:6px">Explore via P31 Knowledge Graph:</div>
+    <div style="font-size:11px;color:#64748b;margin-bottom:6px">Knowledge graph API:</div>
     ${[
       ['Relationships', '/api/v1/p31/relationships?entity=' + encodeURIComponent(actor || item.id || '')],
       ['Campaign', '/api/v1/p31/campaign?id=' + encodeURIComponent(item.id || '')],
