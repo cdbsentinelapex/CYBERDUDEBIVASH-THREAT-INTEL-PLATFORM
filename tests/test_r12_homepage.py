@@ -211,7 +211,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=b458f092-b465-4d2a-a8d7-21ee95badafc; NEW=11111111-2222-3333-4444-555555555555
+OLD=13f25ea2-ba8b-4bc9-a5ab-af6738cb5f64; NEW=11111111-2222-3333-4444-555555555555
 [ -f "$STUB/live" ] || echo $OLD > "$STUB/live"
 case "$*" in
   *"deployments status"*) [ -z "$FAIL_AUTH" ] || { echo "not signed in" >&2; exit 1; }; echo "{\\"versions\\":[{\\"version_id\\":\\"$(cat "$STUB/live")\\",\\"percentage\\":100}]}";;
@@ -245,5 +245,5 @@ def test_publish_script_paths(tmp_path, env, want, writes):
     calls = (tmp_path / "calls").read_text() if (tmp_path / "calls").exists() else ""
     out = re.sub(r"\x1b\[[\d;]*m|\s*\n\s*\|?\s*", " ", r.stdout + r.stderr)
     assert want in re.sub(r"\s+", " ", out), out
-    assert re.findall(r"versions (upload|deploy)|(rollback) b458", calls) == [(w, "") if w != "rollback" else ("", w) for w in writes]
+    assert re.findall(r"versions (upload|deploy)|(rollback) 13f25ea2-ba8b-4bc9-a5ab-af6738cb5f64", calls) == [(w, "") if w != "rollback" else ("", w) for w in writes]
     assert (r.returncode == 0) == (want.startswith(("PUBLISHED", "CHECKS")))

@@ -1,6 +1,6 @@
 # Homepage R12: live public dashboard
 
-`/` becomes a live board of exploited vulnerabilities with CISA fix-by dates, a free CVE check, and one path to each plan. Live since 26 December 2026 as Worker version `b458f092-b465-4d2a-a8d7-21ee95badafc`.
+`/` becomes a live board of exploited vulnerabilities with CISA fix-by dates, a free CVE check, and one path to each plan. Live since 26 December 2026; with the corrected pricing page as Worker version `13f25ea2-ba8b-4bc9-a5ab-af6738cb5f64`.
 
 - Source: `commercial/r12/src`, built by `scripts/build_r12_homepage.py` into `commercial/r12/staged/public.html` and the root `public.html`.
 - Prices and limits come from `config/commercial-contract.json`.
