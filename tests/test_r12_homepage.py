@@ -1,0 +1,169 @@
+"""R12 homepage (the live public dashboard) and its release package: offline checks, plus one browser run when Playwright is available."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(REPO), str(REPO / "scripts")]
+import build_r12_homepage as B  # noqa: E402
+from ops.commercial_release import homepage_release as HR  # noqa: E402
+from ops.portable_pipeline import commercial_baseline as CB  # noqa: E402
+
+HOME = B.OUT.read_text(encoding="utf-8")
+SCRIPT = re.findall(r"<script>(.*?)</script>", HOME, re.S)
+VISIBLE = re.sub(r"<(style|script)\b.*?</\1>", " ", HOME, flags=re.S)
+CONTRACT = json.loads((REPO / "config" / "commercial-contract.json").read_text(encoding="utf-8"))
+
+
+def test_committed_page_is_a_fresh_build_and_the_approved_root_homepage():
+    data = B.build()
+    assert B.OUT.read_bytes() == data == (REPO / "public.html").read_bytes()
+    assert CB.blob_sha1(data) == CB.APPROVED["public.html"] != CB.PREVIOUS_HOMEPAGE
+
+
+def test_csp_allows_only_the_pinned_script_and_same_origin_reads():
+    csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', HOME).group(1)
+    digest = base64.b64encode(hashlib.sha256(SCRIPT[0].encode()).digest()).decode()
+    assert len(SCRIPT) == 1 and csp == (f"default-src 'none'; script-src 'sha256-{digest}'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; "
+                                        "base-uri 'none'; form-action 'none'; object-src 'none'")
+    assert not re.search(r"\son[a-z]+\s*=", VISIBLE, re.I) and not re.search(r"<(iframe|object|embed|img|base)\b", HOME, re.I)
+    assert "url(" not in re.search(r"<style>(.*?)</style>", HOME, re.S).group(1)
+
+
+def test_script_writes_text_only_and_reads_only_public_endpoints():
+    assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function|javascript:", SCRIPT[0])
+    assert set(re.findall(r"'(/api/[^'?]+)", SCRIPT[0])) == {"/api/v1/intel/top10.json", "/api/platform/stats", "/api/v1/cve/detail"}
+    assert "credentials: 'omit'" in SCRIPT[0] and not re.search(r"localStorage|cookie|authorization|api[-_]key", SCRIPT[0], re.I)
+
+
+def test_prices_and_limits_come_from_the_contract():
+    tiers = CONTRACT["tiers"]
+    allowed = {0} | {t[k] for t in tiers.values() for k in ("usd_monthly", "usd_annual")}
+    assert {int(p.replace(",", "")) for p in re.findall(r"\$([\d,]+)", VISIBLE)} == allowed
+    table = re.search(r'<table class="matrix">.*?</table>', HOME, re.S).group(0)
+    for label, key in (("API requests per day", "requests_per_day"), ("API requests per minute", "requests_per_minute"), ("Seats", "seats")):
+        cells = re.search(rf">{label}</th>(.*?)</tr>", table).group(1)
+        assert [int(x.replace(",", "")) for x in re.findall(r"<td>([\d,]+)</td>", cells)] == [tiers[t][key] for t in B.TIERS]
+
+
+def test_no_forbidden_or_unverifiable_claim_and_no_withheld_contact():
+    body = VISIBLE.lower()
+    for claim in CONTRACT["_forbidden_claims"]:
+        assert claim.lower() not in body
+    for bad in ("trusted by", "award", "testimonial", "guarantee", "real-time", "world's", "#1", "leading", "tel:", "wa.me", "whatsapp"):
+        assert bad not in body, bad
+    assert body.count("unlimited") == body.count("no plan is unlimited")
+    assert "8179881447" not in re.sub(r"\D", "", HOME)
+
+
+def test_no_figure_from_the_feed_is_baked_into_the_page():
+    for i in ("total", "n-critical", "n-high", "n-medium", "n-low", "f-sources", "f-newest", "f-level"):
+        assert re.search(rf'id="{i}">&ndash;<', HOME), i
+    assert not re.search(r"CVE-(?!2021-44228)\d{4}-\d+", VISIBLE)
+
+
+def test_seo_basics_and_links_resolve():
+    assert 70 <= len(re.search(r'name="description" content="([^"]+)"', HOME).group(1)) <= 175
+    assert len(re.findall(r"<h1\b", HOME)) == 1 == len(re.findall(r"<main\b", HOME))
+    graph = json.loads(re.search(r'ld\+json">(.*?)</script>', HOME, re.S).group(1))["@graph"]
+    assert {"Organization", "WebSite", "FAQPage"} == {n["@type"] for n in graph}
+    assert len(graph[-1]["mainEntity"]) == HOME.count("<details><summary>")
+    ids = re.findall(r'\sid="([^"]+)"', HOME)
+    assert len(ids) == len(set(ids)) and set(re.findall(r'href="#([^"]+)"', HOME)) <= set(ids)
+    assert set(re.findall(r"\$\('([\w-]+)'\)", SCRIPT[0])) <= set(ids)
+    for href in set(re.findall(r'href="(/[^"#?]*)', HOME)) - {"/", "/swarm/", "/api/v1/intel/top10.json"}:
+        assert any((REPO / d / href.lstrip("/")).is_file() for d in ("", ".well-known")), href
+
+
+@pytest.fixture()
+def package(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for rel in CB.APPROVED:
+        shutil.copy(REPO / rel, repo / rel)
+    run = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *a],  # noqa: E731
+                                    cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+    run("init", "-q"); run("add", "."); run("commit", "-qm", "x")
+    HR.build(repo, run("rev-parse", "HEAD"), tmp_path / "pkg")
+    return repo, run, tmp_path / "pkg"
+
+
+def test_package_has_eight_pages_no_routes_and_detects_changes(package, tmp_path):
+    repo, run, pkg = package
+    m = HR.verify(pkg)
+    assert set(m["files"]) == set(CB.APPROVED) and "routes" not in json.loads((pkg / "wrangler.json").read_text())
+    with pytest.raises(HR.ReleaseError):
+        HR.verify(pkg, "0" * 64)
+    (pkg / "assets" / "pricing.html").write_text("changed")
+    with pytest.raises(HR.ReleaseError, match="pricing.html"):
+        HR.verify(pkg)
+    (repo / "public.html").write_text("other")
+    run("commit", "-qam", "y")
+    with pytest.raises(HR.ReleaseError, match="public.html"):
+        HR.build(repo, run("rev-parse", "HEAD"), tmp_path / "p2")
+
+
+def test_live_check_tells_before_from_after(package, monkeypatch):
+    pkg = package[2]
+    old = subprocess.run(["git", "cat-file", "blob", CB.PREVIOUS_HOMEPAGE], cwd=REPO, capture_output=True)
+    if old.returncode:
+        pytest.skip("previous homepage blob is not in this clone")
+    home = {"now": old.stdout}
+
+    def fake(path, base):
+        p = path.split("?")[0]
+        if p in ("/", "/index.html", "/public.html"):
+            return 200, {"content-type": "text/html"}, home["now"]
+        if p.lstrip("/") in CB.APPROVED:
+            return 200, {"content-type": "text/html"}, (pkg / "assets" / p.lstrip("/")).read_bytes()
+        return HR.NEIGHBOURS.get(p, 200), {}, b""
+    monkeypatch.setattr(HR, "fetch", fake)
+    assert HR.live(pkg, "before")["ok"] and not HR.live(pkg, "after")["ok"]
+    home["now"] = (pkg / "assets" / "public.html").read_bytes()
+    assert HR.live(pkg, "after")["ok"] and not HR.live(pkg, "before")["ok"]
+
+
+BROWSER = r"""
+const {chromium}=require('playwright');const fs=require('fs');const html=fs.readFileSync(process.argv[2]);
+(async()=>{const b=await chromium.launch();const out={};
+const day=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+const evil='<img src=x onerror="window.pwned=1">';
+const items=[{title:'Acme -- Acme Box Code Flaw',cve:'CVE-2026-11111',severity:'CRITICAL',kev:true,date_added:day(-1),due_date:day(0),ransomware_use:'Known',source_url:'javascript:alert(1)'},
+{title:evil,cve_id:evil,severity:evil,kev:'true',published_at:'bad',source_url:'https://example.com/a',cvss_score:'x'},{title:null},{title:'Old thing',severity:'HIGH',due_date:day(-3),published_at:day(-9)}];
+const stats={intel:{total_advisories:4,severity_distribution:{critical:1,high:3},publication_generated_at:new Date().toISOString(),global_threat_label:evil,global_threat_level:4,feed_count:2}};
+for(const mode of ['ok','503','429','bad']){const c=await b.newContext({viewport:{width:360,height:800}});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.route('**/*',r=>{const u=new URL(r.request().url());if(!u.pathname.startsWith('/api/'))return r.fulfill({contentType:'text/html',body:u.pathname==='/'?html:''});
+if(mode==='bad')return r.fulfill({body:'<html>'});if(mode!=='ok')return r.fulfill({status:+mode,json:{error:'x'}});
+if(u.pathname.includes('cve/detail'))return u.searchParams.get('id')==='CVE-2026-11111'?r.fulfill({json:{id:'CVE-2026-11111',severity:'CRITICAL',cvss_score:9.8,published:day(-2),description:evil}}):r.fulfill({status:404,json:{}});
+r.fulfill({json:u.pathname.includes('top10')?{items}:stats})});
+await p.goto('https://intel.test/?cve=2026-11111');await p.waitForTimeout(500);
+const t=id=>p.locator('#'+id).innerText();const o={live:await t('live'),rows:await p.locator('#rows tr:not(.skel)').count(),err:await p.locator('#board-err').isVisible(),result:await t('result'),wide:await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),errs};
+if(mode==='ok'){o.first=await p.locator('#rows tr').first().innerText();o.links=await p.locator('#rows a').evaluateAll(a=>a.map(x=>x.href));await p.click('[data-f=critical]');o.crit=await p.locator('#rows tr').count();
+await p.fill('#cve','nope');await p.click('#cve-form .btn');o.bad=await t('result');await p.fill('#cve','CVE-2020-99999');await p.click('#cve-form .btn');await p.waitForTimeout(200);o.none=await t('result');}
+o.pwned=await p.evaluate(()=>!!window.pwned);out[mode]=o;await c.close()}console.log(JSON.stringify(out));await b.close()})()
+"""
+
+
+def test_browser_states_hostile_data_and_failures(tmp_path):
+    if not shutil.which("node") or subprocess.run(["node", "-e", "require('playwright')"], capture_output=True).returncode:
+        pytest.skip("Playwright is not available")
+    (tmp_path / "b.cjs").write_text(BROWSER, encoding="utf-8")
+    r = subprocess.run(["node", str(tmp_path / "b.cjs"), str(B.OUT)], capture_output=True, text=True, timeout=90)
+    assert r.returncode == 0, r.stderr[-1500:]
+    out = json.loads(r.stdout)
+    ok = out["ok"]
+    assert all(not o["pwned"] and not o["errs"] and not o["wide"] for o in out.values())
+    assert ok["rows"] == 3 and ok["crit"] == 1 and ok["links"] == ["https://example.com/a"]
+    assert "Due today" in ok["first"] and "Used in ransomware" in ok["first"] and "Exploited in the wild" in ok["result"]
+    assert "not a CVE number" in ok["bad"] and "does not mean the CVE is safe" in ok["none"]
+    assert out["503"]["live"] == "Paused" and out["429"]["live"] == out["bad"]["live"] == "Unavailable"
+    assert all(out[m]["err"] and out[m]["rows"] == 0 for m in ("503", "429", "bad"))

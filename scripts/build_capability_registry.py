@@ -34,9 +34,9 @@ CLASSIFICATIONS = {
     # P0 2026-12-08: two pages changed on main after the last green publisher run (13efdd7b5, 2026-12-06) and, being [skip ci] / reviewed
     # before the gate saw them, were never classified -- so STAGE 3.92c/3.92d hard-fail on current main. Both entries are factual descriptions of
     # the pages as committed (read in full), not a judgement about their commercial content.
-    "public.html": ("CUSTOMER_UI", "static_content",
-        "Public product-showcase page added in ecfbdde99 (#1162): static marketing content with no form and no fetch(); it makes no "
-        "platform API call and claims no live data."),
+    "public.html": ("CUSTOMER_UI", "live",
+        "R12 homepage: anonymous GETs of /api/platform/stats, /api/v1/intel/top10.json and /api/v1/cve/detail. It shows an explicit "
+        "paused or unavailable state when they do not answer, and never a stored or invented figure."),
     "get-api-key.html": ("CUSTOMER_UI", "form_only",
         "Changed in 91d4c53bc (#1163): its only platform-API call (a live GET /api/platform/stats counter) was removed. The page is now the keyless "
         "Community start (curl example) plus a plan-request form that POSTs to an external form service; no platform route is called, so it is "

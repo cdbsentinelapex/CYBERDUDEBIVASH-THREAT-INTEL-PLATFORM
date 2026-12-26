@@ -737,8 +737,8 @@
       "id": "public.html",
       "frontend_route": "/public.html",
       "category": "CUSTOMER_UI",
-      "notes": "Public product-showcase page added in ecfbdde99 (#1162): static marketing content with no form and no fetch(); it makes no platform API call and claims no live data.",
-      "status": "static_content"
+      "notes": "R12 homepage: anonymous GETs of /api/platform/stats, /api/v1/intel/top10.json and /api/v1/cve/detail. It shows an explicit paused or unavailable state when they do not answer, and never a stored or invented figure.",
+      "status": "live"
     },
     {
       "id": "ransomware.html",

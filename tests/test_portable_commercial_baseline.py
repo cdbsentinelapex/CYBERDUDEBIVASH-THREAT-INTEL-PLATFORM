@@ -50,7 +50,7 @@ R11_PROMOTED = {   # the owner-approved R11 promotion (decisions C and B): eight
     "get-api-key.html": "a4283d67778fb4837149082e9bca0f41e322fb17",
     "login.html": "08a3758211d245b6ae4b74a91975d97a0ad830a3",
     "pricing.html": "141bcd7b479b01d7cb89476e571778aa55f3b13d",
-    "public.html": "92f5551624729f79fa45a2ab6fb85f39958b276a",
+    "public.html": "577198700f944dab0c24afcafbd408a22ad1d829",    # R12 homepage; the R11 blob is CB.PREVIOUS_HOMEPAGE
     "upgrade.html": "5c99aaf3f84251a48e83bb0f86fc285f57b923ac",
 }
 
@@ -59,6 +59,7 @@ def test_the_approved_inventory_is_exactly_the_owner_approved_r11_table_and_r10_
     assert CB.APPROVED == R11_PROMOTED and len(CB.APPROVED) == 8
     assert all(len(v) == 40 and set(v) <= set("0123456789abcdef") for v in CB.APPROVED.values())
     assert (CB.RELEASE, CB.WORKER) == ("R11", "cdb-apex-public-showcase")
+    assert (CB.HOMEPAGE_RELEASE, CB.PREVIOUS_HOMEPAGE) == ("R12", "92f5551624729f79fa45a2ab6fb85f39958b276a")
     assert CB.PREVIOUS_RELEASE["release"] == "R10" and CB.PREVIOUS_RELEASE["approved"] == HANDOVER   # rollback target, verbatim from the owner's R10 handover
     assert [k for k in CB.APPROVED if CB.APPROVED[k] == HANDOVER[k]] == []                          # every one of the eight pages changed in R11
     # the deployment identity is still R10's and says so: the R11 identity is recorded only after the protected authority has merged and deployed
