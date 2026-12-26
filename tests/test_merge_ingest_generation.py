@@ -309,7 +309,6 @@ def test_only_values_the_source_gives_as_indicators_count(text, value, named):
 
 
 def test_false_indicators_and_what_was_built_on_them_leave_the_feed_once(host, tmp_path, capsys):
-    """Live until 26 December: 45 rows listed our own hash of the advisory text as a malicious file."""
     own = row(1, 450)["content_hash"]
     claim = "Low severity. 2 indicators detected - upgrade to Pro for full IOC access. AI confidence: LOW."
     bad = row(1, 450, iocs=[{"type": "sha256", "value": own, "confidence": "90%"}, "url.parse"], ioc_count=2, indicator_count=2, iocs_by_type={"sha256": [own]}, ioc_confidence=95.0,

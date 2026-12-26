@@ -192,10 +192,9 @@ def is_named(value: str, item: dict) -> bool:
 
 
 def true_indicators(item: dict) -> dict:
-    """The row without false indicators and without the counts, scores and sentences that were made from them.
+    """The row with only the indicators its source names, and without counts, scores and sentences made from any others.
 
-    The hosted pipeline listed the platform's own hash of the advisory text as a malicious file, and code or product names from the page
-    (url.parse, rocket.chat) as malicious domains. Customers load these values into detection tools, so only named ones stay.
+    Automatic extraction can mistake a content hash, a code expression or a product name for an indicator. Such a value must not be published.
     """
     old = item.get("iocs") or []
     kept = [o for o in old if is_named(str(o.get("value") or "") if isinstance(o, dict) else str(o), item)]
