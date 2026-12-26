@@ -120,6 +120,8 @@ FILES = {"scripts/merge_ingest_generation.py": "45d9dbb14e50b72c824a7089553017ab
          "ops/local_publisher/feed_merge_step.py": "0d54dfb9bbbd9603b0a132872d9825c8d580115f",
          "scripts/official_scores.py": "acd6912be70945be50ab44fa64e37d9a667398da",
          "scripts/attack_evidence.py": "74410596bbc05f71e0140e0b1f66d03a87ed50f6",
+         "data/attck/enterprise-attack.json": "PIN",
+         "data/attck/attack_release_pin.json": "PIN",
          "agent/p0_r39_evidence.py": "30ec3dc2034026d238f9315f7cb87c546ef66d3b",
          "data/quality/source_trust_scores.json": "a94d0b0065497096350bcd16513e92b69d533065"}
 for name, want in FILES.items():

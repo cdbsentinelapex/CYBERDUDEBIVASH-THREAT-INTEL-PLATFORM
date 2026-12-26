@@ -10,8 +10,12 @@ words: "server-side" there means lateral movement, "email" means phishing, and "
 """
 from __future__ import annotations
 
+import importlib.util
 import re
+from functools import lru_cache
+from pathlib import Path
 
+RELEASE = Path(__file__).resolve().parents[1] / "data" / "attck"   # delivered together with this file
 METHOD = "advisory_text_and_cvss_v1"
 FIELDS = ("attck_techniques", "attck_technique_ids")   # not ttps or mitre_techniques: those mark rows with full analysis
 DENIED = re.compile(r"\b(?:not|no|without|cannot|never|prevents?|rather than)\b[^.;]{0,30}$", re.I)
@@ -57,19 +61,28 @@ def words(text: str, pattern: str) -> str | None:
     return None
 
 
+@lru_cache(maxsize=1)
+def authority():
+    """The platform's ATT&CK check, reading the release next to this file. Its own instance, so the publisher's use of the module is unaffected."""
+    spec = importlib.util.find_spec("dossier_integrity")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.ATTACK_DATASET_PATH, module.ATTACK_PIN_PATH = RELEASE / "enterprise-attack.json", RELEASE / "attack_release_pin.json"
+    return module
+
+
 def techniques(item: dict) -> list[dict]:
-    from dossier_integrity import attack_dataset_pin, validate_technique
     text, cvss, out = f"{item.get('title') or ''}\n{item.get('description') or ''}", vector(item), []
     for tid, pattern, fits, meaning in RULES:
         if not fits(cvss) or tid == "T1190" and RADIO.search(text):
             continue
         basis = words(text, pattern) if pattern else str(item["cvss_vector"])
-        official = validate_technique(tid)
+        official = authority().validate_technique(tid)
         if not basis or official["status"] != "VALID":
             continue
         out.append({"id": tid, "name": official["name"], "tactic": " / ".join(t.replace("-", " ").title().replace(" And ", " and ") for t in official["tactics"]),
                     "evidence_state": "ANALYST_INFERENCE", "behavior_status": "HYPOTHESIS_NOT_OBSERVED", "justification": meaning,
-                    "evidence": basis, "attack_release": attack_dataset_pin()["attack_release"], "mapping_method": METHOD})
+                    "evidence": basis, "attack_release": authority().attack_dataset_pin()["attack_release"], "mapping_method": METHOD})
     return out
 
 
