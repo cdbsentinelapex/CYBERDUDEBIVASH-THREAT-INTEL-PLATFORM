@@ -146,3 +146,24 @@ def test_older_critical_rows_do_not_push_out_the_newest_ones(monkeypatch):
     ids = {i["id"] for i in out}
     assert len(out) == 20 and "intel--0" in ids and not any(i["severity"] == "CRITICAL" for i in out)
     assert {i["id"] for i in M.select(out, [i for i in nvd + news if i["id"] not in ids], REPO, NOW)} == ids       # repeating it changes nothing
+
+
+def test_official_critical_rows_stay_for_a_week_but_never_fill_the_feed(monkeypatch):
+    monkeypatch.setattr(M, "CAP", 20)
+
+    def item(n, hours, severity="MEDIUM", basis="cvss_v3_base", site=None):
+        at = (NOW - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return {"id": f"intel--{n}", "source_url": f"https://{site or f'site{n}.example'}/{n}", "published_at": at, "severity": severity, "severity_basis": basis}
+
+    def ids(rows, feed=()):
+        out = M.select(list(feed), [i for i in rows if i["id"] not in {f["id"] for f in feed}], REPO, NOW)
+        assert len(out) == 20
+        assert feed or ids(rows, out) == {i["id"] for i in out}                                 # repeating it changes nothing
+        return {i["id"] for i in out}
+    newest = [item(n, 1 + n) for n in range(30)]
+    week, old, guess = item(100, 150, "CRITICAL"), item(101, 24 * 8, "CRITICAL"), item(102, 150, "CRITICAL", "source")
+    assert ids(newest + [week, old, guess]) == {f"intel--{n}" for n in range(19)} | {"intel--100"}
+    many = [item(200 + n, 40 + n, "CRITICAL") for n in range(40)]
+    assert ids(newest + many) == {f"intel--{n}" for n in range(10)} | {f"intel--{200 + n}" for n in range(10)}      # at most half
+    flood = [item(300 + n, 40 + n, "CRITICAL", site="nvd.nist.gov") for n in range(40)]
+    assert 0 < sum(int(i[7:]) >= 300 for i in ids(newest + flood)) <= 9  # and its source's share
