@@ -54,6 +54,9 @@ Shipped example, from reading the real monitor: `CDB-APEX-INTEL-FRESHNESS-V1` (`
 ## Health check of the whole computer
 `ops/local_factory/windows/Get-CdbFactoryHealth.ps1` checks jobs, sleep and restarts, publisher gaps, security state, secure connections, alerts, backups and disk, and lists findings by urgency. It is read-only: its only write is its own report in `C:\CDB\tmp`. `tests/test_factory_health.py` allows only the reviewed commands and checks the masking. Run it in an elevated PowerShell 7 window and read the report before you share it.
 
+## Repair package 1: stay awake and phone alerts
+`ops/local_factory/windows/Repair-CdbFactory.ps1` shows its plan without a switch, changes things with `-Apply` and puts them back with `-Undo`. It keeps the computer awake with the lid closed while plugged in, lets it run 2 hours on battery, and installs `factory_watch.py` as the job `CDB-Factory-Watch-V1` (every 10 minutes, also when signed out). The watcher sends Telegram messages about the live site, the feed age, two failed publisher runs in a row, jobs that fail or do not run, and times when the computer slept or was off, plus one summary a day. It reuses this package's notifier, state database, health probe and process handling. It cannot send while the computer is off or offline: that needs a check from outside, and a missing daily summary is the sign until then.
+
 ## Not covered yet (honest list)
 - Verified on the Windows host (2026-12-02): selftest, registry, NTFS locking, the task-listing adapter, the production health probe over the host's TLS. **Not yet run on Windows:** `Start-ScheduledTask` triggering (`run_and_wait`), `Register-CdbFactoryTasks.ps1 -Apply`, alert delivery.
 - The P1 customer-data jobs in the takeover doc (dashboard feeds, AI tracker, status.json, detection rules, SLA heartbeat) are not implemented here; add them as jobs once their commands are known.
