@@ -138,7 +138,7 @@ export function buildP33CaseBlock(item) {
 
   const metricText = cvss != null ? cvss.toFixed(1) : 'N/A';
   const riskText = risk != null ? risk.toFixed(1) + '/10' : 'N/A';
-  const epssText = epss != null ? ((epss <= 1 ? epss * 100 : epss).toFixed(1) + '%') : 'N/A';
+  const epssText = epss != null ? (epss.toFixed(1) + '%') : 'N/A';
 
   const html = `
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px">

@@ -77,7 +77,7 @@ function _computePatchPriority(item) {
   const reasons = [];
 
   if (kev)        { score += 40; reasons.push("Listed in CISA KEV  -  confirmed active exploitation in the wild"); }
-  if (cvss >= 9)  { score += 25; reasons.push(`CVSS ${cvss.toFixed(1)}  -  Critical severity (network-exploitable, no authentication required)`); }
+  if (cvss >= 9)  { score += 25; reasons.push(`CVSS ${cvss.toFixed(1)}  -  Critical severity`); }
   else if (cvss >= 7) { score += 15; reasons.push(`CVSS ${cvss.toFixed(1)}  -  High severity`); }
   else if (cvss >= 4) { score +=  8; reasons.push(`CVSS ${cvss.toFixed(1)}  -  Medium severity`); }
   if (epss >= 50) { score += 20; reasons.push(`EPSS ${epss.toFixed(1)}%  -  High probability of exploitation within 30 days`); }
@@ -183,12 +183,12 @@ const _COMPLIANCE_RULES = [
   {
     frameworks: ["DORA (EU 2022/2554)  -  Art. 10 (ICT Incident Classification)", "DORA  -  Art. 13 (Digital Operational Resilience Testing)", "DORA  -  Art. 17 (ICT Incident Management Process)"],
     condition: (item) => String(item.severity || "").match(/CRITICAL|HIGH/i) || item.kev || item.kev_present,
-    reason: "DORA mandates EU financial entities classify, manage, and report ICT-related incidents. High severity or KEV-confirmed vulnerabilities qualify as major incidents requiring NCA notification.",
+    reason: "DORA mandates EU financial entities classify, manage, and report ICT-related incidents. Only an incident that meets DORA's criteria is reportable. A vulnerability alone is not an incident.",
   },
   {
     frameworks: ["NIS2 Directive (EU 2022/2555)  -  Art. 21 (Cybersecurity Risk-Management)", "NIS2  -  Art. 23 (Significant Incident Reporting  -  24h initial / 72h detailed)"],
     condition: (item) => String(item.severity || "").match(/CRITICAL|HIGH/i),
-    reason: "NIS2 requires essential and important entities to implement risk-management measures and report significant incidents. High/Critical advisories may trigger mandatory notification obligations.",
+    reason: "NIS2 requires essential and important entities to implement risk-management measures and report significant incidents. A vulnerability alone does not trigger a notification duty.",
   },
 ];
 
@@ -217,7 +217,7 @@ function _buildComplianceMappings(item) {
     );
     mappings.push({
       frameworks: techList,
-      reason: "Threat actor TTPs in this advisory map directly to MITRE ATT&CK Enterprise framework techniques, enabling technique-based detection engineering and control gap analysis.",
+      reason: "Techniques on this record, inferred from the advisory. They are not observed attacker activity.",
     });
   }
 
@@ -408,7 +408,7 @@ export function _buildIRChecklist(item) {
   if (isCrit || kev) {
     communication.push("Notify CISO, CTO, and CEO within 1 hour of confirmed compromise  -  provide factual incident briefing only");
     communication.push("Engage legal counsel immediately  -  assess breach notification obligations under GDPR, CCPA, state laws");
-    communication.push("NIS2/DORA (EU): Submit initial incident notification to NCA within 24 hours if essential entity");
+    communication.push("NIS2/DORA (EU): if a reportable incident is confirmed, have your legal team check the notification deadlines");
     communication.push("GDPR: File supervisory authority notification within 72 hours if personal data is compromised");
     communication.push("Prepare board-level summary for next scheduled board meeting or emergency session if material");
   } else {
@@ -657,7 +657,7 @@ export function buildActionabilityScoreBlock(item) {
         <div style="margin-top:8px;">${_badge(as.label, as.color)}</div>
         <div style="color:#8b949e;font-size:11px;margin-top:6px;">
           Composite score across 9 operational readiness dimensions.
-          A score ?70 indicates the report is deployable in a production SOC environment.
+          The score is calculated automatically from the fields on this record.
         </div>
       </div>
     </div>

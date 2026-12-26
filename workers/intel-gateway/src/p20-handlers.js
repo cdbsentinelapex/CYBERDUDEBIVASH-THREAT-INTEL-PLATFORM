@@ -316,8 +316,8 @@ export function buildEvidenceChainBlock(item) {
   const custodyHtml = (ec.chain_of_custody || []).map(e =>
     `<div style="display:flex;gap:10px;align-items:flex-start;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);">
        <span style="font-family:monospace;font-size:10px;color:#374151;flex-shrink:0;min-width:10px;">?</span>
-       <span style="font-size:12px;color:#9ca3af;line-height:1.5;">${esc(e)}</span>
-     </div>`
+       <span style="font-size:12px;color:#9ca3af;line-height:1.5;">${esc(String(e).replace(/^Source URL verified:/, "Source URL:"))}</span>
+     </div>`   // stored records still say "verified", but nobody checked the link
   ).join("");
 
   const limitationsHtml = (ec.known_limitations || []).map(l =>
@@ -586,43 +586,43 @@ export function buildP20ExecutiveBlock(item) {
 
   // Business impact  -  derived from severity, CVSS, KEV, EPSS
   const bizImpact = kev
-    ? `CRITICAL  -  ${productContext} exploitation confirmed in the wild. Treat as active breach until proven otherwise. Immediate containment required.`
+    ? `CRITICAL  -  ${productContext} is listed by CISA as known to be exploited. Check your affected systems first. The listing does not show that you were attacked.`
     : cvss >= 9 || risk >= 9
-    ? `HIGH  -  ${productContext} carries critical-severity exploitation risk. Likely automated exploitation within 24-72h of disclosure. Immediate remediation required.`
+    ? `HIGH  -  ${productContext} has a critical severity rating. The rating does not show that anyone exploits it. Check your affected systems first.`
     : cvss >= 7 || risk >= 7
-    ? `HIGH  -  ${productContext} presents significant breach potential. Patch before next business cycle to prevent exploitation.`
+    ? `HIGH  -  ${productContext} has a high severity rating. Plan the fix according to your own exposure.`
     : cvss >= 4 || risk >= 4
     ? `MODERATE  -  ${productContext} exposure should be remediated within standard patch cycle. Monitor for active exploitation activity.`
     : `LOW  -  ${productContext} presents limited immediate risk. Address in routine maintenance cycle.`;
 
   // Financial exposure
   const finExp = kev
-    ? "CONFIRMED exploitation exposure. Average breach cost $4.45M (IBM 2023). Immediate remediation is cost-effective vs. incident response."
+    ? "Not quantified. The cost depends on your own systems, data and downtime, which this report cannot see."
     : cvss >= 9
-    ? "Critical-severity vulnerability. Unpatched critical systems carry $4.45M+ average breach cost. Remediation cost << incident response cost."
+    ? "Not quantified. The cost depends on your own systems, data and downtime, which this report cannot see."
     : cvss >= 7
-    ? "High-severity vulnerability. Unpatched systems carry significant breach cost exposure. Prioritize remediation before end of business cycle."
-    : "Standard patch management applies. Cost of remediation is low relative to breach risk exposure.";
+    ? "Not quantified. The cost depends on your own systems, data and downtime, which this report cannot see."
+    : "Not quantified. The cost depends on your own systems, data and downtime, which this report cannot see.";
 
   // Regulatory impact  -  factual, not fabricated
   const nisImpact = sev === "CRITICAL" || sev === "HIGH"
     ? `NIS2 Art.21: Significant incidents require notification to national authority within 24h of awareness. Assess if exploitation would constitute a significant incident in your sector.`
     : `NIS2: Assess whether exploitation could constitute a significant incident requiring authority notification under Art.21.`;
-  const doraImpact = `DORA Art.19: Financial entities must assess ICT-related incidents. ${kev ? "Active exploitation status triggers mandatory incident assessment." : "Evaluate this advisory against ICT incident thresholds."}`;
+  const doraImpact = `DORA Art.19: Financial entities must assess ICT-related incidents. ${kev ? "A vulnerability listing alone is not an incident." : "Evaluate this advisory against ICT incident thresholds."}`;
 
   // Top 5 executive actions  -  specific to this advisory
   const actions = [];
   if (kev) {
     actions.push(`IMMEDIATE: Apply patch for ${cveId || title.slice(0,40)}  -  CISA KEV status mandates federal agencies act within Binding Operational Directive 22-01 deadlines`);
     actions.push(`Confirm organizational exposure: identify all systems running ${productContext} and verify patch deployment`);
-    actions.push(`Brief CISO and General Counsel immediately  -  active exploitation status may trigger regulatory notification obligations`);
+    actions.push(`Brief CISO and General Counsel immediately  -  notification duties arise only from a confirmed incident`);
     actions.push(`Activate incident response retainer if affected systems confirmed in production environment`);
     actions.push(`Conduct post-remediation confirmation: validate all affected assets are patched and EDR telemetry shows no exploitation activity`);
   } else {
-    actions.push(`Schedule remediation of ${sev}-severity ${cveId || "advisory"} within ${sev === "CRITICAL" ? "24h" : sev === "HIGH" ? "72h" : "30 days"}`);
+    actions.push(`Schedule remediation of ${sev}-severity ${cveId || "advisory"} under your own change process`);
     actions.push(`Inventory exposure: identify all ${productContext} instances in your environment and prioritize patch deployment by asset criticality`);
     actions.push(`${sev === "CRITICAL" || sev === "HIGH" ? "Brief CISO on breach risk profile and " : "Verify "}cyber insurance coverage and incident response retainer activation status`);
-    actions.push(`Deploy SIEM detection rules for ${cveId || "this advisory"}  -  use CYBERDUDEBIVASH SENTINEL APEX detection pack for coverage`);
+    actions.push(`Check whether you can detect exploitation of ${cveId || "this issue"}, and test any detection rule in your own environment first`);
     actions.push(`Request signed remediation confirmation from IT Security after patching all affected assets`);
   }
 
@@ -651,7 +651,7 @@ export function buildP20ExecutiveBlock(item) {
         ${cveId ? `A <strong>${sev}-severity</strong> ${threatType} vulnerability (${cveId}) has been identified affecting <strong>${productContext}</strong>.` : `A <strong>${sev}-severity</strong> ${threatType} security issue has been identified.`}
         ${kev ? " <strong style='color:#dc2626;'>CONFIRMED active exploitation.</strong>" : ""}
         ${cvss > 0 ? ` Industry CVSS score: <strong>${cvss.toFixed(1)}</strong>.` : ""}
-        ${epss > 0 ? ` ${(epss*100).toFixed(1)}% probability of exploitation in next 30 days (FIRST.org EPSS).` : ""}
+        ${epss > 0 ? ` ${epss.toFixed(1)}% probability of exploitation in next 30 days (FIRST.org EPSS).` : ""}
       </div>
     </div>
     <div style="padding:12px 16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:6px;">
@@ -749,12 +749,8 @@ export function buildBenchmarkBlock(item) {
   const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   const { total, breakdown } = computeP20QualityScore(item);
 
-  // Reference benchmarks from public CTI standards (factual, not fabricated)
+  // Only this report is scored. Scores for other publishers were removed: nobody measured them.
   const benchmarks = [
-    { name: "CISA ICS Advisory",    score: 88 },
-    { name: "Microsoft MSRC",       score: 85 },
-    { name: "NVD CVE Entry",        score: 72 },
-    { name: "Vendor Security Advisory", score: 78 },
     { name: "This Report",          score: total, highlight: true },
   ];
 
@@ -771,10 +767,10 @@ export function buildBenchmarkBlock(item) {
   return `
 <!-- P20.8: Report Benchmark -->
 <div class="sec" style="border-color:rgba(59,130,246,.1);">
-  <div class="sec-title">INTELLIGENCE QUALITY BENCHMARK</div>
-  <div style="font-size:12px;color:#4b5563;margin-bottom:12px;line-height:1.5;">Comparison against established public CTI report quality standards. Scores based on evidence coverage, MITRE completeness, detection content, and executive usefulness.</div>
+  <div class="sec-title">REPORT COMPLETENESS SCORE</div>
+  <div style="font-size:12px;color:#4b5563;margin-bottom:12px;line-height:1.5;">The platform's own score, based on evidence coverage, MITRE completeness, detection content, and executive usefulness.</div>
   ${bRows}
-  <div style="margin-top:10px;padding:8px 12px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:4px;font-size:11px;color:#374151;font-family:monospace;">Benchmark methodology: P20.8 * CYBERDUDEBIVASH SENTINEL APEX v184.0 * Score components: Evidence ${breakdown.evidence}/25 * IOC ${breakdown.ioc_quality}/20 * Multi-source ${breakdown.multi_source}/15 * MITRE ${breakdown.mitre}/10 * Detection ${breakdown.detection}/10 * Executive ${breakdown.executive}/10</div>
+  <div style="margin-top:10px;padding:8px 12px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:4px;font-size:11px;color:#374151;font-family:monospace;">Method: P20.8 * CYBERDUDEBIVASH SENTINEL APEX v184.0 * Score components: Evidence ${breakdown.evidence}/25 * IOC ${breakdown.ioc_quality}/20 * Multi-source ${breakdown.multi_source}/15 * MITRE ${breakdown.mitre}/10 * Detection ${breakdown.detection}/10 * Executive ${breakdown.executive}/10</div>
 </div>`;
 }
 

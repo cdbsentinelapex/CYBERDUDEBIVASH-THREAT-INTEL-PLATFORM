@@ -35,6 +35,7 @@ import { computeActionabilityScore }  from './p23-handlers.js';
 import { computeEnterpriseTrustScore} from './p25-handlers.js';
 import { computeP26Grade }            from './p26-handlers.js';
 import { explicitCvss, explicitRiskScore, hasExplicitCvss } from './metric-semantics.js';
+import { epssProbability } from './watchdog-priority.js';   // the feed stores EPSS as a percentage
 
 export const P29_VERSION = "P29.0";
 
@@ -483,7 +484,7 @@ const _DECISION_CATALOG = [
       const cvss = explicitCvss(item);
       const risk = explicitRiskScore(item);
       const kev  = Boolean(item.kev_present || (item.apex || {}).kev_listed);
-      const epss = parseFloat(item.epss_score || 0);
+      const epss = epssProbability(item) ?? 0;
       const sev  = String(item.severity || "").toUpperCase();
       const lowSignal = (cvss != null && cvss < 4) || (cvss == null && risk != null && risk < 4);
       const active = !kev && lowSignal && epss < 0.1 && (sev === "LOW" || sev === "INFO");
@@ -492,7 +493,7 @@ const _DECISION_CATALOG = [
     rationale: (item) => {
       const cvss = explicitCvss(item);
       const risk = explicitRiskScore(item);
-      const epss = parseFloat(item.epss_score || 0);
+      const epss = epssProbability(item) ?? 0;
       if (cvss != null) return `Explicit CVSS ${cvss.toFixed(1)}, EPSS ${epss.toFixed(3)}: formal risk acceptance may be considered only under the customer's documented risk-acceptance process.`;
       if (risk != null) return `SENTINEL APEX composite risk score ${risk.toFixed(1)}/10, EPSS ${epss.toFixed(3)}: risk acceptance requires customer validation; composite risk is not CVSS.`;
       return "Insufficient technical severity evidence for automated risk acceptance.";
@@ -582,11 +583,11 @@ export function buildP29LifecycleBlock(item) {
 
   const checks = [
     ["KEV Status",        lc.hasKEV,  lc.hasKEV ? "Listed in CISA KEV" : "Not in CISA KEV"],
-    ["EPSS Score",        lc.hasEPSS, lc.hasEPSS ? `EPSS: ${parseFloat(item.epss_score || 0).toFixed(3)}` : "EPSS data absent"],
+    ["EPSS Score",        lc.hasEPSS, lc.hasEPSS ? `EPSS: ${parseFloat(item.epss_score || 0).toFixed(2)}%` : "EPSS data absent"],
     ["CVSS Score",        lc.hasCVSS, lc.hasCVSS ? `CVSS: ${explicitCvss(item).toFixed(1)}` : "No explicit CVSS score"],
     ["IOC Validation",    lc.hasIOC,  lc.hasIOC  ? `${item.ioc_count} IOC(s) present` : "No IOCs"],
     ["STIX Bundle",       lc.hasSTIX, lc.hasSTIX ? "STIX 2.1 bundle linked" : "No STIX bundle"],
-    ["Source URL",        lc.hasSrc,  lc.hasSrc  ? "Source URL verified" : "No source URL"],
+    ["Source URL",        lc.hasSrc,  lc.hasSrc  ? "Source URL recorded" : "No source URL"],
   ];
 
   const checkRows = checks.map(([label, ok, detail]) => {

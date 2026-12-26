@@ -41,6 +41,7 @@ import { computeP26Grade }             from './p26-handlers.js';
 import { enforceTierGate }             from './revenue-enforcement.js';
 import { extractDetectionArtifacts }    from './detection-registry.js';
 import { explicitCvss }                     from './metric-semantics.js';
+import { epssProbability } from './watchdog-priority.js';   // the feed stores EPSS as a percentage
 
 export const P31_VERSION = "P31.0";
 
@@ -460,7 +461,7 @@ function _computeCopilot(item) {
   // tracked independently for customer-facing explainability.
   const riskScore = parseFloat(item.risk_score || 0);
   const cvss      = parseFloat(item.cvss_score || 0);
-  const epss      = parseFloat(item.epss_score || 0);
+  const epss      = epssProbability(item) ?? 0;
   const isKev     = Boolean(item.kev_present || (item.apex || {}).kev_listed);
   const sev       = (item.severity || "").toUpperCase();
   const ttps      = Array.isArray(item.ttps) ? item.ttps : [];
@@ -513,7 +514,7 @@ function _computeCopilot(item) {
   if (ttps.includes("T1566") || ttps.includes("T1566.001")) whatFirst.push("Review email gateway logs for phishing delivery vectors across the customer's available/approved retention window");
   if (ttps.includes("T1078") || ttps.includes("T1133")) whatFirst.push("Audit external-facing authentication logs for anomalous access");
   if (ttps.includes("T1059") || ttps.includes("T1059.001")) whatFirst.push("Review PowerShell/command execution logs on critical hosts");
-  if (ttps.some(t => t.startsWith("T1003"))) whatFirst.push("Monitor credential-access telemetry such as LSASS access through EDR");
+  if (ttps.some(t => String(t?.id || t).startsWith("T1003"))) whatFirst.push("Monitor credential-access telemetry such as LSASS access through EDR");
   if (threatT.includes("ransomware")) whatFirst.push("Validate backup integrity and offline/immutable recovery availability");
   if (iocCnt > 0) whatFirst.push(`Validate and correlate the ${iocCnt} recorded indicator(s) against SIEM/EDR telemetry before containment actions`);
   if (whatFirst.length === 0) whatFirst.push(`Assess ${sev || "recorded"} severity exposure across the asset inventory`);
@@ -640,7 +641,7 @@ function _computePlaybook(item) {
     : threatT.includes("phishing") ? "phishing"
     : threatT.includes("apt") || threatT.includes("espionage") ? "apt"
     : threatT.includes("supply") ? "supply-chain"
-    : threatT.includes("credential") || ttps.some(t => t.startsWith("T1003")) ? "credential"
+    : threatT.includes("credential") || ttps.some(t => String(t?.id || t).startsWith("T1003")) ? "credential"
     : threatT.includes("malware") ? "malware"
     : "vulnerability";
   const artifacts = _ARTIFACT_MAP[artifactKey] || _ARTIFACT_MAP["malware"];

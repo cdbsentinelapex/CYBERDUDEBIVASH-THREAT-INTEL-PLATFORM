@@ -527,9 +527,9 @@ def valid_stix_id(value: Any) -> bool:
 
 _CVE_RE = re.compile(r"CVE-\d{4}-\d{4,}", re.IGNORECASE)
 _PRECONDITION_RE = re.compile(
-    r"[^.;\n]*\b(unauthenticated|without authentication|authentication bypass|"
+    r"(?:[^.;\n]|\.(?=\S))*\b(unauthenticated|without authentication|authentication bypass|"
     r"auth(?:entication)? bypass|remote code execution|arbitrary code|"
-    r"sql injection|command injection)\b[^.;\n]*", re.IGNORECASE)
+    r"sql injection|command injection)\b(?:[^.;\n]|\.(?=\S))*", re.IGNORECASE)   # the dot in "1.0.6" does not end a sentence
 
 
 _VULN_CLASS_RE = re.compile(

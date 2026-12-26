@@ -1236,12 +1236,11 @@ function buildCommercialGateBanner(certLevel) {
 <div style="background:rgba(220,38,38,.1);border-bottom:2px solid #dc2626;padding:14px 20px;">
   <div style="max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
     <div style="font-family:monospace;font-size:11px;font-weight:900;color:#dc2626;letter-spacing:1px;white-space:nowrap;">
-      ? PRELIMINARY ANALYSIS -- NOT YET A CERTIFIED CUSTOMER DELIVERABLE
+      AUTOMATED REPORT -- NOT REVIEWED BY AN ANALYST
     </div>
     <div style="font-size:12px;color:#f3b4b4;line-height:1.5;flex:1;min-width:240px;">
-      This report is at certification level "${certLevel.certification_label}" (quality score ${certLevel.quality_score}/100) and has not
-      passed the enterprise quality gates required for commercial release. Treat the contents below as an automated,
-      unverified working draft pending analyst review -- not a finished intelligence product.
+      This report was generated automatically from the advisory record. No analyst has reviewed it. Automated
+      quality level: "${certLevel.certification_label}" (score ${certLevel.quality_score}/100). Check the original source before you act on it.
     </div>
   </div>
 </div>`;
@@ -1477,6 +1476,11 @@ async function buildCertifiedReportsFeed(env, ctx, { limit, feedType }) {
 }
 
 function generateIntelReport(item, reqPath, items = []) {
+  // Records hold techniques as IDs or as objects. The report blocks compare IDs, and an object made the whole page fail.
+  const techniqueIds = r => Array.isArray(r?.ttps) && r.ttps.some(t => typeof t !== "string")
+    ? { ...r, ttps: r.ttps.map(t => typeof t === "string" ? t : (t?.id || t?.technique_id || t?.name || "")).filter(t => typeof t === "string" && t) } : r;
+  item = techniqueIds(item);
+  items = items.map(techniqueIds);
   // --- Data extraction ---------------------------------------------------------
   const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
@@ -1533,12 +1537,12 @@ function generateIntelReport(item, reqPath, items = []) {
     : "background:rgba(0,212,170,.08);color:#00d4aa;border:1px solid rgba(0,212,170,.25)";
 
   // Risk interpretation text
-  const riskInterp   = cvss>=9||risk>=9 ? "Exploitation is trivial and widespread. Treat as breach until proven otherwise."
-    : cvss>=7||risk>=7 ? "High exploitability  -  active in the wild. Patch before next business cycle."
+  const riskInterp   = cvss>=9||risk>=9 ? "Critical rating. Check first whether you run an affected version. The rating does not show that anyone exploits this."
+    : cvss>=7||risk>=7 ? "High rating. Check your affected versions and plan the vendor's fix. The rating does not show that anyone exploits this."
     : cvss>=4||risk>=4 ? "Moderate exposure. Prioritize based on asset criticality and exposure surface."
     : "Low immediate risk. Address in routine maintenance cycle.";
 
-  const epssInterp   = epss>=50 ? `${epss.toFixed(1)}% probability of exploitation within 30 days  -  significantly above baseline. Treat as actively exploited.`
+  const epssInterp   = epss>=50 ? `${epss.toFixed(1)}% probability of exploitation within 30 days  -  high. This is a model estimate, not proof of exploitation.`
     : epss>=10 ? `${epss.toFixed(1)}% exploitation probability  -  elevated. Accelerate patch schedule.`
     : epss>0   ? `${epss.toFixed(1)}% exploitation probability  -  within normal range. Standard patching applies.`
     : "";
@@ -1565,10 +1569,10 @@ function generateIntelReport(item, reqPath, items = []) {
   // Remediation steps  -  use apex.recommended_action as primary, augment with severity-driven steps
   const remSteps = [];
   if (kev || risk >= 9)  remSteps.push({ c:"#dc2626", bg:"rgba(220,38,38,.06)", icon:"", label:"IMMEDIATE (0-24h)", text:"Apply vendor patch or mitigating control NOW. CISA mandates federal agencies remediate KEV entries within defined deadlines. If no patch available, isolate affected systems from network access immediately." });
-  if (risk >= 7 && !kev) remSteps.push({ c:"#ea580c", bg:"rgba(234,88,12,.06)", icon:"", label:"HIGH PRIORITY (24-72h)", text:"Deploy patch within one business cycle. Increase monitoring on affected assets. Review firewall rules for attack vector exposure. Brief incident response team." });
+  if (risk >= 7 && !kev) remSteps.push({ c:"#ea580c", bg:"rgba(234,88,12,.06)", icon:"", label:"HIGH PRIORITY", text:"Confirm which of your systems run an affected version, then apply the vendor's fix or workaround under your own change process. Watch the affected systems until they are fixed." });
   if (remedAction)       remSteps.push({ c:"#00d4aa", bg:"rgba(0,212,170,.05)", icon:"", label:"CYBERDUDEBIVASH SENTINEL APEX RECOMMENDED ACTION", text:remedAction });
   if (risk < 7 && !kev)  remSteps.push({ c:"#3b82f6", bg:"rgba(59,130,246,.05)", icon:"", label:"STANDARD REMEDIATION", text:"Schedule remediation in next planned maintenance window. Verify patch applicability to your environment. Monitor vendor advisories for updated severity assessments." });
-  remSteps.push({ c:"#64748b", bg:"rgba(255,255,255,.02)", icon:"", label:"DEFENSE IN DEPTH", text:"Apply least-privilege access controls * Enable enhanced EDR telemetry on affected hosts * Block known-bad IOCs at perimeter * Conduct threat hunting using MITRE ATT&amp;CK techniques listed above * Update detection rules." });
+  remSteps.push({ c:"#64748b", bg:"rgba(255,255,255,.02)", icon:"", label:"DEFENSE IN DEPTH", text:"Apply least-privilege access controls * Enable enhanced EDR telemetry on affected hosts * Block only indicators you have validated * Search your logs for the behaviour the source describes." });
 
   // Commercial gate verdict -- reuses the existing P18/P19 evidence -> confidence ->
   // validation -> certification chain (the same one buildAnalystBlock already runs)
@@ -1714,7 +1718,7 @@ ${commercialGateBanner}
         <div class="card-sub">${sev}</div>
       </div>
       ${cvss > 0 ? `<div class="card"><div class="card-lbl">CVSS v3</div><div class="card-val" style="color:${cvss>=9?"#dc2626":cvss>=7?"#ea580c":cvss>=4?"#d97706":"#3b82f6"};">${cvss.toFixed(1)}</div><div class="card-sub">${cvss>=9?"Critical":cvss>=7?"High":cvss>=4?"Medium":"Low"}</div></div>` : ""}
-      ${epss > 0 ? `<div class="card"><div class="card-lbl">EPSS Score</div><div class="card-val" style="color:${epss>=50?"#dc2626":epss>=10?"#ea580c":"#d97706"};">${epss.toFixed(1)}%</div><div class="card-sub">${epss>=50?"Active Threat":epss>=10?"Elevated":"Baseline"}</div></div>` : ""}
+      ${epss > 0 ? `<div class="card"><div class="card-lbl">EPSS Score</div><div class="card-val" style="color:${epss>=50?"#dc2626":epss>=10?"#ea580c":"#d97706"};">${epss.toFixed(1)}%</div><div class="card-sub">${epss>=50?"High":epss>=10?"Elevated":"Baseline"}</div></div>` : ""}
       ${iocCount > 0 ? `<div class="card"><div class="card-lbl">IOC Count</div><div class="card-val" style="color:#00d4aa;">${iocCount}</div><div class="card-sub">Indicators</div></div>` : ""}
       ${cveArr.length > 0 ? `<div class="card"><div class="card-lbl">CVEs</div><div class="card-val" style="color:#60a5fa;">${cveArr.length}</div><div class="card-sub">Identifiers</div></div>` : ""}
       ${ttps.length > 0 ? `<div class="card"><div class="card-lbl">ATT&amp;CK TTPs</div><div class="card-val" style="color:#a78bfa;">${ttps.length}</div><div class="card-sub">Techniques</div></div>` : ""}
@@ -1742,7 +1746,7 @@ ${commercialGateBanner}
         <div style="font-size:12px;font-weight:700;color:${sevColor};letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;">Composite risk ${risk.toFixed(1)} / 10 &middot; ${sev}</div>
         <div style="font-size:13.5px;color:#c4d0e3;line-height:1.6;">${riskInterp}</div>
       </div>
-      ${cvss > 0 ? `<div style="padding:12px 16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:6px;"><div style="font-family:monospace;font-size:10px;color:#4b5563;letter-spacing:1.5px;margin-bottom:5px;">CVSS v3 BASE SCORE: ${cvss.toFixed(1)}</div><div style="font-size:13px;color:#a8b8cc;line-height:1.6;">Industry-standard exploitability metric. ${cvss>=9?"Critical  -  should be treated as breach-level risk.":cvss>=7?"High severity  -  patch before next business cycle.":cvss>=4?"Medium severity  -  remediate within 30 days.":"Low severity  -  routine patch cycle."}</div></div>` : ""}
+      ${cvss > 0 ? `<div style="padding:12px 16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:6px;"><div style="font-family:monospace;font-size:10px;color:#4b5563;letter-spacing:1.5px;margin-bottom:5px;">CVSS v3 BASE SCORE: ${cvss.toFixed(1)}</div><div style="font-size:13px;color:#a8b8cc;line-height:1.6;">Industry-standard severity metric. ${cvss>=9?"Critical severity  -  assess affected systems first.":cvss>=7?"High severity  -  plan the fix according to your exposure.":cvss>=4?"Medium severity  -  fix in your normal patch cycle.":"Low severity  -  routine patch cycle."}</div></div>` : ""}
       ${epssInterp ? `<div style="padding:12px 16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:6px;"><div style="font-family:monospace;font-size:10px;color:#4b5563;letter-spacing:1.5px;margin-bottom:5px;">EPSS EXPLOITATION PROBABILITY</div><div style="font-size:13px;color:#a8b8cc;line-height:1.6;">${epssInterp}</div></div>` : ""}
     </div>
   </div>
