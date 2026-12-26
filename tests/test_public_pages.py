@@ -44,6 +44,20 @@ def test_every_number_and_list_the_pages_ask_for_exists():
             assert re.search(rf"\b{key}:", script), (name, key)
 
 
+def test_enterprise_promises_equal_the_agreement():
+    def rows(html):
+        return {c[0]: c[1:] for c in ([re.sub(r"<[^>]+>", "", x).replace("&lt; ", "&lt;").replace(" ms", "ms").strip()
+                                      for x in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)]
+                                     for r in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S)) if len(c) > 1}
+    sla, ours = rows(page("sla")), rows(page("enterprise"))
+    pairs = {"Platform uptime": "Platform Uptime", "API response time (P95)": "API p95 Latency", "Data freshness": "Data Freshness",
+             "P0 outage credit": "P0 Outage Credit", "STIX feed": "STIX Feed Guarantee"}
+    for name, term in pairs.items():
+        assert ours[name][0].startswith(sla[term][2].split(" on ")[0]), name
+    assert ours["Incident response"][0].startswith("4 hours") and sla["Incident Response"][2].startswith("4h")
+    assert "MEETING" not in page("enterprise")
+
+
 def test_live_panel_logic():
     code = r"""
     const p = require(process.argv[1]), now = Date.parse('2026-12-26T12:00:00Z');
@@ -88,9 +102,9 @@ def package(tmp_path):
 
 
 def test_package_is_exact_and_detects_changes(package, tmp_path):
-    assert len(PP.NAMES) == 38 and set(PP.pins()) == {f for r in PP.RELEASES.values() for f in r["files"]}
+    assert len(PP.NAMES) == 39 and set(PP.pins()) == {f for r in PP.RELEASES.values() for f in r["files"]}
     routes = [r["pattern"] for r in PP.PAGES_CONFIG["routes"]]
-    assert len(routes) == len(set(routes)) == 78 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
+    assert len(routes) == len(set(routes)) == 80 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
     assert all(re.fullmatch(re.escape(PP.HOST) + r"/[\w/-]+(\.(html|css|js)\*)?", r) for r in routes)      # never a whole folder or the API
     (package / "pages" / "assets" / "kev.html").write_bytes(b"x")
     with pytest.raises(PP.ReleaseError):

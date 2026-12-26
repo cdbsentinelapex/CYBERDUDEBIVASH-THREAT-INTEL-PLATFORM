@@ -368,6 +368,15 @@
       "source": "none located",
       "action": "REMOVED 2026-12-26. Do not republish without a measured source.",
       "finding": "The service level agreement states the latency target."
+    },
+    {
+      "claim": "Advisory within hours of a CVE disclosure with a credit per breach, and API responses under 200 ms",
+      "variants": ["CRITICAL CVE SLA", "advisory SLA", "10% credit per breach", "5% credit per breach", "< 200ms"],
+      "appeared_on": ["enterprise.html", "about.html", "trust-center.html", "observability.html"],
+      "classification": "UNVERIFIED",
+      "source": "none located",
+      "action": "REMOVED 2026-12-26. Service promises follow sla.html.",
+      "finding": "The service level agreement holds no advisory promise and states 500 ms for Enterprise and MSSP."
     }
   ],
 

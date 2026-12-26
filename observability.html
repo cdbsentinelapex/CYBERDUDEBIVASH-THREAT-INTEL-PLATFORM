@@ -171,9 +171,9 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
       <div class="card-sub" id="sla-uptime-sub">Enterprise SLA target 99.9%</div>
     </div>
     <div class="card">
-      <div class="card-label">Gateway Response P95</div>
+      <div class="card-label">Gateway Response Time</div>
       <div class="card-value" id="sla-p95">&mdash;</div>
-      <div class="card-sub">Live API probe (target &lt;200ms)</div>
+      <div class="card-sub">One live request from your browser. Enterprise target: P95 under 500ms</div>
     </div>
     <div class="card">
       <div class="card-label">Feed Freshness</div>
@@ -433,7 +433,7 @@ async function refreshAll() {
   document.getElementById('last-sync').textContent        = hrs ? `Synced ${hrs}h ago` : '—';
 
   setVal('sla-freshness', hrs?`${hrs}h`:'—', hrs&&parseFloat(hrs)<6?'ok':hrs&&parseFloat(hrs)<12?'warn':'error');
-  setVal('sla-p95', `${ms}ms`, ms<200?'ok':ms<500?'warn':'error');
+  setVal('sla-p95', `${ms}ms`, ms<500?'ok':ms<800?'warn':'error');
   setVal('sla-kv',  checks.publication_integrity==='ok'?'OK':(checks.publication_integrity||'—').toUpperCase(),
     checks.publication_integrity==='ok'?'ok':'warn');
   setVal('ai-ioc',  fmt(pl.ioc_engine,'v184.0'), 'ok');

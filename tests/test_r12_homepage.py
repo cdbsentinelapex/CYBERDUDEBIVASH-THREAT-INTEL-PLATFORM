@@ -134,6 +134,12 @@ def test_live_check_tells_before_from_after(package, monkeypatch):
     assert HR.live(pkg, "after")["ok"] and not HR.live(pkg, "before")["ok"]
 
 
+def test_api_reference_menu_and_mssp_support_promise():
+    docs = (REPO / "api-docs.html").read_text(encoding="utf-8")
+    assert not {a for a in re.findall(r'href="#([\w-]+)"', docs)} - set(re.findall(r'\bid="([\w-]+)"', docs))
+    assert "SLA for critical" not in (REPO / "get-api-key.html").read_text(encoding="utf-8")
+
+
 def test_pricing_states_one_limit_per_plan_and_the_contracted_support():
     page = (REPO / "pricing.html").read_text(encoding="utf-8")
     assert not re.search(r"advisories\s*(per|/)\s*day|daily advisories|unlimited", page, re.I)
