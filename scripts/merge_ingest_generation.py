@@ -179,6 +179,7 @@ def bring_back(feed: list, earlier: list) -> tuple[list, list]:
 def merge(feed: list, collected: list, now: datetime, repo: Path, earlier: list | None = None) -> tuple[list, dict]:
     from intel_dedup_engine import _get_cve_ids, enforce_manifest_uniqueness
     from p0_r35_feed_prewrite_guard import select_publishable
+    from p0_r44_publication_boundary import enforce_public_risk_truth
     from source_publication_age import is_stale_source
 
     published_now = {id(i) for i in feed}
@@ -188,6 +189,9 @@ def merge(feed: list, collected: list, now: datetime, repo: Path, earlier: list 
     unseen = [standard_names(i) for i in collected if i.get("id") and str(i["id"]) not in have and str(i.get("stix_id")) not in have]
     recent = [i for i in unseen if not is_stale_source(i, now=now)]
     eligible, held = select_publishable(recent, limit=max(len(recent), 1)) if recent else ([], [])
+    # The publisher lowers a critical claim without enough evidence. Do the same before ranking: otherwise such a row enters as critical,
+    # is published as high, and makes way for the next one on every run.
+    eligible, lowered = enforce_public_risk_truth(eligible)
     described = [i for i in eligible if not TITLE_ONLY.fullmatch(str(i.get("title") or ""))]
     # The row customers already have wins over a new one for the same thing: a CVE in the feed is not added again, and CISA rows all share one source link, so the
     # duplicate check compares new rows with the other rows only.
@@ -205,7 +209,7 @@ def merge(feed: list, collected: list, now: datetime, repo: Path, earlier: list 
         "feed_before": len(published_now), "collected": len(collected), "returned": sum(id(i) in final for i in back), "already_published": len(collected) - len(unseen),
         "too_old": len(unseen) - len(recent), "held": len(held),
         "held_reasons": dict(Counter(f"{h['reason_code']}: {h['reason'][:140]}" for h in held).most_common(8)),
-        "title_only": len(eligible) - len(described), "duplicates": len(described) - len(added),
+        "risk_lowered": lowered, "title_only": len(eligible) - len(described), "duplicates": len(described) - len(added),
         "not_selected": sum(id(i) not in final for i in added), "added": sum(id(i) in final for i in added),
         "replaced": sum(i not in final for i in published_now), "feed_after": len(out),
         "added_sources": dict(Counter(str(i.get("feed_source") or i.get("source"))[:40] for i in added if id(i) in final).most_common(12)),

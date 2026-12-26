@@ -1,6 +1,6 @@
 # Collected advisories to the public feed
 
-**Status: live on the publishing host since 26 December 2026, 05:16 UTC. The rule that keeps rows with analysis is built and tested offline; the host needs the update below.**
+**Status: live on the publishing host since 26 December 2026, 05:16 UTC. Rows with analysis are kept since 06:05 UTC.**
 
 ## Cause
 
@@ -22,6 +22,7 @@ The host preview the same day showed collection was running (generation 248) but
 - Gates: the publisher checkout's own provenance, TLP, rejected CVE, 14-day source age and duplicate checks. The publisher's final boundary still runs afterwards.
 - Backlog: `trust_score` is filled from the same registry when it is the missing field on a row with captured evidence. Nothing else is filled.
 - Balance: no source passes the platform's 45% share. When one offers more, its most severe recent rows are kept.
+- Severity: the publisher lowers a critical claim without enough evidence (`enforce_public_risk_truth`). The merge applies the same rule before ranking. Without it, the live feed swapped 46 NVD rows on every run on 26 December. The trial checks that a second run changes nothing.
 - Also held: rows whose title is only a CVE number.
 - Above 500 rows the oldest rows give way to newer ones. CISA rows always stay. A row with analysis (report, PDF, indicators, ATT&CK mapping, confidence) only gives way to a newer row with analysis.
 - The first live run replaced all 118 rows with analysis by newer rows without any. `--earlier` brings such rows back from the feed the installer saved.

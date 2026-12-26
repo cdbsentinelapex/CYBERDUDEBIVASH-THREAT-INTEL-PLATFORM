@@ -276,3 +276,19 @@ def test_the_step_reads_the_feed_saved_by_the_installer(publisher, tmp_path):
     (saved / "feed.json").write_text(json.dumps([row(70, 450, pdf_url="/reports/pdf/x.pdf")]))
     r, ids = publisher(0)
     assert r["returned"] == 1 and row(70)["id"] in ids
+
+
+def test_rows_whose_critical_claim_the_publisher_lowers_do_not_swap_places_on_every_run():
+    """Live on 26 December: each run brought in 46 critical NVD rows, published them as high, and dropped them for the next ones."""
+    from p0_r44_publication_boundary import enforce_public_risk_truth
+
+    def nvd(n, hours, severity, risk):
+        return row(n, hours, severity=severity, risk_score=risk, source_name="nvd.nist.gov", source_url=f"https://nvd.nist.gov/vuln/detail/CVE-2026-{20000 + n}")
+    pool = [nvd(n, 100 + n / 10, "CRITICAL", 9.8) for n in range(1, 300)] + [nvd(n, 5 + n / 100, "HIGH", 8.1) for n in range(300, 500)] + [row(n, 60) for n in range(500, 900)]
+    feed = [kev(990)]
+    for run_no in range(3):
+        out, r = M.merge(feed, json.loads(json.dumps(pool)), NOW, REPO)
+        assert {nvd(n, 0, "HIGH", 0)["id"] for n in range(300, 500)} <= {i["id"] for i in out}          # the newest are in
+        if run_no:
+            assert (r["added"], r["replaced"]) == (0, 0)
+        feed = json.loads(json.dumps(enforce_public_risk_truth(out)[0]))
