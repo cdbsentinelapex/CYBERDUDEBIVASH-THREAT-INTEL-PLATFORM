@@ -580,7 +580,6 @@ export function buildAnalystBlock(item) {
   const evidence   = buildEvidenceAttribution(item);
   const confidence = computeTransparentConfidence(item);
   const validation = validateReportQuality(item, evidence, confidence);
-  const certLevel  = computeCertificationLevel(validation.quality_score, validation);
 
   const aiSummary    = item.apex?.ai_summary || item.description || "";
   const analystNotes = item.analyst_notes || item.apex?.analyst_notes || null;
@@ -590,61 +589,37 @@ export function buildAnalystBlock(item) {
     ? `${aiSummary.slice(0, 600)}${aiSummary.length > 600 ? "..." : ""}`
     : `Advisory processed by CYBERDUDEBIVASH SENTINEL APEX automated analysis pipeline. Manual analyst review recommended for ${evidence.evidence_count < 4 ? "this advisory due to limited evidence points" : "critical deployments"}. Source reliability: ${evidence.source_reliability.split("  -  ")[0]}.`;
 
-  const certColor = certLevel.certification_color;
-
   const failedCheckRows = validation.checks
     .filter(c => !c.pass)
-    .map(c => `<li style="padding:4px 0;font-size:11px;color:#ea580c;">${_esc(c.label)} (weight: ${c.weight})</li>`)
+    .map(c => `<li style="padding:4px 0;font-size:11px;color:#ea580c;">${_esc(c.label)}</li>`)
     .join("");
 
-  const passedCount  = validation.passed_checks;
   const failedCount  = validation.failed_checks;
 
   return `
   <!-- P19: ANALYST BLOCK -->
   <div class="sec">
-    <div class="sec-title">ANALYST ASSESSMENT &amp; REPORT CERTIFICATION</div>
+    <div class="sec-title">SUMMARY &amp; LIMITATIONS</div>
     <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px;">
-      <div style="padding:14px 20px;background:rgba(${certColor.replace("#","").match(/../g).map(h=>parseInt(h,16)).join(",")},0.1);border:2px solid ${certColor}44;border-radius:8px;min-width:220px;">
-        <div style="font-family:monospace;font-size:9px;color:#4b5563;letter-spacing:2px;margin-bottom:6px;">CERTIFICATION LEVEL</div>
-        <div style="font-family:monospace;font-size:15px;font-weight:900;color:${certColor};margin-bottom:4px;">${_esc(certLevel.certification_label)}</div>
-        <div style="font-size:10px;color:#4b5563;line-height:1.5;">${_esc(certLevel.certification_description)}</div>
-        <div style="margin-top:10px;display:flex;gap:12px;">
-          <div><div style="font-family:monospace;font-size:9px;color:#374151;margin-bottom:2px;">QUALITY</div><div style="font-family:monospace;font-size:16px;font-weight:900;color:${certColor};">${certLevel.quality_score}</div></div>
-          <div><div style="font-family:monospace;font-size:9px;color:#374151;margin-bottom:2px;">PASSED</div><div style="font-family:monospace;font-size:16px;font-weight:900;color:#00d4aa;">${passedCount}</div></div>
-          <div><div style="font-family:monospace;font-size:9px;color:#374151;margin-bottom:2px;">FAILED</div><div style="font-family:monospace;font-size:16px;font-weight:900;color:${failedCount > 0 ? "#dc2626" : "#00d4aa"};">${failedCount}</div></div>
-        </div>
-      </div>
       <div style="flex:1;min-width:240px;">
-        <div style="font-family:monospace;font-size:9px;color:#4b5563;letter-spacing:1.5px;margin-bottom:8px;">ANALYST SUMMARY</div>
+        <div style="font-family:monospace;font-size:9px;color:#4b5563;letter-spacing:1.5px;margin-bottom:8px;">SUMMARY</div>
         <p style="font-size:13px;color:#a8b8cc;line-height:1.75;margin:0;">${_esc(analystSummary)}</p>
         ${analystNotes ? `<div style="margin-top:12px;padding:10px 14px;background:rgba(0,212,170,.04);border-left:3px solid rgba(0,212,170,.3);border-radius:0 5px 5px 0;"><div style="font-family:monospace;font-size:9px;color:#00d4aa;letter-spacing:1px;margin-bottom:4px;">ANALYST NOTES</div><p style="font-size:12px;color:#94a3b8;margin:0;">${_esc(analystNotes)}</p></div>` : ""}
       </div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
       <div style="padding:12px 16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:6px;">
-        <div style="font-family:monospace;font-size:9px;color:#4b5563;letter-spacing:1.5px;margin-bottom:8px;">CERTIFICATION RATIONALE</div>
-        <div style="font-size:11.5px;color:#94a3b8;line-height:1.6;">${_esc(certLevel.rationale)}</div>
-      </div>
-      <div style="padding:12px 16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:6px;">
         <div style="font-family:monospace;font-size:9px;color:#4b5563;letter-spacing:1.5px;margin-bottom:8px;">REVIEW STATUS</div>
         <div style="font-size:11.5px;color:#d97706;">${_esc(evidence.analyst_review_status)}</div>
-        <div style="margin-top:8px;font-family:monospace;font-size:9px;color:#4b5563;">Customer deliverable: <span style="color:${certLevel.customer_deliverable ? "#00d4aa" : "#dc2626"};">${certLevel.customer_deliverable ? "YES" : "NO  -  quality gates must pass"}</span></div>
       </div>
       ${failedCheckRows ? `<div style="padding:12px 16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:6px;">
-        <div style="font-family:monospace;font-size:9px;color:#dc2626;letter-spacing:1.5px;margin-bottom:8px;">OPEN QUALITY ISSUES (${failedCount})</div>
+        <div style="font-family:monospace;font-size:9px;color:#dc2626;letter-spacing:1.5px;margin-bottom:8px;">MISSING IN THIS RECORD (${failedCount})</div>
         <ul style="list-style:none;padding:0;margin:0;">${failedCheckRows}</ul>
       </div>` : ""}
       ${evidence.limitations.length > 0 ? `<div style="padding:12px 16px;background:rgba(217,119,6,.04);border:1px solid rgba(217,119,6,.15);border-radius:6px;">
         <div style="font-family:monospace;font-size:9px;color:#d97706;letter-spacing:1.5px;margin-bottom:8px;">KNOWN LIMITATIONS</div>
         <ul style="list-style:none;padding:0;margin:0;">${evidence.limitations.map(l => `<li style="padding:3px 0;font-size:11px;color:#94a3b8;">${_esc(l)}</li>`).join("")}</ul>
       </div>` : ""}
-    </div>
-    <div style="margin-top:14px;padding:10px 14px;background:rgba(255,255,255,.02);border-radius:5px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
-      <span style="font-family:monospace;font-size:9px;color:#374151;">REPORT VERSION: 1.0</span>
-      <span style="font-family:monospace;font-size:9px;color:#374151;">CERTIFIED AT: ${_esc(certLevel.certified_at.replace("T"," ").slice(0,19))} UTC</span>
-      <span style="font-family:monospace;font-size:9px;color:#374151;">ENGINE: CYBERDUDEBIVASH SENTINEL APEX P19.0</span>
-      <a href="/api/v1/reports/certify?id=${_esc(item.id || item.stix_id || "")}" style="font-family:monospace;font-size:9px;color:#00d4aa;">CERTIFICATION API -></a>
     </div>
   </div>`;
 }

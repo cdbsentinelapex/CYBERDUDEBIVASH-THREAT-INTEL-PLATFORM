@@ -933,10 +933,6 @@ export function buildTrustIndicatorBlock(item) {
     validation.status === "ENTERPRISE_READY" ? "#00d4aa" :
     validation.status === "PUBLISHABLE"       ? "#d97706" : "#dc2626";
 
-  const statusIcon =
-    validation.status === "ENTERPRISE_READY" ? "[OK]" :
-    validation.status === "PUBLISHABLE"       ? "~" : "[FAIL]";
-
   const confColor =
     confidence.confidence_level === "HIGH"     ? "#00d4aa" :
     confidence.confidence_level === "MODERATE" ? "#d97706" :
@@ -972,12 +968,7 @@ export function buildTrustIndicatorBlock(item) {
   <!-- Trust Status Banner -->
   <div style="background:rgba(${validation.status === "ENTERPRISE_READY" ? "0,212,170" : validation.status === "PUBLISHABLE" ? "217,119,6" : "220,38,38"},.08);border:1px solid ${statusColor}44;border-radius:8px;padding:16px 22px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
     <div>
-      <div style="font-family:monospace;font-size:9px;color:#4b5563;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">REPORT QUALITY CERTIFICATION</div>
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span style="font-family:monospace;font-size:20px;font-weight:900;color:${statusColor};">${statusIcon}</span>
-        <span style="font-family:monospace;font-size:14px;font-weight:800;color:${statusColor};letter-spacing:1px;">${validation.status.replace(/_/g," ")}</span>
-        <span style="font-family:monospace;font-size:11px;color:#4b5563;">Quality Score: ${quality.quality_score}/100</span>
-      </div>
+      <div style="font-family:monospace;font-size:9px;color:#4b5563;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">EVIDENCE AND FRESHNESS</div>
     </div>
     <div style="display:flex;gap:16px;flex-wrap:wrap;">
       <div style="text-align:center;">

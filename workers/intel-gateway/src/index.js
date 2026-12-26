@@ -1219,32 +1219,43 @@ async function handleDetectionArtifactById(request, env, auth) {
 }
 
 // =============================================================================
-// COMMERCIAL GATE BANNER (P0 fix  -  report/publication-state consistency)
-// Report generation is intentionally unconditional (every processed item gets
-// a reachable report so links never 404), but until now the certification
-// verdict already computed by P19's computeCertificationLevel() (reusing the
-// existing P18 evidence/confidence/validation chain -- no new scoring logic)
-// was only ever rendered as buried text inside buildAnalystBlock(). A report
-// could say "Customer deliverable: NO" 600 lines down while still looking and
-// behaving like a normal premium deliverable at first glance. This banner
-// surfaces that SAME existing verdict, unmissably, at the very top of the
-// page. It reuses certLevel fields only -- it does not recompute anything.
+// WHAT A CUSTOMER SEES ON A REPORT PAGE
+// Every report is generated automatically, so every page says so at the top.
+// The release-gate and self-scoring blocks describe our own process. They used
+// different scales and contradicted each other on one page ("Production
+// Certified" next to "NOT CLEARED"), so the page no longer shows them. Their
+// functions and the certification API routes are unchanged; set
+// SHOW_PROCESS_BLOCKS to true to show the blocks again.
 // =============================================================================
+const SHOW_PROCESS_BLOCKS = false;
 
-function buildCommercialGateBanner(certLevel) {
-  if (certLevel.customer_deliverable) return "";
+function buildAutomatedReportBanner(reviewStatus) {
+  if (!/automated/i.test(reviewStatus)) return "";
   return `
-<div style="background:rgba(220,38,38,.1);border-bottom:2px solid #dc2626;padding:14px 20px;">
+<div style="background:rgba(217,119,6,.12);border-bottom:2px solid #d97706;padding:14px 20px;">
   <div style="max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-    <div style="font-family:monospace;font-size:11px;font-weight:900;color:#dc2626;letter-spacing:1px;white-space:nowrap;">
+    <div style="font-family:monospace;font-size:11px;font-weight:900;color:#92400e;letter-spacing:1px;">
       AUTOMATED REPORT -- NOT REVIEWED BY AN ANALYST
     </div>
-    <div style="font-size:12px;color:#f3b4b4;line-height:1.5;flex:1;min-width:240px;">
-      This report was generated automatically from the advisory record. No analyst has reviewed it. Automated
-      quality level: "${certLevel.certification_label}" (score ${certLevel.quality_score}/100). Check the original source before you act on it.
+    <div style="font-size:13px;color:#44403c;line-height:1.5;flex:1;min-width:240px;">
+      This report was generated automatically from the advisory record. No analyst has reviewed it.
+      Check the original source before you act on it.
     </div>
   </div>
 </div>`;
+}
+
+/** The blocks carry inline colours made for another background. These rules give their text a readable contrast (4.5:1). */
+const READABLE_TEXT = [
+  [".sheet", { "#44403c": "c4d0e3 a8b8cc d1d9e6", "#57534e": "64748b 4b5563 374151", "#1d4ed8": "93c5fd 60a5fa 3b82f6", "#6d28d9": "a78bfa", "#0f766e": "00d4aa", "#9a3412": "ea580c", "#b91c1c": "dc2626", "#92400e": "d97706" }],
+  [".sheet .appendix", { "#a8b4c4": "6b7280 64748b 475569 4b5563 374151 1f2937 333 334155 1e3a5f 57534e", "#cbd5e1": "a8b8cc c4d0e3 d1d9e6", "#7cb3ff": "3b82f6 60a5fa 93c5fd 2563eb 1d4ed8", "#c4b5fd": "a78bfa 8b5cf6 7c3aed 6366f1", "#2dd4bf": "00d4aa", "#fb923c": "ea580c f97316", "#f87171": "dc2626 ef4444", "#f0a53a": "d97706", "#d8b4fe": "a855f7" }],
+].flatMap(([scope, map]) => Object.entries(map).map(([to, from]) =>
+  from.split(" ").flatMap(c => [`${scope} [style^="color:#${c}"]`, `${scope} [style*=";color:#${c}"]`, `${scope} [style*="; color:#${c}"]`]).join(",") + `{color:${to}!important}`).map(rule => scope === ".sheet" ? rule : `@media screen{${rule}}`)).join("\n");
+
+/** The appendix headings without our internal layer numbers ("P23.5 - ..."). */
+function withoutLayerNumbers(page) {
+  const at = page.indexOf('<div class="appendix">');
+  return page.slice(0, at) + page.slice(at).replace(/>(\s*)(?:\?+ )?P[1-3]\d\.\d{1,2}(?:\/P\d\d\.\d{1,2})?:?\s+(?:[-*?]\s+)?/g, ">$1");
 }
 
 // =============================================================================
@@ -1585,7 +1596,7 @@ function generateIntelReport(item, reqPath, items = []) {
   const _gateConfidence = computeTransparentConfidence(item);
   const _gateValidation = validateReportQuality(item, _gateEvidence, _gateConfidence);
   const certLevel       = computeCertificationLevel(_gateValidation.quality_score, _gateValidation);
-  const commercialGateBanner = buildCommercialGateBanner(certLevel);
+  const automatedReportBanner = buildAutomatedReportBanner(_gateEvidence.analyst_review_status);
   let _sec = 0;
   const secTitle = (name) => `${String(++_sec).padStart(2, "0")}  ${name}`;
   const tExec = secTitle("Executive Intelligence Summary");
@@ -1602,7 +1613,7 @@ function generateIntelReport(item, reqPath, items = []) {
   const tMeta = secTitle("Provenance");
   const tLinks = secTitle("Distribution");
 
-  return `<!DOCTYPE html>
+  return withoutLayerNumbers(`<!DOCTYPE html>
 <!-- CDB-REPORT-ENGINE: worker-fallback-synthesis v${PLATFORM_VERSION} -->
 <html lang="en">
 <head>
@@ -1626,7 +1637,7 @@ a:hover{text-decoration:underline}
 .docmeta dd{margin:3px 0 0;font-size:14px;color:#1c1917;font-variant-numeric:tabular-nums;word-break:break-word}
 .hdr-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
 .badge{display:inline-flex;align-items:center;min-height:26px;padding:0 8px;border-radius:2px;font-size:11px;font-weight:700;letter-spacing:.04em}
-.b-sev{background:${sevColor}18;color:${sevColor};border:1px solid ${sevColor}55}
+.b-sev{background:${sevColor}18;color:color-mix(in srgb,${sevColor} 65%,#000);border:1px solid ${sevColor}55}
 .b-kev{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}
 .b-pri{background:#f5f3ff;color:#5b21b6;border:1px solid #ddd6fe}
 .b-tlp{${tlpStyle};font-size:11px}
@@ -1678,6 +1689,16 @@ a:hover{text-decoration:underline}
 .dist a{display:block;padding:12px 14px;border:1px solid #e6e1d6;background:#fff;text-decoration:none;color:#1c1917}
 .dist strong{display:block;font-size:14px;font-weight:650}
 .dist span{display:block;margin-top:3px;font-size:13px;color:#57534e}
+${READABLE_TEXT}
+.b-tlp{background:#1c1917!important}
+.appendix{overflow-wrap:anywhere}
+@media screen{.appendix .sec-title{color:#f1f5f9}.appendix a{color:#7cb3ff}}
+.appendix table{overflow-wrap:normal}
+@media (max-width:640px){
+  .wrap{padding:8px 20px 24px}
+  .appendix{margin:24px -20px 0;padding:20px 16px 8px}
+  .appendix table{display:block;overflow-x:auto}
+}
 @media print{
   body{background:#fff;color:#111}
   .sheet{border:0;margin:0;max-width:none;background:#fff}
@@ -1689,7 +1710,7 @@ a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
-${commercialGateBanner}
+${automatedReportBanner}
 <div class="cls-bar">
   <span>${kev ? "CISA KEV &middot; " : ""}${tlp}</span>
   <span>CYBERDUDEBIVASH SENTINEL APEX ${PLATFORM_VERSION}</span>
@@ -1867,13 +1888,13 @@ ${buildAnalystBlock(item)}
 ${buildTrustIndicatorBlock(item)}
 
 <!-- P26.10: Customer Trust Framework -->
-${buildP26TrustBadgesBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP26TrustBadgesBlock(item) : ""}
 
 <!-- P26.6: Enterprise Intelligence Grade Card -->
-${buildP26GradeCardBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP26GradeCardBlock(item) : ""}
 
 <!-- P26.7: Commercial Report Certification -->
-${buildP26CertificationBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP26CertificationBlock(item) : ""}
 
 <!-- P20.1: Evidence Chain -->
 ${buildEvidenceChainBlock(item)}
@@ -1888,16 +1909,16 @@ ${buildAttributionRationaleBlock(item)}
 ${buildP20ExecutiveBlock(item)}
 
 <!-- P20.6: Quality Gate Scorecard -->
-${buildP20QualityGateBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP20QualityGateBlock(item) : ""}
 
 <!-- P20.8: Benchmark Comparison -->
-${buildBenchmarkBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildBenchmarkBlock(item) : ""}
 
 <!-- P21.0: Enterprise Certification Gate -->
-${buildP21CertificationBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP21CertificationBlock(item) : ""}
 
 <!-- P21.7: Commercial Readiness Scorecard -->
-${buildP21ScorecardComparison(item)}
+${SHOW_PROCESS_BLOCKS ? buildP21ScorecardComparison(item) : ""}
 
 <!-- P22.3: Contradiction Detection -->
 ${buildP22ContradictionBlock(item)}
@@ -1912,10 +1933,10 @@ ${buildP22DetectionVerificationBlock(item)}
 ${buildSOCAnalystBlock(item)}
 
 <!-- P22.7: Confidence Engine V2 -->
-${buildConfidenceExplanationBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildConfidenceExplanationBlock(item) : ""}
 
 <!-- P22.8: Commercial Readiness Gate V2 -->
-${buildP22CommercialGateBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP22CommercialGateBlock(item) : ""}
 
 <!-- P23.5: Risk-Based Patch Prioritization -->
 ${buildPatchPriorityBlock(item)}
@@ -1936,7 +1957,7 @@ ${buildDetectionCoverageBlock(item)}
 ${buildActionabilityScoreBlock(item)}
 
 <!-- P23.10: Operational Readiness Gate -->
-${buildOperationalReadinessGateBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildOperationalReadinessGateBlock(item) : ""}
 
 <!-- P27.3: Enterprise Exposure Analysis -->
 ${buildP27ExposureAnalysisBlock(item)}
@@ -1945,10 +1966,10 @@ ${buildP27ExposureAnalysisBlock(item)}
 ${buildP27MultiAudienceBlock(item)}
 
 <!-- P27.9: Intelligence Benchmark -->
-${buildP27IntelBenchmarkBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP27IntelBenchmarkBlock(item) : ""}
 
 <!-- P27.11: Structural Integrity Gate -->
-${buildP27StructuralIntegrityBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP27StructuralIntegrityBlock(item) : ""}
 
 <!-- P25.3: Explainable Intelligence Score -->
 ${buildExplainableScoreBlock(item)}
@@ -1963,7 +1984,7 @@ ${buildAnalystExplainabilityBlock(item)}
 ${buildTrustScoreBlock(item)}
 
 <!-- P25.9: Publication Lineage -->
-${buildPublicationLineageBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildPublicationLineageBlock(item) : ""}
 
 <!-- P28.1: Customer Environment Risk Mapping -->
 ${buildP28EnvironmentRiskBlock(item)}
@@ -1980,11 +2001,11 @@ ${buildP28RoleGuidanceBlock(item)}
 <!-- P28.10: Operational Metrics -->
 ${buildP28MetricsBlock(item)}
 
-<!-- P28.9: Customer Feedback (suppressed on non-deliverable reports -- see commercialGateBanner) -->
+<!-- P28.9: Customer Feedback (suppressed on non-deliverable reports) -->
 ${certLevel.customer_deliverable ? buildP28FeedbackBlock(item) : ''}
 
 <!-- P29.1: Enterprise Intelligence Network -->
-${buildP29EINBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP29EINBlock(item) : ""}
 <!-- P29.2: Intelligence Confidence Graph -->
 ${buildP29ConfidenceGraphBlock(item)}
 <!-- P29.3: Customer Exposure Intelligence -->
@@ -2036,11 +2057,11 @@ ${buildP32DriftBlock(item)}
 <!-- P32.7: Evidence Transparency Engine -->
 ${buildP32EvidenceTransparencyBlock(item)}
 <!-- P32.8: Intelligence Maturity Model -->
-${buildP32MaturityBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP32MaturityBlock(item) : ""}
 <!-- P32.9: Operational Metrics (MTTI/MTTD/MTTR) -->
 ${buildP32MetricsBlock(item)}
 <!-- P32.13: Production Release Gate -->
-${buildP32ReleaseGateBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP32ReleaseGateBlock(item) : ""}
 <!-- P33.1: Incident Case Intelligence -->
 ${buildP33CaseBlock(item)}
 <!-- P33.2: Threat Campaign Intelligence -->
@@ -2055,11 +2076,11 @@ ${buildP33HeatmapBlock(item, items)}
 <!-- P33.7: Intelligence Knowledge Explorer -->
 ${buildP33ExplorerBlock(item)}
 <!-- P33.8: Intelligence Automation Engine -->
-${buildP33AutomationBlock(item, items)}
+${SHOW_PROCESS_BLOCKS ? buildP33AutomationBlock(item, items) : ""}
 <!-- P33.9: Customer Operational Dashboard -->
 ${buildP33OperationalDashboardBlock(item, items)}
 <!-- P33.10: API Gateway Status -->
-${buildP33APIGatewayBlock(item)}
+${SHOW_PROCESS_BLOCKS ? buildP33APIGatewayBlock(item) : ""}
 <!-- P34.1: Engineering Assurance Summary -->
 <!-- P34 blocks require async gate evaluation  -  rendered via /api/v1/p34/dashboard -->
 </div>
@@ -2072,7 +2093,7 @@ ${buildP33APIGatewayBlock(item)}
 </footer>
 </article>
 </body>
-</html>`;
+</html>`);
 }
 
 function computeStats(items) {

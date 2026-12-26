@@ -424,7 +424,6 @@ export function buildTrustScoreBlock(item) {
     <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;padding:12px;background:#0a0e17;border-radius:6px;">
       <div style="text-align:center;min-width:80px;">
         <div style="color:${tierColor};font-size:32px;font-weight:800;">${pct}<span style="font-size:14px;color:#6b7280;">%</span></div>
-        <div style="color:${tierColor};font-size:9px;font-weight:700;letter-spacing:.1em;">${esc(tier)}</div>
       </div>
       <div style="flex:1;">
         ${_bar(pct, tierColor)}

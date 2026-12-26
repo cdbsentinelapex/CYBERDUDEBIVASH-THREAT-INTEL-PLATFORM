@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { reportItem, buildNvdRecordBlock, buildTechniqueBlock, withReportLinks, addFeedReports } from "../report-content.js";
+import { buildEvidenceAttribution, computeTransparentConfidence, validateReportQuality } from "../p18-handlers.js";
+import { computeCertificationLevel } from "../p19-handlers.js";
 import { isCustomerReady } from "../publication-gate.js";
 
 const src = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -52,12 +54,26 @@ test("text that is not public NVD content stays masked", () => {
 });
 
 test("an inferred technique lifts no certification and joins no campaign", () => {
-  const strip = page => words(page).replace(/\d+ms gate evaluation|\d{4}-\d\d-\d\d[T ][\d:.]+Z?/g, "");
   const without = { ...row, attck_techniques: undefined };
-  const level = page => /Customer deliverable: \w+|CERTIFICATION LEVEL [\w ]{5,30}/g.exec(strip(page))?.[0];
-  assert.match(level(html(row)), /CERTIFICATION LEVEL|Customer deliverable/);
-  assert.equal(level(html(row)), level(html(without)));
+  const level = item => {
+    const v = validateReportQuality(item, buildEvidenceAttribution(item), computeTransparentConfidence(item));
+    return computeCertificationLevel(v.quality_score, v).certification_id;
+  };
+  assert.ok(level(row));
+  assert.equal(level(row), level(without));
   assert.ok(words(__report(row, "/x", [row, { ...row, id: "intel--1111111111111111" }])).includes("No correlated advisories"));
+});
+
+test("every report says that no analyst reviewed it and shows no certificate or release-gate wording", () => {
+  const cited = { ...row, title: "P20.1 firmware: Example Tool", source_url: FIX, ttps: ["T1059"], confidence_score: 95 };   // scores high in the release checks
+  for (const page of [html(row), html(closed), html(cited)]) {
+    const text = words(page);
+    assert.ok(text.includes("AUTOMATED REPORT -- NOT REVIEWED BY AN ANALYST"));
+    assert.equal(text.match(/INTERNAL DRAFT|Internal Draft|Customer deliverable|(?:Production|Commercial|Enterprise|Premium) (?:Certified|Ready)|ENTERPRISE (?:READY|CERTIFIED|THRESHOLD)|CERTIFICATION LEVEL|NOT CLEARED|gates passed|ANALYST VALIDATED|Publication S(?:tage|tatus)/)?.[0], undefined);
+    assert.equal(/>\s*(?:\?+ )?P[23]\d\.\d{1,2} /.exec(page.slice(page.indexOf('class="appendix"')).replace(/P20\.1 firmware/g, ""))?.[0], undefined);
+    for (const kept of ["SUMMARY &amp; LIMITATIONS", "KNOWN LIMITATIONS", "EVIDENCE AND FRESHNESS", "Enterprise Trust Score", "Recommended Actions"]) assert.ok(page.includes(kept), kept);
+  }
+  assert.ok(html(cited).split('class="appendix"')[0].includes("P20.1 firmware"));
 });
 
 test("no page prints an object or NaN where a value belongs", () => {
