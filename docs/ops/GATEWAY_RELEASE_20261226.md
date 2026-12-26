@@ -26,7 +26,7 @@ The publication check, sign-in, plans, prices, limits, secrets, storage, schedul
 
 `ops/gateway_release/Publish-Gateway.ps1` on the publishing computer, PowerShell 7. It uses no Git and does not touch the publishing checkout.
 
-1. Downloads the reviewed files, checks each against its Git hash, builds with the locked tools, and compares the bundle digest.
+1. Downloads the reviewed files, checks each against its Git hash, builds with the locked tools, and compares the bundle digest. The build uses esbuild's own WebAssembly edition, same version and checked against its hash: Windows Smart App Control blocks the unsigned `esbuild.exe`. The bundle is byte for byte the same. Smart App Control stays on.
 2. Stops unless the expected version is live, is also the newest upload (a new version takes over its secrets), and the site is healthy. `-CheckOnly` ends here.
 3. Uploads the version without giving it to customers, and compares all settings with the live version.
 4. Deploys it at 0 % and tests it on the live site with Cloudflare's version override header. Customers still get the previous version.
@@ -36,9 +36,7 @@ If step 4 or 5 fails, the script returns to `97702148-afa2-4e3f-ac7a-4ce5d666104
 
 ## Going back later
 
-```powershell
-npx.cmd --yes wrangler@4.142.0 versions deploy 97702148-afa2-4e3f-ac7a-4ce5d6661046@100 --name sentinel-apex-gateway --yes
-```
+Run the command that the script prints after `PUBLISHED`. It uses the tools in the release folder, because Smart App Control can block a freshly downloaded wrangler. Without that folder: Cloudflare dashboard, Workers, `sentinel-apex-gateway`, Deployments, and roll back to version `97702148-afa2-4e3f-ac7a-4ce5d6661046`.
 
 No data or migration changes with this release, so nothing else has to be undone. Public answers can stay in the edge cache for up to 5 minutes; paid and signed-in answers are never stored there. No cache purge is needed.
 

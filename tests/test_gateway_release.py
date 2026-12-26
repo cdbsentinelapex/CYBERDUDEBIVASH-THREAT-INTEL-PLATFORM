@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -61,6 +63,28 @@ def test_settings_must_stay_the_same(tool, tmp_path, new, ok):
     for name, rows in (("old", SETTINGS), ("new", new)):
         (tmp_path / name).write_text(json.dumps({"resources": {"bindings": rows}}), encoding="utf-8")
     assert (tool("bindings", tmp_path / "old", tmp_path / "new").returncode == 0) is ok
+
+
+def pack(*names):
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w:gz") as tar:
+        for name in names:
+            info = tarfile.TarInfo(name)
+            info.size = 2
+            tar.addfile(info, io.BytesIO(b"ok"))
+    return out.getvalue()
+
+
+@pytest.mark.parametrize("names, right_hash, ok", [(["package/lib/main.js"], True, True), (["package/lib/main.js"], False, False), (["package/../../x"], True, False), (["other/x"], True, False)])
+def test_the_build_tool_is_replaced_only_by_the_reviewed_one(tool, tmp_path, names, right_hash, ok):
+    (tmp_path / "tool.tgz").write_bytes(pack(*names))
+    old = tmp_path / "pkg/node_modules/esbuild/bin/esbuild"
+    old.parent.mkdir(parents=True)
+    old.write_text("old")
+    want = hashlib.sha512((tmp_path / "tool.tgz").read_bytes()).hexdigest() if right_hash else "0" * 128
+    run = tool("buildtool", tmp_path / "pkg", (tmp_path / "tool.tgz").as_uri(), want)
+    assert (run.returncode == 0) is ok and (tmp_path / "pkg/node_modules/esbuild/lib/main.js").exists() is ok and not (tmp_path / "x").exists()
+    assert old.exists() is (not right_hash)
 
 
 FAKE = r'''
@@ -117,6 +141,8 @@ def test_whole_script(case, tmp_path):
         def log_message(self, *args):
             pass
 
+    package = pack("package/lib/main.js")
+    (tmp_path / "tool.tgz").write_bytes(package)
     server = ThreadingHTTPServer(("127.0.0.1", 0), Site)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     env = {**os.environ, "PATH": f"{bin_}{os.pathsep}{os.environ['PATH']}", "FAKE_STATE": str(state), "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"}
@@ -124,6 +150,7 @@ def test_whole_script(case, tmp_path):
     try:
         run = subprocess.run([PWSH, "-NoProfile", "-File", str(SCRIPT), "-Root", str(tmp_path / "work"), "-SourceDir", str(REPO / "workers/intel-gateway"),
                               "-Site", f"http://127.0.0.1:{server.server_port}", "-Bundle", hashlib.sha256(b"bundle").hexdigest(), "-Tries", "1", "-Wait", "0",
+                              "-ToolUrl", (tmp_path / "tool.tgz").as_uri(), "-ToolHash", hashlib.sha512(package).hexdigest(),
                               *(["-CheckOnly"] if case == "check" else [])], env=env, capture_output=True, text=True, timeout=120)
     finally:
         server.shutdown()
