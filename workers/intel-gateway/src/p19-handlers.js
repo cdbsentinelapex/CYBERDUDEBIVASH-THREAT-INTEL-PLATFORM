@@ -170,7 +170,7 @@ export function buildSOCBlock(item) {
     immediateActions.push({ window: "Detection", action: `Export ${iocCount} IOCs to threat intelligence platform  -  use /api/v1/ioc/enriched for enriched format` });
   }
   if (ttps.length > 0) {
-    immediateActions.push({ window: "Hunting", action: `Execute threat hunt for MITRE techniques: ${ttps.slice(0,3).map(t => _esc(t)).join(", ")}` });
+    immediateActions.push({ window: "Hunting", action: `Execute threat hunt for MITRE techniques: ${ttps.slice(0,3).map(t => _esc(t?.id || t?.name || t)).join(", ")}` });
   }
 
   // Hunt queries
@@ -379,7 +379,7 @@ export function buildDetectionBlock(item) {
 
   const defRecommendations = [
     cveArr.length > 0 ? `Patch management: verify ${cveArr.join(", ")} remediation status across all in-scope assets` : null,
-    ttps.length > 0 ? `MITRE coverage: validate detection coverage for ${ttps.slice(0,3).map(t=>_esc(t)).join(", ")}` : null,
+    ttps.length > 0 ? `MITRE coverage: validate detection coverage for ${ttps.slice(0,3).map(t=>_esc(t?.id || t?.name || t)).join(", ")}` : null,
     item.kev_present ? "CISA KEV: prioritize patching  -  confirmed active exploitation in the wild" : null,
     item.epss_score > 10 ? `EPSS: ${item.epss_score}% exploitation probability  -  accelerate patch schedule` : null,
     "Review and test all detection rules in staging environment before production deployment",

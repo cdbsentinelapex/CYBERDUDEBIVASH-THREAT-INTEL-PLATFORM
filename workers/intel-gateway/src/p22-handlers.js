@@ -238,7 +238,7 @@ export function buildP22ContradictionBlock(item) {
 export function buildP22DetectionVerificationBlock(item) {
   const rules  = _validateDetectionRules(item);
   const ttps   = (item.ttps || item.mitre_tactics || []).filter(Boolean);
-  const ttpStr = ttps.slice(0, 5).map(t => esc(t)).join(", ") || "Not mapped";
+  const ttpStr = ttps.slice(0, 5).map(t => esc(t?.id || t?.name || t)).join(", ") || "Not mapped";
 
   const ruleRows = [
     { name: "Sigma",  key: "sigma",  ...rules.sigma  },
@@ -302,7 +302,7 @@ export function buildSOCAnalystBlock(item) {
   if (kev) invSteps.push("Immediately check all internet-facing systems for this CVE. CISA KEV = confirmed active exploitation.");
   if (cvss >= 9) invSteps.push(`CVSS ${cvss.toFixed(1)}: Check affected product versions in asset inventory. Escalate to IR team if unpatched.`);
   if (epss >= 50) invSteps.push(`EPSS ${epss.toFixed(1)}%: High exploitation probability. Prioritize above routine patch cycle.`);
-  if (ttps.length) invSteps.push(`Search for MITRE TTPs in SIEM: ${ttps.slice(0, 3).map(t => esc2(t)).join(", ")}.`);
+  if (ttps.length) invSteps.push(`Search for MITRE TTPs in SIEM: ${ttps.slice(0, 3).map(t => esc2(t?.id || t?.name || t)).join(", ")}.`);
   if (opIOCs.length) invSteps.push(`Hunt for ${opIOCs.length} extracted IOC${opIOCs.length > 1 ? "s" : ""} across firewall, proxy, DNS, and EDR logs.`);
   if (cves.length) invSteps.push(`Run vulnerability scanner against in-scope assets for: ${cves.slice(0, 3).join(", ")}.`);
   if (!invSteps.length) invSteps.push("Review affected products and apply vendor guidance.");
@@ -424,7 +424,7 @@ export function buildConfidenceExplanationBlock(item) {
       max: 10,
       explain: (() => {
         const t = (item.ttps || item.mitre_tactics || []).filter(Boolean);
-        return t.length ? `${t.length} ATT&CK technique(s) mapped: ${t.slice(0,3).map(x => esc(x)).join(", ")}` : "No MITRE ATT&CK mapping present.";
+        return t.length ? `${t.length} ATT&CK technique(s) mapped: ${t.slice(0,3).map(x => esc(x?.id || x?.name || x)).join(", ")}` : "No MITRE ATT&CK mapping present.";
       })(),
     },
     {

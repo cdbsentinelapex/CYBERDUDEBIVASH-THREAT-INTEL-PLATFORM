@@ -7,7 +7,7 @@
 param(
     [switch]$Apply, [switch]$Rollback, [switch]$RestoreFeed,
     [string]$Cdb = 'C:\CDB',
-    [string]$Sha = '54a654bf6a96d78c04b7bffe0b26ba2d8b194d75',
+    [string]$Sha = 'b5d81cb1f72409adaa227ed90940675dcf97d786',
     [string]$Repo = (Join-Path $Cdb 'repos/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM'),
     [string]$StateDir = (Join-Path $Cdb 'factory-live/portable/state')
 )
@@ -116,11 +116,12 @@ $null = New-Item -ItemType Directory -Path $Files -Force
 $Download = @'
 import hashlib, sys, urllib.request
 from pathlib import Path
-FILES = {"scripts/merge_ingest_generation.py": "a0dc21fe4c9ccc0590a0c7aaeff8b9d9b405be09",
-         "ops/local_publisher/feed_merge_step.py": "147d59321ebf702afdbb3d200fa10e9a2c240c26",
+FILES = {"scripts/merge_ingest_generation.py": "d2eaa6724098171da406ed11a8cacc5904c1f32b",
+         "ops/local_publisher/feed_merge_step.py": "254921d9ffe649555c2b9f524e5c929f9181f100",
          "scripts/official_scores.py": "711373dd21c3374eb4ca47ba252b05d9d39e03e2",
          "scripts/attack_evidence.py": "d7ec4bcca4212d3b3b9d8d0990190d9f595d3c6b",
          "scripts/nvd_content.py": "fef875518199732b9fcf212cd750e5564abe4698",
+         "scripts/p20_evidence_chain_enricher.py": "b0ce2b1c3c21ced3afcf29c6439378abb300d88e",
          "data/cwe/cwe_names.json": "dd61f986eb30974628202ee2e558f5f405018338",
          "data/attck/enterprise-attack.json": "699eb9e404c55650b240b9bcd07f0acade9a7490",
          "data/attck/attack_release_pin.json": "d8935e66831ea7f695fb9b01d27659334b8e7588",

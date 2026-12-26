@@ -105,12 +105,12 @@ function _caseStatus(item) {
 export function buildP33CaseBlock(item) {
   const caseId   = _buildCaseId(item);
   const cs       = _caseStatus(item);
-  const q        = computeP20QualityScore(item);
-  const a        = computeActionabilityScore(item);
-  const t        = computeEnterpriseTrustScore(item);
-  const g        = computeP26Grade(item);
+  const q        = computeP20QualityScore(item).total;
+  const a        = computeActionabilityScore(item).total;
+  const t        = computeEnterpriseTrustScore(item).pct;
+  const g        = computeP26Grade(item).grade;
   const sev      = String(item.severity || 'UNKNOWN').toUpperCase();
-  const stage    = getPublicationStage(q);
+  const stage    = getPublicationStage(q).label;
   const cvss     = explicitCvss(item);
   const risk     = explicitRiskScore(item);
   const epssRaw  = Number(item.epss_score);
@@ -350,9 +350,9 @@ const _TIME_HORIZONS = ['Priority Review', 'Validate', 'Respond', 'Follow-up', '
 const _IMPROVEMENT_TYPES = ['Architecture', 'Detection', 'Process'];
 
 export function buildP33RecommendationsBlock(item) {
-  const q   = computeP20QualityScore(item);
-  const a   = computeActionabilityScore(item);
-  const t   = computeEnterpriseTrustScore(item);
+  const q   = computeP20QualityScore(item).total;
+  const a   = computeActionabilityScore(item).total;
+  const t   = computeEnterpriseTrustScore(item).pct;
   const sev = String(item.severity || '').toUpperCase();
   const cvss = explicitCvss(item);
   const risk = explicitRiskScore(item);
@@ -674,8 +674,8 @@ export function buildP33ExplorerBlock(item) {
 
 export function buildP33AutomationBlock(item, items = []) {
   const sample = (items.length ? items : [item]).slice(0, 80);
-  const q      = computeP20QualityScore(item);
-  const t      = computeEnterpriseTrustScore(item);
+  const q      = computeP20QualityScore(item).total;
+  const t      = computeEnterpriseTrustScore(item).pct;
 
   const totalItems   = sample.length;
   const withActor    = sample.filter(i => i.actor_tag).length;
@@ -739,7 +739,7 @@ ${steps.map((s, idx) => `
 export function buildP33OperationalDashboardBlock(item, items = []) {
   const sample = (items.length ? items : [item]).slice(0, 100);
   const tl = _threatLevel(sample);
-  const g = computeP26Grade(item);
+  const g = computeP26Grade(item).grade;
 
   const critCount = sample.filter(i => String(i.severity || '').toUpperCase() === 'CRITICAL').length;
   const highCount = sample.filter(i => String(i.severity || '').toUpperCase() === 'HIGH').length;

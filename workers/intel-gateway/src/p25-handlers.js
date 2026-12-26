@@ -257,7 +257,8 @@ export function buildAnalystExplainabilityBlock(item) {
   const conf     = parseFloat(item.confidence || 0);
   const severity = String(item.severity || "UNKNOWN").toUpperCase();
   const ttps     = Array.isArray(item.ttps) ? item.ttps : [];
-  const tactics  = Array.isArray(item.mitre_tactics) ? item.mitre_tactics : ttps;
+  const tactics  = (Array.isArray(item.mitre_tactics) ? item.mitre_tactics : ttps)
+    .map(t => (t && typeof t === 'object' ? t.id || t.tactic || t.name || '' : t)).filter(Boolean);
   const cves     = Array.isArray(item.cve) ? item.cve : (item.cve ? [item.cve] : []);
   const actor    = esc(item.actor_tag || "Unattributed");
   const iocCnt   = parseInt(item.ioc_count || 0);

@@ -982,13 +982,13 @@ export function buildP32EvidenceTransparencyBlock(item) {
 
 function _computeMaturity(item) {
   let q = 0;
-  try { q = computeP20QualityScore(item); } catch (_) {}
+  try { q = computeP20QualityScore(item).total; } catch (_) {}
   let trust = 0;
-  try { trust = computeEnterpriseTrustScore(item); } catch (_) {}
+  try { trust = computeEnterpriseTrustScore(item).pct; } catch (_) {}
   let act = 0;
-  try { act = computeActionabilityScore(item); } catch (_) {}
+  try { act = computeActionabilityScore(item).total; } catch (_) {}
   let grade = "F";
-  try { grade = computeP26Grade(item); } catch (_) {}
+  try { grade = computeP26Grade(item).grade; } catch (_) {}
 
   const gradeScore = { "A+": 100, "A": 95, "B+": 85, "B": 75, "C+": 65, "C": 55, "D": 40, "F": 20 };
   const gradeNum = gradeScore[grade] || 20;

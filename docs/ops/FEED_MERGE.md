@@ -38,6 +38,9 @@ The host preview the same day showed collection was running (generation 248) but
   - Weakness names come from MITRE's CWE 4.14 list in `data/cwe`, with its licence.
   - The content is in the paid feed only, apart from top-10 entries. It does not make an advisory pass the report gate and does not count as full analysis. A CVE that NVD rejects loses it.
   - Scores remembered from before this step are asked again once, at most about 1,200 CVEs per run, those in the feed first.
+- Report evidence (`add_report_evidence`): a collected advisory about one CVE whose NVD record links a patch, vendor advisory, code change or release also gets the evidence record (`evidence_chain`, `cve`, `ttp_count`) that the gateway's publication check reads. It restates the source, dates and gaps already on the row. The check itself is unchanged and decides alone whether a report opens. An advisory that loses its link loses the evidence again.
+  - `report_url` is not written here: it marks rows with full analysis and adds to the trust score the check uses. The gateway adds the link when it serves the paid feed.
+  - The trial fails if the paid feed grows beyond 90,000 values. The gateway refuses to serve a feed above 100,000.
 - NVD asks services that use its API to show: "This product uses the NVD API but is not endorsed or certified by the NVD."
 
 ## In the publisher
