@@ -14,66 +14,22 @@ To change the page, edit `commercial/r12/src`, run the builder, copy the result 
 
 The Worker holds eight pages, so all eight are uploaded; seven are unchanged. The upload creates a new version and does not touch routes.
 
-### 1. Build and check. Changes nothing
-
-Set `$Sha` to the merged commit and `$Digest` to the approved package digest.
+One script does everything: `ops/commercial_release/Publish-Homepage.ps1`. It checks the files and production, uploads, deploys and verifies. If the live site does not pass within three minutes it rolls back to the version that was live before.
 
 ```powershell
-$ErrorActionPreference = 'Stop'
-$Work = 'C:\CDB\tmp\homepage-' + (Get-Date -Format yyyyMMdd-HHmmss)
-$Src = "$Work\src"; $Pkg = "$Work\package"; $Worker = 'cdb-apex-public-showcase'
-New-Item -ItemType Directory $Work | Out-Null
-git -c http.sslBackend=openssl clone --filter=blob:none --no-checkout https://github.com/cdbsentinelapex/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM.git $Src
-if ($LASTEXITCODE -ne 0) { throw 'clone failed' }
-git -C $Src config http.sslBackend openssl
-git -C $Src merge-base --is-ancestor $Sha origin/main
-if ($LASTEXITCODE -ne 0) { throw 'That commit is not on main' }
-git -C $Src checkout $Sha -- ops/commercial_release ops/malware_titan ops/portable_pipeline
-if ($LASTEXITCODE -ne 0) { throw 'release tool missing at that commit' }
-$Tool = "$Src\ops\commercial_release\homepage_release.py"
-python $Tool build --repo $Src --commit $Sha --out $Pkg
-if ($LASTEXITCODE -ne 0) { throw 'build blocked' }
-python $Tool verify --package $Pkg --expect $Digest
-if ($LASTEXITCODE -ne 0) { throw 'integrity check failed' }
-python $Tool live --package $Pkg --state before
-if ($LASTEXITCODE -ne 0) { throw 'production is not in the expected state' }
+pwsh -NoProfile -File ops\commercial_release\Publish-Homepage.ps1 -CheckOnly
 ```
-
-### 2. Record the rollback version. Changes nothing
 
 ```powershell
-Set-Location $Pkg
-$Old = @((npx --yes wrangler@4.177.0 deployments status --name $Worker --json 2>$null | Out-String | ConvertFrom-Json).versions)
-if ($Old.Count -ne 1 -or $Old[0].percentage -ne 100) { throw 'expected one live version' }
-$Rollback = $Old[0].version_id; "ROLLBACK=$Rollback"
+pwsh -NoProfile -File ops\commercial_release\Publish-Homepage.ps1
 ```
 
-### 3. Publish. CHANGES PRODUCTION
+The first command changes nothing. The second **changes production** and ends with `PUBLISHED`, `NOT PUBLISHED` or `ROLLED BACK`.
 
-```powershell
-if ((Read-Host 'Type the full commit id to publish') -cne $Sha) { throw 'not authorized' }
-$Out = npx --yes wrangler@4.177.0 versions upload --config wrangler.json --message "Homepage R12 $Sha" 2>&1 | Tee-Object "$Work\upload.txt" | Out-String
-if ($LASTEXITCODE -ne 0 -or $Out -notmatch 'Version ID:\s*([0-9a-f-]{36})') { $Out; throw 'upload failed: production is unchanged' }
-$New = $Matches[1]
-npx --yes wrangler@4.177.0 versions deploy "$New@100%" --name $Worker --message "Homepage R12 $Sha" --yes
-if ($LASTEXITCODE -ne 0) { throw 'deploy failed: run step 4, then step 5 if it does not pass' }
-```
+On a desktop and a phone afterwards: the board shows rows with dates, a CVE check returns a result, and each plan button opens its page.
 
-### 4. Accept. Changes nothing
+For a later release, update the commit, package digest, live version and file hashes at the top of the script.
 
-```powershell
-Start-Sleep 60
-python $Tool live --package $Pkg --state after
-if ($LASTEXITCODE -ne 0) { throw 'acceptance failed: run step 5' }
-Start-Process 'https://intel.cyberdudebivash.com/'
-```
+### Why it does not use Git
 
-On a desktop and a phone: the board shows rows with dates, a CVE check returns a result, and each plan button opens its page.
-
-### 5. Roll back. CHANGES PRODUCTION
-
-```powershell
-npx --yes wrangler@4.177.0 rollback $Rollback --name $Worker --message 'Homepage R12 rollback' --yes
-Start-Sleep 60
-python $Tool live --package $Pkg --state before
-```
+The first attempt on 26 December 2026 used a partial clone (`--filter=blob:none`). On the release host each file was downloaded on demand, then Git reported `unable to read sha1 file` and the checkout failed before anything was uploaded. A full clone is about 3 GB of files. The script downloads the 13 files it needs instead and checks each against its pinned hash.

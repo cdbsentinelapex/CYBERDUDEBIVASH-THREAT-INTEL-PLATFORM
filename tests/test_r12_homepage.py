@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -167,3 +168,63 @@ def test_browser_states_hostile_data_and_failures(tmp_path):
     assert "not a CVE number" in ok["bad"] and "does not mean the CVE is safe" in ok["none"]
     assert out["503"]["live"] == "Paused" and out["429"]["live"] == out["bad"]["live"] == "Unavailable"
     assert all(out[m]["err"] and out[m]["rows"] == 0 for m in ("503", "429", "bad"))
+
+
+PUBLISH = REPO / "ops" / "commercial_release" / "Publish-Homepage.ps1"
+
+
+def test_publish_script_pins_the_committed_release_tool():
+    text = PUBLISH.read_text(encoding="utf-8")
+    pins = dict(re.findall(r'"(ops/[\w/.]+)": "([0-9a-f]{40})"', text))
+    assert len(pins) == 5
+    for rel, blob in pins.items():
+        assert CB.blob_sha1((REPO / rel).read_bytes()) == blob, rel
+    pages = {rel: {"sha256": HR.sha((REPO / rel).read_bytes()), "bytes": (REPO / rel).stat().st_size} for rel in CB.APPROVED}
+    assert HR.package_digest(pages) in text
+    assert not re.search(r"^\s*(&\s*)?git(\.exe)?\s", text, re.M)          # Git is not run: on-demand fetches failed on the release host
+
+
+PYTHON_STUB = """#!/bin/sh
+case "$*" in
+  *prepare.py*) mkdir -p "$5"; exit ${FAIL_PREPARE:-0};;
+  *" after") exit ${FAIL_AFTER:-0};;
+esac
+"""
+NPX_STUB = """#!/bin/sh
+echo "$*" >> "$STUB/calls"
+OLD=dc27e170-74aa-4d10-b4bc-67d5e770d40a; NEW=11111111-2222-3333-4444-555555555555
+[ -f "$STUB/live" ] || echo $OLD > "$STUB/live"
+case "$*" in
+  *"deployments status"*) [ -z "$FAIL_AUTH" ] || { echo "not signed in" >&2; exit 1; }; echo "{\\"versions\\":[{\\"version_id\\":\\"$(cat "$STUB/live")\\",\\"percentage\\":100}]}";;
+  *"versions upload"*) [ -z "$FAIL_UPLOAD" ] || exit 1; echo "Worker Version ID: $NEW";;
+  *"versions deploy"*) echo $NEW > "$STUB/live"; exit ${FAIL_DEPLOY:-0};;
+  *rollback*) echo $OLD > "$STUB/live";;
+esac
+"""
+
+
+@pytest.mark.parametrize("env,want,writes", [
+    ({}, "PUBLISHED. NEW=1111", ["upload", "deploy"]),
+    ({"CHECK": "1"}, "CHECKS PASSED", []),
+    ({"FAIL_PREPARE": "1"}, "NOT PUBLISHED: the files", []),
+    ({"FAIL_AUTH": "1"}, "wrangler@4.177.0 login", []),
+    ({"FAIL_UPLOAD": "1"}, "NOT PUBLISHED: the upload failed", ["upload"]),
+    ({"FAIL_DEPLOY": "1"}, "ROLLED BACK", ["upload", "deploy", "rollback"]),
+    ({"FAIL_AFTER": "1"}, "ROLLED BACK", ["upload", "deploy", "rollback"]),
+], ids=["ok", "check-only", "prepare", "auth", "upload", "deploy", "acceptance"])
+def test_publish_script_paths(tmp_path, env, want, writes):
+    pwsh = shutil.which("pwsh")
+    if not pwsh or sys.platform == "win32":
+        pytest.skip("needs pwsh on a POSIX host for the command stubs")
+    for name, body in (("python", PYTHON_STUB), ("npx.cmd", NPX_STUB)):
+        (tmp_path / name).write_text(body)
+        (tmp_path / name).chmod(0o755)
+    text = PUBLISH.read_text(encoding="utf-8").replace("Start-Sleep -Seconds 20", "Start-Sleep -Milliseconds 1")
+    (tmp_path / "p.ps1").write_text("& {\n" + text + f"\n}} -Root '{tmp_path}'" + (" -CheckOnly" if "CHECK" in env else ""))      # as pasted
+    r = subprocess.run([pwsh, "-NoProfile", "-File", str(tmp_path / "p.ps1")], capture_output=True, text=True, timeout=60,
+                       env={**os.environ, **env, "STUB": str(tmp_path), "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"})
+    calls = (tmp_path / "calls").read_text() if (tmp_path / "calls").exists() else ""
+    out = re.sub(r"\x1b\[[\d;]*m|\s*\n\s*\|?\s*", " ", r.stdout + r.stderr)
+    assert want in re.sub(r"\s+", " ", out), out
+    assert re.findall(r"versions (upload|deploy)|(rollback) dc27", calls) == [(w, "") if w != "rollback" else ("", w) for w in writes]
+    assert (r.returncode == 0) == (want.startswith(("PUBLISHED", "CHECKS")))
