@@ -75,7 +75,7 @@ def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, ea
             write(record, last)
         r = tool("apply", "--repo", repo, "--state-dir", state_dir, "--evidence-root", HOME, "--backup-dir", backups,
                  "--earlier", *(before_install(ops) if earlier is None else earlier))
-        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "held", "feed_after", "refused") if k in r})
+        result.update({k: r[k] for k in ("generation", "added", "returned", "replaced", "indicators_corrected", "held", "feed_after", "refused") if k in r})
         if r["written"]:
             write(record, {"applied_at": now.isoformat(timespec="seconds"), "attempts": last["attempts"] if unpublished else 1,
                            "backup": last["backup"] if unpublished else r["backup"]})
@@ -114,7 +114,9 @@ def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
         result.update(published=latest["count"], floor=floor, with_report=sum(bool(i.get("report_url")) for i in pro["items"]), cisa_lost=sum(merge_tool.is_kev(i) and i["id"] not in ids for i in before))
         again = tool("preview", "--repo", copy, "--state-dir", state_dir, "--evidence-root", HOME, "--earlier", *before_install(ops))
         result["next_run_swaps"] = again.get("added")
+        result["false_indicators"] = sum(merge_tool.true_indicators(i) is not i for i in pro["items"])
         checks = {"the next run would swap entries again": result["next_run_swaps"] == 0,
+                  "an entry still lists a false indicator": result["false_indicators"] == 0,
                   "too few advisories": min(latest["count"], pro["count"]) >= floor,
                   "the two public files disagree on time": pro["generated_at"] == manifest["generated_at"],
                   "a paid field is in the free file": not any(k in i for i in latest["items"] for k in PREMIUM),

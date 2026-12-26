@@ -26,6 +26,7 @@ The host preview the same day showed collection was running (generation 248) but
 - Also held: rows whose title is only a CVE number.
 - Above 500 rows the oldest rows give way to newer ones. CISA rows always stay. A row with analysis (report, PDF, indicators, ATT&CK mapping, confidence) only gives way to a newer row with analysis.
 - The first live run replaced all 118 rows with analysis by newer rows without any. `--earlier` brings such rows back from the feed the installer saved.
+- Indicators: a value stays only when the advisory's own text gives it as one: a file hash written out, or an address made unclickable (`evil[.]com`, `hxxp://`). `true_indicators` also removes the counts, scores and sentences built on the others, and recalculates the confidence label and patch priority with the platform's own thresholds. The trial fails if a published row still lists a false one. `-RestoreFeed` and the feed backups bring the uncorrected values back.
 
 ## In the publisher
 

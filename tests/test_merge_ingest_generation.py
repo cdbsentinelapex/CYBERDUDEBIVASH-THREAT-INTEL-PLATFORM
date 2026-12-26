@@ -292,3 +292,41 @@ def test_rows_whose_critical_claim_the_publisher_lowers_do_not_swap_places_on_ev
         if run_no:
             assert (r["added"], r["replaced"]) == (0, 0)
         feed = json.loads(json.dumps(enforce_public_risk_truth(out)[0]))
+
+
+@pytest.mark.parametrize("text,value,named", [
+    ("the name is passed to url.Parse and ignored", "url.parse", False),                 # code
+    ("Rocket.Chat through 9.0.1", "rocket.chat", False),                                 # a product
+    ("no mention at all", "github.blog", False),
+    ("fake update domain evil-cdn[.]com, seen today", "evil-cdn.com", True),
+    ("loader from hxxps://evil.example/a.bin", "https://evil.example/a.bin", True),
+    ("it calls notevil[.]com", "evil.com", False),
+    ("payload SHA-256 " + "ab" * 32 + ".", "ab" * 32, True),
+    ("payload SHA-256 " + "ab" * 32, "ab" * 16, False),
+])
+def test_only_values_the_source_gives_as_indicators_count(text, value, named):
+    assert M.is_named(value, row(1, description=text)) is named
+
+
+def test_false_indicators_and_what_was_built_on_them_leave_the_feed_once(host, tmp_path, capsys):
+    """Live until 26 December: 45 rows listed our own hash of the advisory text as a malicious file."""
+    own = row(1, 450)["content_hash"]
+    claim = "Low severity. 2 indicators detected - upgrade to Pro for full IOC access. AI confidence: LOW."
+    bad = row(1, 450, iocs=[{"type": "sha256", "value": own, "confidence": "90%"}, "url.parse"], ioc_count=2, indicator_count=2, iocs_by_type={"sha256": [own]}, ioc_confidence=95.0,
+              ioc_paywall={"message": "2 IOC(s) at 95.0% confidence"}, apex_ai_summary=claim, apex={"ai_summary": claim, "priority": "P4"}, confidence=0.2, confidence_score_v2=9,
+              confidence_label="LOW_CONFIDENCE", confidence_rationale="old", confidence_factors=[{"factor": "iocs_2to4", "weight": 4}, {"factor": "cve_referenced", "weight": 5}])
+    good = row(2, 450, description="Beacons to evil[.]com", iocs=[{"type": "domain", "value": "evil.com"}], ioc_count=1, ioc_types=["domain"])
+    repo, state = host([kev(900), bad, good], [row(1)])
+    args = ("apply", "--repo", repo, "--state-dir", state, "--backup-dir", tmp_path / "b")
+    code, r = run(capsys, *args)
+    assert (code, r["added"], r["indicators_corrected"], r["written"]) == (0, 0, 1, True)
+    rows = {i["id"]: i for i in json.loads((repo / "api" / "feed.json").read_text())}
+    now = rows[bad["id"]]
+    assert (now["iocs"], now["ioc_count"], now["content_hash"], now["confidence"]) == ([], 0, own, 0.2) and not set(M.INDICATOR_CLAIMS) & set(now)
+    assert now["apex_ai_summary"] == now["apex"]["ai_summary"] == "Low severity. AI confidence: LOW."
+    assert (now["confidence_score_v2"], now["confidence_label"], len(now["confidence_factors"])) == (5, "LOW_CONFIDENCE", 1)
+    assert rows[good["id"]] == good
+    high = M.true_indicators({**bad, "severity": "CRITICAL", "sla_priority": "P0", "confidence_label": "HIGH_CONFIDENCE", "confidence_score_v2": 37})
+    assert (high["confidence_label"], high["sla_priority"]) == ("MEDIUM_CONFIDENCE", "P1") and "confirmed" not in high["recommended_sla_action"]
+    code, r = run(capsys, *args)
+    assert (r["indicators_corrected"], r["written"]) == (0, False)
