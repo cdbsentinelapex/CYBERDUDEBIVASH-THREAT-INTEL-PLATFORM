@@ -1,10 +1,10 @@
-# Publish the approved homepage: check, upload, deploy, verify. Rolls back by itself if production is not healthy afterwards.
+# Publish the approved commercial pages (homepage, pricing and six others): check, upload, deploy, verify. Rolls back by itself if production is not healthy afterwards.
 # Uses no Git: it downloads 13 small files at one commit and checks each against a pinned hash. Needs PowerShell 7, Python 3, Node.js.
 # -CheckOnly stops before the upload. To paste it into a console, wrap the whole file in & { ... }.
 param(
-    [string]$Sha = '8fd1733d4a8266d578c49ac2d10649eec7af92a4',
-    [string]$Digest = 'd0b9399280043b3de32b40537af09ed234d58967f662729add0d704473726f2f',
-    [string]$ExpectedLive = 'dc27e170-74aa-4d10-b4bc-67d5e770d40a',
+    [string]$Sha = '924c7ace77a316b322ef880b365b2ba51918392e',
+    [string]$Digest = '8db7ab63e85160bd67b61f7213af0fb2f01f3e10425dbbd2f35fe8bbaf91128f',
+    [string]$ExpectedLive = 'b458f092-b465-4d2a-a8d7-21ee95badafc',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
 )
@@ -26,8 +26,8 @@ TOOL = {
     "ops/malware_titan/__init__.py": "ed9e88bbd98f2f0fa293bb67fee9b6b1fcd85a47",
     "ops/malware_titan/static_release.py": "844b5c43a0a5418584e7d59b4c4a788a3c4fb674",
     "ops/portable_pipeline/__init__.py": "ae8c8df971e82bf26268f351c4c3e431e56cf992",
-    "ops/portable_pipeline/commercial_baseline.py": "f73d1f57a5816c4e5c6b0e65584207bb3e7a73a1",
-    "ops/commercial_release/homepage_release.py": "ad7885c4da0d95f8362e99ad6d92a1e96b72c601",
+    "ops/portable_pipeline/commercial_baseline.py": "8ec44e2dc1c0fe274d2b19a32df2fcaed74fd7a9",
+    "ops/commercial_release/homepage_release.py": "948a3b98f88301197b2c51b6fa1f9cf643283c84",
 }
 def get(rel, want):
     url = f"https://raw.githubusercontent.com/cdbsentinelapex/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM/{sha}/{rel}"
@@ -68,9 +68,9 @@ function Get-LiveVersion {
 
 function Undo-Release([string]$Why) {
     Write-Host "$Why Rolling back to $ExpectedLive."
-    npx.cmd --yes wrangler@4.177.0 rollback $ExpectedLive --name $Worker --message homepage-rollback --yes | Out-Host
+    npx.cmd --yes wrangler@4.177.0 rollback $ExpectedLive --name $Worker --message commercial-pages-rollback --yes | Out-Host
     if ($LASTEXITCODE -ne 0 -or (Get-LiveVersion) -ne $ExpectedLive) { throw "ROLLBACK NOT CONFIRMED. Run: npx.cmd --yes wrangler@4.177.0 rollback $ExpectedLive --name $Worker --yes" }
-    throw "ROLLED BACK. $Why The previous homepage is live."
+    throw "ROLLED BACK. $Why The previous version is live."
 }
 
 Push-Location $Work                                             # away from any project wrangler or npm configuration
@@ -90,12 +90,12 @@ try {
 
     Write-Host '3/4 Upload and deploy'
     Set-Location $Pkg
-    $Upload = npx.cmd --yes wrangler@4.177.0 versions upload --config wrangler.json --message homepage-r12 2>&1 | Out-String
+    $Upload = npx.cmd --yes wrangler@4.177.0 versions upload --config wrangler.json --message commercial-pages 2>&1 | Out-String
     $UploadExit = $LASTEXITCODE
     [IO.File]::WriteAllText((Join-Path $Work 'upload.txt'), $Upload)
     if ($UploadExit -ne 0 -or $Upload -notmatch 'Version ID:\s*([0-9a-f-]{36})') { Write-Host $Upload; throw 'NOT PUBLISHED: the upload failed' }
     $New = $Matches[1]
-    npx.cmd --yes wrangler@4.177.0 versions deploy "$New@100" --name $Worker --message homepage-r12 --yes | Out-Host
+    npx.cmd --yes wrangler@4.177.0 versions deploy "$New@100" --name $Worker --message commercial-pages --yes | Out-Host
     if ($LASTEXITCODE -ne 0 -or (Get-LiveVersion) -ne $New) { Undo-Release 'The deploy was not confirmed.' }
 
     Write-Host '4/4 Check the live site (up to 3 minutes)'

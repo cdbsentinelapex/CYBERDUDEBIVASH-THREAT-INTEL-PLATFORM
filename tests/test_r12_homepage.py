@@ -115,22 +115,35 @@ def test_package_has_eight_pages_no_routes_and_detects_changes(package, tmp_path
 
 def test_live_check_tells_before_from_after(package, monkeypatch):
     pkg = package[2]
-    old = subprocess.run(["git", "cat-file", "blob", CB.PREVIOUS_HOMEPAGE], cwd=REPO, capture_output=True)
-    if old.returncode:
-        pytest.skip("previous homepage blob is not in this clone")
-    home = {"now": old.stdout}
+    new = {rel: (pkg / "assets" / rel).read_bytes() for rel in CB.APPROVED}
+    old = {}
+    for rel, blob in CB.PREVIOUS_LIVE.items():
+        r = subprocess.run(["git", "cat-file", "blob", blob], cwd=REPO, capture_output=True)
+        if r.returncode:
+            pytest.skip("a previously live blob is not in this clone")
+        old[rel] = r.stdout
+    pages = {**new, **old}
 
     def fake(path, base):
-        p = path.split("?")[0]
-        if p in ("/", "/index.html", "/public.html"):
-            return 200, {"content-type": "text/html"}, home["now"]
-        if p.lstrip("/") in CB.APPROVED:
-            return 200, {"content-type": "text/html"}, (pkg / "assets" / p.lstrip("/")).read_bytes()
-        return HR.NEIGHBOURS.get(p, 200), {}, b""
+        p = path.split("?")[0].lstrip("/")
+        p = "public.html" if p in ("", "index.html") else p
+        return (200, {"content-type": "text/html"}, pages[p]) if p in pages else (HR.NEIGHBOURS.get("/" + p, 200), {}, b"")
     monkeypatch.setattr(HR, "fetch", fake)
     assert HR.live(pkg, "before")["ok"] and not HR.live(pkg, "after")["ok"]
-    home["now"] = (pkg / "assets" / "public.html").read_bytes()
+    pages.update(new)
     assert HR.live(pkg, "after")["ok"] and not HR.live(pkg, "before")["ok"]
+
+
+def test_pricing_states_one_limit_per_plan_and_the_contracted_support():
+    page = (REPO / "pricing.html").read_text(encoding="utf-8")
+    assert not re.search(r"advisories\s*(per|/)\s*day|daily advisories|unlimited", page, re.I)
+    row = re.search(r"<tr><td>Advisories in the current feed</td>(.*?)</tr>", page).group(1)
+    assert re.findall(r"<td[^>]*>([^<]+)", row) == ["Live top ten", "All", "All"]
+    for tier in ("enterprise", "mssp"):
+        assert CONTRACT["tiers"][tier]["support"].rstrip(".") + "</li>" in page
+    for t in ("pro", "enterprise"):
+        assert f"{CONTRACT['tiers'][t]['requests_per_day']:,}/day</td>" in page
+    assert not [c for c in CONTRACT["_forbidden_claims"] if c.lower() in page.lower()]
 
 
 BROWSER = r"""
@@ -192,7 +205,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=dc27e170-74aa-4d10-b4bc-67d5e770d40a; NEW=11111111-2222-3333-4444-555555555555
+OLD=b458f092-b465-4d2a-a8d7-21ee95badafc; NEW=11111111-2222-3333-4444-555555555555
 [ -f "$STUB/live" ] || echo $OLD > "$STUB/live"
 case "$*" in
   *"deployments status"*) [ -z "$FAIL_AUTH" ] || { echo "not signed in" >&2; exit 1; }; echo "{\\"versions\\":[{\\"version_id\\":\\"$(cat "$STUB/live")\\",\\"percentage\\":100}]}";;
@@ -226,5 +239,5 @@ def test_publish_script_paths(tmp_path, env, want, writes):
     calls = (tmp_path / "calls").read_text() if (tmp_path / "calls").exists() else ""
     out = re.sub(r"\x1b\[[\d;]*m|\s*\n\s*\|?\s*", " ", r.stdout + r.stderr)
     assert want in re.sub(r"\s+", " ", out), out
-    assert re.findall(r"versions (upload|deploy)|(rollback) dc27", calls) == [(w, "") if w != "rollback" else ("", w) for w in writes]
+    assert re.findall(r"versions (upload|deploy)|(rollback) b458", calls) == [(w, "") if w != "rollback" else ("", w) for w in writes]
     assert (r.returncode == 0) == (want.startswith(("PUBLISHED", "CHECKS")))

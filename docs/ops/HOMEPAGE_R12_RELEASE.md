@@ -1,6 +1,6 @@
 # Homepage R12: live public dashboard
 
-`/` becomes a live board of exploited vulnerabilities with CISA fix-by dates, a free CVE check, and one path to each plan. Nothing here has been deployed.
+`/` becomes a live board of exploited vulnerabilities with CISA fix-by dates, a free CVE check, and one path to each plan. Live since 26 December 2026 as Worker version `b458f092-b465-4d2a-a8d7-21ee95badafc`.
 
 - Source: `commercial/r12/src`, built by `scripts/build_r12_homepage.py` into `commercial/r12/staged/public.html` and the root `public.html`.
 - Prices and limits come from `config/commercial-contract.json`.
@@ -28,7 +28,7 @@ The first command changes nothing. The second **changes production** and ends wi
 
 On a desktop and a phone afterwards: the board shows rows with dates, a CVE check returns a result, and each plan button opens its page.
 
-For a later release, update the commit, package digest, live version and file hashes at the top of the script.
+For a later release, update the commit, package digest, live version and file hashes at the top of the script. Set `PREVIOUS_LIVE` in `commercial_baseline.py` to the pages that change.
 
 ### Why it does not use Git
 
