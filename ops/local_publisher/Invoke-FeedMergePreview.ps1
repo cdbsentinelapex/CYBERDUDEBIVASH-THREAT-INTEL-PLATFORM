@@ -2,7 +2,7 @@
 # Writes one report file and its own work folder; changes no feed, state, task or cloud object. Needs PowerShell 7 and Python 3.
 param(
     [string]$Cdb = 'C:\CDB',
-    [string]$Sha = '@SHA@',
+    [string]$Sha = '8b4e1045f5b7ab38ee56ebd6e30d2f2e9328f4ec',
     [string]$Repo = (Join-Path $Cdb 'repos/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM'),
     [string]$StateDir = (Join-Path $Cdb 'factory-live/portable/state')
 )
