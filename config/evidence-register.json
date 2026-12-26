@@ -259,6 +259,115 @@
       "source": null,
       "finding": "2026-10-02 payment release closure: production Gumroad provisioning is not configured (F21: the webhook answers 500, secret not configured) and the checkout hides Gumroad while it cannot provision, yet pages and the structured data in pricing.html offered it unconditionally. Owner decision F22: a raw API key is never emailed; pages promised a key by email.",
       "action": "Gumroad is described as offered only when the checkout page offers it. Keys are shown once on the Razorpay checkout page or revealed once by an emailed one-time link (POST /api/keys/redeem); emails never contain a key."
+    },
+    {
+      "claim": "Fixed feed, record and actor totals without a measured source",
+      "variants": [
+        "74+ sources",
+        "74+ feeds",
+        "74+ live",
+        "74 live feeds",
+        "74 live intelligence feeds",
+        "1M+ IOCs",
+        "250K+ CVEs",
+        "1,200+ KEV",
+        "60+ active ransomware groups",
+        "60+ active operators",
+        "50+ authoritative sources",
+        "50+ vendor",
+        "200+ APT",
+        "10,000+ CVE advisories"
+      ],
+      "appeared_on": [
+        "cves.html",
+        "iocs.html",
+        "kev.html",
+        "advisories.html",
+        "ransomware.html",
+        "threats.html",
+        "vulnerabilities.html",
+        "mssp.html",
+        "enterprise.html",
+        "executive-briefing.html",
+        "reference-architecture.html"
+      ],
+      "classification": "UNVERIFIED",
+      "source": "none located",
+      "action": "REMOVED 2026-12-26. Do not republish without a measured source.",
+      "finding": "The current set and its number of active sources are published by /api/platform/stats; none of these totals could be derived from it."
+    },
+    {
+      "claim": "Collection from honeypots, leak sites or the dark web",
+      "variants": [
+        "honeypot networks",
+        "from honeypot",
+        "leak sites, Telegram",
+        "monitoring of ransomware group leak sites",
+        "dark web monitoring"
+      ],
+      "appeared_on": [
+        "cves.html",
+        "vulnerabilities.html",
+        "ransomware.html"
+      ],
+      "classification": "UNVERIFIED",
+      "source": "none located",
+      "action": "REMOVED 2026-12-26. Do not republish without a measured source.",
+      "finding": "Collection uses named public sources only."
+    },
+    {
+      "claim": "Update within 15 minutes",
+      "variants": [
+        "updated every 15 minutes",
+        "refreshed every 15 minutes",
+        "within 15 minutes of each",
+        "within 15 minutes of every",
+        "15 minute lag",
+        "15 min latency",
+        "latency of 15 minutes"
+      ],
+      "appeared_on": [
+        "cves.html",
+        "kev.html",
+        "threats.html",
+        "vulnerabilities.html"
+      ],
+      "classification": "UNVERIFIED",
+      "source": "none located",
+      "action": "REMOVED 2026-12-26. Do not republish without a measured source.",
+      "finding": "The set is published several times a day. The service level agreement states the committed freshness."
+    },
+    {
+      "claim": "Savings presented as results",
+      "variants": [
+        "1,000× ROI",
+        "35+ analyst-hours",
+        "triage time by up to 70%",
+        "triage time by ~60%",
+        "weeks to hours"
+      ],
+      "appeared_on": [
+        "executive-briefing.html",
+        "enterprise.html"
+      ],
+      "classification": "UNVERIFIED",
+      "source": "none located",
+      "action": "REMOVED 2026-12-26. Do not republish without a measured source.",
+      "finding": "No customer measurement exists. Projections must state their assumptions and be labelled as projections."
+    },
+    {
+      "claim": "Latency without cold start or below 150 ms worldwide",
+      "variants": [
+        "Zero cold-start latency",
+        "Sub-150ms P95"
+      ],
+      "appeared_on": [
+        "trust-center.html"
+      ],
+      "classification": "UNVERIFIED",
+      "source": "none located",
+      "action": "REMOVED 2026-12-26. Do not republish without a measured source.",
+      "finding": "The service level agreement states the latency target."
     }
   ],
 

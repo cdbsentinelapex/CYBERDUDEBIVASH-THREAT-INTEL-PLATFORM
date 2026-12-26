@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>IOC Intelligence — CYBERDUDEBIVASH SENTINEL APEX | Indicators of Compromise Feed</title>
-<meta name="description" content="SENTINEL APEX IOC Intelligence — Real-time Indicators of Compromise feed aggregating 74+ sources. Malicious IPs, domains, file hashes, URLs, and email indicators with enrichment, correlation, and STIX 2.1 export. By CYBERDUDEBIVASH.">
+<meta name="description" content="Indicator types, formats and lookup in CYBERDUDEBIVASH SENTINEL APEX: IP addresses, domains, file hashes, URLs and email indicators. An indicator is published only when a source names it.">
 <meta name="keywords" content="IOC feed, indicators of compromise, malicious IP, malicious domain, file hash intelligence, URL intelligence, email IOC, STIX 2.1 IOC, threat indicator, IOC API, IOC enrichment, IOC correlation, MISP compatible IOC">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/iocs.html">
@@ -12,15 +12,14 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="IOC Intelligence — CYBERDUDEBIVASH SENTINEL APEX | Indicators of Compromise">
-<meta property="og:description" content="Real-time IOC feed from 74+ sources — malicious IPs, domains, hashes, URLs, and email indicators with STIX 2.1 export and enrichment.">
+<meta property="og:description" content="Indicator types, formats and lookup in CYBERDUDEBIVASH SENTINEL APEX: IP addresses, domains, file hashes, URLs and email indicators. An indicator is published only when a source names it.">
 <meta property="og:url" content="https://intel.cyberdudebivash.com/iocs.html">
 <meta property="og:image" content="https://intel.cyberdudebivash.com/assets/sentinel-apex-thumbnail.jpg">
-<meta property="og:site_name" content="CYBERDUDEBIVASH® SENTINEL APEX">
+<meta property="og:site_name" content="CYBERDUDEBIVASH SENTINEL APEX Threat Intel Platform">
 
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@CDBSENTINELAPEX">
-<meta name="twitter:title" content="IOC Intelligence — SENTINEL APEX | 74+ Live IOC Feeds">
-<meta name="twitter:description" content="Real-time IOC intelligence from 74+ feeds — malicious IPs, domains, hashes, URLs with STIX 2.1 export at intel.cyberdudebivash.com">
+<meta name="twitter:title" content="IOC Intelligence — CYBERDUDEBIVASH SENTINEL APEX | Indicators of Compromise">
+<meta name="twitter:description" content="Indicator types, formats and lookup in CYBERDUDEBIVASH SENTINEL APEX: IP addresses, domains, file hashes, URLs and email indicators. An indicator is published only when a source names it.">
 <meta name="twitter:image" content="https://intel.cyberdudebivash.com/assets/sentinel-apex-thumbnail.jpg">
 
 <script type="application/ld+json">
@@ -32,7 +31,7 @@
       "@id": "https://intel.cyberdudebivash.com/iocs.html#webpage",
       "url": "https://intel.cyberdudebivash.com/iocs.html",
       "name": "IOC Intelligence — CYBERDUDEBIVASH SENTINEL APEX",
-      "description": "Real-time Indicators of Compromise (IOC) intelligence aggregating 74+ feeds covering malicious IPs, domains, file hashes, URLs, and email indicators with STIX 2.1 export.",
+      "description": "Indicator types, formats and lookup in SENTINEL APEX: IP addresses, domains, file hashes, URLs and email indicators. An indicator is published only when a source names it.",
       "isPartOf": { "@id": "https://intel.cyberdudebivash.com/#website" },
       "publisher": { "@id": "https://cyberdudebivash.com/#organization" },
       "breadcrumb": {
@@ -47,7 +46,7 @@
     {
       "@type": "Dataset",
       "name": "SENTINEL APEX IOC Feed",
-      "description": "Real-time Indicators of Compromise dataset aggregating 74+ threat intelligence feeds covering malicious IPs, domains, file hashes, URLs, and email indicators.",
+      "description": "Indicator types, formats and lookup in SENTINEL APEX: IP addresses, domains, file hashes, URLs and email indicators. An indicator is published only when a source names it.",
       "url": "https://intel.cyberdudebivash.com/iocs.html",
       "creator": { "@id": "https://cyberdudebivash.com/#organization" },
       "temporalCoverage": "2023/..",
@@ -64,7 +63,7 @@
 </script>
 
 <style>
-:root{--bg:#060d19;--panel:#0b1425;--panel2:#0e1930;--border:#162035;--border2:#1e2d45;--accent:#00d4aa;--accent2:#0099ff;--text:#e8eef8;--muted:#7a8499;--muted2:#9aabb8;--crit:#ff3b3b;--high:#ff7c1a;--mono:'JetBrains Mono',Menlo,Consolas,monospace;--radius:6px}
+:root{--bg:#060d19;--panel:#0b1425;--panel2:#0e1930;--border:#162035;--border2:#1e2d45;--accent:#00d4aa;--accent2:#0099ff;--text:#e8eef8;--muted:#8b95a9;--muted2:#9aabb8;--crit:#ff3b3b;--high:#ff7c1a;--mono:'JetBrains Mono',Menlo,Consolas,monospace;--radius:6px}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;font-size:15px;line-height:1.7}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
@@ -119,11 +118,13 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
 .cdb-ioc-box button:hover{opacity:.9}
 .cdb-ioc-result{margin-top:16px;font-family:var(--mono);font-size:12px;color:var(--muted)}
 </style>
+<link rel="stylesheet" href="/css/public-pages.css">
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
 </head>
 <body>
 <div class="tlp">TLP:WHITE — IOC INTELLIGENCE — CYBERDUDEBIVASH SENTINEL APEX</div>
 <nav class="nav">
-  <div class="nav-brand">SENTINEL APEX</div>
+  <div class="nav-brand">CYBERDUDEBIVASH SENTINEL APEX</div>
   <div class="nav-links">
     <a href="https://intel.cyberdudebivash.com/">Home</a>
     <a href="threats.html">Threats</a>
@@ -138,17 +139,17 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
 <div class="wrap">
   <div class="hero">
     <div class="badge">IOC Intelligence</div>
-    <h1>Indicators of Compromise — 74+ Live Feeds</h1>
-    <p>Real-time IOC intelligence aggregated from 74+ threat intelligence sources. Malicious IPs, domains, file hashes, URLs, and email indicators — correlated, enriched, and exported in STIX 2.1 format.</p>
+    <h1>Indicators of Compromise</h1>
+    <p>IP addresses, domains, file hashes, URLs and email indicators, published only when a source names them. If no source of the current set names an indicator, the set holds none, and the lookup says so.</p>
     <div class="breadcrumb">
       <a href="https://intel.cyberdudebivash.com/">Home</a> &rsaquo; <a href="threats.html">Threat Intelligence</a> &rsaquo; IOC Intelligence
     </div>
   </div>
 
   <div class="stats-grid">
-    <div class="stat"><div class="stat-val">74+</div><div class="stat-label">Live IOC Feeds</div></div>
-    <div class="stat"><div class="stat-val">1M+</div><div class="stat-label">IOCs Correlated</div></div>
-    <div class="stat"><div class="stat-val">6hr</div><div class="stat-label">Feed Refresh Rate</div></div>
+    <div class="stat"><div class="stat-val">Named</div><div class="stat-label">Sources Only</div></div>
+    <div class="stat"><div class="stat-val">REST</div><div class="stat-label">Lookup API</div></div>
+    <div class="stat"><div class="stat-val">CSV</div><div class="stat-label">And JSON Export</div></div>
     <div class="stat"><div class="stat-val">STIX</div><div class="stat-label">2.1 Export</div></div>
     <div class="stat"><div class="stat-val">MISP</div><div class="stat-label">Compatible</div></div>
     <div class="stat"><div class="stat-val">5</div><div class="stat-label">IOC Types</div></div>
@@ -161,7 +162,7 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
     </div>
     <p style="color:var(--muted2);font-size:13px;margin-top:6px">Search an IP, domain, hash, or CVE against the current live intelligence window.</p>
     <div class="cdb-ioc-box">
-      <input type="text" id="cdb-ioc-query" placeholder="e.g. 8.8.8.8, evil-domain.com, CVE-2026-1234, a file hash&hellip;" autocomplete="off">
+      <input type="text" aria-label="Indicator or CVE to look up" id="cdb-ioc-query" placeholder="e.g. 8.8.8.8, evil-domain.com, CVE-2026-1234, a file hash&hellip;" autocomplete="off">
       <button type="button" id="cdb-ioc-btn">Scan</button>
     </div>
     <div class="cdb-ioc-result" id="cdb-ioc-result">Enter a value above and press Scan.</div>
@@ -180,15 +181,15 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
 
   <div class="section">
     <h2>IOC Intelligence Features</h2>
-    <p style="color:var(--muted2);font-size:14px;margin-bottom:16px">SENTINEL APEX provides enterprise-grade IOC intelligence with enrichment, correlation, and export capabilities:</p>
+    <p style="color:var(--muted2);font-size:14px;margin-bottom:16px">CYBERDUDEBIVASH SENTINEL APEX provides enterprise-grade IOC intelligence with enrichment, correlation, and export capabilities:</p>
     <ul style="color:var(--muted2);font-size:14px;line-height:2.4;list-style:none">
-      <li><strong style="color:var(--accent)">Multi-source aggregation</strong> — 74+ feeds ingested and deduplicated in real-time</li>
-      <li><strong style="color:var(--accent)">Enrichment</strong> — VirusTotal, Shodan, WHOIS, geolocation, ASN, and abuse contact data</li>
-      <li><strong style="color:var(--accent)">Correlation</strong> — IOC clustering by campaign, threat actor, and malware family</li>
+      <li><strong style="color:var(--accent)">Multi-source aggregation</strong> — advisories from named public sources, deduplicated</li>
+      <li><strong style="color:var(--accent)">Enrichment</strong> — the related CVE with CVSS, EPSS and CISA KEV status where an official record exists</li>
+      <li><strong style="color:var(--accent)">Correlation</strong> — the advisories that name the same indicator</li>
       <li><strong style="color:var(--accent)">STIX 2.1 export</strong> — Machine-readable threat intelligence packaging</li>
       <li><strong style="color:var(--accent)">MISP compatible</strong> — Direct MISP event import/export</li>
-      <li><strong style="color:var(--accent)">Lifecycle tracking</strong> — Active vs expired IOC status with confidence scoring</li>
-      <li><strong style="color:var(--accent)">MITRE ATT&CK mapping</strong> — IOC to technique attribution</li>
+      <li><strong style="color:var(--accent)">Lifecycle tracking</strong> — first seen, last seen and confidence where the source gives them</li>
+      <li><strong style="color:var(--accent)">MITRE ATT&CK mapping</strong> — techniques of the related advisory, with the reason for each</li>
       <li><strong style="color:var(--accent)">API access</strong> — REST API with JSON, CSV, STIX 2.1, and MISP formats</li>
     </ul>
   </div>
@@ -200,12 +201,12 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
       <div class="faq-a">Indicators of Compromise (IOCs) are forensic artifacts that indicate a network, system, or device has been breached. They include malicious IP addresses, domains, file hashes, URLs, and email addresses associated with threat actors, malware, and attack campaigns. SOC teams use IOCs to detect, investigate, and respond to cyber incidents.</div>
     </div>
     <div class="faq-item">
-      <div class="faq-q">How does SENTINEL APEX aggregate IOC feeds?</div>
-      <div class="faq-a">SENTINEL APEX ingests 74+ threat intelligence feeds including commercial, open-source, government, and community sources. All feeds are ingested every 6 hours, deduplicated, enriched with contextual metadata, correlated with campaign and actor intelligence, and exported in STIX 2.1 and MISP formats for integration with SIEM, SOAR, and EDR platforms.</div>
+      <div class="faq-q">How does CYBERDUDEBIVASH SENTINEL APEX aggregate IOC feeds?</div>
+      <div class="faq-a">CYBERDUDEBIVASH SENTINEL APEX collects advisories from named public sources such as NVD, CISA KEV and GitHub advisories several times a day. An indicator is kept only when the source names it as malicious; hashes of our own records, code fragments and product names are filtered out. Indicators are available in STIX 2.1, MISP, CSV and JSON.</div>
     </div>
     <div class="faq-item">
       <div class="faq-q">Can I integrate IOC feeds with my SIEM?</div>
-      <div class="faq-a">Yes. SENTINEL APEX provides REST API endpoints delivering IOC data in JSON, CSV, STIX 2.1, and MISP formats, compatible with Splunk, Microsoft Sentinel, IBM QRadar, Elastic SIEM, and all major SIEM platforms. TAXII 2.1 endpoints are also available for standards-compliant automated feed ingestion.</div>
+      <div class="faq-a">Yes. CYBERDUDEBIVASH SENTINEL APEX provides REST API endpoints delivering IOC data in JSON, CSV, STIX 2.1, and MISP formats, compatible with Splunk, Microsoft Sentinel, IBM QRadar, Elastic SIEM, and all major SIEM platforms. TAXII 2.1 endpoints are also available for standards-compliant automated feed ingestion.</div>
     </div>
   </div>
 </div>
@@ -215,7 +216,7 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
     <div>&copy; 2026 CYBERDUDEBIVASH ECOSYSTEM® — All Rights Reserved</div>
     <div><a href="about.html">About</a> &nbsp;&middot;&nbsp; <a href="methodology.html">Methodology</a> &nbsp;&middot;&nbsp; <a href="editorial-policy.html">Editorial Policy</a> &nbsp;&middot;&nbsp; <a href="privacy.html">Privacy</a> &nbsp;&middot;&nbsp; <a href="contact-enterprise.html">Contact</a></div>
   </div>
-</footer>
+<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 
 <script>
 // Live IOC Lookup -- ports the same logic as doIOCLookup()
@@ -271,8 +272,12 @@ h1{font-size:36px;font-weight:700;margin-bottom:12px}
       })
       .then(function (data) {
         if (!data.found || !(data.results || []).length) {
+          if (!data.total_iocs_checked) {
+            result.textContent = 'No result: no source of the current set names an indicator, so there was nothing to compare "' + query + '" with. This does not mean that it is safe.';
+            return;
+          }
           result.innerHTML = 'No matches for "' + esc(query) + '" in ' +
-            (data.total_iocs_checked || 0).toLocaleString() + " IOCs checked this window.";
+            (data.total_iocs_checked || 0).toLocaleString() + " indicators checked. No match does not mean that it is safe.";
           return;
         }
         result.innerHTML = data.results.map(function (r) {

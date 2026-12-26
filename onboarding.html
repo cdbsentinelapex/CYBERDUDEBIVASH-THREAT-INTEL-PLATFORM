@@ -6,13 +6,13 @@
 <script src="/js/frame-guard.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Enterprise Onboarding — CYBERDUDEBIVASH SENTINEL APEX</title>
-<meta name="description" content="Enterprise onboarding portal for SENTINEL APEX. SIEM integration guides, API quickstart, MSSP setup, and customer success resources.">
+<meta name="description" content="Enterprise onboarding portal for CYBERDUDEBIVASH SENTINEL APEX. SIEM integration guides, API quickstart, MSSP setup, and customer success resources.">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/onboarding.html">
 <style>
 :root{
   --bg:#060d19;--panel:#0b1425;--panel2:#0e1930;--panel3:#0a1120;
   --border:#162035;--border2:#1e2d45;--border3:#243554;
-  --accent:#00d4aa;--accent2:#0099ff;--accent3:#7c3aed;
+  --accent:#00d4aa;--accent2:#0099ff;--accent3:#7c3aed;--accent3-text:#a78bfa;--cta-text:#fff;
   --green:#22c55e;--yellow:#f59e0b;--red:#ef4444;--orange:#f97316;
   --text:#e8eef8;--muted:#7a8499;--muted2:#9aabb8;
   --mono:'JetBrains Mono',Menlo,Consolas,monospace;--radius:6px;
@@ -63,7 +63,7 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 .card-badge{font-family:var(--mono);font-size:8px;letter-spacing:1px;padding:2px 8px;border-radius:3px;text-transform:uppercase}
 .badge-required{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);color:var(--red)}
 .badge-optional{background:rgba(100,116,139,0.1);border:1px solid rgba(100,116,139,0.25);color:var(--muted)}
-.badge-enterprise{background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);color:var(--accent3)}
+.badge-enterprise{background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);color:var(--accent3-text)}
 
 /* CODE BLOCKS */
 .code-block{background:var(--panel3);border:1px solid var(--border2);border-radius:4px;padding:16px 20px;font-family:var(--mono);font-size:12px;color:#e2e8f0;overflow-x:auto;margin:10px 0;position:relative}
@@ -118,11 +118,13 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 .footer{border-top:1px solid var(--border);padding:28px 0;text-align:center;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:2;margin-top:60px}
 @media(max-width:800px){.two-col{grid-template-columns:1fr}.sidebar{position:static}.siem-grid,.resource-grid{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="/css/public-pages.css">
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
 </head>
 <body>
 
 <nav class="nav">
-  <a href="https://intel.cyberdudebivash.com" class="nav-brand"><span class="live-dot"></span>SENTINEL APEX</a>
+  <a href="https://intel.cyberdudebivash.com" class="nav-brand"><span class="live-dot"></span>CYBERDUDEBIVASH SENTINEL APEX</a>
   <div class="nav-links">
     <a href="https://intel.cyberdudebivash.com">Platform</a>
     <a href="https://intel.cyberdudebivash.com/api-docs.html">API Docs</a>
@@ -136,7 +138,7 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
   <div class="page-header">
     <div class="page-badge">⚡ Enterprise Onboarding</div>
     <h1 class="page-title">Get Operational in<br>5 Business Days</h1>
-    <p class="page-sub">This guide walks your team through complete SENTINEL APEX integration — from API key provisioning to live SIEM detection rules and white-label configuration.</p>
+    <p class="page-sub">This guide walks your team through complete CYBERDUDEBIVASH SENTINEL APEX integration — from API key provisioning to live SIEM detection rules and white-label configuration.</p>
     <div style="margin-top:16px">
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
         <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">ONBOARDING PROGRESS</span>
@@ -313,7 +315,7 @@ advisories = resp.json()[<span class="str">"advisories"</span>]
           <div class="code-block">
 <span class="comment"># Step 1: Add TAXII connector in Sentinel</span>
 <span class="comment"># Navigate: Sentinel → Data Connectors → TAXII (Preview)</span>
-<span class="key">Friendly Name</span>: SENTINEL APEX Threat Intel
+<span class="key">Friendly Name</span>: CYBERDUDEBIVASH SENTINEL APEX Threat Intel
 <span class="key">API Root URL</span>: https://intel.cyberdudebivash.com/api/v1/taxii/
 <span class="key">Collection ID</span>: enterprise-stix-bundle
 <span class="key">Username</span>: enterprise
@@ -399,7 +401,7 @@ bundle = collection.get_objects()
             <div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:12px;text-align:center"><div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--yellow)">SPL</div><div style="font-size:11px;color:var(--muted2);margin-top:4px">Splunk</div></div>
             <div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:12px;text-align:center"><div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--orange)">EQL</div><div style="font-size:11px;color:var(--muted2);margin-top:4px">Elastic</div></div>
             <div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:12px;text-align:center"><div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--green)">YARA</div><div style="font-size:11px;color:var(--muted2);margin-top:4px">Endpoint / Malware</div></div>
-            <div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:12px;text-align:center"><div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent3)">YARA-L</div><div style="font-size:11px;color:var(--muted2);margin-top:4px">Chronicle</div></div>
+            <div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:12px;text-align:center"><div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent3-text)">YARA-L</div><div style="font-size:11px;color:var(--muted2);margin-top:4px">Chronicle</div></div>
           </div>
         </div>
         <div class="card">
@@ -590,7 +592,7 @@ curl -X POST \
 </div>
 
 <div class="footer">
-  <div>CYBERDUDEBIVASH® SENTINEL APEX v201.0 — Enterprise Onboarding Portal</div>
+  <div>CYBERDUDEBIVASH SENTINEL APEX v201.0 — Enterprise Onboarding Portal</div>
   <div><a href="https://intel.cyberdudebivash.com">Platform</a> · <a href="https://intel.cyberdudebivash.com/api-docs.html">API Docs</a> · <a href="https://intel.cyberdudebivash.com/enterprise.html">Enterprise</a> · <a href="mailto:contact@cyberdudebivash.in">Support</a></div>
 </div>
 
@@ -615,5 +617,6 @@ function updateProgress(){
   document.getElementById('progress-pct').textContent=pct+'% complete'+(pct===100?' — 🎉 Onboarding Complete!':'');
 }
 </script>
+<footer aria-label="Platform attribution"><div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 </body>
 </html>

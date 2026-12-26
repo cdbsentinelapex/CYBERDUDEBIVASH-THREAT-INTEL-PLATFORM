@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>SOC Integrations &mdash; CYBERDUDEBIVASH&reg; SENTINEL APEX</title>
+<link rel="canonical" href="https://intel.cyberdudebivash.com/soc-integrations.html">
+<title>SOC Integrations &mdash; CYBERDUDEBIVASH SENTINEL APEX</title>
 <meta name="description" content="Plug & Play SOC integration guides for Microsoft Sentinel, Splunk, IBM QRadar, and Elastic SIEM. Enterprise-grade threat intelligence pipeline setup."/>
 <style>
-:root{--bg:#0a0d14;--bg2:#0f1420;--bg3:#141927;--card:#1a2035;--border:#1e2d45;--border2:#263552;--accent:#00d4ff;--green:#00ff88;--yellow:#ffcc00;--red:#ff4455;--purple:#9966ff;--orange:#ff8800;--text:#e8edf5;--text2:#8899aa;--text3:#5c6b80;--radius:8px;--font:'SF Mono','Fira Code','Consolas',monospace;}
+:root{--bg:#0a0d14;--bg2:#0f1420;--bg3:#141927;--card:#1a2035;--border:#1e2d45;--border2:#263552;--accent:#00d4ff;--green:#00ff88;--yellow:#ffcc00;--red:#ff4455;--purple:#9966ff;--orange:#ff8800;--text:#e8edf5;--text2:#8899aa;--text3:#94a3b8;--radius:8px;--font:'SF Mono','Fira Code','Consolas',monospace;}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;line-height:1.6;}
 a{color:var(--accent);}
@@ -46,14 +47,14 @@ a{color:var(--accent);}
 .int-desc{color:var(--text2);font-size:11px;margin-bottom:12px;}
 .int-meta{display:flex;gap:8px;flex-wrap:wrap;}
 .tag{background:var(--bg);border:1px solid var(--border2);padding:2px 8px;border-radius:3px;font-size:10px;color:var(--text3);}
-.tag-ent{border-color:var(--purple);color:var(--purple);}
+.tag-ent{border-color:var(--purple);color:#c4a6ff;}
 
 /* Step Guide */
 .guide-panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;margin-bottom:40px;}
 .guide-header{display:flex;align-items:flex-start;gap:16px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border);}
 .guide-logo{font-size:40px;}
 .guide-title{font-size:18px;font-weight:700;color:var(--text);}
-.guide-badge{background:rgba(153,102,255,0.15);color:var(--purple);border:1px solid rgba(153,102,255,0.3);padding:3px 10px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.guide-badge{background:rgba(153,102,255,0.15);color:#c4a6ff;border:1px solid rgba(153,102,255,0.3);padding:3px 10px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
 .guide-sub{color:var(--text2);font-size:12px;margin-top:6px;}
 .steps{counter-reset:step;}
 .step{display:flex;gap:16px;margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid var(--border);}
@@ -95,13 +96,14 @@ a{color:var(--accent);}
 
 @media(max-width:640px){.hero-title{font-size:22px;}.int-grid{grid-template-columns:1fr;}.page-body{padding:24px 16px;}}
 </style>
+<link rel="stylesheet" href="/css/public-pages.css">
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
 </head>
 <body>
 
 <div class="topbar">
   <div style="display:flex;align-items:center;gap:12px;">
-    <span class="logo">⬡ SENTINEL APEX</span>
-    <span class="badge">v184.0</span>
+    <span class="logo">⬡ CYBERDUDEBIVASH SENTINEL APEX</span>
     <span class="badge badge-ent">ENTERPRISE</span>
   </div>
   <div>
@@ -115,8 +117,8 @@ a{color:var(--accent);}
 <!-- Hero -->
 <div class="hero">
   <div class="hero-eyebrow">Enterprise SOC Integration</div>
-  <div class="hero-title">Plug & Play Threat Intelligence<br/>for Your SIEM in Minutes</div>
-  <div class="hero-sub">Push SENTINEL APEX threat intelligence directly into Microsoft Sentinel, Splunk, IBM QRadar, and Elastic SIEM &mdash; no custom parsers, no engineering overhead.</div>
+  <h1 class="hero-title">Plug & Play Threat Intelligence<br/>for Your SIEM in Minutes</h1>
+  <div class="hero-sub">Push CYBERDUDEBIVASH SENTINEL APEX threat intelligence directly into Microsoft Sentinel, Splunk, IBM QRadar, and Elastic SIEM &mdash; no custom parsers, no engineering overhead.</div>
   <div class="hero-badges">
     <div class="platform-badge"><span class="dot"></span> Microsoft Sentinel</div>
     <div class="platform-badge"><span class="dot"></span> Splunk Enterprise</div>
@@ -197,7 +199,7 @@ a{color:var(--accent);}
           <div class="guide-title">Microsoft Sentinel Integration</div>
           <span class="guide-badge">Enterprise Required</span>
         </div>
-        <div class="guide-sub">Push SENTINEL APEX advisories to your Azure Log Analytics workspace as a custom log type <code>SentinelApexThreatIntel_CL</code>. Advisories appear in Sentinel within 60 seconds of new intel being processed.</div>
+        <div class="guide-sub">Push CYBERDUDEBIVASH SENTINEL APEX advisories to your Azure Log Analytics workspace as a custom log type <code>SentinelApexThreatIntel_CL</code>. Advisories appear in Sentinel within 60 seconds of new intel being processed.</div>
       </div>
     </div>
     <div class="steps">
@@ -214,7 +216,7 @@ a{color:var(--accent);}
         <div class="step-num">2</div>
         <div class="step-body">
           <div class="step-title">Register the Sentinel Webhook</div>
-          <div class="step-desc">Call the SENTINEL APEX webhook registration endpoint with your Log Analytics workspace URL and Sentinel format.</div>
+          <div class="step-desc">Call the CYBERDUDEBIVASH SENTINEL APEX webhook registration endpoint with your Log Analytics workspace URL and Sentinel format.</div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
             <pre>curl -X POST https://intel.cyberdudebivash.com/api/webhooks/siem \
@@ -242,7 +244,7 @@ a{color:var(--accent);}
 | project TimeGenerated, ThreatTitle_s, Severity_s, RiskScore_d, ActorTag_s, KevPresent_b
 | order by RiskScore_d desc</pre>
           </div>
-          <div class="success-note">✓ If rows appear, your integration is live. SENTINEL APEX pushes new advisories every 15 minutes via cron.</div>
+          <div class="success-note">✓ If rows appear, your integration is live. CYBERDUDEBIVASH SENTINEL APEX pushes new advisories every 15 minutes via cron.</div>
         </div>
       </div>
       <div class="step">
@@ -275,7 +277,7 @@ SentinelApexThreatIntel_CL
           <div class="guide-title">Splunk Enterprise / Cloud Integration</div>
           <span class="guide-badge">Enterprise Required</span>
         </div>
-        <div class="guide-sub">SENTINEL APEX delivers events via Splunk HTTP Event Collector (HEC) in native Splunk JSON format. Events are indexed in <code>threat_intel</code> with sourcetype <code>cyberdude:sentinel:advisory</code>.</div>
+        <div class="guide-sub">CYBERDUDEBIVASH SENTINEL APEX delivers events via Splunk HTTP Event Collector (HEC) in native Splunk JSON format. Events are indexed in <code>threat_intel</code> with sourcetype <code>cyberdude:sentinel:advisory</code>.</div>
       </div>
     </div>
     <div class="steps">
@@ -284,7 +286,7 @@ SentinelApexThreatIntel_CL
         <div class="step-body">
           <div class="step-title">Enable HTTP Event Collector in Splunk</div>
           <div class="step-desc">Navigate to Settings → Data Inputs → HTTP Event Collector → Global Settings. Enable HEC and note your HEC token.</div>
-          <div class="note">⚠ Create a dedicated HEC token for SENTINEL APEX. Set index to <code>threat_intel</code> and sourcetype to <code>cyberdude:sentinel:advisory</code>.</div>
+          <div class="note">⚠ Create a dedicated HEC token for CYBERDUDEBIVASH SENTINEL APEX. Set index to <code>threat_intel</code> and sourcetype to <code>cyberdude:sentinel:advisory</code>.</div>
         </div>
       </div>
       <div class="step">
@@ -347,7 +349,7 @@ SentinelApexThreatIntel_CL
           <div class="guide-title">IBM QRadar Integration</div>
           <span class="guide-badge">Enterprise Required</span>
         </div>
-        <div class="guide-sub">SENTINEL APEX pushes advisories in LEEF 2.0 syslog format. QRadar parses events automatically using the SENTINEL APEX DSM.</div>
+        <div class="guide-sub">CYBERDUDEBIVASH SENTINEL APEX pushes advisories in LEEF 2.0 syslog format. QRadar parses events automatically using the CYBERDUDEBIVASH SENTINEL APEX DSM.</div>
       </div>
     </div>
     <div class="steps">
@@ -356,7 +358,7 @@ SentinelApexThreatIntel_CL
         <div class="step-body">
           <div class="step-title">Configure QRadar Log Source</div>
           <div class="step-desc">In QRadar Console: Admin → Log Sources → Add. Set type to <strong>Universal DSM</strong>. Note the syslog listener port (default: 514/UDP or 6514/TCP).</div>
-          <div class="note">⚠ For production use TCP/6514 (TLS). Open firewall from SENTINEL APEX Worker IPs to your QRadar Console.</div>
+          <div class="note">⚠ For production use TCP/6514 (TLS). Open firewall from CYBERDUDEBIVASH SENTINEL APEX Worker IPs to your QRadar Console.</div>
         </div>
       </div>
       <div class="step">
@@ -380,7 +382,7 @@ SentinelApexThreatIntel_CL
         <div class="step-num">3</div>
         <div class="step-body">
           <div class="step-title">Sample LEEF 2.0 Event Format</div>
-          <div class="step-desc">Events pushed by SENTINEL APEX look like this in QRadar:</div>
+          <div class="step-desc">Events pushed by CYBERDUDEBIVASH SENTINEL APEX look like this in QRadar:</div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
             <pre>LEEF:2.0|CYBERDUDEBIVASH|SENTINEL-APEX|143.0.0|ThreatIntel|
@@ -404,7 +406,7 @@ SentinelApexThreatIntel_CL
           <div class="guide-title">Elastic SIEM / Security Integration</div>
           <span class="guide-badge">Pro+</span>
         </div>
-        <div class="guide-sub">Poll the SENTINEL APEX feed API and ingest directly into an Elasticsearch index using Filebeat or a Python ingestor. ECS-compatible JSON structure for native Elastic Security field mapping.</div>
+        <div class="guide-sub">Poll the CYBERDUDEBIVASH SENTINEL APEX feed API and ingest directly into an Elasticsearch index using Filebeat or a Python ingestor. ECS-compatible JSON structure for native Elastic Security field mapping.</div>
       </div>
     </div>
     <div class="steps">
@@ -470,7 +472,7 @@ print(f"Indexed {len(feed.get('advisories',[]))} advisories")</pre>
           <div class="guide-title">MISP Threat Sharing Platform</div>
           <span class="guide-badge">Enterprise Required</span>
         </div>
-        <div class="guide-sub">Export SENTINEL APEX IOCs and advisories directly into MISP as events and attributes. Uses the native MISP JSON format via GET /api/export/misp.</div>
+        <div class="guide-sub">Export CYBERDUDEBIVASH SENTINEL APEX IOCs and advisories directly into MISP as events and attributes. Uses the native MISP JSON format via GET /api/export/misp.</div>
       </div>
     </div>
     <div class="steps">
@@ -498,7 +500,7 @@ print(f"Indexed {len(feed.get('advisories',[]))} advisories")</pre>
   -H "Accept: application/json" \
   --data @sentinel_apex_misp.json</pre>
           </div>
-          <div class="success-note">✓ MISP events created with SENTINEL APEX source tag and full IOC attribute set.</div>
+          <div class="success-note">✓ MISP events created with CYBERDUDEBIVASH SENTINEL APEX source tag and full IOC attribute set.</div>
         </div>
       </div>
     </div>
@@ -513,7 +515,7 @@ print(f"Indexed {len(feed.get('advisories',[]))} advisories")</pre>
           <div class="guide-title">Generic REST / Webhook Integration</div>
           <span class="guide-badge">Pro+</span>
         </div>
-        <div class="guide-sub">Any platform supporting inbound webhooks, REST APIs, or STIX 2.1 feeds can integrate with SENTINEL APEX using the raw JSON or STIX format.</div>
+        <div class="guide-sub">Any platform supporting inbound webhooks, REST APIs, or STIX 2.1 feeds can integrate with CYBERDUDEBIVASH SENTINEL APEX using the raw JSON or STIX format.</div>
       </div>
     </div>
     <div class="steps">
@@ -554,7 +556,7 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \
     "secret": "your-hmac-signing-secret"
   }'</pre>
           </div>
-          <div class="info-note">ℹ Payload signature: SENTINEL APEX sends <code>X-APEX-Signature: sha256=HMAC_HEX</code> for webhook verification.</div>
+          <div class="info-note">ℹ Payload signature: CYBERDUDEBIVASH SENTINEL APEX sends <code>X-APEX-Signature: sha256=HMAC_HEX</code> for webhook verification.</div>
         </div>
       </div>
     </div>
@@ -577,7 +579,7 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \
         <table class="api-table">
           <thead><tr><th>Method</th><th>Endpoint</th><th>Tier</th><th>Description</th></tr></thead>
           <tbody>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/preview</td><td>Free</td><td>Public preview &mdash; up to 25 items (<code>?limit=</code>, <code>?offset=</code>), no auth</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/v1/intel/top10.json</td><td>Free</td><td>Public top ten, no auth</td></tr>
             <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/feed</td><td>Free+</td><td>Full intel feed. Params: limit, severity, since, page</td></tr>
             <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/cves</td><td>Free+</td><td>CVE deep-dive. Params: kev_only, min_epss, severity</td></tr>
             <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/actors</td><td>Pro+</td><td>Threat actor profiles and campaign attribution</td></tr>
@@ -674,5 +676,6 @@ async function copyCode(btn) {
   } catch { btn.textContent = 'Failed'; }
 }
 </script>
+<footer aria-label="Platform attribution"><div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 </body>
 </html>
