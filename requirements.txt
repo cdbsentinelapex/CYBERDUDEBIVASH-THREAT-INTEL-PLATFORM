@@ -29,7 +29,7 @@ numpy==1.26.3               # Numerical analysis for G05 Campaign Engine
 pandas==2.2.0                # Telemetry data manipulation
 scikit-learn==1.9.0          # Machine learning for G12 AI Hunter
 scipy==1.12.0                # Statistical modeling for Predictive Cortex
-transformers==5.15.1         # NLP for AI Threat Analyst briefings (soft-imported, deterministic rule-based fallback if unavailable -- see agent/v70_apex_upgrade/ai/summarizer.py)
+transformers==5.25.0         # NLP for AI Threat Analyst briefings (soft-imported, deterministic rule-based fallback if unavailable -- see agent/v70_apex_upgrade/ai/summarizer.py)
 torch==2.13.0                 # Deep learning backend for anomaly detection (soft-imported everywhere it's used, deterministic fallback -- see core/ai/, scripts/anomaly_radar_engine.py)
 
 # --- THREAT INTELLIGENCE & STIX/TAXII MESH ---
