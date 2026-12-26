@@ -7,7 +7,7 @@
 param(
     [switch]$Apply, [switch]$Rollback, [switch]$RestoreFeed,
     [string]$Cdb = 'C:\CDB',
-    [string]$Sha = '0fcf595995e39eaf2e476815138df45f85ed99de',
+    [string]$Sha = 'f62c2d4b73a943a83d884147d7d8ddce3ec613d9',
     [string]$Repo = (Join-Path $Cdb 'repos/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM'),
     [string]$StateDir = (Join-Path $Cdb 'factory-live/portable/state')
 )
@@ -117,9 +117,11 @@ $Download = @'
 import hashlib, sys, urllib.request
 from pathlib import Path
 FILES = {"scripts/merge_ingest_generation.py": "45d9dbb14e50b72c824a7089553017abb0f54f0c",
-         "ops/local_publisher/feed_merge_step.py": "0d54dfb9bbbd9603b0a132872d9825c8d580115f",
+         "ops/local_publisher/feed_merge_step.py": "0396c73f607b1af703242c520b84b0c1f2f4bf56",
          "scripts/official_scores.py": "acd6912be70945be50ab44fa64e37d9a667398da",
-         "scripts/attack_evidence.py": "74410596bbc05f71e0140e0b1f66d03a87ed50f6",
+         "scripts/attack_evidence.py": "d7ec4bcca4212d3b3b9d8d0990190d9f595d3c6b",
+         "data/attck/enterprise-attack.json": "699eb9e404c55650b240b9bcd07f0acade9a7490",
+         "data/attck/attack_release_pin.json": "d8935e66831ea7f695fb9b01d27659334b8e7588",
          "agent/p0_r39_evidence.py": "30ec3dc2034026d238f9315f7cb87c546ef66d3b",
          "data/quality/source_trust_scores.json": "a94d0b0065497096350bcd16513e92b69d533065"}
 for name, want in FILES.items():

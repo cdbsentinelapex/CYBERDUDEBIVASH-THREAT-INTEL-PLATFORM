@@ -9,7 +9,6 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO), str(REPO / "scripts")]
 import attack_evidence as A  # noqa: E402
-import dossier_integrity  # noqa: E402
 import merge_ingest_generation as M  # noqa: E402
 
 OPEN = {"cvss_score": 9.8, "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
@@ -49,9 +48,17 @@ def test_an_entry_says_what_it_is_and_quotes_its_basis():
 
 
 def test_every_rule_names_a_current_technique_and_nothing_is_mapped_without_the_pinned_release(monkeypatch):
-    assert all(dossier_integrity.validate_technique(r[0])["status"] == "VALID" for r in A.RULES)
-    monkeypatch.setattr(dossier_integrity, "_attack_state", lambda: None)
+    assert all(A.authority().validate_technique(r[0])["status"] == "VALID" for r in A.RULES)
+    monkeypatch.setattr(A.authority(), "_attack_state", lambda: None)
     assert ids("OS command injection", **OPEN) == []
+
+
+def test_the_release_comes_from_the_folder_of_the_mapping_not_from_the_publisher(tmp_path, monkeypatch):
+    import dossier_integrity
+    monkeypatch.setattr(dossier_integrity, "ATTACK_DATASET_PATH", tmp_path / "missing.json")
+    A.authority.cache_clear()
+    assert ids("OS command injection") == ["T1059"]
+    assert dossier_integrity.ATTACK_DATASET_PATH == tmp_path / "missing.json"
 
 
 def test_mapping_is_stable_follows_the_scores_and_leaves_other_rows_alone():

@@ -113,7 +113,7 @@ def step(repo: Path, state_dir: Path, ops: Path, now: datetime | None = None, ea
 def trial(repo: Path, state_dir: Path, ops: Path, work: Path) -> dict:
     copy, fake = work / "repo", work / "ops"
     skip = shutil.ignore_patterns("__pycache__", ".git", "node_modules")
-    for name in ("scripts", "config", "agent", "core", "ops/portable_pipeline", "data/quality", "data/cache", "data/attck"):
+    for name in ("scripts", "config", "agent", "core", "ops/portable_pipeline", "data/quality", "data/cache"):
         if (repo / name).is_dir():
             shutil.copytree(repo / name, copy / name, ignore=skip)
     for name in ("VERSION", "feed.json", "api/feed.json", "data/stix/feed_manifest.json"):
