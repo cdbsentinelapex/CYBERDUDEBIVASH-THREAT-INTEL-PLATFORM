@@ -132,3 +132,17 @@ def test_a_bad_answer_counts_as_unreachable(monkeypatch, body):
     import io
     monkeypatch.setattr("official_scores.safe_urlopen", lambda *a, **k: io.BytesIO(body))
     assert Q.ask_nvd([cve(1)]) is None
+
+
+def test_older_critical_rows_do_not_push_out_the_newest_ones(monkeypatch):
+    monkeypatch.setattr(M, "CAP", 20)
+
+    def item(n, hours, site, severity):
+        at = (NOW - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return {"id": f"intel--{n}", "source_url": f"https://{site}/{n}", "published_at": at, "severity": severity}
+    nvd = [item(n, 1 + n / 10, "nvd.nist.gov", "HIGH") for n in range(20)] + [item(100 + n, 60 + n, "nvd.nist.gov", "CRITICAL") for n in range(20)]
+    news = [item(200 + n, 2 + n, f"site{n}.example", "MEDIUM") for n in range(40)]
+    out = M.select([], nvd + news, REPO, NOW)
+    ids = {i["id"] for i in out}
+    assert len(out) == 20 and "intel--0" in ids and not any(i["severity"] == "CRITICAL" for i in out)
+    assert {i["id"] for i in M.select(out, [i for i in nvd + news if i["id"] not in ids], REPO, NOW)} == ids       # repeating it changes nothing
