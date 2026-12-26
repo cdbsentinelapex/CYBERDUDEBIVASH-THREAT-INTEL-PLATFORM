@@ -1,9 +1,9 @@
-# Publish the corrected public pages: 39 pages with their shared style and script (new Worker), dashboard and executive briefing (new version of their Worker).
-# Takes both back by itself if the live check fails. Uses no Git: it downloads the files at one commit and checks each against a pinned hash.
-# Needs PowerShell 7, Python 3, Node.js. -CheckOnly stops before the deploy. To paste it into a console, wrap the whole file in & { ... }.
+# Publish the corrected public pages: a new version of the Worker that serves 39 pages with their shared style and script.
+# Goes back to the previous version and routes by itself if the live check fails. Uses no Git: it downloads the files at one commit and checks each against a pinned hash.
+# Needs PowerShell 7, Python 3, Node.js. -CheckOnly stops before the upload. To paste it into a console, wrap the whole file in & { ... }.
 param(
-    [string]$Sha = 'a47f3dac94c6ac000a2ef092e764e2d0fea6ab70',
-    [string]$ExpectedLive = '4021bbbc-8b1d-4bf6-8d38-b4f60e4913fa',
+    [string]$Sha = 'e5c4f27b151aa667ff221b23dc6bba445c8e0783',
+    [string]$ExpectedLive = 'bbf0d513-bc1e-4870-b154-288d456d843b',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
 )
@@ -11,8 +11,7 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use PowerShell 7 (pwsh)' }
 foreach ($Name in 'python', 'npx.cmd') { if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) { throw "$Name was not found" } }
-$Pages = 'cdb-apex-public-pages'                                # new: rolling back deletes it, and the static site answers again
-$Corrections = 'cdb-apex-page-corrections'                      # existing: rolling back returns to $ExpectedLive
+$Worker = 'cdb-apex-public-pages'
 $Work = Join-Path $Root ('public-pages-' + (Get-Date -Format yyyyMMdd-HHmmss))
 $Src = Join-Path $Work 'src'; $Pkg = Join-Path $Work 'package'
 $Tool = Join-Path $Src 'ops/commercial_release/public_pages.py'
@@ -27,7 +26,7 @@ TOOL = {
     "ops/malware_titan/__init__.py": "ed9e88bbd98f2f0fa293bb67fee9b6b1fcd85a47",
     "ops/malware_titan/static_release.py": "844b5c43a0a5418584e7d59b4c4a788a3c4fb674",
     "ops/commercial_release/page_corrections.py": "8841e9f5d8a478fb103c2ff2d47596c93d5d6035",
-    "ops/commercial_release/public_pages.py": "0e0c41131eb445abe7ce3e63e23b2d83955a684c",
+    "ops/commercial_release/public_pages.py": "f603e03177a2908bf5b2f7ee383dd13589da0639",
     "ops/commercial_release/public_pages_pins.json": "71ec3019c81da85e4b57e2f30237e3ab75c8b184",
 }
 def get(item):
@@ -60,16 +59,11 @@ $DownloadFile = Join-Path $Work 'download.py'
 
 function Get-LiveVersion {
     $Err = Join-Path $Work 'wrangler-error.txt'
-    $Json = npx.cmd --yes wrangler@4.177.0 deployments status --name $Corrections --json 2>$Err | Out-String
+    $Json = npx.cmd --yes wrangler@4.177.0 deployments status --name $Worker --json 2>$Err | Out-String
     if ($LASTEXITCODE -ne 0) { Write-Host $Json; Get-Content $Err | Out-Host; throw 'Cloudflare did not answer. If this is a sign-in problem, run: npx.cmd --yes wrangler@4.177.0 login' }
     $Live = @(($Json.Substring($Json.IndexOf('{')) | ConvertFrom-Json).versions)
     if ($Live.Count -ne 1 -or $Live[0].percentage -ne 100) { throw 'Expected exactly one live version' }
     $Live[0].version_id
-}
-
-function Test-PagesWorker {
-    $null = npx.cmd --yes wrangler@4.177.0 deployments status --name $Pages --json 2>$null
-    $LASTEXITCODE -eq 0
 }
 
 function Wait-Live([string]$State) {
@@ -84,47 +78,43 @@ function Wait-Live([string]$State) {
 
 function Undo-Release([string]$Why) {
     Write-Host "$Why Taking the release back."
-    npx.cmd --yes wrangler@4.177.0 rollback $ExpectedLive --name $Corrections --message public-pages-rollback --yes | Out-Host
-    npx.cmd --yes wrangler@4.177.0 delete --name $Pages --force | Out-Host
+    npx.cmd --yes wrangler@4.177.0 triggers deploy --config wrangler.previous.json | Out-Host                  # routes first: the previous version has no security page
+    npx.cmd --yes wrangler@4.177.0 rollback $ExpectedLive --name $Worker --message public-pages-rollback --yes | Out-Host
     if (-not (Wait-Live 'before') -or (Get-LiveVersion) -ne $ExpectedLive) {
-        throw "ROLLBACK NOT CONFIRMED. Run: npx.cmd --yes wrangler@4.177.0 delete --name $Pages --force ; npx.cmd --yes wrangler@4.177.0 rollback $ExpectedLive --name $Corrections --yes"
+        throw "ROLLBACK NOT CONFIRMED. Run in ${Pkg}\pages: npx.cmd --yes wrangler@4.177.0 triggers deploy --config wrangler.previous.json ; npx.cmd --yes wrangler@4.177.0 rollback $ExpectedLive --name $Worker --yes"
     }
-    throw "ROLLED BACK. $Why The earlier pages are live again."
+    throw "ROLLED BACK. $Why The previous version is live."
 }
 
 Push-Location $Work                                             # away from any project wrangler or npm configuration
 try {
-    Write-Host '1/5 Download and check the files'
+    Write-Host '1/4 Download and check the files'
     python -B $DownloadFile $Sha $Src
     if ($LASTEXITCODE -ne 0) { throw 'NOT PUBLISHED: the files could not be downloaded' }
     python -B $Tool build --source $Src --package $Pkg
     if ($LASTEXITCODE -ne 0) { throw 'NOT PUBLISHED: this is not the approved package' }
 
-    Write-Host '2/5 Check production'
+    Write-Host '2/4 Check production'
     $Current = Get-LiveVersion
-    if ($Current -ne $ExpectedLive) { throw "NOT PUBLISHED: the live version of $Corrections is $Current, not $ExpectedLive" }
-    if (Test-PagesWorker) { throw "NOT PUBLISHED: $Pages already exists" }
+    if ($Current -ne $ExpectedLive) { throw "NOT PUBLISHED: the live version is $Current, not $ExpectedLive" }
     python -B $Tool live --state before
     if ($LASTEXITCODE -ne 0) { throw 'NOT PUBLISHED: production is not in the expected state' }
     if ($CheckOnly) { Write-Host 'CHECKS PASSED. Nothing was published.'; return }
 
-    Write-Host '3/5 Publish the 39 pages'
+    Write-Host '3/4 Upload and deploy'
     Set-Location (Join-Path $Pkg 'pages')
-    npx.cmd --yes wrangler@4.177.0 deploy --config wrangler.json | Out-Host
-    if ($LASTEXITCODE -ne 0) { Undo-Release 'The deploy of the pages failed.' }
-
-    Write-Host '4/5 Publish the dashboard and the briefing'
-    Set-Location (Join-Path $Pkg 'corrections')
     $Upload = npx.cmd --yes wrangler@4.177.0 versions upload --config wrangler.json --message public-pages 2>&1 | Out-String
     $UploadExit = $LASTEXITCODE
     [IO.File]::WriteAllText((Join-Path $Work 'upload.txt'), $Upload)
-    if ($UploadExit -ne 0 -or $Upload -notmatch 'Version ID:\s*([0-9a-f-]{36})') { Write-Host $Upload; Undo-Release 'The upload of the dashboard failed.' }
+    if ($UploadExit -ne 0 -or $Upload -notmatch 'Version ID:\s*([0-9a-f-]{36})') { Write-Host $Upload; throw 'NOT PUBLISHED: the upload failed' }
     $New = $Matches[1]
-    npx.cmd --yes wrangler@4.177.0 versions deploy "$New@100" --name $Corrections --message public-pages --yes | Out-Host
-    if ($LASTEXITCODE -ne 0) { Undo-Release 'The deploy of the dashboard failed.' }
+    npx.cmd --yes wrangler@4.177.0 versions deploy "$New@100" --name $Worker --message public-pages --yes | Out-Host
+    if ($LASTEXITCODE -ne 0) { Undo-Release 'The deploy failed.' }
+    npx.cmd --yes wrangler@4.177.0 triggers deploy --config wrangler.json | Out-Host
+    if ($LASTEXITCODE -ne 0) { Undo-Release 'The routes could not be set.' }
 
-    Write-Host '5/5 Check the live site (up to 3 minutes)'
+    Write-Host '4/4 Check the live site (up to 3 minutes)'
     if (-not (Wait-Live 'after')) { Undo-Release 'The live check did not pass.' }
-    Write-Host "PUBLISHED. WORKER=$Pages NEW=$New ROLLBACK=$ExpectedLive"
+    Write-Host "PUBLISHED. NEW=$New ROLLBACK=$ExpectedLive"
 }
 finally { Set-Location $Root; Pop-Location }

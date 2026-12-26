@@ -2,12 +2,12 @@
 """The corrected public pages as assets-only Workers (no code, bindings, secrets or schedule). Never deploys.
 
 The static site was last built on 7 December 2026. Two Workers answer for the pages that changed since:
-  pages        39 topic, product and policy pages with their shared style and script; a new Worker, removed again to roll back
-  corrections  dashboard and executive briefing; an existing Worker (page_corrections.py), which goes back to its earlier version
+  pages        39 topic, product and policy pages with their shared style and script (cdb-apex-public-pages)
+  corrections  dashboard and executive briefing; an existing Worker (page_corrections.py)
 
   build   read the files from a source folder, check them against public_pages_pins.json, write one package folder for each Worker
   verify  re-hash the packages
-  live    GET-only check of production: --state before | after
+  live    GET-only check of production: --state before (what the last release left live) | after
   pin     write public_pages_pins.json from the source folder (author step)
 """
 from __future__ import annotations
@@ -30,10 +30,26 @@ roi-calculator security-compliance services sla soc-integrations status terms th
 SHARED = ["css/public-pages.css", "js/public-live-panels.js"]
 #: The static site also answers without ".html", past the page routes. 302, so browsers do not keep it after a rollback.
 REDIRECTS = {f"/{n}": f"/{n}.html" for n in NAMES}
-PAGES_CONFIG = {
-    **PC.CONFIG, "name": "cdb-apex-public-pages",
-    "routes": [{"pattern": HOST + p, "zone_name": "cyberdudebivash.com"} for p in [f"/{f}*" for f in [f"{n}.html" for n in NAMES] + SHARED] + sorted(REDIRECTS)],
+#: The live blob of every page that this release changes. Pages without one still come from the static site and get their first route.
+PREVIOUS = {
+    "about.html": "46410e33cd932aeb97f617e2b96aa643860adec7",
+    "enterprise-compliance.html": "131c1b27c14daa66ea704fccb6663a5deb6f43ce",
+    "enterprise.html": "08829045a42d7fa741b39a98aea35709b04c07b1",
+    "observability.html": "da78377aabc251d1cb2d21f05656a80cceb49f6b",
+    "platform-capabilities.html": "489de0247d6319c06af4c13e883d70ed6aac6cba",
+    "trust-center.html": "e96b84d69fa760e0eeef1fdd77c24fdb69de9bf1",
 }
+FIRST = ["security-compliance"]
+
+
+def pages_config(names: list[str]) -> dict:
+    paths = [f"/{f}*" for f in [f"{n}.html" for n in names] + SHARED] + sorted(f"/{n}" for n in names)
+    return {**PC.CONFIG, "name": "cdb-apex-public-pages", "routes": [{"pattern": HOST + p, "zone_name": "cyberdudebivash.com"} for p in paths]}
+
+
+PAGES_CONFIG = pages_config(NAMES)
+#: The routes before this release: a rollback applies them first, because the previous version has no file for a page in FIRST.
+PREVIOUS_CONFIG = pages_config([n for n in NAMES if n not in FIRST])
 RELEASES = {
     "pages": {"files": [f"{n}.html" for n in NAMES] + SHARED, "config": PAGES_CONFIG,
               "extra": {"_redirects": "".join(f"{a} {b} 302\n" for a, b in sorted(REDIRECTS.items())), "_headers": PC.EXTRA["_headers"]}},
@@ -61,6 +77,7 @@ def build(source: Path, out: Path) -> None:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(body)
         (out / name / "wrangler.json").write_bytes((json.dumps(release["config"], indent=2) + "\n").encode())
+    (out / "pages" / "wrangler.previous.json").write_bytes((json.dumps(PREVIOUS_CONFIG, indent=2) + "\n").encode())
 
 
 def verify(out: Path) -> None:
@@ -70,24 +87,28 @@ def verify(out: Path) -> None:
         have = {f: PC.blob_sha1((out / name / "assets" / f).read_bytes()) for f in describe(out / name / "assets")}
         if have != want or json.loads((out / name / "wrangler.json").read_text(encoding="utf-8")) != release["config"]:
             raise ReleaseError(f"package {name} differs from the approved one")
+    if json.loads((out / "pages" / "wrangler.previous.json").read_text(encoding="utf-8")) != PREVIOUS_CONFIG:
+        raise ReleaseError("the rollback routes differ from the approved ones")
 
 
 def live(state: str, base: str = f"https://{HOST}") -> dict:
-    """before: no file is the approved one yet and every page answers. after: every file is the approved one."""
+    """before: the last release is live. after: every file is the approved one."""
     approved = pins()
+    first = {f"{n}.html" for n in FIRST}
 
     def file(name: str) -> str | None:
         status, headers, body = fetch("/" + name, base)
-        same = PC.blob_sha1(body) == approved[name]
-        if state == "after":
-            good = status == 200 and same and headers.get("x-content-type-options") == "nosniff"
+        blob = PC.blob_sha1(body)
+        if state == "before" and name in first:
+            good = status == 200 and blob != approved[name]
         else:
-            good = not same and status == (404 if name in SHARED else 200)
+            want = PREVIOUS.get(name, approved[name]) if state == "before" else approved[name]
+            good = status == 200 and blob == want and headers.get("x-content-type-options") == "nosniff"
         return None if good else f"/{name}: status {status}, not the expected {state} file"
 
     def redirect(item: tuple[str, str]) -> str | None:
         status, headers, _ = fetch(item[0], base)
-        good = status == 200 if state == "before" else status == 302 and headers.get("location") in (item[1], base + item[1])
+        good = status == 200 if state == "before" and item[0][1:] in FIRST else status == 302 and headers.get("location") in (item[1], base + item[1])
         return None if good else f"{item[0]}: status {status}, not the expected {state} answer"
 
     def neighbour(item: tuple[str, int]) -> str | None:
@@ -124,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     except (ReleaseError, OSError, ValueError) as err:
         print(f"BLOCKED: {err}", file=sys.stderr)
         return 1
-    print(f"OK {len(pins())} files, {len(REDIRECTS)} new redirects")
+    print(f"OK {len(pins())} files, {len(REDIRECTS)} redirects")
     return 0
 
 
