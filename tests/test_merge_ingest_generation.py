@@ -26,7 +26,7 @@ def row(n: int, hours: float = 5, **extra) -> dict:
     cve = f"CVE-2026-{20000 + n}"
     return {"id": f"intel--{n:024x}", "stix_id": f"intel--{n:024x}", "title": f"Vendor {n} product {n} flaw {cve}", "description": f"Report {n} on {cve}",
             "severity": "HIGH", "risk_score": 6.0, "source": "SecurityAffairs", "feed_source": "SecurityAffairs", "source_name": "securityaffairs.com",
-            "source_url": f"https://securityaffairs.com/{n}/report", "cve_id": cve, "cve_ids": [cve], "tlp": "TLP:CLEAR",
+            "source_url": f"https://site{n}.example/report", "cve_id": cve, "cve_ids": [cve], "tlp": "TLP:CLEAR",
             "published_at": stamp(hours), "timestamp": stamp(hours), "publication_timestamp": stamp(hours), "processed_at": stamp(hours - 1),
             "retrieval_timestamp": stamp(hours - 1), "content_hash": hashlib.sha256(str(n).encode()).hexdigest(), "trust_score": 6.0,
             "evidence_count": 1, "evidence_basis": ["captured_rss_entry"], **extra}
@@ -40,7 +40,8 @@ def kev(n: int) -> dict:
 def host(tmp_path):
     repo, state = tmp_path / "repo", tmp_path / "state"
     (repo / "api").mkdir(parents=True)
-    (repo / "scripts").symlink_to(REPO / "scripts")
+    for name in ("scripts", "ops", "agent", "data"):
+        (repo / name).symlink_to(REPO / name)
 
     def setup(feed, collected):
         (repo / "api" / "feed.json").write_text(json.dumps(feed))
@@ -76,13 +77,48 @@ def test_new_rows_are_added_and_nothing_is_lost(host, tmp_path, capsys):
 
 def test_cap_keeps_every_cisa_row_and_the_newest_others(monkeypatch):
     monkeypatch.setattr(M, "CAP", 4)
-    out, r = M.merge([kev(1), kev(2), row(3, 300)], [row(4, 5), row(5, 6), row(6, 7)], NOW)
-    assert {i["id"] for i in out} == {kev(1)["id"], kev(2)["id"], row(4)["id"], row(5)["id"]} and (r["added"], r["dropped_over_cap"]) == (2, 2)
+    out, r = M.merge([kev(1), kev(2), row(3, 450)], [row(4, 5), row(5, 6), row(6, 7)], NOW, REPO)
+    assert {i["id"] for i in out} == {kev(1)["id"], kev(2)["id"], row(4)["id"], row(5)["id"]} and (r["added"], r["dropped_over_cap"]) == (2, 1)
+
+
+def test_missing_trust_is_filled_only_from_the_registry_and_only_on_captured_rows():
+    def bare(n, **extra):
+        item = row(n, content_hash_scope="rss_entry_fields_sha256", **extra)
+        del item["trust_score"]
+        return item
+    rows = [bare(1), bare(2, source_name="unknown.example"), bare(3, content_hash=""), row(4, trust_score=1.0)]
+    assert M.restore_trust(rows, REPO) == 1
+    assert rows[0]["trust_score"] == 6.04 and "trust_score" not in rows[1] and "trust_score" not in rows[2] and rows[3]["trust_score"] == 1.0
+    with pytest.raises(M.Refused):
+        M.restore_trust(rows, REPO / "tests")
+
+
+def test_collector_names_become_public_names_and_one_cve_is_listed_once():
+    def api(n, host, **extra):
+        item = row(n, source_name=host, cves=["CVE-2026-29999"], title=f"Library {n} path traversal", evidence_basis=["captured_x_api"], **extra)
+        return {k: v for k, v in item.items() if k not in ("source", "cve_id", "cve_ids")}
+    out, r = M.merge([kev(1), kev(2), row(3)], [api(11, "nvd.nist.gov", hours=1), api(12, "github.com")], NOW, REPO)
+    new = [i for i in out if i["cve_id"] == "CVE-2026-29999"]
+    assert [(i["source"], i["cve_ids"]) for i in new] == [("github.com", ["CVE-2026-29999"])] and (r["added"], r["duplicates"]) == (1, 1)
+
+
+def test_one_large_source_cannot_flood_the_feed():
+    nvd = [row(1000 + n, source_url=f"https://nvd.nist.gov/vuln/detail/CVE-2026-{21000 + n}", source_name="nvd.nist.gov") for n in range(400)]
+    out, r = M.merge([row(n, 450) for n in range(100)], nvd + [row(500 + n) for n in range(20)], NOW, REPO)
+    share = sum("nvd.nist.gov" in i["source_url"] for i in out) / len(out)
+    assert 0.4 < share <= 0.45 and r["waiting_for_balance"] == 400 - (r["added"] - 20) and r["dropped_over_cap"] == 0
+
+
+def test_the_sealed_collector_folder_includes_the_trust_registry(tmp_path):
+    """Root cause of the empty feed: without the registry every captured record was stored without trust_score."""
+    from ops.portable_pipeline import workspace
+    workspace.prepare(REPO, "HEAD", tmp_path / "ws")
+    assert (tmp_path / "ws" / "data" / "quality" / "source_trust_scores.json").is_file() and workspace.verify(tmp_path / "ws")["ok"]
 
 
 @pytest.mark.parametrize("damage", ["hold", "changed", "empty", "raced", "no-state"])
 def test_refuses_without_writing(host, tmp_path, capsys, monkeypatch, damage):
-    repo, state = host([kev(1)], [row(4)])
+    repo, state = host([kev(1), kev(2), row(3)], [row(4)])
     path = repo / "api" / "feed.json"
     if damage == "hold":
         (state / "HOLD.json").write_text("{}")
@@ -94,7 +130,7 @@ def test_refuses_without_writing(host, tmp_path, capsys, monkeypatch, damage):
         (state / "state" / "current.json").unlink()
     else:
         real = M.merge
-        monkeypatch.setattr(M, "merge", lambda *a: (real(*a), path.write_text(json.dumps([kev(1), kev(2)])))[0])
+        monkeypatch.setattr(M, "merge", lambda *a: (real(*a), path.write_text(json.dumps([kev(1)])))[0])
     code, r = run(capsys, "apply", "--repo", repo, "--state-dir", state, "--backup-dir", tmp_path / "b")
     assert code == 4 and r["refused"] and not r["written"] and row(4)["id"] not in path.read_text()
 
@@ -124,7 +160,7 @@ def test_a_collected_article_reaches_the_public_feed(host, tmp_path, capsys, mon
     sys.modules["config"].RSS_FEEDS = [url]
     items = ing.ingest_rss_feeds(ing.FeedState(tmp_path / "cursor.json"))
     assert len(items) == 1
-    repo, state = host([row(3, 450)], items)
+    repo, state = host([kev(1), kev(2), row(3, 450)], items)
     code, r = run(capsys, "apply", "--repo", repo, "--state-dir", state, "--backup-dir", tmp_path / "b")
     assert (code, r["added"]) == (0, 1), r
     finalize_public_feed(repo)
@@ -133,6 +169,7 @@ def test_a_collected_article_reaches_the_public_feed(host, tmp_path, capsys, mon
 
 def test_preview_script_pins_the_committed_tool_and_only_previews():
     text = (REPO / "ops" / "local_publisher" / "Invoke-FeedMergePreview.ps1").read_text(encoding="utf-8")
-    tool = (REPO / "scripts" / "merge_ingest_generation.py").read_bytes()
-    assert hashlib.sha1(b"blob %d\0" % len(tool) + tool).hexdigest() in text
+    for name in ("scripts/merge_ingest_generation.py", "agent/p0_r39_evidence.py", "data/quality/source_trust_scores.json"):
+        body = (REPO / name).read_bytes()
+        assert f'"{name}": "{hashlib.sha1(b"blob %d" % len(body) + bytes(1) + body).hexdigest()}"' in text
     assert "$Tool preview" in text and "$Tool apply" not in text
