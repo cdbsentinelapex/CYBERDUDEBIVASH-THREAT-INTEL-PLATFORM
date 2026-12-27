@@ -54,14 +54,14 @@ HOMEPAGE_RELEASE = "R12"
 PREVIOUS_HOMEPAGE = "92f5551624729f79fa45a2ab6fb85f39958b276a"
 
 #: Pages approved since the last deployment, with the blob that is live until the next one. The release check uses it for its "before" state.
-PREVIOUS_LIVE: Dict[str, str] = {"api-docs.html": "ace55df71bd16e72537e170e500fc33a68a8c2a4"}
+PREVIOUS_LIVE: Dict[str, str] = {"pricing.html": "7e99e94070ca66a3eeb42f28b4314b10abc821a0"}
 
 #: The R11 blob of every page, other than the homepage, that was corrected later.
 R11_REPLACED: Dict[str, str] = {"pricing.html": "141bcd7b479b01d7cb89476e571778aa55f3b13d", "get-api-key.html": "a4283d67778fb4837149082e9bca0f41e322fb17", "api-docs.html": "be8c8c41cc45d983e9e2acdd2832cc3bdaee675b"}
 
 APPROVED: Dict[str, str] = {
     "public.html": "73cd7ad019cb33220f608bdc310899753376cd2a",
-    "pricing.html": "7e99e94070ca66a3eeb42f28b4314b10abc821a0",
+    "pricing.html": "502e11b443921fe003e77769bf07ae675a939fa5",
     "get-api-key.html": "ac96a29b974d15da078ad5d55887f87a4a1584af",
     "contact-enterprise.html": "b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e",
     "upgrade.html": "5c99aaf3f84251a48e83bb0f86fc285f57b923ac",

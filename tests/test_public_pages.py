@@ -94,7 +94,7 @@ def test_documentation_names_only_calls_that_exist():
     workers = REPO / "workers"
     source = "".join(p.read_text(encoding="utf-8") for w in ("intel-gateway", "revenue-engine")
                      for p in (workers / w / "src").rglob("*.js") if "__tests__" not in p.parts)
-    for name in ("docs/index", "docs/quickstart", "docs/faq", "mssp", "onboarding"):
+    for name in ("docs/index", "docs/quickstart", "docs/faq", "mssp", "mssp-partner-onboarding", "onboarding"):
         html = page(name)
         calls = {c.split("TENANT_ID")[0].rstrip("/.") for c in re.findall(r"/api/[\w./-]+", html)}
         assert not [c for c in calls if c not in source], name
@@ -117,6 +117,12 @@ def test_onboarding_page_works_and_partner_page_matches_the_plan():
     assert not re.search(r"per-client API keys|separate data pipelines|Full API access per tenant|24/7|Under 24 Hours", partner, re.I)
     starter = partner.split("MSSP STARTER")[1].split("MSSP PRO")[0]
     assert '<li class="no">Client tenants</li>' in starter
+    guide = page("mssp-partner-onboarding")
+    pricing = (REPO / "pricing.html").read_text(encoding="utf-8")
+    for text in (guide, pricing):
+        assert "clients do not receive their own API keys" in text.replace("Clients do", "clients do")
+        assert not re.search(r"48.hour|250|per-tenant API key|partner portal|admin panel|sub-tenant|live in 48", re.sub(r"<style.*?</style>|<script.*?</script>", "", text, flags=re.S), re.I)
+    assert '"logic":"AND"' in guide and "$999 a month" in guide and "$9,990 a year" in guide
 
 
 def test_demo_samples_use_reserved_example_values():
@@ -131,9 +137,9 @@ def package(tmp_path):
 
 
 def test_package_is_exact_and_detects_changes(package, tmp_path):
-    assert len(PP.NAMES) == 47 and set(PP.pins()) == {f for r in PP.RELEASES.values() for f in r["files"]}
+    assert len(PP.NAMES) == 48 and set(PP.pins()) == {f for r in PP.RELEASES.values() for f in r["files"]}
     routes = [r["pattern"] for r in PP.PAGES_CONFIG["routes"]]
-    assert len(routes) == len(set(routes)) == 98 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
+    assert len(routes) == len(set(routes)) == 100 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
     assert all(re.fullmatch(re.escape(PP.HOST) + r"/[\w/-]+(\.(html|css|js)\*)?", r) for r in routes)      # never a whole folder or the API
     (package / "pages" / "assets" / "kev.html").write_bytes(b"x")
     with pytest.raises(PP.ReleaseError):
@@ -196,7 +202,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=fc288ff0-305f-4211-9ab5-22f7701392e5; NEW=11111111-2222-3333-4444-555555555555
+OLD=9a2439ed-56bd-45e2-a479-65d180f6d1ed; NEW=11111111-2222-3333-4444-555555555555
 case "$*" in
   *"status --name cdb-apex-public-pages"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
   *"versions upload"*) [ -n "$FAIL_UPLOAD" ] && exit 1; echo "Version ID: $NEW";;

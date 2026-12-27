@@ -49,7 +49,7 @@ R11_PROMOTED = {   # the owner-approved R11 promotion (decisions C and B): eight
     "contact-enterprise.html": "b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e",
     "get-api-key.html": "ac96a29b974d15da078ad5d55887f87a4a1584af",    # contracted support time; the R11 blob is in CB.R11_REPLACED
     "login.html": "08a3758211d245b6ae4b74a91975d97a0ad830a3",
-    "pricing.html": "7e99e94070ca66a3eeb42f28b4314b10abc821a0",    # limits corrected after R12; the R11 blob is in CB.R11_REPLACED
+    "pricing.html": "502e11b443921fe003e77769bf07ae675a939fa5",    # limits, then the MSSP plan description corrected after R12; the R11 blob is in CB.R11_REPLACED
     "public.html": "73cd7ad019cb33220f608bdc310899753376cd2a",    # R12 homepage with the fix-by timeline; the R11 blob is CB.PREVIOUS_HOMEPAGE
     "upgrade.html": "5c99aaf3f84251a48e83bb0f86fc285f57b923ac",
 }
@@ -60,7 +60,7 @@ def test_the_approved_inventory_is_exactly_the_owner_approved_r11_table_and_r10_
     assert all(len(v) == 40 and set(v) <= set("0123456789abcdef") for v in CB.APPROVED.values())
     assert (CB.RELEASE, CB.WORKER) == ("R11", "cdb-apex-public-showcase")
     assert (CB.HOMEPAGE_RELEASE, CB.PREVIOUS_HOMEPAGE) == ("R12", "92f5551624729f79fa45a2ab6fb85f39958b276a")
-    assert CB.PREVIOUS_LIVE == {"api-docs.html": "ace55df71bd16e72537e170e500fc33a68a8c2a4"}
+    assert CB.PREVIOUS_LIVE == {"pricing.html": "7e99e94070ca66a3eeb42f28b4314b10abc821a0"}
     assert CB.R11_REPLACED == {"pricing.html": "141bcd7b479b01d7cb89476e571778aa55f3b13d", "get-api-key.html": "a4283d67778fb4837149082e9bca0f41e322fb17",
                                "api-docs.html": "be8c8c41cc45d983e9e2acdd2832cc3bdaee675b"}
     assert CB.PREVIOUS_RELEASE["release"] == "R10" and CB.PREVIOUS_RELEASE["approved"] == HANDOVER   # rollback target, verbatim from the owner's R10 handover

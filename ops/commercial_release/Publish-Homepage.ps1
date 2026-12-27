@@ -4,7 +4,7 @@
 param(
     [string]$Sha = 'd38efd45a8167d2182e5868b3a8610d618cdf911',
     [string]$Digest = 'ab4e087b30d47e96daf45b96360452a98b2b3145d5ec79b71b534ed42d310045',
-    [string]$ExpectedLive = 'e88c7f7d-1736-447a-ace3-6d3a8cd9fea9',
+    [string]$ExpectedLive = '2d30bb75-50ea-47ef-99ec-6c0af3b8943b',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
 )

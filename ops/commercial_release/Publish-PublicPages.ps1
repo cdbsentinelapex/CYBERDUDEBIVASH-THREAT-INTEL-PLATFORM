@@ -1,9 +1,9 @@
-# Publish the corrected public pages: a new version of the Worker that serves 47 pages with their shared style and script.
+# Publish the corrected public pages: a new version of the Worker that serves 48 pages with their shared style and script.
 # Goes back to the previous version and routes by itself if the live check fails. Uses no Git: it downloads the files at one commit and checks each against a pinned hash.
 # Needs PowerShell 7, Python 3, Node.js. -CheckOnly stops before the upload. To paste it into a console, wrap the whole file in & { ... }.
 param(
     [string]$Sha = '283c1577256656257a2c1c0cee7872099aa0f2fb',
-    [string]$ExpectedLive = 'fc288ff0-305f-4211-9ab5-22f7701392e5',
+    [string]$ExpectedLive = '9a2439ed-56bd-45e2-a479-65d180f6d1ed',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
 )
