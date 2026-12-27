@@ -12,7 +12,7 @@
 [CmdletBinding()]
 param(
     [switch]$Apply, [switch]$NewCredential, [switch]$Undo,
-    [string]$Sha = '0000000000000000000000000000000000000000',
+    [string]$Sha = '3f3a187f378ee543c763ef3580a43b2dca006d30',
     [string]$Ops = 'C:\CDB\ops',
     [string]$Python = 'C:\Program Files\CDB-APEX-Python314\python.exe',
     [string]$SourceDir = ''    # for the automated test
