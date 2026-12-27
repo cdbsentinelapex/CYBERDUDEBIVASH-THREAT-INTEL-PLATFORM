@@ -377,6 +377,87 @@
       "source": "none located",
       "action": "REMOVED 2026-12-26. Service promises follow sla.html.",
       "finding": "The service level agreement holds no advisory promise and states 500 ms for Enterprise and MSSP."
+    },
+    {
+      "claim": "Operational controls without evidence",
+      "variants": [
+        "45-stage CI/CD",
+        "45+ CI stages",
+        "45+ automated validation stages",
+        "alerts on-call engineer",
+        "Daily config backups",
+        "Automated pipeline restart",
+        "Anomalous API usage detection",
+        "tested quarterly",
+        "GitHub Actions runners (hosted)",
+        "backed up by a scheduled"
+      ],
+      "appeared_on": [
+        "security-compliance.html",
+        "reference-architecture.html",
+        "trust-center.html",
+        "enterprise-procurement-pack.html"
+      ],
+      "classification": "UNVERIFIED",
+      "source": "none located",
+      "action": "REMOVED 2026-12-27. Replaced with the release checks and scheduled publication as implemented.",
+      "finding": "No record supports these statements as descriptions of current operations."
+    },
+    {
+      "claim": "Security test and header grades",
+      "variants": [
+        "A+ Security Headers",
+        "TLS 1.3 enforced",
+        "53 CI workflows",
+        "53 Workflows",
+        "Annual VAPT Policy",
+        "Most recent internal security audit",
+        "blind SQLi patterns blocked",
+        "TruffleHog, GitGuardian"
+      ],
+      "appeared_on": [
+        "trust-center.html",
+        "enterprise-procurement-pack.html"
+      ],
+      "classification": "UNVERIFIED",
+      "source": "none located",
+      "action": "REMOVED 2026-12-27. Replaced with the measured settings.",
+      "finding": "Measured 2026-12-27: TLS 1.2 is the minimum version, header sets differ between static pages and the gateway, and no test or audit report was located."
+    },
+    {
+      "claim": "ISO 27001 progress and certification date",
+      "variants": [
+        "certification targeted Q1 2027",
+        "Gap analysis completed",
+        "Formal certification audit on roadmap",
+        "ISMS implementation in progress"
+      ],
+      "appeared_on": [
+        "enterprise-procurement-pack.html",
+        "security-compliance.html"
+      ],
+      "classification": "UNVERIFIED",
+      "source": "none located",
+      "action": "REMOVED 2026-12-27. Pages say: controls mapped, not certified.",
+      "finding": "No audit engagement or gap analysis record was located."
+    },
+    {
+      "claim": "Fixed source, volume and rule latency figures",
+      "variants": [
+        "74 Feeds",
+        "74 threat feeds",
+        "66 additional curated threat feeds",
+        "500+/day",
+        "Outperforms traditional 14-day"
+      ],
+      "appeared_on": [
+        "enterprise-procurement-pack.html",
+        "security-compliance.html"
+      ],
+      "classification": "UNVERIFIED",
+      "source": "none located",
+      "action": "REMOVED 2026-12-27. Do not republish without a measured source.",
+      "finding": "The current set and its number of active sources are published by /api/platform/stats; none of these figures could be derived from it."
     }
   ],
 

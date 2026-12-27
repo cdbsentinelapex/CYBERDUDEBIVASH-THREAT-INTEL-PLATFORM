@@ -2,7 +2,7 @@
 """The corrected public pages as assets-only Workers (no code, bindings, secrets or schedule). Never deploys.
 
 The static site was last built on 7 December 2026. Two Workers answer for the pages that changed since:
-  pages        39 topic, product and policy pages with their shared style and script (cdb-apex-public-pages)
+  pages        40 topic, product and policy pages with their shared style and script (cdb-apex-public-pages)
   corrections  dashboard and executive briefing; an existing Worker (page_corrections.py)
 
   build   read the files from a source folder, check them against public_pages_pins.json, write one package folder for each Worker
@@ -24,7 +24,7 @@ from ops.malware_titan.static_release import HOST, ReleaseError, describe, fetch
 
 PINS = Path(__file__).with_name("public_pages_pins.json")
 NAMES = """about advisories alternative-to-mandiant alternative-to-recorded-future compare compliance cves demo developer-portal editorial-policy
-enterprise enterprise-compliance enterprise-homepage enterprise-knowledge-center enterprise-pricing enterprise-use-cases global-deployment
+enterprise enterprise-compliance enterprise-homepage enterprise-knowledge-center enterprise-pricing enterprise-procurement-pack enterprise-use-cases global-deployment
 integration-catalog iocs kev methodology mssp observability onboarding partner platform-capabilities ransomware reference-architecture
 roi-calculator security-compliance services sla soc-integrations status terms threat-actors threats trust-center vulnerabilities""".split()
 SHARED = ["css/public-pages.css", "js/public-live-panels.js"]
@@ -32,14 +32,13 @@ SHARED = ["css/public-pages.css", "js/public-live-panels.js"]
 REDIRECTS = {f"/{n}": f"/{n}.html" for n in NAMES}
 #: The live blob of every page that this release changes. Pages without one still come from the static site and get their first route.
 PREVIOUS = {
-    "about.html": "46410e33cd932aeb97f617e2b96aa643860adec7",
-    "enterprise-compliance.html": "131c1b27c14daa66ea704fccb6663a5deb6f43ce",
-    "enterprise.html": "08829045a42d7fa741b39a98aea35709b04c07b1",
-    "observability.html": "da78377aabc251d1cb2d21f05656a80cceb49f6b",
-    "platform-capabilities.html": "489de0247d6319c06af4c13e883d70ed6aac6cba",
-    "trust-center.html": "e96b84d69fa760e0eeef1fdd77c24fdb69de9bf1",
+    "about.html": "f5df4d6ca60ca55b5f3e020b01343fd129f2a12a",
+    "compliance.html": "bf2127b9918a0973df9c82957005d6dd1c4f6ef2",
+    "reference-architecture.html": "048a013b9f23beaf44cfcfc24f26b8ecc30a1bfa",
+    "security-compliance.html": "b2213b2adca24d4ef4cbd2c3bb39ddcf4c28de12",
+    "trust-center.html": "62b3fd84a36cf91dd8d38a17e265e755845813c9",
 }
-FIRST = ["security-compliance"]
+FIRST = ["enterprise-procurement-pack"]
 
 
 def pages_config(names: list[str]) -> dict:

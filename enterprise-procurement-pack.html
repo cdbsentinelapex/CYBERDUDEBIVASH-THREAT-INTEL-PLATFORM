@@ -15,7 +15,7 @@
   --bg:#050c18;--bg2:#090f1e;--bg-card:#0b1422;
   --border:#162030;--border-bright:rgba(0,212,170,0.25);
   --accent:#00d4aa;--accent2:#06b6d4;
-  --text:#e2e8f0;--muted:#64748b;
+  --text:#e2e8f0;--muted:#94a3b8;
   --green:#10b981;--amber:#f59e0b;--red:#ef4444;
   --font-mono:'Courier New',monospace;
 }
@@ -92,7 +92,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .sla-table tr:last-child td{border-bottom:none;}
 
 /* ── CODE BLOCK ── */
-.code-block{background:#030e1a;border:1px solid var(--border);border-radius:6px;padding:18px 22px;font-family:var(--font-mono);font-size:11px;color:rgba(0,212,170,0.85);line-height:1.8;overflow-x:auto;margin:16px 0;}
+.code-block{background:#030e1a;border:1px solid var(--border);border-radius:6px;padding:18px 22px;font-family:var(--font-mono);font-size:11px;color:rgba(0,212,170,0.85);line-height:1.8;overflow-x:auto;margin:16px 0;white-space:pre;}
 
 /* ── CTA STRIP ── */
 .cta-strip{background:linear-gradient(135deg,rgba(0,212,170,0.07),rgba(6,182,212,0.04));border:1px solid var(--border-bright);border-radius:8px;padding:36px 32px;text-align:center;margin-bottom:40px;}
@@ -117,6 +117,9 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
 footer a:hover{color:var(--accent);}
 
 @media(max-width:640px){
+  .code-block,.info-card{min-width:0;max-width:100%;}
+  [style*="grid-template-columns"]>*{min-width:0;}
+  [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr!important;}
   nav{padding:12px 16px;}
   .nav-links{display:none;}
   .page-wrap{padding:32px 16px;}
@@ -125,6 +128,8 @@ footer a:hover{color:var(--accent);}
   .qa-q{width:35%;}
 }
 </style>
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
+<link rel="stylesheet" href="/css/public-pages.css">
 </head>
 <body>
 
@@ -150,7 +155,7 @@ footer a:hover{color:var(--accent);}
   <p>Security questionnaire responses, SLA commitments, compliance attestations, API architecture brief, and RFP response template — ready for your procurement team.</p>
   <div class="hero-meta">
     <span><span class="dot"></span> Document Version: v201.0</span>
-    <span><span class="dot" style="background:var(--accent);"></span> Updated: August 2026</span>
+    <span><span class="dot" style="background:var(--accent);"></span> Updated: December 2026</span>
     <span><span class="dot" style="background:var(--amber);"></span> Applicable Tiers: Enterprise · MSSP PRO</span>
   </div>
 </div>
@@ -199,22 +204,22 @@ footer a:hover{color:var(--accent);}
       <div class="info-card green">
         <div class="ic-label">Version</div>
         <div class="ic-val">v201.0</div>
-        <div class="ic-desc">Current production release. CI/CD pipeline with 45+ automated validation stages and daily deployments.</div>
+        <div class="ic-desc">Current production release. The feed is published several times a day.</div>
       </div>
       <div class="info-card cyan">
         <div class="ic-label">Intelligence Sources</div>
-        <div class="ic-val">74 Feeds</div>
-        <div class="ic-desc">CISA, MITRE ATT&amp;CK, NVD, AlienVault OTX, Abuse.ch, Shodan, GreyNoise, NCSC UK, and 66 additional curated threat feeds.</div>
+        <div class="ic-val">Public sources</div>
+        <div class="ic-desc">CISA KEV and advisories, NVD, MITRE ATT&amp;CK, FIRST EPSS, GitHub Security Advisories, OpenPhish, ransomware.live and public vendor and CERT feeds.</div>
       </div>
       <div class="info-card green">
         <div class="ic-label">Advisory Volume</div>
-        <div class="ic-val">500+/day</div>
-        <div class="ic-desc">Processed, enriched, and scored daily. 2,600+ total reports published.</div>
+        <div class="ic-val">Published live</div>
+        <div class="ic-desc">The number of advisories in the current set and its publication time are shown on the <a href="/threats.html">threats page</a> and at /api/platform/stats.</div>
       </div>
       <div class="info-card cyan">
-        <div class="ic-label">IOC-to-Detection</div>
-        <div class="ic-val">&lt; 6 Hours</div>
-        <div class="ic-desc">From raw feed ingestion to Sigma/KQL rule publication. Outperforms traditional 14-day analyst workflows.</div>
+        <div class="ic-label">Detection Rules</div>
+        <div class="ic-val">Sigma / KQL</div>
+        <div class="ic-desc">Provided where an advisory holds enough evidence to write a rule. Not every advisory has one.</div>
       </div>
       <div class="info-card amber">
         <div class="ic-label">Delivery Model</div>
@@ -228,7 +233,7 @@ footer a:hover{color:var(--accent);}
   <div class="pack-section section-anchor" id="sec-security-qa">
     <div class="section-label">Section 02</div>
     <div class="section-title">Security Questionnaire — Pre-filled Responses</div>
-    <div class="section-desc">Standard CAIQ / SIG Lite / NIST-aligned security questions, answered from the controls the platform implements today (reviewed 2026-10-01). Confirm any answer you rely on with bivash@cyberdudebivash.com.</div>
+    <div class="section-desc">Standard CAIQ / SIG Lite / NIST-aligned security questions, answered from the controls the platform implements today (reviewed 2026-12-27). Confirm any answer you rely on with bivash@cyberdudebivash.com.</div>
 
     <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:16px;">
       <table class="qa-table" style="background:transparent;">
@@ -258,7 +263,7 @@ footer a:hover{color:var(--accent);}
 
         <tr>
           <td class="qa-q">Is data encrypted in transit?</td>
-          <td class="qa-a"><span class="badge-yes">✓ YES</span><br>HTTPS only, terminated at Cloudflare's edge, with HSTS (max-age=63072000; includeSubDomains; preload). The minimum TLS version follows the Cloudflare zone setting.</td>
+          <td class="qa-a"><span class="badge-yes">✓ YES</span><br>HTTPS only, terminated at Cloudflare's edge, with HSTS (max-age=63072000; includeSubDomains; preload). TLS 1.2 or newer; TLS 1.3 supported.</td>
         </tr>
         <tr>
           <td class="qa-q">Is data encrypted at rest?</td>
@@ -280,8 +285,8 @@ footer a:hover{color:var(--accent);}
           <td class="qa-a"><span class="badge-yes">✓ YES</span><br>Report to <strong>bivash@cyberdudebivash.com</strong> (security.txt, RFC 9116). We acknowledge within 2 business days and give a triage outcome within 7 business days; see the disclosure policy on security-compliance.html. No bug bounty.</td>
         </tr>
         <tr>
-          <td class="qa-q">Is dependency scanning performed in CI/CD?</td>
-          <td class="qa-a"><span class="badge-yes">✓ YES</span><br>Pull requests run secret scanning (TruffleHog, GitGuardian) and a SAST gate (Bandit, Semgrep, Safety and pip-audit for Python dependencies); Dependabot raises GitHub Actions updates. Findings are reported on the pull request.</td>
+          <td class="qa-q">Is dependency scanning performed?</td>
+          <td class="qa-a"><span class="badge-yes">✓ YES</span><br>GitHub Dependabot reports known vulnerabilities in our dependencies. Automated regression tests run before a release.</td>
         </tr>
         <tr>
           <td class="qa-q">Is there a penetration testing schedule?</td>
@@ -292,7 +297,7 @@ footer a:hover{color:var(--accent);}
 
         <tr>
           <td class="qa-q">What is the incident notification SLA for Enterprise customers?</td>
-          <td class="qa-a"><span class="badge-partial">⚡ PARTIAL</span><br>Contracted incident response: 48h email (PRO), 4h email/chat (Enterprise), 1h dedicated (MSSP), per sla.html. A separate notification commitment for security incidents affecting customer data is not yet published; ask bivash@cyberdudebivash.com.</td>
+          <td class="qa-a"><span class="badge-partial">⚡ PARTIAL</span><br>Contracted incident response: 48h email (PRO), 4h email/chat (Enterprise), 1h dedicated (MSSP), per sla.html. Enterprise and MSSP customers affected by a confirmed data breach are notified within 72 hours (trust-center.html).</td>
         </tr>
         <tr>
           <td class="qa-q">Is there a documented incident response plan?</td>
@@ -318,7 +323,7 @@ footer a:hover{color:var(--accent);}
         </tr>
         <tr>
           <td class="qa-q">Are third-party threat intelligence sources vetted?</td>
-          <td class="qa-a"><span class="badge-yes">✓ YES</span><br>Sources are registered in the source fabric and health-probed on every publisher run; stale or failing sources are flagged by the stale-source guard, and published items pass IOC artifact rejection and confidence checks before release.</td>
+          <td class="qa-a"><span class="badge-yes">✓ YES</span><br>Sources are kept in a register with their status and licence class. Items pass indicator artifact rejection and confidence checks, and each advisory names its source.</td>
         </tr>
 
         </tbody>
@@ -334,13 +339,13 @@ footer a:hover{color:var(--accent);}
     <div class="info-grid">
       <div class="info-card green">
         <div class="ic-label">STIX 2.1 / TAXII 2.1</div>
-        <div class="ic-val" style="font-size:16px;">Fully Implemented</div>
-        <div class="ic-desc">All threat intelligence output conforms to OASIS STIX 2.1. TAXII 2.1 server endpoint available on Enterprise tier for automated collection.</div>
+        <div class="ic-val" style="font-size:16px;">Supported</div>
+        <div class="ic-desc">Advisories can be exported as OASIS STIX 2.1 objects. The TAXII 2.1 server delivers collections to paid plans.</div>
       </div>
       <div class="info-card green">
-        <div class="ic-label">MITRE ATT&amp;CK v15</div>
+        <div class="ic-label">MITRE ATT&amp;CK</div>
         <div class="ic-val" style="font-size:16px;">Mapped</div>
-        <div class="ic-desc">Every advisory and detection rule is mapped to MITRE ATT&amp;CK v15 Techniques (Txxxx) and Tactics. Navigator-compatible JSON export available.</div>
+        <div class="ic-desc">Techniques are listed where the source evidence supports them, and checked against the official Enterprise release. Other advisories stay unmapped.</div>
       </div>
       <div class="info-card green">
         <div class="ic-label">NIST CSF 2.0</div>
@@ -349,7 +354,7 @@ footer a:hover{color:var(--accent);}
       </div>
       <div class="info-card green">
         <div class="ic-label">TLP (Traffic Light Protocol)</div>
-        <div class="ic-val" style="font-size:16px;">Compliant</div>
+        <div class="ic-val" style="font-size:16px;">Supported</div>
         <div class="ic-desc">TLP:CLEAR/GREEN/AMBER respected across all distribution channels. TLP:RED is never displayed on public dashboards (TLP spec §2.4). TLP:RED restricted to Enterprise+ API feed only.</div>
       </div>
       <div class="info-card amber">
@@ -359,12 +364,12 @@ footer a:hover{color:var(--accent);}
       </div>
       <div class="info-card amber">
         <div class="ic-label">ISO 27001</div>
-        <div class="ic-val" style="font-size:16px;">Roadmap</div>
-        <div class="ic-desc">ISO 27001 ISMS implementation in progress. Gap analysis completed. Formal certification targeted Q1 2027. ISMS policy documentation available under NDA.</div>
+        <div class="ic-val" style="font-size:16px;">Mapped · Not Certified</div>
+        <div class="ic-desc">Controls are mapped to ISO 27001 Annex A. The platform is not certified and no certification audit is scheduled.</div>
       </div>
       <div class="info-card green">
         <div class="ic-label">GDPR / Data Privacy</div>
-        <div class="ic-val" style="font-size:16px;">Compliant</div>
+        <div class="ic-val" style="font-size:16px;">Self-assessed</div>
         <div class="ic-desc">No PII collected beyond account registration. Data processing limited to threat intelligence (non-personal). Privacy policy available at /privacy.html. Data deletion requests honored within 30 days.</div>
       </div>
       <div class="info-card green">
@@ -467,19 +472,18 @@ footer a:hover{color:var(--accent);}
     <div class="section-title">Architecture &amp; Data Flows</div>
     <div class="section-desc">High-level architecture overview for security review teams.</div>
     <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:28px;margin-bottom:20px;">
-      <div class="code-block">
-SENTINEL APEX — Data Flow Architecture v201.0
+      <div class="code-block">SENTINEL APEX — Data Flow Architecture v201.0
 
 ┌─────────────────────────────────────────────────────────────────────┐
 │  INGESTION LAYER (registered sources, each publisher run)           │
-│  CISA KEV · MITRE ATT&CK · NVD/NVD-CVE · AlienVault OTX           │
-│  Abuse.ch · GreyNoise · Shodan · NCSC UK · MS MSRC · 65 more      │
+│  CISA KEV · NVD · MITRE ATT&CK · FIRST EPSS · GitHub Advisories     │
+│  OpenPhish · ransomware.live · vendor and CERT feeds                │
 └────────────────────────────┬────────────────────────────────────────┘
                              │ Raw advisories + IOCs
                              ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│  AI ENRICHMENT ENGINE (Python, GitHub Actions CI/CD)                │
-│  • CVSS/EPSS scoring          • MITRE ATT&CK v15 mapping           │
+│  AI ENRICHMENT ENGINE (Python, scheduled runs)                      │
+│  • CVSS/EPSS scoring          • MITRE ATT&CK mapping                │
 │  • TLP classification (max TLP:AMBER public)                        │
 │  • Sigma/KQL rule generation                                        │
 │  • IOC deduplication + false-positive scoring                       │
@@ -488,22 +492,22 @@ SENTINEL APEX — Data Flow Architecture v201.0
                              │ Enriched intelligence objects
                              ▼
 ┌───────────────────┐  ┌──────────────────────┐  ┌───────────────────┐
-│  REST API         │  │  STIX 2.1 / TAXII 2.1│  │  Webhook Push     │
-│  JSON responses   │  │  Enterprise endpoint  │  │  SIEM / SOAR      │
-│  API key or JWT   │  │  Collection-based     │  │  Splunk/QRadar/   │
-│                   │  │  pull by Enterprise   │  │  Sentinel/Elastic │
+│  REST API         │  │ STIX 2.1 / TAXII 2.1 │  │  Webhook Push     │
+│  JSON responses   │  │ Collections for paid │  │  SIEM / SOAR      │
+│  API key or JWT   │  │ plans, pulled by the │  │  signed JSON to   │
+│                   │  │ customer             │  │  your endpoint    │
 └───────────────────┘  └──────────────────────┘  └───────────────────┘
          │                        │                        │
          ▼                        ▼                        ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│  CUSTOMER TIER                                                       │
-│  Dashboard UI  ·  API consumer  ·  MSSP white-label multi-tenant   │
+│  CUSTOMER TIER                                                      │
+│  Dashboard UI  ·  API consumer  ·  MSSP white-label multi-tenant    │
 └─────────────────────────────────────────────────────────────────────┘
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px;">
         <div style="font-size:12px;color:var(--muted);line-height:1.7;"><strong style="color:var(--text);">No customer data flows upstream.</strong> The enrichment engine processes only public threat intelligence. Customer API keys, webhook URLs, and account data never leave the platform boundary.</div>
         <div style="font-size:12px;color:var(--muted);line-height:1.7;"><strong style="color:var(--text);">Deployment:</strong> delivered as SaaS only. Private, on-premises and air-gapped instances are not offered; isolated networks can import STIX 2.1 objects pulled over TAXII 2.1.</div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.7;"><strong style="color:var(--text);">CI/CD pipeline</strong> runs 45+ stages, including integrity gates, regression tests and post-deploy canaries; pull requests also run secret scanning and SAST.</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7;"><strong style="color:var(--text);">Releases</strong> are built from reviewed files checked against their hashes, then verified on the live site. A failed live check returns the site to the previous version.</div>
       </div>
     </div>
   </div>
@@ -525,8 +529,7 @@ SENTINEL APEX — Data Flow Architecture v201.0
         </div>
       </div>
       <p style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:12px;">Key Endpoints</p>
-      <div class="code-block">
-GET /api/v1/intel/latest.json   — Latest advisories (masked fields for FREE)
+      <div class="code-block">GET /api/v1/intel/latest.json   — Latest advisories (masked fields for FREE)
 GET /api/feed.json               — Same feed, single file
 GET /api/v1/ioc/enriched         — Full IOC values (PRO and above)
 GET /api/v1/ioc/lookup?value=…   — Look up one indicator
@@ -606,17 +609,17 @@ DATE: [INSERT DATE]
 SECTION: THREAT INTELLIGENCE COVERAGE
 ─────────────────────────────────────────────────────────────────
 Q: How many threat intelligence sources does the platform integrate?
-A: Registered public and vendor sources including CISA KEV,
-   MITRE ATT&CK v15, NVD, AlienVault OTX and Abuse.ch, each
-   health-probed on every publisher run.
+A: Public sources including CISA KEV, NVD, MITRE ATT&CK, FIRST EPSS,
+   GitHub Security Advisories, OpenPhish, ransomware.live, and
+   vendor and CERT feeds. Each advisory names its source.
 
 Q: What is the IOC-to-detection latency?
-A: Detection rules are generated in the same publisher run that
-   ingests the advisory; publisher runs land several times a day.
+A: The feed is published several times a day. Detection rules are
+   provided where an advisory holds enough evidence for one.
 
 Q: What threat intelligence standards are supported?
 A: STIX 2.1 (export), TAXII 2.1 (pull endpoint, Enterprise+),
-   MITRE ATT&CK v15 technique mapping, TLP:CLEAR/GREEN/AMBER
+   MITRE ATT&CK technique mapping, TLP:CLEAR/GREEN/AMBER
    classification, CVSS v3.1 + EPSS scoring.
 
 ─────────────────────────────────────────────────────────────────
@@ -702,7 +705,7 @@ Enterprise Portal:  https://intel.cyberdudebivash.com/enterprise.html
       <div class="info-card cyan">
         <div class="ic-label">Security &amp; Compliance</div>
         <div class="ic-val" style="font-size:15px;">bivash@cyberdudebivash.com</div>
-        <div class="ic-desc">Security questionnaire review, audit report requests (NDA required), CISO-to-CISO briefings.</div>
+        <div class="ic-desc">Security questionnaire review, SOC 2 readiness summary requests (NDA required), CISO-to-CISO briefings.</div>
       </div>
       <div class="info-card cyan">
         <div class="ic-label">Phone / WhatsApp</div>
@@ -735,7 +738,7 @@ Enterprise Portal:  https://intel.cyberdudebivash.com/enterprise.html
   <a href="/privacy.html">Privacy</a>
   <a href="/terms.html">Terms</a>
   <p style="margin-top:16px;">© 2026 CYBERDUDEBIVASH® SENTINEL APEX v201.0 &nbsp;&middot;&nbsp; GSTIN: 21ARKPN8270G1ZP</p>
-</footer>
+<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 
 </body>
 </html>
