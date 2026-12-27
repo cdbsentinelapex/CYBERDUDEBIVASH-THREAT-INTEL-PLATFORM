@@ -468,7 +468,7 @@
       "classification": "MEASURED",
       "source": "sla.html tier-by-tier commitment table, and /status.html for live data",
       "measurement_window": "rolling 30 days",
-      "denominator": "successful API health-check responses from three independent monitoring locations",
+      "denominator": "successful API health-check responses, made by the automated uptime monitor from one location",
       "collection_method": "Automated health checks; planned maintenance announced 72h ahead is excluded. Credits claimable within 30 days via the documented procedure.",
       "finding": "This is a real contractual commitment with a defined measurement method and a credit remedy, not marketing garnish. sla.html deliberately points to the live status page rather than quoting a static availability figure.",
       "action": "RETAINED. Deliberately not withdrawn. Note this differs from the Labs storefront, which publishes no uptime SLA for its own tool/API surface — they are different products."
