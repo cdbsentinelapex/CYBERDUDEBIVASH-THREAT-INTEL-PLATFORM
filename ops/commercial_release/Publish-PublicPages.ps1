@@ -1,9 +1,9 @@
-# Publish the corrected public pages: a new version of the Worker that serves 43 pages with their shared style and script.
+# Publish the corrected public pages: a new version of the Worker that serves 44 pages with their shared style and script.
 # Goes back to the previous version and routes by itself if the live check fails. Uses no Git: it downloads the files at one commit and checks each against a pinned hash.
 # Needs PowerShell 7, Python 3, Node.js. -CheckOnly stops before the upload. To paste it into a console, wrap the whole file in & { ... }.
 param(
-    [string]$Sha = '6fe1b426b839ac4de90ddc6c196df335639db53b',
-    [string]$ExpectedLive = '11f9bf42-4338-4c50-91a6-5faa4fb3aa00',
+    [string]$Sha = '2e971e1b687dd6ea5b23b1c327c4f2534651701e',
+    [string]$ExpectedLive = 'f23969e5-5f17-4eb1-ac86-ea65af858734',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
 )
@@ -26,8 +26,8 @@ TOOL = {
     "ops/malware_titan/__init__.py": "ed9e88bbd98f2f0fa293bb67fee9b6b1fcd85a47",
     "ops/malware_titan/static_release.py": "844b5c43a0a5418584e7d59b4c4a788a3c4fb674",
     "ops/commercial_release/page_corrections.py": "8841e9f5d8a478fb103c2ff2d47596c93d5d6035",
-    "ops/commercial_release/public_pages.py": "3185566ce2a9b7159f738242437940d08a0424d4",
-    "ops/commercial_release/public_pages_pins.json": "dd89d9a1d258f125a6407fc77ff545c1cf275ff5",
+    "ops/commercial_release/public_pages.py": "f8980989a7e8964ef67a34f3e38e46c8c87f7850",
+    "ops/commercial_release/public_pages_pins.json": "fa11fd98e9cf9f87be0f1e51e358ebf504d203bc",
 }
 def get(item):
     rel, want = item
