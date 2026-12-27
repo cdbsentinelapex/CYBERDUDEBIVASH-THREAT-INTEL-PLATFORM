@@ -2,7 +2,7 @@
 """The corrected public pages as assets-only Workers (no code, bindings, secrets or schedule). Never deploys.
 
 The static site was last built on 7 December 2026. Two Workers answer for the pages that changed since:
-  pages        43 topic, product and policy pages with their shared style and script (cdb-apex-public-pages)
+  pages        44 topic, product and policy pages with their shared style and script (cdb-apex-public-pages)
   corrections  dashboard and executive briefing; an existing Worker (page_corrections.py)
 
   build   read the files from a source folder, check them against public_pages_pins.json, write one package folder for each Worker
@@ -25,17 +25,16 @@ from ops.malware_titan.static_release import HOST, ReleaseError, describe, fetch
 PINS = Path(__file__).with_name("public_pages_pins.json")
 NAMES = """about advisories alternative-to-mandiant alternative-to-recorded-future case-studies compare compliance customer-success-stories cves demo developer-portal editorial-policy
 enterprise enterprise-compliance enterprise-homepage enterprise-knowledge-center enterprise-pricing enterprise-procurement-pack enterprise-use-cases global-deployment
-integration-catalog iocs kev methodology mssp observability onboarding partner platform-capabilities ransomware reference-architecture
+integration-catalog iocs kev methodology mssp observability onboarding partner platform-capabilities privacy ransomware reference-architecture
 roi-calculator security-compliance services sla soc-integrations status terms testimonials threat-actors threats trust-center vulnerabilities""".split()
 SHARED = ["css/public-pages.css", "js/public-live-panels.js"]
 #: The static site also answers without ".html", past the page routes. 302, so browsers do not keep it after a rollback.
 REDIRECTS = {f"/{n}": f"/{n}.html" for n in NAMES}
 #: The live blob of every page that this release changes. Pages without one still come from the static site and get their first route.
 PREVIOUS = {
-    "mssp.html": "55ea39991678e5d0a0849c20d5a03b04347ca7c7",
-    "partner.html": "26e75afe966de6fceded0522e02da5bc4a5befc0",
+    "security-compliance.html": "286a61f01843ab6a1e50a194aabe7563bb59aff8",
 }
-FIRST: list[str] = []
+FIRST = ["privacy"]
 
 
 def pages_config(names: list[str]) -> dict:

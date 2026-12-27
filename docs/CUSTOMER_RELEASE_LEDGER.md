@@ -461,6 +461,10 @@ Not contract terms, so not changed without an owner source:
 - Data retention disagrees across pages: `trust-center.html` 7d/90d/1y/3y;
   `security-compliance.html` 7d/90d/12mo; `get-api-key.html` Enterprise
   "Historical data access (90 days)".
+  Update 2026-12-27: log storage periods on `privacy.html` and
+  `security-compliance.html` now match the code (`AUDIT_TTL` 30 days, request
+  counters 2 days, payment and key change records 90 days). Data history per
+  plan stays an owner decision.
 - Incident notification channels (`trust-center.html` "Slack + Email +
   Webhook" for MSSP): no Slack integration verified.
 - `sla.html` card says "<500ms … All paid tiers" while its tier table says
