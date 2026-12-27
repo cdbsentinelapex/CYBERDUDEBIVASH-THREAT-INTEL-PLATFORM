@@ -138,6 +138,13 @@ def test_live_check_tells_before_from_after(package, monkeypatch):
 def test_api_reference_menu_and_mssp_support_promise():
     docs = (REPO / "api-docs.html").read_text(encoding="utf-8")
     assert not {a for a in re.findall(r'href="#([\w-]+)"', docs)} - set(re.findall(r'\bid="([\w-]+)"', docs))
+    assert "7-year" not in docs
+    # Calls that were documented but never existed must not come back.
+    for gone in ("/api/v1/gdpr/", "/api/stix/bundle", "/api/dossier/", "/api/v1/export/csv", "/api/v1/export/misp", "/api/v1/siem/", "/api/v1/invoices", "/api/v1/whitelabel/", "sentinel-apex-live"):
+        assert gone not in docs, gone
+    src = "".join(p.read_text(encoding="utf-8") for w in ("intel-gateway", "revenue-engine") for p in (REPO / "workers" / w / "src").rglob("*.js") if "__tests__" not in p.parts)
+    paths = {re.split(r"[?{]", u)[0].rstrip("/") for u in re.findall(r"</span><strong>(/[^<]+)</strong>", docs)} | set(re.findall(r"<td><code>(/api/[^<]+)</code>", docs))
+    assert len(paths) > 15 and not [p for p in sorted(paths) if p not in src]
     assert "SLA for critical" not in (REPO / "get-api-key.html").read_text(encoding="utf-8")
 
 
@@ -226,7 +233,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=e304fa2b-3c47-44f8-aea9-db271af6ad96; NEW=11111111-2222-3333-4444-555555555555
+OLD=e88c7f7d-1736-447a-ace3-6d3a8cd9fea9; NEW=11111111-2222-3333-4444-555555555555
 [ -f "$STUB/live" ] || echo $OLD > "$STUB/live"
 case "$*" in
   *"deployments status"*) [ -z "$FAIL_AUTH" ] || { echo "not signed in" >&2; exit 1; }; echo "{\\"versions\\":[{\\"version_id\\":\\"$(cat "$STUB/live")\\",\\"percentage\\":100}]}";;
@@ -260,7 +267,7 @@ def test_publish_script_paths(tmp_path, env, want, writes):
     calls = (tmp_path / "calls").read_text() if (tmp_path / "calls").exists() else ""
     out = re.sub(r"\x1b\[[\d;]*m|\s*\n\s*\|?\s*", " ", r.stdout + r.stderr)
     assert want in re.sub(r"\s+", " ", out), out
-    assert re.findall(r"versions (upload|deploy)|(rollback) e304fa2b-3c47-44f8-aea9-db271af6ad96", calls) == [(w, "") if w != "rollback" else ("", w) for w in writes]
+    assert re.findall(r"versions (upload|deploy)|(rollback) e88c7f7d-1736-447a-ace3-6d3a8cd9fea9", calls) == [(w, "") if w != "rollback" else ("", w) for w in writes]
     assert (r.returncode == 0) == (want.startswith(("PUBLISHED", "CHECKS")))
 
 

@@ -167,7 +167,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=f23969e5-5f17-4eb1-ac86-ea65af858734; NEW=11111111-2222-3333-4444-555555555555
+OLD=986b6f80-304f-4146-95e0-0e9ca6f60d03; NEW=11111111-2222-3333-4444-555555555555
 case "$*" in
   *"status --name cdb-apex-public-pages"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
   *"versions upload"*) [ -n "$FAIL_UPLOAD" ] && exit 1; echo "Version ID: $NEW";;

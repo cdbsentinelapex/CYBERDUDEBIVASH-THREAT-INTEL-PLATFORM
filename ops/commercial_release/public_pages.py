@@ -32,9 +32,11 @@ SHARED = ["css/public-pages.css", "js/public-live-panels.js"]
 REDIRECTS = {f"/{n}": f"/{n}.html" for n in NAMES}
 #: The live blob of every page that this release changes. Pages without one still come from the static site and get their first route.
 PREVIOUS = {
-    "security-compliance.html": "286a61f01843ab6a1e50a194aabe7563bb59aff8",
+    "privacy.html": "7e434522e17a38bba9bcc02640a0fdae56cfbb7b",
+    "security-compliance.html": "8dae5eef7a1c1454242742d116908884ac2542e2",
+    "trust-center.html": "49116038aa96574db4d466f5ef956a7ce7aeff39",
 }
-FIRST = ["privacy"]
+FIRST: list[str] = []
 
 
 def pages_config(names: list[str]) -> dict:
