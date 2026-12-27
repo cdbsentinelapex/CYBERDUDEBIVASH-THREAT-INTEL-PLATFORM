@@ -3,7 +3,7 @@
 # Needs PowerShell 7, Python 3, Node.js. -CheckOnly stops before the upload. To paste it into a console, wrap the whole file in & { ... }.
 param(
     [string]$Sha = 'f93eb6fa89229a4577964dae67559d7c3ef74651',
-    [string]$ExpectedLive = '7dcb0f60-7393-4f7a-af03-a918295fdf84',
+    [string]$ExpectedLive = 'fc288ff0-305f-4211-9ab5-22f7701392e5',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
 )
