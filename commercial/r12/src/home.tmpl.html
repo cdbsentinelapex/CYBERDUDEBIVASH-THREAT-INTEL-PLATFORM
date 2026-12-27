@@ -51,32 +51,52 @@
 </div>
 <div class="actions"><a class="btn btn-ghost" href="#board">See the live board</a><a class="btn btn-quiet" href="#plans">Compare plans</a></div>
 </div>
-<section class="status" aria-labelledby="status-title">
-<div class="status-top"><h2 id="status-title">Current intelligence</h2><span class="live" id="live">Loading</span></div>
+<section class="clock" aria-labelledby="clock-title">
+<div class="status-top"><h2 id="clock-title">Fix-by dates on the board</h2><span class="live" id="live">Loading</span></div>
+<p class="finding" id="finding">Reading the current board</p>
+<ol class="lanes" id="lanes"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+<div class="axis" id="axis"><span id="axis-from">&nbsp;</span><span id="axis-now">&nbsp;</span></div>
+<p class="key" id="lane-key"><span class="k-win">Time CISA allows</span><span class="k-over">Past the date</span></p>
+</section>
+</div>
+<section class="wrap strip" aria-labelledby="status-title">
+<h2 class="sr" id="status-title">Current intelligence</h2>
 <p class="big"><span id="total">&ndash;</span><small>advisories in the current set</small></p>
+<div class="strip-sev">
 <div class="sevbar" id="sevbar" role="img" aria-label="Advisories by severity, loading"><i style="flex:1"></i></div>
 <ul class="sevkey"><li><b id="n-critical">&ndash;</b><span class="critical">Critical</span></li><li><b id="n-high">&ndash;</b><span class="high">High</span></li><li><b id="n-medium">&ndash;</b><span class="medium">Medium</span></li><li><b id="n-low">&ndash;</b><span class="low">Low</span></li></ul>
 <p class="hint" id="status-note" hidden></p>
-<div class="next" id="next-wrap"><h3>Next CISA deadlines</h3><ol id="next"><li>&nbsp;</li><li>&nbsp;</li><li>&nbsp;</li></ol></div>
+</div>
 <dl class="facts"><div><dt>Active sources</dt><dd id="f-sources">&ndash;</dd></div><div><dt>Newest advisory</dt><dd id="f-newest">&ndash;</dd></div><div><dt>Threat level</dt><dd id="f-level">&ndash;</dd></div></dl>
 </section>
-</div>
 </section>
 
 <section class="section alt" id="board" aria-labelledby="board-title">
 <div class="wrap">
-<div class="board-head"><div><h2 id="board-title">Exploited vulnerabilities to fix now</h2><p>Newest first, from the public top ten. The fix-by date is the one CISA sets for US federal agencies, and a useful deadline for everyone else.</p></div>
+<div class="board-head"><div><h2 id="board-title">Exploited vulnerabilities to fix now</h2><p>The public top ten. The fix-by date is the one CISA sets for US federal agencies, and a useful deadline for everyone else.</p></div>
 <div class="seg" id="seg" role="group" aria-label="Filter the board" hidden><button type="button" data-f="all" aria-pressed="true">All<span></span></button><button type="button" data-f="critical" aria-pressed="false">Critical<span></span></button><button type="button" data-f="due" aria-pressed="false">Due or overdue<span></span></button></div></div>
+<div class="tools-row" id="bar" hidden>
+<div class="field grow"><label for="mine">Products you run</label><input id="mine" type="text" placeholder="Microsoft, Ivanti, Apple" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="mine-hint"></div>
+<div class="field"><label for="sort">Sort by</label><select id="sort"><option value="new">Newest</option><option value="due">Fix-by date</option><option value="sev">Severity</option></select></div>
+<div class="row-btns"><button class="btn btn-quiet" type="button" id="link">Copy link</button><button class="btn btn-quiet" type="button" id="csv">Download CSV</button></div>
+<p class="hint" id="mine-hint">Shows only matching entries. Your list stays in this browser tab. Copy link keeps it in the link, to bookmark or share with your team.</p>
+</div>
 <noscript><p class="board-msg">The live board and the CVE check need JavaScript. The same data is at <a href="/api/v1/intel/top10.json">/api/v1/intel/top10.json</a>.</p></noscript>
 <div id="board-wrap">
 <p class="sr" id="board-count" role="status"></p>
 <table class="board"><caption class="sr">Exploited and high-priority vulnerabilities</caption><thead><tr><th scope="col">Vulnerability</th><th scope="col">Severity</th><th scope="col">Date</th><th scope="col">CISA fix by</th><th scope="col">Signals</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
 <tbody id="rows">{{SKELETON}}</tbody></table>
 <button class="btn btn-ghost" type="button" id="all" hidden>Show all</button>
-<p class="board-msg" id="board-none" hidden>Nothing on the board matches this filter.</p>
+<p class="board-msg" id="board-none" hidden></p>
 </div>
 <div class="board-msg" id="board-err" hidden><p><strong>The live board is not available right now.</strong> <span id="board-why"></span></p><button class="btn btn-ghost" type="button" id="retry">Try again</button></div>
-<div class="more-row"><p><strong id="more-count"></strong>Pro opens the full feed with indicators, actor attribution, Sigma and KQL detection starters and PDF reports.</p><a class="btn btn-primary" href="/upgrade.html?plan=pro">Get Pro for ${{PRO_USD}} a month</a></div>
+<div class="more" id="more" aria-labelledby="more-title">
+<div class="more-free"><h3 id="more-title">What you see here</h3><dl id="sample"><div><dt>Entry</dt><dd>The newest entry on the board</dd></div><div><dt>Shows</dt><dd>Severity, fix-by date, signals and source</dd></div></dl></div>
+<div class="more-pro"><h3>What Pro adds to the full feed</h3>
+<ul><li><strong>Indicators</strong> IPs, domains and hashes</li><li><strong>Detection starters</strong> Sigma rules and KQL queries</li><li><strong>Attribution</strong> Threat actors and techniques</li><li><strong>Reports</strong> PDF, ready to forward</li></ul>
+<p>Each part is included when the advisory has the evidence for it. <strong id="more-count"></strong></p>
+<a class="btn btn-primary" href="/upgrade.html?plan=pro">Get Pro for ${{PRO_USD}} a month</a></div>
+</div>
 </div>
 </section>
 
@@ -89,7 +109,14 @@
 <p>Static analysis finds warning signs. It cannot prove that a file is safe, and MALWARE TITAN says so in its results.</p>
 <a class="btn btn-primary" href="/malware-titan.html">Open MALWARE TITAN</a></article>
 <article class="tool"><h3>Pull the live board into your own tools</h3><p>The board above is one keyless request. Community access allows {{FREE_DAY}} requests a day.</p>
-<div class="code"><div class="cap"><span>Request</span><button type="button" id="copy">Copy</button></div><pre tabindex="0"><code id="curl">curl https://intel.cyberdudebivash.com/api/v1/intel/top10.json</code></pre></div>
+<div class="code"><div class="cap"><div class="langs" id="langs" role="group" aria-label="Language"><button type="button" data-c="c-curl" aria-pressed="true">curl</button><button type="button" data-c="c-py" aria-pressed="false">Python</button><button type="button" data-c="c-ps" aria-pressed="false">PowerShell</button></div><button type="button" id="copy">Copy</button></div>
+<pre tabindex="0"><code id="c-curl">curl https://intel.cyberdudebivash.com/api/v1/intel/top10.json</code><code id="c-py" hidden>import json, urllib.request
+url = "https://intel.cyberdudebivash.com/api/v1/intel/top10.json"
+req = urllib.request.Request(url, headers={"User-Agent": "my-tool/1"})
+for i in json.load(urllib.request.urlopen(req))["items"]:
+    print(i.get("cve") or i.get("cve_id"), i["title"])</code><code id="c-ps" hidden>$url = 'https://intel.cyberdudebivash.com/api/v1/intel/top10.json'
+(Invoke-RestMethod $url).items |
+  Select-Object cve, cve_id, severity, due_date, title</code></pre></div>
 <div class="code"><div class="cap"><span>Fields in each record</span></div><pre tabindex="0"><code>{ "cve": "CVE-YYYY-NNNNN",
   "title": "...", "severity": "HIGH", "kev": true,
   "date_added": "YYYY-MM-DD", "due_date": "YYYY-MM-DD",
@@ -116,9 +143,18 @@
 <section class="section" id="plans" aria-labelledby="plans-title">
 <div class="wrap">
 <div class="head"><h2 id="plans-title">Start free. Upgrade when your team needs the full feed.</h2><p>Pay yearly and get twelve months for the price of ten.</p></div>
-<div class="plans">
+<div class="plan-tools"><div class="seg" id="cycle" role="group" aria-label="Billing period" hidden><button type="button" data-y="0" aria-pressed="true">Monthly</button><button type="button" data-y="1" aria-pressed="false">Yearly, 2 months free</button></div></div>
+<div class="plans" id="plan-cards">
 {{PLANS}}
 </div>
+<form class="finder" id="finder" data-tiers="{{TIER_DATA}}" hidden>
+<h3>Which plan fits?</h3>
+<div class="field"><label for="need-req">API requests a day</label><select id="need-req">{{REQ_OPTIONS}}</select></div>
+<div class="field"><label for="need-seats">People who sign in</label><input id="need-seats" type="number" inputmode="numeric" min="1" max="999" value="1"></div>
+<fieldset><legend>You need</legend><label><input type="checkbox" data-need="intel"> Indicators and detection starters</label><label><input type="checkbox" data-need="push"> SIEM push or bulk export</label><label><input type="checkbox" data-need="white"> Your own brand</label></fieldset>
+<p class="answer" id="answer" role="status"></p>
+<a class="btn btn-primary" id="answer-go" href="/get-api-key.html?plan=community">Start free</a>
+</form>
 <p class="fine">Prices are in US dollars. Razorpay subscriptions are charged in Indian rupees at the amount shown at checkout. There is no free trial on paid plans. Uptime, latency and outage-credit terms are set out in the <a href="/sla.html">service level terms</a>.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Plan comparison"><table class="matrix"><caption>Compare plans</caption>
 {{MATRIX}}
@@ -160,6 +196,7 @@
 </div>
 </section>
 </main>
+<nav class="dock" id="dock" aria-label="Quick actions" hidden><a class="btn btn-quiet" href="#check">Check a CVE</a><a class="btn btn-primary" href="#plans">See plans</a></nav>
 
 <footer class="site-footer">
 <div class="wrap">

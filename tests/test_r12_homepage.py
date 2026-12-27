@@ -21,6 +21,7 @@ from ops.portable_pipeline import commercial_baseline as CB  # noqa: E402
 
 HOME = B.OUT.read_text(encoding="utf-8")
 SCRIPT = re.findall(r"<script>(.*?)</script>", HOME, re.S)
+HTML_NAMES = B.r11.PLAN_NAMES
 VISIBLE = re.sub(r"<(style|script)\b.*?</\1>", " ", HOME, flags=re.S)
 CONTRACT = json.loads((REPO / "config" / "commercial-contract.json").read_text(encoding="utf-8"))
 
@@ -158,7 +159,7 @@ const {chromium}=require('playwright');const fs=require('fs');const html=fs.read
 const day=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
 const evil='<img src=x onerror="window.pwned=1">';
 const items=[{title:'Acme -- Acme Box Code Flaw',cve:'CVE-2026-11111',severity:'CRITICAL',kev:true,date_added:day(-1),due_date:day(0),ransomware_use:'Known',source_url:'javascript:alert(1)'},
-{title:evil,cve_id:evil,severity:evil,kev:'true',published_at:'bad',source_url:'https://example.com/a',cvss_score:'x'},{title:null},{title:'Old thing',severity:'HIGH',due_date:day(-3),published_at:day(-9)}];
+{title:evil,cve_id:evil,severity:evil,kev:'true',published_at:'bad',source_url:'https://example.com/a',cvss_score:'x'},{title:null},{title:'=cmd()',severity:'LOW',published_at:day(-20)},{title:'Old thing',severity:'HIGH',due_date:day(-3),published_at:day(-9)}];
 const stats={intel:{total_advisories:4,severity_distribution:{critical:1,high:3},publication_generated_at:new Date().toISOString(),global_threat_label:evil,global_threat_level:4,feed_count:2}};
 for(const mode of ['ok','503','429','bad']){const c=await b.newContext({viewport:{width:360,height:800}});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.route('**/*',r=>{const u=new URL(r.request().url());if(!u.pathname.startsWith('/api/'))return r.fulfill({contentType:'text/html',body:u.pathname==='/'?html:''});
@@ -168,7 +169,15 @@ r.fulfill({json:u.pathname.includes('top10')?{items}:stats})});
 await p.goto('https://intel.test/?cve=2026-11111');await p.waitForTimeout(500);
 const t=id=>p.locator('#'+id).innerText();const o={live:await t('live'),rows:await p.locator('#rows tr:not(.skel)').count(),err:await p.locator('#board-err').isVisible(),result:await t('result'),wide:await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),errs};
 if(mode==='ok'){o.first=await p.locator('#rows tr').first().innerText();o.links=await p.locator('#rows a').evaluateAll(a=>a.map(x=>x.href));await p.click('[data-f=critical]');o.crit=await p.locator('#rows tr').count();
-await p.fill('#cve','nope');await p.click('#cve-form .btn');o.bad=await t('result');await p.fill('#cve','CVE-2020-99999');await p.click('#cve-form .btn');await p.waitForTimeout(200);o.none=await t('result');}
+await p.fill('#cve','nope');await p.click('#cve-form .btn');o.bad=await t('result');await p.fill('#cve','CVE-2020-99999');await p.click('#cve-form .btn');await p.waitForTimeout(200);o.none=await t('result');
+o.finding=await t('finding');o.lanes=await p.locator('#lanes li').count();await p.click('[data-f=all]');
+await p.fill('#mine','acme box, zz');o.mine=await p.locator('#rows tr').count();
+const dl=p.waitForEvent('download');await p.click('#csv');o.csv=fs.readFileSync(await(await dl).path(),'utf8');
+await p.fill('#mine','nothing here');o.noneMine=await t('board-none');o.csvOff=await p.locator('#csv').isDisabled();
+await p.fill('#mine','');await p.selectOption('#sort','sev');o.sev=await p.locator('#rows tr').first().innerText();
+o.outlined=await p.locator('.plan.fits').count();o.fit0=await t('answer');await p.check('[data-need=push]');o.fit1=await t('answer');o.outlined2=await p.locator('.plan.fits').count();await p.check('[data-need=white]');o.fit2=await t('answer');await p.fill('#need-seats','99');o.fit3=await t('answer');
+await p.click('[data-y="1"]');o.cards=await t('plan-cards');o.pro=await p.locator('#plan-cards .featured a').getAttribute('href');
+await p.goto('about:blank');await p.goto('https://intel.test/#mine=acme%2Cold');await p.waitForTimeout(400);o.kept=[await p.inputValue('#mine'),await p.locator('#rows tr').count()];}
 o.pwned=await p.evaluate(()=>!!window.pwned);out[mode]=o;await c.close()}console.log(JSON.stringify(out));await b.close()})()
 """
 
@@ -182,9 +191,15 @@ def test_browser_states_hostile_data_and_failures(tmp_path):
     out = json.loads(r.stdout)
     ok = out["ok"]
     assert all(not o["pwned"] and not o["errs"] and not o["wide"] for o in out.values())
-    assert ok["rows"] == 3 and ok["crit"] == 1 and ok["links"] == ["https://example.com/a"]
+    assert ok["rows"] == 4 and ok["crit"] == 1 and ok["links"] == ["https://example.com/a"]
     assert "Due today" in ok["first"] and "Used in ransomware" in ok["first"] and "Exploited in the wild" in ok["result"]
     assert "not a CVE number" in ok["bad"] and "does not mean the CVE is safe" in ok["none"]
+    assert ok["finding"].startswith("Next CISA fix-by date") and ok["lanes"] == 1
+    assert ok["mine"] == 1 and "CVE-2026-11111" in ok["csv"] and "Old thing" not in ok["csv"] and "top ten" in ok["noneMine"] and ok["csvOff"] and "Acme" in ok["sev"]
+    names = [HTML_NAMES[t] for t in B.TIERS]
+    assert [names[0] in ok["fit0"], names[2] in ok["fit1"], names[3] in ok["fit2"], "more than a standard plan" in ok["fit3"]] == [True] * 4
+    assert ok["outlined"] == 0 and ok["outlined2"] == 1
+    assert "$490 /year" in re.sub(r"\s+", " ", ok["cards"]) and ok["pro"] == "/upgrade.html?plan=pro-annual" and ok["kept"] == ["acme,old", 2]
     assert out["503"]["live"] == "Paused" and out["429"]["live"] == out["bad"]["live"] == "Unavailable"
     assert all(out[m]["err"] and out[m]["rows"] == 0 for m in ("503", "429", "bad"))
 
@@ -211,7 +226,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=13f25ea2-ba8b-4bc9-a5ab-af6738cb5f64; NEW=11111111-2222-3333-4444-555555555555
+OLD=e304fa2b-3c47-44f8-aea9-db271af6ad96; NEW=11111111-2222-3333-4444-555555555555
 [ -f "$STUB/live" ] || echo $OLD > "$STUB/live"
 case "$*" in
   *"deployments status"*) [ -z "$FAIL_AUTH" ] || { echo "not signed in" >&2; exit 1; }; echo "{\\"versions\\":[{\\"version_id\\":\\"$(cat "$STUB/live")\\",\\"percentage\\":100}]}";;
@@ -245,5 +260,17 @@ def test_publish_script_paths(tmp_path, env, want, writes):
     calls = (tmp_path / "calls").read_text() if (tmp_path / "calls").exists() else ""
     out = re.sub(r"\x1b\[[\d;]*m|\s*\n\s*\|?\s*", " ", r.stdout + r.stderr)
     assert want in re.sub(r"\s+", " ", out), out
-    assert re.findall(r"versions (upload|deploy)|(rollback) 13f25ea2-ba8b-4bc9-a5ab-af6738cb5f64", calls) == [(w, "") if w != "rollback" else ("", w) for w in writes]
+    assert re.findall(r"versions (upload|deploy)|(rollback) e304fa2b-3c47-44f8-aea9-db271af6ad96", calls) == [(w, "") if w != "rollback" else ("", w) for w in writes]
     assert (r.returncode == 0) == (want.startswith(("PUBLISHED", "CHECKS")))
+
+
+def test_a_spreadsheet_formula_in_the_feed_stays_text():
+    assert r"/^[=+\-@\t\r]/" in SCRIPT[0]
+
+
+def test_plan_finder_uses_the_contract():
+    import html
+    data = json.loads(html.unescape(re.search(r'data-tiers="([^"]+)"', HOME).group(1)))
+    for row, tier in zip(data, B.TIERS):
+        t = CONTRACT["tiers"][tier]
+        assert (row["m"], row["y"], row["r"], row["s"], "white" in row["has"]) == (t["usd_monthly"], t["usd_annual"], t["requests_per_day"], t["seats"], bool(t["white_label"]))
