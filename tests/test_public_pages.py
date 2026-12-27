@@ -102,9 +102,9 @@ def package(tmp_path):
 
 
 def test_package_is_exact_and_detects_changes(package, tmp_path):
-    assert len(PP.NAMES) == 43 and set(PP.pins()) == {f for r in PP.RELEASES.values() for f in r["files"]}
+    assert len(PP.NAMES) == 44 and set(PP.pins()) == {f for r in PP.RELEASES.values() for f in r["files"]}
     routes = [r["pattern"] for r in PP.PAGES_CONFIG["routes"]]
-    assert len(routes) == len(set(routes)) == 88 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
+    assert len(routes) == len(set(routes)) == 90 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
     assert all(re.fullmatch(re.escape(PP.HOST) + r"/[\w/-]+(\.(html|css|js)\*)?", r) for r in routes)      # never a whole folder or the API
     (package / "pages" / "assets" / "kev.html").write_bytes(b"x")
     with pytest.raises(PP.ReleaseError):
@@ -147,7 +147,7 @@ def test_live_check_tells_before_from_after(monkeypatch):
 
 def test_rollback_routes_are_the_routes_before_this_release():
     new, old = ({r["pattern"] for r in c["routes"]} for c in (PP.PAGES_CONFIG, PP.PREVIOUS_CONFIG))
-    assert old <= new and new - old == {f"{PP.HOST}/{n}{x}" for n in PP.FIRST for x in ("", ".html*")} and len(old) == 88 - 2 * len(PP.FIRST)
+    assert old <= new and new - old == {f"{PP.HOST}/{n}{x}" for n in PP.FIRST for x in ("", ".html*")} and len(old) == 90 - 2 * len(PP.FIRST)
 
 
 def test_publish_script_pins_the_committed_tool():
@@ -167,7 +167,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=11f9bf42-4338-4c50-91a6-5faa4fb3aa00; NEW=11111111-2222-3333-4444-555555555555
+OLD=f23969e5-5f17-4eb1-ac86-ea65af858734; NEW=11111111-2222-3333-4444-555555555555
 case "$*" in
   *"status --name cdb-apex-public-pages"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
   *"versions upload"*) [ -n "$FAIL_UPLOAD" ] && exit 1; echo "Version ID: $NEW";;

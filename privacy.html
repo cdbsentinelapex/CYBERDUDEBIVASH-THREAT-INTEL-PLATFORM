@@ -54,7 +54,7 @@
   ]
 }
 </script>
-<style>:root{--bg:#060d19;--panel:#0b1425;--border:#162035;--border2:#1e2d45;--accent:#00d4aa;--text:#e8eef8;--muted:#7a8499;--muted2:#9aabb8;--mono:'JetBrains Mono',Menlo,Consolas,monospace;--radius:6px}
+<style>:root{--bg:#060d19;--panel:#0b1425;--border:#162035;--border2:#1e2d45;--accent:#00d4aa;--text:#e8eef8;--muted:#94a3b8;--muted2:#9aabb8;--mono:'JetBrains Mono',Menlo,Consolas,monospace;--radius:6px}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;font-size:15px;line-height:1.85}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
@@ -77,6 +77,8 @@ strong{color:var(--text)}
 .toc h3{color:var(--text);margin-top:0;margin-bottom:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase}
 .toc ol{margin:0;padding-left:18px}
 .toc li{margin-bottom:4px;font-size:13px}</style>
+<style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
+<link rel="stylesheet" href="/css/public-pages.css">
 </head>
 <body>
 <nav class="nav">
@@ -85,7 +87,7 @@ strong{color:var(--text)}
 </nav>
 <div class="wrap">
 <h1>Privacy Policy</h1>
-<div class="meta"><span>Last updated: 2026-09-10</span><span>Effective: 2026-09-10</span><span>EU GDPR Compliant</span><span>UK GDPR Compliant</span><span>UAE PDPL Compliant</span><span>CCPA Compliant</span></div>
+<div class="meta"><span>Last updated: 2026-12-27</span><span>Effective: 2026-09-10</span><span>EU GDPR Compliant</span><span>UK GDPR Compliant</span><span>UAE PDPL Compliant</span><span>CCPA Compliant</span></div>
 
 <div class="alert-box"><p><strong>Summary:</strong> We collect minimal personal data (email, billing info for paid subscribers). We do not sell your data. We do not store intelligence queries beyond access logs. You have the right to access, correct, and delete your data.</p></div>
 
@@ -102,9 +104,11 @@ strong{color:var(--text)}
 </ul>
 <h3>2.2 Data Collected Automatically</h3>
 <ul>
-<li><strong>Server access logs:</strong> IP address, user agent, pages visited, timestamps &mdash; retained for 90 days</li>
+<li><strong>Website requests:</strong> We keep no access log of our own for normal visits to the public pages. Cloudflare and GitHub deliver these pages and process your IP address and request details (see Section 5)</li>
 <li><strong>Cloudflare analytics:</strong> Aggregate page view counts, CDN cache statistics &mdash; no individual tracking, no cookies</li>
-<li><strong>API usage logs:</strong> Endpoint called, response code, timestamp, API key hash (not key itself) &mdash; retained for 90 days</li>
+<li><strong>API and security log:</strong> For requests made with an API key or a sign-in, for sign-in attempts and for refused or rate-limited requests: time, IP address, endpoint, plan and your customer ID (which can be your email address) or the first characters of your key, never the full key &mdash; retained for 30 days</li>
+<li><strong>Request counters:</strong> Number of requests per IP address or account, used to apply the limits &mdash; retained for up to 2 days</li>
+<li><strong>Payment approval and key change records:</strong> Email address, action and time when our team approves a payment or changes a key &mdash; retained for 90 days</li>
 </ul>
 <h3>2.3 Data We Do Not Collect</h3>
 <ul>
@@ -155,8 +159,9 @@ strong{color:var(--text)}
 <ul>
 <li><strong>Account data:</strong> Retained while your account is active, then 12 months after account deletion (to resolve disputes and for legal compliance)</li>
 <li><strong>Transaction/billing records:</strong> 7 years (Indian tax requirement)</li>
-<li><strong>Server access logs:</strong> 90 days, then automatically purged</li>
-<li><strong>API usage logs:</strong> 90 days, then automatically purged</li>
+<li><strong>API and security log:</strong> 30 days, then automatically deleted</li>
+<li><strong>Request counters:</strong> Up to 2 days, then automatically deleted</li>
+<li><strong>Payment approval and key change records:</strong> 90 days, then automatically deleted</li>
 <li><strong>Support communications:</strong> 2 years, then deleted</li>
 </ul>
 
@@ -196,6 +201,8 @@ strong{color:var(--text)}
 <h2>12. Changes to This Policy</h2>
 <p>We may update this Privacy Policy to reflect changes in our practices or applicable law. Material changes will be communicated to subscribers via email at least 14 days before taking effect. The current version is always available at intel.cyberdudebivash.com/privacy.html.</p>
 
+<p><strong>Correction of 2026-12-27:</strong> Sections 2.2 and 6 now describe the logs and storage periods that are in use. No storage period became longer.</p>
+
 <h2>13. Contact and Complaints</h2>
 <p>For privacy questions or to exercise your rights: <strong>privacy@cyberdudebivash.com</strong>. We will respond within 30 days. Identity verification may be required.</p>
 <p>You have the right to lodge a complaint with your local supervisory authority:</p>
@@ -220,6 +227,7 @@ strong{color:var(--text)}
 <div class="footer">
   <div>CYBERDUDEBIVASH SENTINEL APEX v201.0 | TLP:CLEAR | EU GDPR &bull; UK GDPR &bull; UAE PDPL &bull; CCPA</div>
   <div style="margin-top:6px"><a href="https://intel.cyberdudebivash.com">Platform</a> &nbsp;|&nbsp; <a href="terms.html">Terms of Service</a> &nbsp;|&nbsp; <a href="eula.html">EULA</a> &nbsp;|&nbsp; <a href="mailto:privacy@cyberdudebivash.com">Privacy Contact</a></div>
+<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div>
 </div>
 </body>
 </html>
