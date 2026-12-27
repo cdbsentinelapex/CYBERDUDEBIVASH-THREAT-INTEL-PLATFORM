@@ -94,14 +94,29 @@ def test_documentation_names_only_calls_that_exist():
     workers = REPO / "workers"
     source = "".join(p.read_text(encoding="utf-8") for w in ("intel-gateway", "revenue-engine")
                      for p in (workers / w / "src").rglob("*.js") if "__tests__" not in p.parts)
-    for name in ("docs/index", "docs/quickstart", "docs/faq"):
+    for name in ("docs/index", "docs/quickstart", "docs/faq", "mssp", "onboarding"):
         html = page(name)
-        calls = {c.rstrip("/.") for c in re.findall(r"/api/[\w./-]+", html)}
+        calls = {c.split("TENANT_ID")[0].rstrip("/.") for c in re.findall(r"/api/[\w./-]+", html)}
         assert not [c for c in calls if c not in source], name
         assert set(re.findall(r"/taxii/[\w./-]*", html)) <= {"/taxii/", "/taxii/collections/sentinel-apex-main/objects/"}, name
         assert not re.search(r"sentinel-apex-live|taxii/cdb-apex|SHA-256 hashes|7 days to allow|/api/feed\?", html), name
         for target, anchor in re.findall(r'href="/(api-docs|docs/index)\.html#([\w-]+)"', html):
             assert f'id="{anchor}"' in page(target), (name, anchor)
+
+
+def test_onboarding_page_works_and_partner_page_matches_the_plan():
+    html = page("onboarding")
+    script = re.findall(r"<script>(.*?)</script>", html, re.S)[-1]
+    subprocess.run(["node", "--check", "-"], input=script, text=True, check=True)                  # a syntax error stopped the whole page before
+    guides = re.findall(r'data-siem="(\w+)"', html)
+    assert len(guides) == 4 and all(f'id="siem-{g}"' in html for g in guides)
+    assert len(re.findall(r'class="card siem-guide"[^>]*hidden', html)) == 3 and html.count('type="checkbox"') == 8
+    assert not re.search(r"5 Business Days|Authorization: Basic|user=", html)
+    partner = page("mssp")
+    assert "clients do not receive their own API keys" in partner and "There is no private feed per client" in partner
+    assert not re.search(r"per-client API keys|separate data pipelines|Full API access per tenant|24/7|Under 24 Hours", partner, re.I)
+    starter = partner.split("MSSP STARTER")[1].split("MSSP PRO")[0]
+    assert '<li class="no">Client tenants</li>' in starter
 
 
 def test_demo_samples_use_reserved_example_values():
@@ -181,7 +196,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=7dcb0f60-7393-4f7a-af03-a918295fdf84; NEW=11111111-2222-3333-4444-555555555555
+OLD=fc288ff0-305f-4211-9ab5-22f7701392e5; NEW=11111111-2222-3333-4444-555555555555
 case "$*" in
   *"status --name cdb-apex-public-pages"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
   *"versions upload"*) [ -n "$FAIL_UPLOAD" ] && exit 1; echo "Version ID: $NEW";;

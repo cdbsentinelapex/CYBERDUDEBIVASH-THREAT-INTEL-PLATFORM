@@ -6,7 +6,7 @@
 <script src="/js/frame-guard.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Enterprise Onboarding — CYBERDUDEBIVASH SENTINEL APEX</title>
-<meta name="description" content="Enterprise onboarding portal for CYBERDUDEBIVASH SENTINEL APEX. SIEM integration guides, API quickstart, MSSP setup, and customer success resources.">
+<meta name="description" content="Set up CYBERDUDEBIVASH SENTINEL APEX step by step: API key, first call, Splunk, Microsoft Sentinel, Elastic and QRadar exports, STIX and TAXII 2.1, Sigma rules, MSSP tenants and Cyber Watchdog alerts.">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/onboarding.html">
 <style>
 :root{
@@ -66,7 +66,7 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 .badge-enterprise{background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);color:var(--accent3-text)}
 
 /* CODE BLOCKS */
-.code-block{background:var(--panel3);border:1px solid var(--border2);border-radius:4px;padding:16px 20px;font-family:var(--mono);font-size:12px;color:#e2e8f0;overflow-x:auto;margin:10px 0;position:relative}
+.code-block{background:var(--panel3);border:1px solid var(--border2);border-radius:4px;padding:16px 20px;font-family:var(--mono);font-size:12px;color:#e2e8f0;overflow-x:auto;margin:10px 0;position:relative;white-space:pre;line-height:1.7}
 .code-block .comment{color:var(--muted)}
 .code-block .key{color:var(--accent2)}
 .code-block .val{color:var(--green)}
@@ -74,14 +74,23 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 .code-copy{position:absolute;top:8px;right:10px;font-size:10px;color:var(--muted);cursor:pointer;font-family:var(--mono);letter-spacing:1px;border:1px solid var(--border3);padding:3px 8px;border-radius:3px;transition:all .2s}
 .code-copy:hover{color:var(--text);border-color:var(--accent)}
 
+.card-text{font-size:13px;color:var(--muted2);margin-bottom:12px}
+.ref-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+.ref-table th{text-align:left;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--muted2);text-transform:uppercase;border-bottom:1px solid var(--border2)}
+.ref-table td{padding:9px 12px;color:var(--muted2);border-bottom:1px solid var(--border);vertical-align:top}
+.ref-table code{color:var(--accent);font-family:var(--mono);white-space:nowrap}
+.siem-guide{margin-top:16px}
+.checklist label{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.checklist input{width:18px;height:18px;margin-top:2px;flex-shrink:0;accent-color:#00d4aa;cursor:pointer}
+
 /* SIEM GRID */
 .siem-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:14px}
-.siem-card{background:var(--panel2);border:1px solid var(--border2);border-radius:var(--radius);padding:18px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.siem-card{font:inherit;color:inherit;text-align:left;width:100%;background:var(--panel2);border:1px solid var(--border2);border-radius:var(--radius);padding:18px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
 .siem-card:hover,.siem-card.selected{border-color:var(--accent);box-shadow:0 0 12px rgba(0,212,170,0.1)}
 .siem-name{font-size:14px;font-weight:700;margin-bottom:4px}
-.siem-type{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.siem-type{font-family:var(--mono);font-size:10px;color:var(--muted2);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
 .siem-format{display:flex;flex-wrap:wrap;gap:5px}
-.siem-tag{font-family:var(--mono);font-size:8px;padding:2px 7px;border:1px solid var(--border3);border-radius:3px;color:var(--muted);letter-spacing:0.5px}
+.siem-tag{font-family:var(--mono);font-size:10px;padding:2px 7px;border:1px solid var(--border3);border-radius:3px;color:var(--muted2);letter-spacing:0.5px}
 
 /* CHECKLIST */
 .checklist{list-style:none;margin:10px 0}
@@ -117,6 +126,7 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 
 .footer{border-top:1px solid var(--border);padding:28px 0;text-align:center;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:2;margin-top:60px}
 @media(max-width:800px){.two-col{grid-template-columns:1fr}.sidebar{position:static}.siem-grid,.resource-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.ref-table thead{display:none}.ref-table tbody,.ref-table tr,.ref-table td{display:block}.ref-table tr{padding:12px 0;border-bottom:1px solid var(--border)}.ref-table td{border:0;padding:2px 0;}.ref-table td:first-child{color:var(--text);font-weight:600}.ref-table code{white-space:normal;overflow-wrap:anywhere}}
 </style>
 <link rel="stylesheet" href="/css/public-pages.css">
 <style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
@@ -137,8 +147,8 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 <div class="wrap">
   <div class="page-header">
     <div class="page-badge">⚡ Enterprise Onboarding</div>
-    <h1 class="page-title">Get Operational in<br>5 Business Days</h1>
-    <p class="page-sub">This guide walks your team through complete CYBERDUDEBIVASH SENTINEL APEX integration — from API key provisioning to live SIEM detection rules and white-label configuration.</p>
+    <h1 class="page-title">Get Operational,<br>Step by Step</h1>
+    <p class="page-sub">This guide takes your team from the first API key to SIEM exports, detection rules and alerts. Each step names the plan it needs. More detail is in the <a href="/api-docs.html">API reference</a>.</p>
     <div style="margin-top:16px">
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
         <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">ONBOARDING PROGRESS</span>
@@ -156,12 +166,12 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
         <a href="#step-1" class="sidebar-link active"><span class="num">1</span> API Key Setup</a>
         <a href="#step-2" class="sidebar-link"><span class="num">2</span> First API Call</a>
         <a href="#step-3" class="sidebar-link"><span class="num">3</span> SIEM Integration</a>
-        <div class="sidebar-section">Enterprise Config</div>
+        <div class="sidebar-section">Integration</div>
         <a href="#step-4" class="sidebar-link"><span class="num">4</span> STIX / TAXII Feed</a>
         <a href="#step-5" class="sidebar-link"><span class="num">5</span> Detection Rules</a>
-        <a href="#step-6" class="sidebar-link"><span class="num">6</span> White-Label Setup</a>
+        <a href="#step-6" class="sidebar-link"><span class="num">6</span> MSSP Tenants</a>
         <div class="sidebar-section">Advanced</div>
-        <a href="#step-7" class="sidebar-link"><span class="num">7</span> AI Cyber Brain API</a>
+        <a href="#step-7" class="sidebar-link"><span class="num">7</span> Investigation</a>
         <a href="#step-8" class="sidebar-link"><span class="num">8</span> Monitoring &amp; Alerts</a>
         <div class="sidebar-section">Resources</div>
         <a href="#resources" class="sidebar-link"><span class="num">→</span> Quick Reference</a>
@@ -194,12 +204,11 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
         <div class="card">
           <div class="card-title">Store Your API Key Securely</div>
           <p style="font-size:13px;color:var(--muted2);margin-bottom:12px">Store your API key in an environment variable — never hardcode it in source files.</p>
-          <div class="code-block">
-<span class="comment"># Linux / macOS — add to ~/.bashrc or ~/.zshrc</span>
-<span class="key">export</span> <span class="val">SENTINEL_API_KEY</span>=<span class="str">"sk_enterprise_YOUR_KEY_HERE"</span>
+          <pre class="code-block" tabindex="0"><span class="comment"># Linux / macOS — add to ~/.bashrc or ~/.zshrc</span>
+<span class="key">export</span> <span class="val">SENTINEL_API_KEY</span>=<span class="str">"YOUR_API_KEY"</span>
 
 <span class="comment"># Windows PowerShell</span>
-<span class="key">$env</span>:<span class="val">SENTINEL_API_KEY</span> = <span class="str">"sk_enterprise_YOUR_KEY_HERE"</span>
+<span class="key">$env</span>:<span class="val">SENTINEL_API_KEY</span> = <span class="str">"YOUR_API_KEY"</span>
 
 <span class="comment"># Docker / Kubernetes</span>
 <span class="key">env</span>:
@@ -207,8 +216,7 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
     <span class="val">valueFrom</span>:
       <span class="val">secretKeyRef</span>:
         <span class="val">name</span>: <span class="str">sentinel-secrets</span>
-        <span class="val">key</span>: <span class="str">api-key</span>
-          </div>
+        <span class="val">key</span>: <span class="str">api-key</span></pre>
         </div>
       </div>
 
@@ -217,13 +225,11 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
         <div class="step-header">
           <div class="step-num">2</div>
           <div><div class="step-title">First API Call</div></div>
-          <div class="step-est">⏱ ~10 min</div>
         </div>
         <div class="card">
           <div class="card-title">Verify Your Connection</div>
           <p style="font-size:13px;color:var(--muted2);margin-bottom:12px">Run this to verify your API key and check your subscription tier:</p>
-          <div class="code-block">
-<span class="comment"># Validate your API key (independent of feed freshness)</span>
+          <pre class="code-block" tabindex="0"><span class="comment"># Validate your API key (independent of feed freshness)</span>
 curl -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
   https://intel.cyberdudebivash.com/api/auth/validate
 
@@ -235,43 +241,42 @@ curl -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
   <span class="key">"jwt"</span>: false
 }
 <span class="comment"># An unknown or revoked key returns {"valid": false, "tier": "free"}.</span>
-<span class="comment"># Service and feed status: https://intel.cyberdudebivash.com/api/health</span>
-
-          </div>
+<span class="comment"># Service and feed status: https://intel.cyberdudebivash.com/api/health</span></pre>
         </div>
         <div class="card">
-          <div class="card-title">Fetch Recent CRITICAL Advisories</div>
-          <div class="code-block">
-<span class="comment"># Fetch 10 most recent CRITICAL advisories</span>
-curl -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
-  "https://intel.cyberdudebivash.com/api/v1/advisories?severity=CRITICAL&limit=10"
+          <div class="card-title">Fetch the Current CRITICAL Advisories</div>
+          <p class="card-text"><strong>PRO and higher.</strong> The feed returns all current advisories in one answer and takes no filter parameters, so filter by severity on your side.</p>
+          <pre class="code-block" tabindex="0"><span class="comment"># The current feed, only CRITICAL (needs jq)</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  https://intel.cyberdudebivash.com/api/feed \
+  | jq '[.items[] | select(.severity == "CRITICAL") | {title, cve_ids, cvss_score, kev_present}]'
 
-<span class="comment"># Python SDK example</span>
-<span class="key">import</span> requests
+<span class="comment"># The same in Python</span>
+<span class="key">import</span> os, requests
 
-client = requests.Session()
-client.headers[<span class="str">"X-API-Key"</span>] = os.environ[<span class="str">"SENTINEL_API_KEY"</span>]
-
-resp = client.get(
-    <span class="str">"https://intel.cyberdudebivash.com/api/v1/advisories"</span>,
-    params={<span class="str">"severity"</span>: <span class="str">"CRITICAL"</span>, <span class="str">"limit"</span>: 10, <span class="str">"stix"</span>: <span class="str">"true"</span>}
+r = requests.get(
+    <span class="str">"https://intel.cyberdudebivash.com/api/feed"</span>,
+    headers={<span class="str">"X-API-Key"</span>: os.environ[<span class="str">"SENTINEL_API_KEY"</span>]},
+    timeout=30,
 )
-advisories = resp.json()[<span class="str">"advisories"</span>]
-          </div>
+r.raise_for_status()
+critical = [a <span class="key">for</span> a <span class="key">in</span> r.json()[<span class="str">"items"</span>] <span class="key">if</span> a[<span class="str">"severity"</span>] == <span class="str">"CRITICAL"</span>]</pre>
         </div>
         <div class="card">
-          <div class="card-title">Key API Endpoints</div>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px">
-            <thead><tr><th style="text-align:left;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border2)">Endpoint</th><th style="text-align:left;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border2)">Description</th></tr></thead>
+          <div class="card-title">Key API Calls</div>
+          <table class="ref-table">
+            <thead><tr><th>Call</th><th>Plan</th><th>What you get</th></tr></thead>
             <tbody>
-              <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 12px;font-family:var(--mono);color:var(--accent)">GET /api/v1/advisories</td><td style="padding:9px 12px;color:var(--muted2)">List advisories — filter by severity, CVE ID, date, KEV, EPSS</td></tr>
-              <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 12px;font-family:var(--mono);color:var(--accent)">GET /api/v1/advisories/{id}</td><td style="padding:9px 12px;color:var(--muted2)">Full god mode dossier — all 20 sections</td></tr>
-              <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 12px;font-family:var(--mono);color:var(--accent)">GET /api/v1/stix/{id}</td><td style="padding:9px 12px;color:var(--muted2)">STIX 2.1 bundle for a specific advisory</td></tr>
-              <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 12px;font-family:var(--mono);color:var(--accent)">GET /api/v1/rules/{id}</td><td style="padding:9px 12px;color:var(--muted2)">Detection rules — Sigma, KQL, SPL, EQL, YARA</td></tr>
-              <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 12px;font-family:var(--mono);color:var(--accent)">GET /api/v1/iocs</td><td style="padding:9px 12px;color:var(--muted2)">IOC feed — IPs, domains, hashes, TTPs</td></tr>
-              <tr><td style="padding:9px 12px;font-family:var(--mono);color:var(--accent)">GET /api/v1/ai/brain</td><td style="padding:9px 12px;color:var(--muted2)">AI Cyber Brain — campaigns, forecasts, SOC queue</td></tr>
+              <tr><td><code>GET /api/v1/intel/top10.json</code></td><td>No key</td><td>The top ten advisories</td></tr>
+              <tr><td><code>GET /api/feed</code></td><td>PRO+</td><td>All current advisories</td></tr>
+              <tr><td><code>GET /api/v1/cve/live</code></td><td>PRO+</td><td>CVE search by <code>severity</code>, <code>q</code>, <code>limit</code> and <code>offset</code></td></tr>
+              <tr><td><code>GET /api/export/csv</code></td><td>PRO+</td><td>Indicators as CSV</td></tr>
+              <tr><td><code>GET /api/v1/export/taxii.json</code></td><td>PRO+</td><td>All intelligence as one STIX 2.1 bundle (without a key: a short sample)</td></tr>
+              <tr><td><code>GET /api/sigma/bulk</code></td><td>PRO+</td><td>Sigma detection rules</td></tr>
+              <tr><td><code>GET /api/account/usage</code></td><td>PRO+</td><td>Your daily quota: used and remaining calls</td></tr>
             </tbody>
           </table>
+          <p class="card-text">Parameters and example answers: <a href="/api-docs.html">API reference</a>.</p>
         </div>
       </div>
 
@@ -280,54 +285,66 @@ advisories = resp.json()[<span class="str">"advisories"</span>]
         <div class="step-header">
           <div class="step-num">3</div>
           <div><div class="step-title">SIEM Integration</div></div>
-          <div class="step-est">⏱ ~2 hours</div>
         </div>
-        <p style="font-size:14px;color:var(--muted2);margin-bottom:16px">Select your SIEM platform to see platform-specific integration instructions:</p>
+        <p style="font-size:14px;color:var(--muted2);margin-bottom:16px">Your system calls the export on its own schedule and loads the result. The Sentinel, QRadar and Splunk event exports need the Enterprise or MSSP plan. Choose your SIEM:</p>
         <div class="siem-grid">
-          <div class="siem-card selected" onclick="selectSiem(this,'sentinel')">
-            <div class="siem-name">Microsoft Sentinel</div>
-            <div class="siem-type">SIEM / SOAR</div>
-            <div class="siem-format"><span class="siem-tag">KQL Rules</span><span class="siem-tag">STIX TAXII</span><span class="siem-tag">Watchlists</span></div>
-          </div>
-          <div class="siem-card" onclick="selectSiem(this,'splunk')">
-            <div class="siem-name">Splunk Enterprise</div>
-            <div class="siem-type">SIEM / SOAR</div>
-            <div class="siem-format"><span class="siem-tag">SPL Rules</span><span class="siem-tag">Lookups</span><span class="siem-tag">TA App</span></div>
-          </div>
-          <div class="siem-card" onclick="selectSiem(this,'elastic')">
-            <div class="siem-name">Elastic Security</div>
-            <div class="siem-type">SIEM / EDR</div>
-            <div class="siem-format"><span class="siem-tag">EQL Rules</span><span class="siem-tag">STIX</span><span class="siem-tag">Fleet</span></div>
-          </div>
-          <div class="siem-card" onclick="selectSiem(this,'qradar')">
-            <div class="siem-name">IBM QRadar</div>
-            <div class="siem-type">SIEM</div>
-            <div class="siem-format"><span class="siem-tag">STIX TAXII</span><span class="siem-tag">Reference Sets</span></div>
-          </div>
+          <button type="button" class="siem-card selected" aria-pressed="true" aria-controls="siem-sentinel" data-siem="sentinel">
+            <span class="siem-name" style="display:block">Microsoft Sentinel</span>
+            <span class="siem-type" style="display:block">SIEM / SOAR</span>
+            <span class="siem-format"><span class="siem-tag">CSV indicators</span></span>
+          </button>
+          <button type="button" class="siem-card" aria-pressed="false" aria-controls="siem-splunk" data-siem="splunk">
+            <span class="siem-name" style="display:block">Splunk Enterprise</span>
+            <span class="siem-type" style="display:block">SIEM / SOAR</span>
+            <span class="siem-format"><span class="siem-tag">HEC events</span><span class="siem-tag">CSV lookup</span></span>
+          </button>
+          <button type="button" class="siem-card" aria-pressed="false" aria-controls="siem-elastic" data-siem="elastic">
+            <span class="siem-name" style="display:block">Elastic Security</span>
+            <span class="siem-type" style="display:block">SIEM / EDR</span>
+            <span class="siem-format"><span class="siem-tag">CSV indicators</span><span class="siem-tag">Sigma rules</span></span>
+          </button>
+          <button type="button" class="siem-card" aria-pressed="false" aria-controls="siem-qradar" data-siem="qradar">
+            <span class="siem-name" style="display:block">IBM QRadar</span>
+            <span class="siem-type" style="display:block">SIEM</span>
+            <span class="siem-format"><span class="siem-tag">Reference sets</span></span>
+          </button>
         </div>
 
-        <div class="card" style="margin-top:16px" id="siem-instructions">
-          <div class="card-title">Microsoft Sentinel — Integration Guide</div>
-          <div class="alert alert-success" style="margin-bottom:14px">
-            <span class="alert-icon">✅</span>
-            <div class="alert-text"><strong>Recommended approach:</strong> Connect via STIX TAXII for automatic IOC ingestion, then import KQL detection rules via Analytics Rules.</div>
-          </div>
-          <div class="code-block">
-<span class="comment"># Step 1: Add TAXII connector in Sentinel</span>
-<span class="comment"># Navigate: Sentinel → Data Connectors → TAXII (Preview)</span>
-<span class="key">Friendly Name</span>: CYBERDUDEBIVASH SENTINEL APEX Threat Intel
-<span class="key">API Root URL</span>: https://intel.cyberdudebivash.com/api/v1/taxii/
-<span class="key">Collection ID</span>: enterprise-stix-bundle
-<span class="key">Username</span>: enterprise
-<span class="key">Password</span>: <span class="str">$SENTINEL_API_KEY</span>
-<span class="key">Lookback period</span>: 7 days
+        <div class="card siem-guide" id="siem-sentinel">
+          <div class="card-title">Microsoft Sentinel</div>
+          <p class="card-text">Download the indicators as CSV and map the columns to the file template of the Sentinel indicator import. The built-in TAXII connector of Sentinel signs in with user name and password, which our TAXII server does not support.</p>
+          <pre class="code-block" tabindex="0"><span class="comment"># Enterprise and MSSP</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  "https://intel.cyberdudebivash.com/api/siem/sentinel?limit=500" \
+  -o sentinel_indicators.csv</pre>
+        </div>
+        <div class="card siem-guide" id="siem-splunk" hidden>
+          <div class="card-title">Splunk Enterprise</div>
+          <p class="card-text">Fetch the events and send them to your own HTTP Event Collector (HEC). For a lookup table, use <code>/api/v1/export/splunk.csv</code> (PRO and higher).</p>
+          <pre class="code-block" tabindex="0"><span class="comment"># Enterprise and MSSP</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  "https://intel.cyberdudebivash.com/api/siem/splunk?limit=100" \
+  -o events.ndjson
 
-<span class="comment"># Step 2: Import KQL detection rules via API</span>
-$rules = Invoke-RestMethod `
-  -Uri "https://intel.cyberdudebivash.com/api/v1/rules/kql/latest" `
-  -Headers @{"X-API-Key" = $env:SENTINEL_API_KEY}
-<span class="comment"># Then import via Sentinel → Analytics → Import</span>
-          </div>
+curl -fsS -H <span class="str">"Authorization: Splunk $SPLUNK_HEC_TOKEN"</span> \
+  --data-binary @events.ndjson \
+  "https://splunk.yourdomain.com:8088/services/collector/event"</pre>
+        </div>
+        <div class="card siem-guide" id="siem-elastic" hidden>
+          <div class="card-title">Elastic Security</div>
+          <p class="card-text">There is no export made only for Elastic. Load the CSV indicators with your own ingest pipeline, and convert the Sigma rules of step 5 for Elastic.</p>
+          <pre class="code-block" tabindex="0"><span class="comment"># PRO and higher</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  "https://intel.cyberdudebivash.com/api/export/csv?limit=1000" \
+  -o iocs.csv</pre>
+        </div>
+        <div class="card siem-guide" id="siem-qradar" hidden>
+          <div class="card-title">IBM QRadar</div>
+          <p class="card-text">Returns JSON with four reference sets: malicious IPs, domains, file hashes and URLs. Load them with your own script through the QRadar reference data API.</p>
+          <pre class="code-block" tabindex="0"><span class="comment"># Enterprise and MSSP</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  "https://intel.cyberdudebivash.com/api/siem/qradar" \
+  -o qradar_reference_sets.json</pre>
         </div>
       </div>
 
@@ -335,50 +352,33 @@ $rules = Invoke-RestMethod `
       <div class="step-section" id="step-4">
         <div class="step-header">
           <div class="step-num">4</div>
-          <div><div class="step-title">STIX 2.1 / TAXII 2.1 Feed Setup</div></div>
-          <div class="step-est">⏱ ~30 min</div>
+          <div><div class="step-title">STIX 2.1 / TAXII 2.1 Feed</div></div>
         </div>
         <div class="card">
-          <div class="card-title">TAXII 2.1 Server Endpoints</div>
-          <div class="code-block">
-<span class="comment"># Discovery endpoint</span>
-GET https://intel.cyberdudebivash.com/api/v1/taxii/
-
-<span class="comment"># API Root</span>
-GET https://intel.cyberdudebivash.com/api/v1/taxii/enterprise/
-
-<span class="comment"># Collections</span>
-GET https://intel.cyberdudebivash.com/api/v1/taxii/enterprise/collections/
-
-<span class="comment"># Get STIX objects from collection</span>
-GET https://intel.cyberdudebivash.com/api/v1/taxii/enterprise/collections/stix-bundle/objects/
-  ?added_after=2026-05-01T00:00:00Z
-  &match[type]=vulnerability,indicator,threat-actor
-
-<span class="comment"># Authentication: HTTP Basic</span>
-Authorization: Basic base64(enterprise:<span class="str">$SENTINEL_API_KEY</span>)
-          </div>
+          <div class="card-title">TAXII 2.1 Settings</div>
+          <p class="card-text"><strong>PRO and higher.</strong> Your TAXII client fetches (polls) the collections. Discovery is open; collections and objects need your API key.</p>
+          <table class="ref-table">
+            <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td>Discovery and API root</td><td><code>https://intel.cyberdudebivash.com/taxii/</code></td></tr>
+              <tr><td>Collection, all intelligence</td><td><code>sentinel-apex-main</code></td></tr>
+              <tr><td>Collection, CISA KEV only (Enterprise and MSSP)</td><td><code>sentinel-apex-kev</code></td></tr>
+              <tr><td>Sign-in</td><td>Header <code>X-API-Key: YOUR_API_KEY</code> or <code>Authorization: Bearer YOUR_API_KEY</code>. User name and password (HTTP Basic) are not supported.</td></tr>
+            </tbody>
+          </table>
         </div>
         <div class="card">
-          <div class="card-title">Python TAXII Client Example</div>
-          <div class="code-block">
-<span class="key">from</span> taxii2client.v21 <span class="key">import</span> Server, ApiRoot
-<span class="key">import</span> os
+          <div class="card-title">Fetch the STIX Objects</div>
+          <pre class="code-block" tabindex="0"><span class="comment"># From the TAXII collection</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  "https://intel.cyberdudebivash.com/taxii/collections/sentinel-apex-main/objects/" \
+  -o objects.json
 
-server = Server(
-    <span class="str">"https://intel.cyberdudebivash.com/api/v1/taxii/"</span>,
-    user=<span class="str">"enterprise"</span>,
-    password=os.environ[<span class="str">"SENTINEL_API_KEY"</span>]
-)
-
-api_root: ApiRoot = server.api_roots[0]
-collection = api_root.collections[0]
-
-<span class="comment"># Fetch all STIX 2.1 objects</span>
-bundle = collection.get_objects()
-<span class="key">for</span> obj <span class="key">in</span> bundle.get(<span class="str">"objects"</span>, []):
-    print(f"{obj[<span class="str">'type'</span>]}: {obj.get(<span class="str">'name'</span>, obj[<span class="str">'id'</span>])}")
-          </div>
+<span class="comment"># Without a TAXII client: the whole STIX bundle in one call</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  "https://intel.cyberdudebivash.com/api/v1/export/taxii.json" \
+  -o stix_bundle.json</pre>
+          <p class="card-text">For MISP, Enterprise and MSSP keys can also download the advisories as MISP events: <a href="/api-docs.html#export-misp">MISP export</a>.</p>
         </div>
       </div>
 
@@ -386,42 +386,30 @@ bundle = collection.get_objects()
       <div class="step-section" id="step-5">
         <div class="step-header">
           <div class="step-num">5</div>
-          <div><div class="step-title">Detection Rule Deployment</div></div>
-          <div class="step-est">⏱ ~1 hour</div>
+          <div><div class="step-title">Detection Rules</div></div>
         </div>
         <div class="card">
-          <div class="card-title">Rule Formats Available</div>
-          <div class="alert alert-info">
-            <span class="alert-icon">ℹ️</span>
-            <div class="alert-text">All rule formats are available per-advisory and as weekly bulk packs. Rules are tested against real telemetry patterns and reviewed before publication.</div>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px">
-            <div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:12px;text-align:center"><div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent)">Sigma</div><div style="font-size:11px;color:var(--muted2);margin-top:4px">SIEM-agnostic</div></div>
-            <div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:12px;text-align:center"><div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent2)">KQL</div><div style="font-size:11px;color:var(--muted2);margin-top:4px">Microsoft Sentinel</div></div>
-            <div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:12px;text-align:center"><div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--yellow)">SPL</div><div style="font-size:11px;color:var(--muted2);margin-top:4px">Splunk</div></div>
-            <div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:12px;text-align:center"><div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--orange)">EQL</div><div style="font-size:11px;color:var(--muted2);margin-top:4px">Elastic</div></div>
-            <div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:12px;text-align:center"><div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--green)">YARA</div><div style="font-size:11px;color:var(--muted2);margin-top:4px">Endpoint / Malware</div></div>
-            <div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:12px;text-align:center"><div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent3-text)">YARA-L</div><div style="font-size:11px;color:var(--muted2);margin-top:4px">Chronicle</div></div>
-          </div>
+          <div class="card-title">Rule Formats</div>
+          <p class="card-text">Both files hold the rules of the current feed. Rules are not tested in your environment: check and tune every rule before you switch it on.</p>
+          <table class="ref-table">
+            <thead><tr><th>Format</th><th>Call</th><th>What to expect</th></tr></thead>
+            <tbody>
+              <tr><td>Sigma</td><td><code>/api/sigma/bulk</code></td><td>PRO: up to 50 rules. Enterprise and MSSP: up to 2,000, when the feed holds that many.</td></tr>
+              <tr><td>YARA</td><td><code>/api/v1/export/yara.yar</code></td><td>PRO+. The file header says how many rules it holds. That can be zero.</td></tr>
+            </tbody>
+          </table>
         </div>
         <div class="card">
-          <div class="card-title">Fetch &amp; Deploy Weekly Rule Pack</div>
-          <div class="code-block">
-<span class="comment"># Download this week's Sigma rule pack (all advisories)</span>
-curl -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
-  "https://intel.cyberdudebivash.com/api/v1/rules/sigma/weekly" \
-  -o sentinel_apex_sigma_weekly.zip
+          <div class="card-title">Download and Convert the Sigma Rules</div>
+          <pre class="code-block" tabindex="0"><span class="comment"># Download the rules as one YAML file</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  "https://intel.cyberdudebivash.com/api/sigma/bulk?format=yaml" \
+  -o rules.yml
 
-<span class="comment"># Convert Sigma → KQL with sigma-cli</span>
-sigma convert -t microsoft365defender \
-  sentinel_apex_sigma_weekly/ \
-  -o kql_rules.json
-
-<span class="comment"># Or fetch pre-converted KQL directly</span>
-curl -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
-  "https://intel.cyberdudebivash.com/api/v1/rules/kql/weekly" \
-  -o kql_weekly.json
-          </div>
+<span class="comment"># Convert them for your SIEM with sigma-cli (example: Splunk)</span>
+sigma plugin install splunk
+sigma convert -t splunk --without-pipeline rules.yml</pre>
+          <p class="card-text">sigma-cli has plugins for other SIEMs too. Choose the one for your platform and its field names.</p>
         </div>
       </div>
 
@@ -429,36 +417,30 @@ curl -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
       <div class="step-section" id="step-6">
         <div class="step-header">
           <div class="step-num">6</div>
-          <div><div class="step-title">White-Label Configuration</div></div>
-          <span class="card-badge badge-enterprise" style="margin-left:auto">Enterprise MSSP</span>
+          <div><div class="step-title">MSSP Tenants and White-Label</div></div>
+          <span class="card-badge badge-enterprise" style="margin-left:auto">MSSP plan</span>
         </div>
         <div class="card">
-          <div class="card-title">White-Label Setup Checklist</div>
-          <ul class="checklist">
-            <li><span class="check-box" onclick="this.classList.toggle('done')"></span><span>Submit brand assets: logo (PNG/SVG, min 200px), primary color hex, organization name</span></li>
-            <li><span class="check-box" onclick="this.classList.toggle('done')"></span><span>Configure custom domain (optional): point CNAME to intel.cyberdudebivash.com</span></li>
-            <li><span class="check-box" onclick="this.classList.toggle('done')"></span><span>Request white-label PDF template activation from your account manager</span></li>
-            <li><span class="check-box" onclick="this.classList.toggle('done')"></span><span>Test white-labeled advisory export with a sample CVE</span></li>
-            <li><span class="check-box" onclick="this.classList.toggle('done')"></span><span>Configure multi-tenant API keys for each client (via admin API)</span></li>
-            <li><span class="check-box" onclick="this.classList.toggle('done')"></span><span>Set up per-client rate limit pools and access controls</span></li>
-          </ul>
-        </div>
-        <div class="card">
-          <div class="card-title">White-Label API Usage</div>
-          <div class="code-block">
-<span class="comment"># Fetch white-labeled PDF dossier (your branding applied)</span>
-curl -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
-  -H <span class="str">"X-White-Label-Org: your-org-slug"</span> \
-  "https://intel.cyberdudebivash.com/api/v1/advisories/CVE-2026-XXXX/pdf" \
-  -o branded_dossier.pdf
-
-<span class="comment"># Create sub-tenant API key (MSSP admin endpoint)</span>
-curl -X POST \
+          <div class="card-title">Add a Tenant for Each Client</div>
+          <p class="card-text">You manage all tenants with your own MSSP key. Every tenant is served the shared SENTINEL APEX feed, filtered per request. There is no private feed per tenant, and tenants do not receive their own API keys.</p>
+          <pre class="code-block" tabindex="0"><span class="comment"># Create a tenant. The answer holds its tenant_id.</span>
+curl -fsS -X POST \
   -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
   -H <span class="str">"Content-Type: application/json"</span> \
-  -d '{"client_name":"Client-A","tier":"enterprise","rate_limit":5000}' \
-  "https://intel.cyberdudebivash.com/api/v1/admin/tenants"
-          </div>
+  -d '{"name": "Acme Corp"}' \
+  https://intel.cyberdudebivash.com/api/mssp/tenants
+
+<span class="comment"># Read the feed for this tenant</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  "https://intel.cyberdudebivash.com/api/mssp/tenants/TENANT_ID/feed?severity=CRITICAL"
+
+<span class="comment"># Revoke the tenant. Its access ends at once.</span>
+curl -fsS -X DELETE -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  https://intel.cyberdudebivash.com/api/mssp/tenants/TENANT_ID</pre>
+        </div>
+        <div class="card">
+          <div class="card-title">White-Label</div>
+          <p class="card-text">White-label delivery is part of the MSSP plan, not of Enterprise SOC. There is no API call for it: write to <a href="mailto:contact@cyberdudebivash.in?subject=White-Label%20Setup">contact@cyberdudebivash.in</a> and we agree the branding with you.</p>
         </div>
       </div>
 
@@ -466,34 +448,19 @@ curl -X POST \
       <div class="step-section" id="step-7">
         <div class="step-header">
           <div class="step-num">7</div>
-          <div><div class="step-title">AI Cyber Brain API</div></div>
-          <div class="step-est">⏱ ~45 min</div>
+          <div><div class="step-title">Investigation</div></div>
         </div>
         <div class="card">
-          <div class="card-title">AI Intelligence Endpoints</div>
-          <div class="code-block">
-<span class="comment"># Full AI brain state — campaigns, anomalies, forecasts, SOC queue</span>
-GET /api/v1/ai/brain
+          <div class="card-title">Look Closer at One Advisory</div>
+          <p class="card-text"><strong>PRO and higher.</strong> Search the CVEs, then open one item with its evidence, ATT&amp;CK techniques, timeline and guidance. As <code>id</code>, use the id or the CVE of an item in the current feed.</p>
+          <pre class="code-block" tabindex="0"><span class="comment"># Search the CVEs (limit: at most 200)</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  "https://intel.cyberdudebivash.com/api/v1/cve/live?severity=CRITICAL&amp;limit=20"
 
-<span class="comment"># Active campaign clusters with confidence scoring</span>
-GET /api/v1/ai/campaigns?min_confidence=0.75
-
-<span class="comment"># Anomaly detection feed</span>
-GET /api/v1/ai/anomalies?window=24h&min_score=0.6
-
-<span class="comment"># Threat actor attribution</span>
-GET /api/v1/ai/attribution/{cve_id}
-
-<span class="comment"># AI SOC prioritization queue (enterprise tier)</span>
-GET /api/v1/ai/soc-queue?urgency=IMMEDIATE,CRITICAL
-
-<span class="comment"># Predictive attack-chain forecast</span>
-GET /api/v1/ai/forecast?sector=financial&horizon=30d
-          </div>
-          <div class="alert alert-warn" style="margin-top:12px">
-            <span class="alert-icon">⚠️</span>
-            <div class="alert-text"><strong>Refresh cadence:</strong> AI brain data refreshes every 30 seconds. Cache responses for at least 15 seconds to avoid unnecessary API calls. Use ETag headers for efficient conditional requests.</div>
-          </div>
+<span class="comment"># One item in detail</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  "https://intel.cyberdudebivash.com/api/v1/investigation/item?id=ITEM_ID"</pre>
+          <p class="card-text">Items that share an actor or techniques are shown as related. That is context for your analyst, not proof of one campaign.</p>
         </div>
       </div>
 
@@ -501,48 +468,49 @@ GET /api/v1/ai/forecast?sector=financial&horizon=30d
       <div class="step-section" id="step-8">
         <div class="step-header">
           <div class="step-num">8</div>
-          <div><div class="step-title">Monitoring &amp; Alerting Setup</div></div>
-          <div class="step-est">⏱ ~30 min</div>
+          <div><div class="step-title">Monitoring &amp; Alerts</div></div>
         </div>
         <div class="card">
-          <div class="card-title">Webhook Configuration</div>
-          <p style="font-size:13px;color:var(--muted2);margin-bottom:12px">Configure webhooks to receive real-time notifications when new CRITICAL or HIGH advisories are published:</p>
-          <div class="code-block">
-<span class="comment"># Register webhook endpoint</span>
-curl -X POST \
+          <div class="card-title">Create a Watch in Cyber Watchdog</div>
+          <p class="card-text"><strong>PRO and higher.</strong> A watch is a rule such as &ldquo;critical and on the CISA KEV list&rdquo;. After each feed update we check your watches and record every match. You can do the same without code on the <a href="/cyber-watchdog.html">Cyber Watchdog page</a>.</p>
+          <pre class="code-block" tabindex="0"><span class="comment"># Create a watch</span>
+curl -fsS -X POST \
   -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
   -H <span class="str">"Content-Type: application/json"</span> \
-  -d '{
-    <span class="key">"url"</span>: <span class="str">"https://your-soc.com/sentinel-apex-webhook"</span>,
-    <span class="key">"events"</span>: [<span class="str">"advisory.critical"</span>, <span class="str">"advisory.high"</span>, <span class="str">"kev.new"</span>],
-    <span class="key">"secret"</span>: <span class="str">"your-webhook-secret"</span>,
-    <span class="key">"severity_filter"</span>: [<span class="str">"CRITICAL"</span>, <span class="str">"HIGH"</span>]
-  }' \
-  "https://intel.cyberdudebivash.com/api/v1/webhooks"
+  -d '{"version": 2, "name": "Critical and exploited", "logic": "AND",
+       "criteria": {"severity_min": "CRITICAL", "kev": true}}' \
+  https://intel.cyberdudebivash.com/api/watchdog/watches
 
-<span class="comment"># Webhook payload structure (advisory.critical event)</span>
-{
-  <span class="key">"event"</span>: <span class="str">"advisory.critical"</span>,
-  <span class="key">"advisory_id"</span>: <span class="str">"CVE-2026-XXXXX"</span>,
-  <span class="key">"cvss"</span>: 9.8,
-  <span class="key">"epss"</span>: 0.94,
-  <span class="key">"kev"</span>: true,
-  <span class="key">"published_at"</span>: <span class="str">"2026-05-11T22:30:00Z"</span>,
-  <span class="key">"stix_bundle_url"</span>: <span class="str">"/api/v1/stix/CVE-2026-XXXXX"</span>
-}
-          </div>
+<span class="comment"># Read the matches</span>
+curl -fsS -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  https://intel.cyberdudebivash.com/api/watchdog/events</pre>
         </div>
         <div class="card">
-          <div class="card-title">Onboarding Completion Checklist</div>
+          <div class="card-title">Send Matches to Your Webhook</div>
+          <p class="card-text"><strong>Enterprise: up to 3 addresses. MSSP: up to 5.</strong> The answer to the first call shows the signing secret once, so store it. We send nothing until the address is verified.</p>
+          <pre class="code-block" tabindex="0"><span class="comment"># 1. Add your HTTPS address</span>
+curl -fsS -X POST \
+  -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  -H <span class="str">"Content-Type: application/json"</span> \
+  -d '{"url": "https://soc.yourdomain.com/watchdog"}' \
+  https://intel.cyberdudebivash.com/api/watchdog/destinations
+
+<span class="comment"># 2. Verify it with the destination id from the answer</span>
+curl -fsS -X POST -H <span class="str">"X-API-Key: $SENTINEL_API_KEY"</span> \
+  "https://intel.cyberdudebivash.com/api/watchdog/destinations/verify?id=DESTINATION_ID"</pre>
+          <p class="card-text">Check the signature of every message: HMAC-SHA256 over the timestamp, a dot and the raw body. It is in the header <code>X-CDB-Watchdog-Signature</code>.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">Onboarding Checklist</div>
           <ul class="checklist" id="completion-checklist">
-            <li><span class="check-box" onclick="updateProgress()"></span><span>✓ API key provisioned and stored securely in environment variables</span></li>
-            <li><span class="check-box" onclick="updateProgress()"></span><span>✓ Health check API call returning 200 + enterprise tier confirmed</span></li>
-            <li><span class="check-box" onclick="updateProgress()"></span><span>✓ SIEM TAXII connector configured and ingesting STIX bundles</span></li>
-            <li><span class="check-box" onclick="updateProgress()"></span><span>✓ First detection rules deployed to SIEM analytics workspace</span></li>
-            <li><span class="check-box" onclick="updateProgress()"></span><span>✓ Weekly rule pack automation scheduled (cron / Azure Function)</span></li>
-            <li><span class="check-box" onclick="updateProgress()"></span><span>✓ White-label configuration active (MSSP customers)</span></li>
-            <li><span class="check-box" onclick="updateProgress()"></span><span>✓ Webhook registered for CRITICAL/HIGH advisory notifications</span></li>
-            <li><span class="check-box" onclick="updateProgress()"></span><span>✓ AI Cyber Brain API integrated into SOC workflow</span></li>
+            <li><label for="done-1"><input type="checkbox" id="done-1"><span>API key stored in an environment variable or secret manager</span></label></li>
+            <li><label for="done-2"><input type="checkbox" id="done-2"><span>Key check returns <code>"valid": true</code> and your plan</span></label></li>
+            <li><label for="done-3"><input type="checkbox" id="done-3"><span>First advisories fetched from the feed</span></label></li>
+            <li><label for="done-4"><input type="checkbox" id="done-4"><span>SIEM export or TAXII client runs on a schedule</span></label></li>
+            <li><label for="done-5"><input type="checkbox" id="done-5"><span>First detection rules tested and switched on</span></label></li>
+            <li><label for="done-6"><input type="checkbox" id="done-6"><span>First watch created in Cyber Watchdog</span></label></li>
+            <li><label for="done-7"><input type="checkbox" id="done-7"><span>Webhook address added and verified (Enterprise and MSSP)</span></label></li>
+            <li><label for="done-8"><input type="checkbox" id="done-8"><span>Tenants created for your clients (MSSP)</span></label></li>
           </ul>
         </div>
       </div>
@@ -560,15 +528,15 @@ curl -X POST \
           </a>
           <a href="https://intel.cyberdudebivash.com/trust-center.html" class="resource-card">
             <span class="resource-icon">🔒</span>
-            <div><div class="resource-name">Trust Center</div><div class="resource-desc">Security posture, data handling, compliance, DPA, BAA</div></div>
+            <div><div class="resource-name">Trust Center</div><div class="resource-desc">Security practice, data handling and compliance status</div></div>
           </a>
           <a href="https://intel.cyberdudebivash.com/enterprise.html" class="resource-card">
             <span class="resource-icon">🏢</span>
-            <div><div class="resource-name">Enterprise Plans</div><div class="resource-desc">Compare tiers, SLA commitments, white-label options</div></div>
+            <div><div class="resource-name">Enterprise Plans</div><div class="resource-desc">Compare plans and service commitments</div></div>
           </a>
           <a href="https://intel.cyberdudebivash.com/status.html" class="resource-card">
             <span class="resource-icon">📡</span>
-            <div><div class="resource-name">System Status</div><div class="resource-desc">Real-time uptime, feed freshness, SLA performance</div></div>
+            <div><div class="resource-name">System Status</div><div class="resource-desc">Measured uptime and feed freshness</div></div>
           </a>
           <a href="https://intel.cyberdudebivash.com/methodology.html" class="resource-card">
             <span class="resource-icon">🔬</span>
@@ -576,15 +544,15 @@ curl -X POST \
           </a>
           <a href="mailto:contact@cyberdudebivash.in?subject=Enterprise%20Onboarding%20Support" class="resource-card">
             <span class="resource-icon">💬</span>
-            <div><div class="resource-name">Dedicated Onboarding Engineer</div><div class="resource-desc">Email your onboarding engineer for direct 1:1 support</div></div>
+            <div><div class="resource-name">Onboarding Support</div><div class="resource-desc">Write to us when a step does not work</div></div>
           </a>
         </div>
 
         <div class="support-box">
           <div style="font-size:20px;margin-bottom:10px">🚀</div>
           <div style="font-size:18px;font-weight:700;margin-bottom:8px">Need Help? We're Here.</div>
-          <p style="font-size:14px;color:var(--muted2);max-width:480px;margin:0 auto 20px">Your dedicated onboarding engineer responds within 4 hours during business hours. For P1 CRITICAL issues, you have a 4-hour SLA across all time zones.</p>
-          <a href="mailto:contact@cyberdudebivash.in?subject=Enterprise%20Onboarding%20Support%20Request" style="display:inline-flex;align-items:center;gap:8px;padding:11px 28px;background:var(--accent3);color:#fff;border-radius:4px;font-family:var(--mono);font-size:11px;font-weight:700">↗ Contact Onboarding Engineer</a>
+          <p style="font-size:14px;color:var(--muted2);max-width:480px;margin:0 auto 20px">Response times by plan: PRO 48 hours by email, Enterprise 4 hours by email or chat, MSSP 1 hour from your dedicated contact. Details: <a href="/sla.html">SLA</a>.</p>
+          <a href="mailto:contact@cyberdudebivash.in?subject=Enterprise%20Onboarding%20Support%20Request" style="display:inline-flex;align-items:center;gap:8px;padding:11px 28px;background:var(--accent3);color:#fff;border-radius:4px;font-family:var(--mono);font-size:11px;font-weight:700">↗ Contact Onboarding Support</a>
         </div>
       </div>
     </div>
@@ -597,25 +565,23 @@ curl -X POST \
 </div>
 
 <script>
-function selectSiem(el, type){
-  document.querySelectorAll('.siem-card').forEach(function(c){c.classList.remove('selected');});
-  el.classList.add('selected');
-  var guides={
-    sentinel:'<div class="card-title">Microsoft Sentinel — Integration Guide</div><div class="alert alert-success" style="margin-bottom:14px"><span class="alert-icon">✅</span><div class="alert-text"><strong>Recommended:</strong> STIX TAXII connector for IOCs + KQL rules via Analytics Rules import.</div></div><div class="code-block"><span class="comment"># TAXII connector settings</span>\nFriendly Name: SENTINEL APEX Threat Intel\nAPI Root URL: https://intel.cyberdudebivash.com/api/v1/taxii/\nCollection ID: enterprise-stix-bundle\nAuth: Basic (enterprise / $SENTINEL_API_KEY)</div>',
-    splunk:'<div class="card-title">Splunk Enterprise — Integration Guide</div><div class="alert alert-success" style="margin-bottom:14px"><span class="alert-icon">✅</span><div class="alert-text"><strong>Recommended:</strong> STIX TAXII via Splunk TAXII connector + SPL rule import.</div></div><div class="code-block"><span class="comment"># Splunk TAXII connector</span>\n./splunk add taxii-poll \\\n  -url https://intel.cyberdudebivash.com/api/v1/taxii/ \\\n  -collection enterprise-stix-bundle \\\n  -username enterprise \\\n  -password $SENTINEL_API_KEY</div>',
-    elastic:'<div class="card-title">Elastic Security — Integration Guide</div><div class="alert alert-success" style="margin-bottom:14px"><span class="alert-icon">✅</span><div class="alert-text"><strong>Recommended:</strong> STIX TAXII integration via Elastic Threat Intelligence module + EQL rule import.</div></div><div class="code-block"><span class="comment"># Elastic filebeat TAXII input</span>\nfilebeat.inputs:\n  - type: httpjson\n    config_version: 2\n    interval: 5m\n    request.url: https://intel.cyberdudebivash.com/api/v1/taxii/enterprise/collections/stix-bundle/objects/</div>',
-    qradar:'<div class="card-title">IBM QRadar — Integration Guide</div><div class="alert alert-success" style="margin-bottom:14px"><span class="alert-icon">✅</span><div class="alert-text"><strong>Recommended:</strong> STIX TAXII 2.1 via QRadar Threat Intelligence app.</div></div><div class="code-block"><span class="comment"># QRadar TAXII feed config</span>\nTAXII Server URL: https://intel.cyberdudebivash.com/api/v1/taxii/\nCollection: enterprise-stix-bundle\nAuthentication Type: Basic\nUsername: enterprise\nPassword: $SENTINEL_API_KEY</div>'
-  };
-  document.getElementById('siem-instructions').innerHTML=guides[type]||guides.sentinel;
-}
-
-function updateProgress(){
-  var total=document.querySelectorAll('#completion-checklist .check-box').length;
-  var done=document.querySelectorAll('#completion-checklist .check-box.done').length;
-  var pct=Math.round((done/total)*100);
-  document.getElementById('progress-fill').style.width=pct+'%';
-  document.getElementById('progress-pct').textContent=pct+'% complete'+(pct===100?' — 🎉 Onboarding Complete!':'');
-}
+(function(){
+  var cards=document.querySelectorAll('.siem-card'),boxes=document.querySelectorAll('#completion-checklist input');
+  cards.forEach(function(card){card.addEventListener('click',function(){
+    cards.forEach(function(c){
+      var on=c===card;
+      c.classList.toggle('selected',on);c.setAttribute('aria-pressed',String(on));
+      document.getElementById('siem-'+c.dataset.siem).hidden=!on;
+    });
+  });});
+  function progress(){
+    var pct=Math.round(document.querySelectorAll('#completion-checklist input:checked').length/boxes.length*100);
+    document.getElementById('progress-fill').style.width=pct+'%';
+    document.getElementById('progress-pct').textContent=pct+'% complete';
+  }
+  boxes.forEach(function(b){b.addEventListener('change',progress);});
+  progress();
+})();
 </script>
 <footer aria-label="Platform attribution"><div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 </body>
