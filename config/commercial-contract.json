@@ -125,7 +125,7 @@
     }
   },
   "_quota_authority": "requests_per_minute is enforced per IP over a 60s window by RATE_LIMITS in workers/intel-gateway/src/index.js. requests_per_day is enforced per API key over a UTC day by DAILY_QUOTAS in workers/intel-gateway/src/daily-quota.js. Both deny with HTTP 429 at the cap, so NO tier may be published as 'unlimited'.",
-  "_sla_authority": "Uptime, latency, freshness, incident-response and P0 outage-credit terms are the tier-by-tier commitments published in sla.html, measured as a rolling 30-day percentage of successful API health checks from three independent monitoring locations, with planned maintenance (72h notice) excluded and credits claimable within 30 days. These are real contractual commitments backed by a credit mechanism, NOT marketing garnish, and must not be removed. Note this differs deliberately from the Labs storefront contract, which publishes no uptime SLA for its own tool/API surface -- the two are different products.",
+  "_sla_authority": "Uptime, latency, freshness, incident-response and P0 outage-credit terms are the tier-by-tier commitments published in sla.html, measured as a rolling 30-day percentage of successful API health checks made by the automated uptime monitor from one location, with planned maintenance (72h notice) excluded and credits claimable within 30 days. These are real contractual commitments backed by a credit mechanism, NOT marketing garnish, and must not be removed. Note this differs deliberately from the Labs storefront contract, which publishes no uptime SLA for its own tool/API surface -- the two are different products.",
   "_forbidden_claims": [
     "unlimited API calls",
     "unlimited requests",

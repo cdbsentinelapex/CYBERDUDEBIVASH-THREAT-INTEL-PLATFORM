@@ -355,6 +355,8 @@ three independent monitoring locations". The only external prober is
 provision independent monitors or change the published method; do not report
 measured availability from this sample as the SLA figure.
 
+Update 2026-12-27: `sla.html` 1.1 states one monitoring location. The commitments and credits are unchanged.
+
 ### F7 — Freshness promise in `sla.html` (R01, R15) — OWNER DECISION
 
 `sla.html` promises Enterprise/MSSP data freshness "Every 4 hours"; the public

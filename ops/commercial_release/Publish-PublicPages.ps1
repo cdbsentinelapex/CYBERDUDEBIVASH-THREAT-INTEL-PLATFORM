@@ -1,9 +1,9 @@
-# Publish the corrected public pages: a new version of the Worker that serves 40 pages with their shared style and script.
+# Publish the corrected public pages: a new version of the Worker that serves 43 pages with their shared style and script.
 # Goes back to the previous version and routes by itself if the live check fails. Uses no Git: it downloads the files at one commit and checks each against a pinned hash.
 # Needs PowerShell 7, Python 3, Node.js. -CheckOnly stops before the upload. To paste it into a console, wrap the whole file in & { ... }.
 param(
-    [string]$Sha = '74171210f907a1cd1406ea667c515e02ccc2653a',
-    [string]$ExpectedLive = '9486130e-cb06-4961-9928-46a7b08468bc',
+    [string]$Sha = '14d6974ea988e065e238125f31e507efe2850c88',
+    [string]$ExpectedLive = '1f37e9a8-6629-4655-9e70-cbb4cb6a54c4',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
 )
@@ -26,8 +26,8 @@ TOOL = {
     "ops/malware_titan/__init__.py": "ed9e88bbd98f2f0fa293bb67fee9b6b1fcd85a47",
     "ops/malware_titan/static_release.py": "844b5c43a0a5418584e7d59b4c4a788a3c4fb674",
     "ops/commercial_release/page_corrections.py": "8841e9f5d8a478fb103c2ff2d47596c93d5d6035",
-    "ops/commercial_release/public_pages.py": "592205d904a8c34d07caf1cd526722aedc3581cd",
-    "ops/commercial_release/public_pages_pins.json": "f7896ef9ad5bb23d1563e7ac9ce6b7976a30bda5",
+    "ops/commercial_release/public_pages.py": "3a3b3e93176d432342c989e1a909b4b378bab141",
+    "ops/commercial_release/public_pages_pins.json": "100a02e5db346fe959d5560919f21cbf69b0c070",
 }
 def get(item):
     rel, want = item
@@ -78,7 +78,7 @@ function Wait-Live([string]$State) {
 
 function Undo-Release([string]$Why) {
     Write-Host "$Why Taking the release back."
-    npx.cmd --yes wrangler@4.177.0 triggers deploy --config wrangler.previous.json | Out-Host                  # routes first: the previous version has no procurement page
+    npx.cmd --yes wrangler@4.177.0 triggers deploy --config wrangler.previous.json | Out-Host                  # routes first: the previous version lacks the three evidence pages
     npx.cmd --yes wrangler@4.177.0 rollback $ExpectedLive --name $Worker --message public-pages-rollback --yes | Out-Host
     if (-not (Wait-Live 'before') -or (Get-LiveVersion) -ne $ExpectedLive) {
         throw "ROLLBACK NOT CONFIRMED. Run in ${Pkg}\pages: npx.cmd --yes wrangler@4.177.0 triggers deploy --config wrangler.previous.json ; npx.cmd --yes wrangler@4.177.0 rollback $ExpectedLive --name $Worker --yes"
