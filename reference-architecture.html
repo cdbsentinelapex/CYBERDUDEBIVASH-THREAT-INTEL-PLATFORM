@@ -119,10 +119,10 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
       <div class="tier-label">Layer 0 — Intelligence Sources</div>
       <div class="tier-row">
         <div class="abox abox-feed"><div class="abox-label">GOV</div><div class="abox-title">CISA KEV / NVD</div></div>
-        <div class="abox abox-feed"><div class="abox-label">THREAT INTEL</div><div class="abox-title">AlienVault OTX</div></div>
-        <div class="abox abox-feed"><div class="abox-label">THREAT INTEL</div><div class="abox-title">MISP Feeds</div></div>
+        <div class="abox abox-feed"><div class="abox-label">VULN</div><div class="abox-title">GitHub Advisories</div></div>
+        <div class="abox abox-feed"><div class="abox-label">PHISHING</div><div class="abox-title">OpenPhish</div></div>
         <div class="abox abox-feed"><div class="abox-label">VULN</div><div class="abox-title">Exploit-DB</div></div>
-        <div class="abox abox-feed"><div class="abox-label">MALWARE</div><div class="abox-title">MalwareBazaar</div></div>
+        <div class="abox abox-feed"><div class="abox-label">RANSOMWARE</div><div class="abox-title">ransomware.live</div></div>
         <div class="abox abox-feed"><div class="abox-label">CERT</div><div class="abox-title">RSS / Atom Feeds</div></div>
         <div class="abox abox-feed"><div class="abox-label">FRAMEWORK</div><div class="abox-title">MITRE ATT&amp;CK</div></div>
         <div class="abox abox-feed" style="background:rgba(59,130,246,0.06);border-style:dashed;"><div class="abox-label">MORE</div><div class="abox-title">See Feed List</div></div>
@@ -135,7 +135,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
     <div class="tier">
       <div class="tier-label">Layer 1 — Feed Ingest &amp; Normalisation</div>
       <div class="tier-row">
-        <div class="abox abox-ai"><div class="abox-label">SCHEDULER</div><div class="abox-title">Pipeline Orchestrator<br/>(CI/CD — 45 stages)</div></div>
+        <div class="abox abox-ai"><div class="abox-label">SCHEDULER</div><div class="abox-title">Pipeline Orchestrator<br/>(scheduled runs)</div></div>
         <div class="abox abox-ai"><div class="abox-label">PARSER</div><div class="abox-title">Multi-format Parser<br/>(JSON / XML / RSS / STIX)</div></div>
         <div class="abox abox-ai"><div class="abox-label">NORMALISER</div><div class="abox-title">Schema Normaliser<br/>(Unified Advisory Model)</div></div>
         <div class="abox abox-ai"><div class="abox-label">IOC GATE</div><div class="abox-title">IOC Quality Governor<br/>v1.1 — FP &lt;5% target</div></div>
@@ -149,7 +149,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
       <div class="tier-label">Layer 2 — AI Enrichment Engine</div>
       <div class="tier-row">
         <div class="abox abox-ai"><div class="abox-label">CLASSIFICATION</div><div class="abox-title">Severity + Confidence<br/>Scoring (CVSS / EPSS)</div></div>
-        <div class="abox abox-ai"><div class="abox-label">MAPPING</div><div class="abox-title">MITRE ATT&amp;CK v15<br/>Tactic / Technique</div></div>
+        <div class="abox abox-ai"><div class="abox-label">MAPPING</div><div class="abox-title">MITRE ATT&amp;CK<br/>Tactic / Technique</div></div>
         <div class="abox abox-ai"><div class="abox-label">ATTRIBUTION</div><div class="abox-title">Actor Attribution<br/>+ Campaign Clustering</div></div>
         <div class="abox abox-ai"><div class="abox-label">DETECTION</div><div class="abox-title">Sigma / KQL<br/>Rule Gen</div></div>
         <div class="abox abox-ai"><div class="abox-label">PACKAGING</div><div class="abox-title">STIX 2.1 Bundle<br/>Assembly</div></div>
@@ -162,10 +162,10 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
     <div class="tier">
       <div class="tier-label">Layer 3 — Data Store &amp; Cache</div>
       <div class="tier-row">
-        <div class="abox abox-store"><div class="abox-label">PRIMARY</div><div class="abox-title">Advisory DB<br/>(structured + indexed)</div></div>
+        <div class="abox abox-store"><div class="abox-label">PRIMARY</div><div class="abox-title">Advisory Store<br/>(Cloudflare R2)</div></div>
         <div class="abox abox-store"><div class="abox-label">IOC STORE</div><div class="abox-title">IOC Feed Store<br/>(IPs, domains, hashes)</div></div>
-        <div class="abox abox-store"><div class="abox-label">CACHE</div><div class="abox-title">API Response Cache<br/>(TTL: 10 min)</div></div>
-        <div class="abox abox-store"><div class="abox-label">BLOB</div><div class="abox-title">STIX Bundle Store<br/>(AWS S3 / CDN)</div></div>
+        <div class="abox abox-store"><div class="abox-label">CACHE</div><div class="abox-title">Edge Cache<br/>(short-lived)</div></div>
+        <div class="abox abox-store"><div class="abox-label">BLOB</div><div class="abox-title">STIX Bundle Store<br/>(Cloudflare R2)</div></div>
       </div>
     </div>
 
@@ -173,11 +173,11 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
 
     <!-- LAYER 4: Delivery -->
     <div class="tier">
-      <div class="tier-label">Layer 4 — Delivery &amp; API Layer (TLS 1.3 · AES-256)</div>
+      <div class="tier-label">Layer 4 — Delivery &amp; API Layer (HTTPS, TLS 1.2 or newer)</div>
       <div class="tier-row">
-        <div class="abox abox-api"><div class="abox-label">REST API</div><div class="abox-title">REST API v1<br/>(X-API-Key · HMAC-SHA256)</div></div>
+        <div class="abox abox-api"><div class="abox-label">REST API</div><div class="abox-title">REST API v1<br/>(X-API-Key or Bearer)</div></div>
         <div class="abox abox-api"><div class="abox-label">TAXII 2.1</div><div class="abox-title">TAXII 2.1 Server<br/>(Collection-based)</div></div>
-        <div class="abox abox-api"><div class="abox-label">WEBHOOK</div><div class="abox-title">Push Webhooks<br/>(HMAC-signed · STIX 2.1)</div></div>
+        <div class="abox abox-api"><div class="abox-label">WEBHOOK</div><div class="abox-title">Push Webhooks<br/>(HMAC-signed JSON)</div></div>
         <div class="abox abox-api"><div class="abox-label">DASHBOARD</div><div class="abox-title">Web Dashboard<br/>(Public + Authenticated)</div></div>
       </div>
     </div>
@@ -191,8 +191,8 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
         <div class="abox abox-siem"><div class="abox-label">SIEM</div><div class="abox-title">Splunk / Microsoft<br/>Sentinel / QRadar</div></div>
         <div class="abox abox-siem"><div class="abox-label">SOAR</div><div class="abox-title">Palo Alto XSOAR /<br/>Splunk SOAR</div></div>
         <div class="abox abox-siem"><div class="abox-label">TIP</div><div class="abox-title">MISP / OpenCTI /<br/>Anomali ThreatStream</div></div>
-        <div class="abox abox-siem"><div class="abox-label">EDR</div><div class="abox-title">CrowdStrike / SentinelOne<br/>(IOC push)</div></div>
-        <div class="abox abox-siem"><div class="abox-label">FIREWALL</div><div class="abox-title">Palo Alto / Fortinet<br/>(Firewall rules)</div></div>
+        <div class="abox abox-siem"><div class="abox-label">EDR</div><div class="abox-title">CrowdStrike / SentinelOne<br/>(IOC export)</div></div>
+        <div class="abox abox-siem"><div class="abox-label">FIREWALL</div><div class="abox-title">Palo Alto / Fortinet<br/>(IOC export)</div></div>
         <div class="abox abox-mssp"><div class="abox-label">MSSP</div><div class="abox-title">White-Label<br/>Multi-Tenant Portal</div></div>
       </div>
     </div>
@@ -223,7 +223,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
     <div class="tier">
       <div class="tier-label">CYBERDUDEBIVASH SENTINEL APEX Core Platform</div>
       <div class="tier-row">
-        <div class="abox abox-ai" style="flex:3;"><div class="abox-title">CYBERDUDEBIVASH SENTINEL APEX Enrichment + Delivery Engine<br/><span style="font-size:10px;font-weight:400;">intel.cyberdudebivash.com · api.intel.cyberdudebivash.com</span></div></div>
+        <div class="abox abox-ai" style="flex:3;"><div class="abox-title">CYBERDUDEBIVASH SENTINEL APEX Enrichment + Delivery Engine<br/><span style="font-size:10px;font-weight:400;">intel.cyberdudebivash.com</span></div></div>
         <div class="abox abox-api" style="flex:1;"><div class="abox-title">MSSP Partner API<br/>/api/v1/mssp/</div></div>
       </div>
     </div>
@@ -231,7 +231,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
     <div class="tier">
       <div class="tier-label">MSSP Operator (Your Brand)</div>
       <div class="tier-row">
-        <div class="abox abox-mssp" style="flex:2;"><div class="abox-label">MSSP PORTAL</div><div class="abox-title">intel.yourcompany.com<br/>(CNAME → mssp-portal.intel.cyberdudebivash.com)</div></div>
+        <div class="abox abox-mssp" style="flex:2;"><div class="abox-label">MSSP PORTAL</div><div class="abox-title">Your brand and your client tenants</div></div>
         <div class="abox abox-mssp"><div class="abox-label">MANAGEMENT</div><div class="abox-title">Tenant Management<br/>API + Dashboard</div></div>
         <div class="abox abox-mssp"><div class="abox-label">COMMISSION</div><div class="abox-title">Revenue Share<br/>Up to 25%</div></div>
       </div>
@@ -255,20 +255,20 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
   <div class="comp-grid">
     <div class="comp-card">
       <h4>🔄 Pipeline Orchestrator</h4>
-      <p>45-stage CI/CD pipeline running on GitHub Actions. Feed ingestion runs several times a day on a GitHub Actions schedule, which GitHub can delay or skip; a freshness guard re-dispatches the publisher when it finds the feed 4 hours old. Pipeline alerts go to Telegram.</p>
+      <p>Scheduled runs collect, check and publish the feed several times a day. A lock keeps two runs from publishing at once. The time of the last publication is shown on the status page.</p>
       <ul>
-        <li>GitHub Actions runners (hosted)</li>
+        <li>Data checks before publication</li>
         <li>Idempotent feed re-ingestion</li>
         <li>Regression suite (41 test cases)</li>
-        <li>Deploy blocked by hard-fail quality gates</li>
+        <li>Releases return to the previous version if the live check fails</li>
       </ul>
     </div>
     <div class="comp-card">
       <h4>🤖 AI Enrichment Engine</h4>
-      <p>Processes each advisory through classification, MITRE ATT&CK mapping, actor attribution, and detection rule generation. Quality scores assigned before publish.</p>
+      <p>Adds official scores and source links to each advisory. ATT&CK techniques, actors and detection rules are added where the evidence supports them.</p>
       <ul>
         <li>CVSS v3.1 + EPSS enrichment</li>
-        <li>ATT&CK v15 tactic/technique ID validation</li>
+        <li>ATT&CK technique IDs checked against the official release</li>
         <li>Sigma + KQL rule templates</li>
         <li>Confidence score (0.0–1.0)</li>
       </ul>
@@ -285,12 +285,12 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
     </div>
     <div class="comp-card">
       <h4>📡 STIX 2.1 / TAXII 2.1 Layer</h4>
-      <p>All enriched advisories serialised as STIX 2.1 bundles containing Indicator, Malware, AttackPattern, ThreatActor, and Vulnerability objects with full relationship graphs.</p>
+      <p>Advisories can be exported as STIX 2.1 objects. Indicator, Malware, AttackPattern, ThreatActor and Vulnerability objects are included where the advisory holds the evidence for them.</p>
       <ul>
         <li>TAXII 2.1 collection endpoint</li>
         <li>HTTPS transport binding</li>
         <li>Supports MISP, OpenCTI, Anomali</li>
-        <li>SHA-256 per-bundle content hash</li>
+        <li>Paid collections need an API key</li>
       </ul>
     </div>
     <div class="comp-card">
@@ -298,14 +298,14 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
       <p>Controls as implemented: HTTPS only with HSTS, Cloudflare DDoS protection, encryption at rest by Cloudflare (KV, R2), plan-based access scopes and an audit log. MFA, SSO and per-key IP allowlisting are not currently offered.</p>
       <ul>
         <li>160-bit random API keys (Workers KV; not hashed by the platform)</li>
-        <li>HMAC-SHA256 signatures on outbound webhooks (X-Sentinel-Signature)</li>
+        <li>HMAC-SHA256 signatures on webhook deliveries (X-CDB-Watchdog-Signature)</li>
         <li>IP lockout for 15 minutes after 5 failed key attempts</li>
         <li>30-day audit log retention</li>
       </ul>
     </div>
     <div class="comp-card">
       <h4>🏗️ Infrastructure</h4>
-      <p>Cloudflare Workers serve the API, with Workers KV, R2 and Durable Objects for state; the site is served by GitHub Pages behind Cloudflare. KV and R2 data are backed up by a scheduled GitHub Actions job.</p>
+      <p>Cloudflare Workers serve the API, with Workers KV, R2 and Durable Objects for state; the site is served by GitHub Pages behind Cloudflare.</p>
       <ul>
         <li>Cloudflare Workers (global edge)</li>
         <li>Cloudflare CDN and DDoS protection</li>
@@ -318,74 +318,63 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
   <!-- SIEM INTEGRATION TABLE -->
   <div class="section-label">INTEGRATIONS</div>
   <h2 class="section-h2">SIEM &amp; Tool Integration Reference</h2>
+<p style="color:var(--muted);margin-bottom:18px;">Integrations use standard formats and your own tool&#39;s import. They are not vendor-certified connectors.</p>
   <table class="integ-table">
     <thead>
-      <tr><th>Platform</th><th>Integration Method</th><th>Data Format</th><th>Status</th></tr>
+      <tr><th>Platform</th><th>Integration Method</th><th>Data Format</th><th>Format available</th></tr>
     </thead>
     <tbody>
-      <tr><td>Microsoft Sentinel</td><td>Webhook push · KQL query import · TAXII 2.1</td><td>STIX 2.1 · KQL · JSON</td><td><span class="badge badge-live">LIVE</span></td></tr>
-      <tr><td>Splunk Enterprise / SIEM</td><td>Webhook push · REST API pull · Sigma rule import</td><td>Sigma · JSON · STIX 2.1</td><td><span class="badge badge-live">LIVE</span></td></tr>
-      <tr><td>IBM QRadar</td><td>TAXII 2.1 collection · REST API</td><td>STIX 2.1 · JSON</td><td><span class="badge badge-live">LIVE</span></td></tr>
-      <tr><td>MISP</td><td>STIX 2.1 import · TAXII 2.1 push</td><td>STIX 2.1 · MISP format</td><td><span class="badge badge-live">LIVE</span></td></tr>
-      <tr><td>OpenCTI</td><td>STIX 2.1 bundle import · TAXII 2.1</td><td>STIX 2.1</td><td><span class="badge badge-live">LIVE</span></td></tr>
-      <tr><td>CrowdStrike Falcon</td><td>IOC bulk push via REST API</td><td>JSON (IPs, hashes, domains)</td><td><span class="badge badge-live">LIVE</span></td></tr>
-      <tr><td>Palo Alto XSOAR</td><td>Webhook integration · custom playbook</td><td>JSON · STIX 2.1</td><td><span class="badge badge-live">LIVE</span></td></tr>
-      <tr><td>Elastic Security</td><td>Webhook · REST API · Sigma rules</td><td>Sigma (Elastic EQL) · JSON</td><td><span class="badge badge-live">LIVE</span></td></tr>
-      <tr><td>Palo Alto Cortex XDR</td><td>IOC feed via REST API</td><td>JSON</td><td><span class="badge badge-road">ROADMAP Q3 2026</span></td></tr>
-      <tr><td>ServiceNow VR</td><td>CVE / KEV data via REST API</td><td>JSON</td><td><span class="badge badge-road">ROADMAP Q4 2026</span></td></tr>
+      <tr><td>Microsoft Sentinel</td><td>Webhook push · KQL query import · TAXII 2.1</td><td>STIX 2.1 · KQL · JSON</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>Splunk Enterprise / SIEM</td><td>Webhook push · REST API pull · Sigma rule import</td><td>Sigma · JSON · STIX 2.1</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>IBM QRadar</td><td>TAXII 2.1 collection · REST API</td><td>STIX 2.1 · JSON</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>MISP</td><td>STIX 2.1 import · TAXII 2.1 pull</td><td>STIX 2.1 · MISP format</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>OpenCTI</td><td>STIX 2.1 bundle import · TAXII 2.1</td><td>STIX 2.1</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>CrowdStrike Falcon</td><td>IOC export via REST API</td><td>JSON (IPs, hashes, domains)</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>Palo Alto XSOAR</td><td>Webhook integration · custom playbook</td><td>JSON · STIX 2.1</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>Elastic Security</td><td>Webhook · REST API · Sigma rules</td><td>Sigma (Elastic EQL) · JSON</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>Palo Alto Cortex XDR</td><td>IOC feed via REST API</td><td>JSON</td><td><span class="badge badge-road">ROADMAP</span></td></tr>
+      <tr><td>ServiceNow VR</td><td>CVE / KEV data via REST API</td><td>JSON</td><td><span class="badge badge-road">ROADMAP</span></td></tr>
     </tbody>
   </table>
 
   <!-- FEED LIST -->
   <div class="section-label">FEED CATALOGUE</div>
   <h2 class="section-h2">Supported Intelligence Sources</h2>
-  <p style="color:var(--muted);margin-bottom:18px;">Sources the pipeline can read. Not every source contributes to every set; each advisory names its own source.</p>
+  <p style="color:var(--muted);margin-bottom:18px;">Public sources the pipeline reads, directly or through their RSS feeds. Not every source contributes to every set; each advisory names its own source.</p>
   <div class="feed-grid">
     <div class="feed-item"><span class="feed-dot"></span>CISA KEV</div>
+    <div class="feed-item"><span class="feed-dot"></span>CISA Advisories</div>
     <div class="feed-item"><span class="feed-dot"></span>NVD / CVE</div>
-    <div class="feed-item"><span class="feed-dot"></span>MITRE ATT&CK</div>
-    <div class="feed-item"><span class="feed-dot"></span>AlienVault OTX</div>
-    <div class="feed-item"><span class="feed-dot"></span>Exploit-DB</div>
-    <div class="feed-item"><span class="feed-dot"></span>MalwareBazaar</div>
-    <div class="feed-item"><span class="feed-dot"></span>Abuse.ch URLhaus</div>
-    <div class="feed-item"><span class="feed-dot"></span>MISP Default Feeds</div>
-    <div class="feed-item"><span class="feed-dot"></span>Feodo Tracker</div>
-    <div class="feed-item"><span class="feed-dot"></span>PhishTank</div>
-    <div class="feed-item"><span class="feed-dot"></span>OpenPhish</div>
-    <div class="feed-item"><span class="feed-dot"></span>ThreatFox</div>
-    <div class="feed-item"><span class="feed-dot"></span>CERT-IN Advisories</div>
-    <div class="feed-item"><span class="feed-dot"></span>US-CERT / NCAS</div>
-    <div class="feed-item"><span class="feed-dot"></span>ENISA Advisories</div>
-    <div class="feed-item"><span class="feed-dot"></span>Recorded Future (Free)</div>
-    <div class="feed-item"><span class="feed-dot"></span>GreyNoise Community</div>
-    <div class="feed-item"><span class="feed-dot"></span>Shodan IOCs</div>
-    <div class="feed-item"><span class="feed-dot"></span>RansomWatch</div>
-    <div class="feed-item"><span class="feed-dot"></span>NIST NVD API</div>
+    <div class="feed-item"><span class="feed-dot"></span>MITRE ATT&amp;CK</div>
+    <div class="feed-item"><span class="feed-dot"></span>FIRST EPSS</div>
     <div class="feed-item"><span class="feed-dot"></span>GitHub Advisory DB</div>
-    <div class="feed-item"><span class="feed-dot"></span>OSV Database</div>
-    <div class="feed-item"><span class="feed-dot"></span>VulDB</div>
-    <div class="feed-item"><span class="feed-dot"></span>Packetstorm</div>
-    <div class="feed-item"><span class="feed-dot"></span>BleepingComputer RSS</div>
-    <div class="feed-item"><span class="feed-dot"></span>Krebs on Security</div>
-    <div class="feed-item"><span class="feed-dot"></span>Threatpost RSS</div>
-    <div class="feed-item"><span class="feed-dot"></span>SANS Internet Storm</div>
-    <div class="feed-item"><span class="feed-dot"></span>Mandiant Threat Intel</div>
-    <div class="feed-item"><span class="feed-dot"></span>ShadowServer</div>
-    <div class="feed-item"><span class="feed-dot"></span>Spamhaus DROP</div>
-    <div class="feed-item"><span class="feed-dot"></span>CIRCL MISP</div>
-    <div class="feed-item"><span class="feed-dot"></span>Bambenek C2 List</div>
-    <div class="feed-item"><span class="feed-dot"></span>DShield</div>
-    <div class="feed-item"><span class="feed-dot"></span>EmergingThreats</div>
-    <div class="feed-item"><span class="feed-dot"></span>Cybersecurity Insiders</div>
-    <div class="feed-item"><span class="feed-dot"></span>ACSC Advisories</div>
+    <div class="feed-item"><span class="feed-dot"></span>OpenPhish</div>
+    <div class="feed-item"><span class="feed-dot"></span>ransomware.live</div>
+    <div class="feed-item"><span class="feed-dot"></span>CERT-In</div>
+    <div class="feed-item"><span class="feed-dot"></span>ENISA</div>
     <div class="feed-item"><span class="feed-dot"></span>NCSC UK</div>
-    <div class="feed-item"><span class="feed-dot"></span>BSI Germany</div>
-    <div class="feed-item"><span class="feed-dot"></span>ANSSI France</div>
-    <div class="feed-item"><span class="feed-dot"></span>NSFOCUS Threat Intel</div>
-    <div class="feed-item"><span class="feed-dot"></span>Proofpoint ET Open</div>
-    <div class="feed-item"><span class="feed-dot"></span>CrowdSec Community</div>
-    <div class="feed-item"><span class="feed-dot"></span>Maltiverse</div>
-    <div class="feed-item" style="opacity:0.5;border-style:dashed;"><span class="feed-dot" style="background:var(--muted);"></span>+ 29 more feeds</div>
+    <div class="feed-item"><span class="feed-dot"></span>CERT-FR (ANSSI)</div>
+    <div class="feed-item"><span class="feed-dot"></span>ACSC Australia</div>
+    <div class="feed-item"><span class="feed-dot"></span>JPCERT/CC</div>
+    <div class="feed-item"><span class="feed-dot"></span>Microsoft MSRC</div>
+    <div class="feed-item"><span class="feed-dot"></span>Zero Day Initiative</div>
+    <div class="feed-item"><span class="feed-dot"></span>Exploit-DB</div>
+    <div class="feed-item"><span class="feed-dot"></span>Packet Storm</div>
+    <div class="feed-item"><span class="feed-dot"></span>SANS Internet Storm Center</div>
+    <div class="feed-item"><span class="feed-dot"></span>BleepingComputer</div>
+    <div class="feed-item"><span class="feed-dot"></span>Krebs on Security</div>
+    <div class="feed-item"><span class="feed-dot"></span>SecurityWeek</div>
+    <div class="feed-item"><span class="feed-dot"></span>Security Affairs</div>
+    <div class="feed-item"><span class="feed-dot"></span>Help Net Security</div>
+    <div class="feed-item"><span class="feed-dot"></span>Cisco Talos</div>
+    <div class="feed-item"><span class="feed-dot"></span>Unit 42</div>
+    <div class="feed-item"><span class="feed-dot"></span>Securelist</div>
+    <div class="feed-item"><span class="feed-dot"></span>WeLiveSecurity</div>
+    <div class="feed-item"><span class="feed-dot"></span>Check Point Research</div>
+    <div class="feed-item"><span class="feed-dot"></span>Malwarebytes</div>
+    <div class="feed-item"><span class="feed-dot"></span>Qualys</div>
+    <div class="feed-item"><span class="feed-dot"></span>Rapid7</div>
+    <div class="feed-item"><span class="feed-dot"></span>The DFIR Report</div>
   </div>
 
   <!-- CTA -->

@@ -235,7 +235,7 @@ a:hover{text-decoration:underline;}
       <ul class="cert-details">
         <li>GOVERN: Documented policies, SLA, compliance documentation</li>
         <li>IDENTIFY: Asset exposure scanning, threat identification</li>
-        <li>DETECT: Real-time threat feed, anomaly detection</li>
+        <li>DETECT: Threat feed refreshed several times a day, feed freshness shown publicly</li>
         <li>RESPOND: IR playbooks, SOAR integration</li>
       </ul>
     </div>
@@ -281,8 +281,8 @@ a:hover{text-decoration:underline;}
       </div>
       <div class="cert-body">SOC 2 Type II readiness mapping is under review. There is no independently verified Type II attestation available in this evidence package; audit engagement and dates are not confirmed.</div>
       <ul class="cert-details">
-        <li>Security (CC6): Access controls, encryption, monitoring implemented</li>
-        <li>Availability (A1): SLA documentation, uptime monitoring active</li>
+        <li>Security (CC6): Access controls, encryption at rest and audit log</li>
+        <li>Availability (A1): SLA and status page published</li>
         <li>Confidentiality (C1): TLP handling requires verified labeling and access decisions per artifact</li>
         <li>Formal Type II audit: not confirmed</li>
       </ul>
@@ -358,7 +358,7 @@ a:hover{text-decoration:underline;}
       <div class="posture-bar-track"><div class="posture-bar-fill" style="width:100%"></div></div>
     </div>
     <div class="posture-item">
-      <div class="posture-score">TLS 1.3</div>
+      <div class="posture-score">TLS 1.2+</div>
       <div class="posture-label">Transport Security</div>
       <div class="posture-bar-track"><div class="posture-bar-fill" style="width:100%"></div></div>
     </div>
@@ -386,11 +386,11 @@ a:hover{text-decoration:underline;}
       <thead><tr><th>Control</th><th>Standard</th><th>Implementation</th><th>Status</th></tr></thead>
       <tbody>
         <tr><td>Strict-Transport-Security</td><td>OWASP / HSTS</td><td>max-age=63072000; includeSubDomains; preload</td><td><span class="tag-partial">VERIFY LIVE</span></td></tr>
-        <tr><td>Content-Security-Policy</td><td>OWASP Top 10 A05</td><td>default-src 'self'; script-src allowlist enforced</td><td><span class="tag-partial">VERIFY LIVE</span></td></tr>
-        <tr><td>X-Frame-Options</td><td>OWASP Clickjacking</td><td>DENY</td><td><span class="tag-partial">VERIFY LIVE</span></td></tr>
+        <tr><td>Content-Security-Policy</td><td>OWASP Top 10 A05</td><td>On report pages served by the gateway; other pages do not send one yet</td><td><span class="tag-partial">VERIFY LIVE</span></td></tr>
+        <tr><td>X-Frame-Options</td><td>OWASP Clickjacking</td><td>DENY on API and report responses</td><td><span class="tag-partial">VERIFY LIVE</span></td></tr>
         <tr><td>X-Content-Type-Options</td><td>OWASP MIME Sniff</td><td>nosniff</td><td><span class="tag-partial">VERIFY LIVE</span></td></tr>
         <tr><td>Referrer-Policy</td><td>Privacy</td><td>strict-origin-when-cross-origin</td><td><span class="tag-partial">VERIFY LIVE</span></td></tr>
-        <tr><td>Permissions-Policy</td><td>Browser Features</td><td>geolocation, camera, payment all denied</td><td><span class="tag-partial">VERIFY LIVE</span></td></tr>
+        <tr><td>Permissions-Policy</td><td>Browser Features</td><td>geolocation, camera, microphone, payment and USB denied on API and report responses</td><td><span class="tag-partial">VERIFY LIVE</span></td></tr>
         <tr><td>CORS Headers</td><td>API Security</td><td>explicit allow-list for /api/* endpoints</td><td><span class="tag-partial">VERIFY LIVE</span></td></tr>
         <tr><td>JWT Authentication</td><td>OWASP A07</td><td>HS256-signed, short-lived tokens</td><td><span class="tag-aligned">ALIGNED</span></td></tr>
         <tr><td>API Rate Limiting</td><td>DDoS / Abuse</td><td>Tier-based: 30 req/min (Free), 120 (Pro), 600 (Enterprise), 1,200 (MSSP), plus a daily quota; HTTP 429 with Retry-After</td><td><span class="tag-partial">VERIFY LIVE</span></td></tr>

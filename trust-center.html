@@ -243,23 +243,23 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
       </div>
       <div class="card">
         <h3>&#128448; R2 Private Storage</h3>
-        <p>Intelligence data stored in Cloudflare R2 (S3-compatible). Private bucket with Worker-only access. No public exposure of raw intel data. Atomic writes prevent corruption.</p>
+        <p>Intelligence data stored in Cloudflare R2 (S3-compatible). The buckets are read through the Worker, and paid data needs an API key. Uploaded files are read back and checked.</p>
       </div>
       <div class="card">
         <h3>&#9889; KV Cache Tier</h3>
-        <p>Multi-tier caching: Cloudflare KV (edge) + R2 (origin). Cache busted on every pipeline run. Feed TTL: 60s (authenticated), 90s (preview). Critical intel: 60s.</p>
+        <p>Workers KV holds account and rate-limit state, and R2 holds the published files. Responses are cached for short periods at the edge.</p>
       </div>
       <div class="card">
         <h3>&#9981; Concurrency Safety</h3>
-        <p>Separate concurrency groups for AI pipeline vs. data pipeline. Zero race conditions by design. Cancel-in-progress disabled for AI runs — never drop in-flight generation.</p>
+        <p>Publication has a single writer. A lock keeps two runs from publishing at the same time.</p>
       </div>
       <div class="card">
-        <h3>&#128737; Zero Regression Policy</h3>
-        <p>All deployments gated by schema validation, syntax checks, version governance, and canary validation before production push. Rollback scripts always on standby.</p>
+        <h3>&#128737; Release Checks</h3>
+        <p>Releases are built from reviewed files that are checked against their hashes. New API gateway versions are tested on the live site before customers get them. A release returns to the previous version if its live check fails.</p>
       </div>
       <div class="card">
-        <h3>&#128295; CI/CD Pipeline</h3>
-        <p>GitHub Actions-powered automation: sentinel-blogger (data), generate-and-sync (AI), deploy-worker (edge). Stash-safe push with 5-attempt exponential backoff.</p>
+        <h3>&#128295; Automated Publication</h3>
+        <p>Scheduled runs publish the feed several times a day. The status page shows when the current set was published.</p>
       </div>
     </div>
   </div>
@@ -286,7 +286,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
         <div class="compliance-icon">&#127462;&#127474;</div>
         <div class="compliance-content">
           <h3>Sovereign India Cybersecurity Platform</h3>
-          <p>100% India-founded, India-operated threat intelligence platform. No foreign intelligence dependency. Designed for CERT-In integration, government procurement eligibility, and sovereign data residency positioning.</p>
+          <p>India-founded and India-operated threat intelligence platform. Intelligence comes from public sources worldwide, including CERT-In. Data is held on Cloudflare, with no regional residency option.</p>
           <div class="compliance-status"><span class="status-ok">&#9989; 100% INDIA-FOUNDED &amp; OPERATED</span></div>
         </div>
       </div>
@@ -301,25 +301,25 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
       <div class="compliance-card">
         <div class="compliance-icon">&#128202;</div>
         <div class="compliance-content">
-          <h3>STIX 2.1 / MITRE ATT&amp;CK v15 Compliance</h3>
-          <p>Full STIX 2.1 bundle export for every advisory. MITRE ATT&amp;CK v15 technique attribution on all intel entries. TAXII-compatible format. Interoperable with enterprise SIEMs: Splunk, Sentinel, QRadar, Elastic.</p>
-          <div class="compliance-status"><span class="status-ok">&#9989; STIX 2.1 + ATT&amp;CK v15 ACTIVE</span></div>
+          <h3>STIX 2.1 / MITRE ATT&amp;CK Support</h3>
+          <p>STIX 2.1 export and a TAXII 2.1 server for paid plans. ATT&amp;CK techniques are listed where the source evidence supports them. The formats can be imported by SIEMs such as Splunk, Sentinel, QRadar and Elastic.</p>
+          <div class="compliance-status"><span class="status-ok">&#9989; STIX 2.1 + TAXII 2.1 ACTIVE</span></div>
         </div>
       </div>
       <div class="compliance-card">
         <div class="compliance-icon">&#9989;</div>
         <div class="compliance-content">
           <h3>SOC 2 Type II Readiness</h3>
-          <p>Platform architecture aligned with SOC 2 trust service criteria: Security, Availability, Confidentiality. Audit logging, access controls, incident response procedures, and change management pipelines in place.</p>
-          <div class="compliance-status"><span class="status-progress">&#9203; IN PROGRESS — Audit Trail Active</span></div>
+          <p>Controls are mapped to the SOC 2 criteria for Security, Availability and Confidentiality. No audit has started, no audit report exists, and the platform is not independently attested.</p>
+          <div class="compliance-status"><span class="status-progress">&#9203; READINESS — Not Attested</span></div>
         </div>
       </div>
       <div class="compliance-card">
         <div class="compliance-icon">&#128196;</div>
         <div class="compliance-content">
           <h3>ISO 27001 Alignment</h3>
-          <p>Information security management controls aligned with ISO 27001 Annex A. Asset management, access control, cryptography, operations security, and supplier relationships addressed in platform design.</p>
-          <div class="compliance-status"><span class="status-roadmap">&#128337; ROADMAP — Q3 2026</span></div>
+          <p>Controls are mapped to ISO 27001 Annex A. The platform is not certified and no certification audit is scheduled.</p>
+          <div class="compliance-status"><span class="status-roadmap">&#128337; MAPPED — Not Certified</span></div>
         </div>
       </div>
     </div>
@@ -336,8 +336,8 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
     </div>
     <div class="grid grid-3">
       <div class="card">
-        <h3>&#128294; Input Sanitization</h3>
-        <p>All API inputs sanitized at the edge Worker. SQL injection, XSS, path traversal, command injection, null-byte, and blind SQLi patterns blocked before any processing. Zero trust on all user-supplied strings.</p>
+        <h3>&#128294; Input Validation</h3>
+        <p>The gateway answers known routes only. It uses no SQL database and runs no system commands on request data. Report pages escape inserted text and carry a Content Security Policy.</p>
       </div>
       <div class="card">
         <h3>&#128274; API Key Security</h3>
@@ -345,7 +345,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
       </div>
       <div class="card">
         <h3>&#9000; JWT Token Management</h3>
-        <p>Signed JWT with configurable TTL. Revocation list maintained in KV. Token refresh and revoke endpoints. Scope enforcement via middleware on every authenticated route.</p>
+        <p>HS256-signed session tokens with a 24-hour lifetime. Logout revokes a token, and the revocation list is kept in Workers KV. Access follows the plan of the key.</p>
       </div>
       <div class="card">
         <h3>&#127759; Rate Limiting</h3>
@@ -353,11 +353,11 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
       </div>
       <div class="card">
         <h3>&#128229; Data in Transit</h3>
-        <p>All traffic TLS 1.3 enforced. HSTS headers. No mixed content. R2 storage encrypted at rest. API keys and secrets managed via Cloudflare Secrets (never in source code).</p>
+        <p>HTTPS only, with TLS 1.2 or newer and TLS 1.3 supported. HSTS on pages and API. Data in R2 and Workers KV is encrypted at rest by Cloudflare. Gateway secrets are held as Cloudflare Worker secrets.</p>
       </div>
       <div class="card">
         <h3>&#128270; Audit &amp; Observability</h3>
-        <p>Structured logging on all API calls. Request IDs for end-to-end tracing. Pipeline telemetry with per-step timing. Version governance CI gate rejects drift before any deployment.</p>
+        <p>Authenticated requests, failed key checks and admin actions go to an audit log kept for 30 days. Gateway responses carry a request ID that support can use to trace a call.</p>
       </div>
     </div>
   </div>
@@ -379,7 +379,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
       </div>
       <div class="card">
         <h3>&#127891; Compliance Attestation</h3>
-        <p>Platform compliance posture document covering DPDPA 2023, JWT security, STIX 2.1, ATT&amp;CK v15, API key governance, and data handling practices. Available to Enterprise and MSSP subscribers on request.</p>
+        <p>Platform compliance posture document covering DPDPA 2023, JWT security, STIX 2.1, ATT&amp;CK mapping, API key governance, and data handling practices. Available to Enterprise and MSSP subscribers on request.</p>
         <p style="margin-top:12px"><a href="mailto:contact@cyberdudebivash.in">Request Attestation &rarr;</a></p>
       </div>
       <div class="card">
@@ -426,7 +426,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
       <div class="section-icon">&#128269;</div>
       <div class="section-title">
         <h2>Security Assessment &amp; Penetration Testing</h2>
-        <p>Independent security validation and responsible disclosure program</p>
+        <p>Current testing status and responsible disclosure</p>
       </div>
     </div>
     <div class="grid grid-2" style="margin-bottom:20px">
@@ -434,41 +434,41 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
           <span style="font-size:28px">&#127959;</span>
           <div>
-            <h3 style="margin-bottom:2px">Annual VAPT Policy</h3>
-            <span class="status-progress">&#9203; Planned — Annual Cycle</span>
+            <h3 style="margin-bottom:2px">Penetration Testing</h3>
+            <span class="status-progress">&#9203; No Third-Party Test Yet</span>
           </div>
         </div>
-        <p>Platform policy calls for annual vulnerability assessment and penetration testing covering API endpoints, authentication, injection attacks (SQLi, XSS, command injection), business logic, and authorization bypass, mapped to OWASP Top 10 (2021). Most recent internal security audit: Q1 2026. Enterprise customers may request audit reports under NDA.</p>
+        <p>No third-party penetration test report is available. Enterprise customers can ask to test against their own account under the rules of our responsible disclosure policy.</p>
       </div>
       <div class="card">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
           <span style="font-size:28px">&#128737;</span>
           <div>
-            <h3 style="margin-bottom:2px">Security Headers Scorecard</h3>
-            <span class="status-ok">&#9989; A+ Security Headers</span>
+            <h3 style="margin-bottom:2px">Security Headers</h3>
+            <span class="status-ok">&#9989; HSTS on Pages and API</span>
           </div>
         </div>
-        <p>All platform endpoints enforce: <strong>HSTS</strong> (max-age=31536000; includeSubDomains) · <strong>Content-Security-Policy</strong> (strict-src) · <strong>X-Frame-Options: DENY</strong> · <strong>X-Content-Type-Options: nosniff</strong> · <strong>Referrer-Policy: strict-origin</strong> · <strong>Permissions-Policy</strong>. TLS 1.3 enforced on all endpoints. No TLS 1.0/1.1.</p>
+        <p>Every page and API response: <strong>HSTS</strong> (max-age=63072000; includeSubDomains; preload). API and report responses add <strong>X-Frame-Options: DENY</strong> · <strong>X-Content-Type-Options: nosniff</strong> · <strong>Referrer-Policy</strong> · <strong>Permissions-Policy</strong>. Report pages also carry a <strong>Content-Security-Policy</strong>; the other pages do not send one yet. TLS 1.0 and 1.1 are refused.</p>
       </div>
       <div class="card">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
           <span style="font-size:28px">&#128027;</span>
           <div>
-            <h3 style="margin-bottom:2px">Bug Bounty Program</h3>
-            <span class="status-progress">&#9203; Responsible Disclosure Active</span>
+            <h3 style="margin-bottom:2px">Responsible Disclosure</h3>
+            <span class="status-progress">&#9203; Active · No Bug Bounty</span>
           </div>
         </div>
-        <p>CYBERDUDEBIVASH SENTINEL APEX operates a coordinated responsible disclosure program. Security researchers who discover and responsibly report vulnerabilities receive acknowledgment and consideration for hall-of-fame recognition. Scope: API gateway, authentication, data access controls, and injection vulnerabilities. Report to: <strong>bivash@cyberdudebivash.com</strong></p>
+        <p>CYBERDUDEBIVASH SENTINEL APEX operates a coordinated responsible disclosure program. Security researchers who discover and responsibly report vulnerabilities receive public acknowledgment if they wish. Scope: API gateway, authentication, data access controls, and injection vulnerabilities. Report to: <strong>bivash@cyberdudebivash.com</strong></p>
       </div>
       <div class="card">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
           <span style="font-size:28px">&#128203;</span>
           <div>
-            <h3 style="margin-bottom:2px">SAST / DAST in CI Pipeline</h3>
-            <span class="status-ok">&#9989; 53 Workflows · Every Commit</span>
+            <h3 style="margin-bottom:2px">Code and Dependency Checks</h3>
+            <span class="status-ok">&#9989; Tests Before Release</span>
           </div>
         </div>
-        <p>All code changes pass automated SAST (Static Application Security Testing) via GitHub Actions before deployment. 53 CI workflows including: CodeQL analysis, dependency vulnerability scanning (Dependabot), secret scanning, API schema validation, and version governance gates. Zero-tolerance policy on CRITICAL findings.</p>
+        <p>Automated regression tests and claim checks run before a release. GitHub Dependabot reports known vulnerabilities in our dependencies. Release scripts refuse any file that differs from the reviewed one.</p>
       </div>
     </div>
   </div>
@@ -512,7 +512,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
         <div class="compliance-icon">&#127756;</div>
         <div class="compliance-content">
           <h3>Sub-Processor Transparency</h3>
-          <p>Complete sub-processor list disclosed to Enterprise customers: Cloudflare (Workers/KV/R2 — data processing), GitHub (CI/CD — code only), Formspree (lead capture — contact data), SendGrid and Resend (transactional email), Razorpay (payments — PCI DSS Level 1), Gumroad (payments). No data sold to third parties.</p>
+          <p>Complete sub-processor list disclosed to Enterprise customers: Cloudflare (Workers/KV/R2 — data processing), GitHub (Pages hosting and code), Formspree (lead capture — contact data), SendGrid and Resend (transactional email), Razorpay (payments — PCI DSS Level 1), Gumroad (payments). No data sold to third parties.</p>
           <div class="compliance-status"><span class="status-ok">&#9989; Full disclosure on request</span></div>
         </div>
       </div>
@@ -520,7 +520,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
         <div class="compliance-icon">&#9203;</div>
         <div class="compliance-content">
           <h3>Breach Notification SLA</h3>
-          <p>In the event of a confirmed data breach affecting customer data, CYBERDUDEBIVASH SENTINEL APEX commits to notify affected Enterprise and MSSP customers within 72 hours per GDPR Article 33 requirements and DPDPA 2023 Section 8. Incident response runbook maintained and tested quarterly.</p>
+          <p>In the event of a confirmed data breach affecting customer data, CYBERDUDEBIVASH SENTINEL APEX commits to notify affected Enterprise and MSSP customers within 72 hours per GDPR Article 33 requirements and DPDPA 2023 Section 8. An incident response guide is maintained.</p>
           <div class="compliance-status"><span class="status-ok">&#9989; 72-hour notification SLA</span></div>
         </div>
       </div>
@@ -528,7 +528,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
         <div class="compliance-icon">&#128220;</div>
         <div class="compliance-content">
           <h3>Data Deletion on Request</h3>
-          <p>Enterprise customers may request deletion of their account data, API keys, and usage logs within 30 days of subscription cancellation. Automated purge scripts available. STIX bundle data is not customer-specific and is retained as platform intelligence.</p>
+          <p>Enterprise customers may request deletion of their account data, API keys, and usage logs within 30 days of subscription cancellation. STIX bundle data is not customer-specific and is retained as platform intelligence.</p>
           <div class="compliance-status"><span class="status-ok">&#9989; 30-day deletion SLA</span></div>
         </div>
       </div>
@@ -557,7 +557,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-t
     <a href="/eula.html" style="color:var(--accent)">EULA</a> &middot;
     <a href="/privacy.html" style="color:var(--accent)">Privacy</a>
   </p>
-  <p style="margin-top:8px;color:var(--muted)">CYBERDUDEBIVASH SENTINEL APEX v201.0 &mdash; STIX 2.1 &bull; MITRE ATT&amp;CK v15 &bull; JWT Auth &bull; Sovereign India</p>
+  <p style="margin-top:8px;color:var(--muted)">CYBERDUDEBIVASH SENTINEL APEX v201.0 &mdash; STIX 2.1 &bull; MITRE ATT&amp;CK &bull; JWT Auth &bull; Sovereign India</p>
 <div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 </body>
 </html>
