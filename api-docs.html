@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>API Reference v201.0 — CYBERDUDEBIVASH® SENTINEL APEX&trade; | STIX 2.1 · TAXII · IOC · Threat Intelligence API</title>
-<meta name="description" content="SENTINEL APEX API v201.0 — Real-time threat intelligence API. STIX 2.1 bundles, TAXII 2.1, IOC lookup, CVE enrichment, MITRE ATT&CK mapping, SIEM dispatch. From $49/mo. Free tier available.">
+<meta name="description" content="SENTINEL APEX API v201.0 — Real-time threat intelligence API. STIX 2.1 bundles, TAXII 2.1, IOC lookup, CVE enrichment, MITRE ATT&CK mapping, SIEM export. From $49/mo. Free tier available.">
 <meta property="og:title" content="SENTINEL APEX API v201.0 — Threat Intelligence API">
-<meta property="og:description" content="Real-time threat intelligence API. STIX 2.1 bundles, TAXII 2.1, IOC lookup, CVE enrichment, MITRE ATT&CK mapping, SIEM dispatch. From $49/mo. Free tier available.">
+<meta property="og:description" content="Real-time threat intelligence API. STIX 2.1 bundles, TAXII 2.1, IOC lookup, CVE enrichment, MITRE ATT&CK mapping, SIEM export. From $49/mo. Free tier available.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://intel.cyberdudebivash.com/api-docs.html">
 <meta property="og:image" content="https://intel.cyberdudebivash.com/assets/og-api.png">
@@ -113,14 +113,14 @@ li{margin-bottom:6px}
     <a href="#export-yara">YARA Rules</a>
     <div class="sidebar-section">Enterprise</div>
     <a href="#export-misp">MISP Export</a>
-    <a href="#siem-dispatch">SIEM Dispatch</a>
+    <a href="#siem-dispatch">SIEM Export</a>
     <a href="#intel-graph">Intel Graph</a>
     <a href="#investigation-workbench">Investigation Workbench</a>
     <a href="#sla-cert">SLA Certificate</a>
     <a href="#invoices">Invoices</a>
     <div class="sidebar-section">MSSP</div>
     <a href="#mssp-tenants">Sub-Tenant Portal</a>
-    <a href="#whitelabel">White-Label Config</a>
+    <a href="#whitelabel">White-Label Setup</a>
     <div class="sidebar-section">Compliance</div>
     <a href="#gdpr">GDPR / Data Rights</a>
     <div class="sidebar-section">Integration</div>
@@ -146,14 +146,14 @@ li{margin-bottom:6px}
     <a href="#export-yara">YARA Rules</a>
     <div class="sidebar-section">Enterprise</div>
     <a href="#export-misp">MISP Export</a>
-    <a href="#siem-dispatch">SIEM Dispatch</a>
+    <a href="#siem-dispatch">SIEM Export</a>
     <a href="#intel-graph">Intel Graph</a>
     <a href="#investigation-workbench">Investigation Workbench</a>
     <a href="#sla-cert">SLA Certificate</a>
     <a href="#invoices">Invoices</a>
     <div class="sidebar-section">MSSP</div>
     <a href="#mssp-tenants">Sub-Tenant Portal</a>
-    <a href="#whitelabel">White-Label Config</a>
+    <a href="#whitelabel">White-Label Setup</a>
     <div class="sidebar-section">Compliance</div>
     <a href="#gdpr">GDPR / Data Rights</a>
     <div class="sidebar-section">Integration</div>
@@ -164,15 +164,15 @@ li{margin-bottom:6px}
     <div class="cta-banner">
       <div>
         <h3>⚡ Ready to integrate SENTINEL APEX intelligence?</h3>
-        <p>Live intelligence feeds · STIX 2.1 · TAXII 2.1 · MITRE ATT&CK · IOC Lookup · SIEM Dispatch</p>
+        <p>Live intelligence feeds · STIX 2.1 · TAXII 2.1 · MITRE ATT&CK · IOC Lookup · SIEM Export</p>
       </div>
       <a href="/pricing.html">Get API Key &rarr;</a>
     </div>
     <h1 id="overview">SENTINEL APEX API Reference <small style="font-size:.55em;color:#7e97a3;font-weight:400">v201.0</small></h1>
-    <p>The SENTINEL APEX API provides programmatic access to real-time threat intelligence, STIX 2.1 bundles, analyst dossiers, IOC lookups, and SIEM dispatch integrations. Base URL:</p>
+    <p>The SENTINEL APEX API provides programmatic access to real-time threat intelligence, STIX 2.1 bundles, analyst dossiers, IOC lookups and SIEM exports. Base URL:</p>
     <div class="endpoint"><strong>https://intel.cyberdudebivash.com/api/</strong></div>
     <div class="info-box">
-      <p>📘 All API responses are JSON. STIX endpoints return STIX 2.1-compliant bundles. Tiered endpoints authenticate with <code>X-API-Key</code> (or the documented Bearer-session flow). Public read-only routes such as health, feed previews and the synthetic investigation replay are keyless; each endpoint below states its own access boundary. The commercial Free API budget is 50 requests/day per network.</p>
+      <p>📘 Most API responses are JSON; exports are CSV, NDJSON or rule files. STIX endpoints return STIX 2.1-compliant bundles. Tiered endpoints authenticate with <code>X-API-Key</code> (or the documented Bearer-session flow). Public read-only routes such as health, the live top ten and the synthetic investigation replay are keyless; each endpoint below states its own access boundary. The commercial Free API budget is 50 requests/day per network.</p>
     </div>
 
     <!-- R-04: QUICK START -->
@@ -187,22 +187,21 @@ li{margin-bottom:6px}
     </div>
     <div style="position:relative;border:1px solid #1e3a5f;border-radius:0 4px 4px 4px;background:#060d18;">
       <button onclick="apexCopy(this)" style="position:absolute;top:10px;right:12px;background:rgba(79,195,247,0.1);border:1px solid rgba(79,195,247,0.3);color:#4fc3f7;font-size:10px;font-family:monospace;padding:4px 10px;border-radius:3px;cursor:pointer;letter-spacing:1px;">COPY</button>
-      <pre id="qs-curl" class="qs-panel" style="margin:0;border:none;background:transparent;"># Community public feed: no API key required (50 requests/day).
-# Pro/Enterprise exports require a separately provisioned API key.
+      <pre id="qs-curl" class="qs-panel" style="margin:0;border:none;background:transparent;"># The live top ten needs no API key (50 requests/day).
+# The full feed and the exports need the API key of a paid plan.
 
 curl -fsS \
-  "https://intel.cyberdudebivash.com/api/feed?limit=5&severity=CRITICAL" \
+  "https://intel.cyberdudebivash.com/api/v1/intel/top10.json" \
   | python3 -m json.tool
 
-# Returns: JSON object containing an items array; paid exports are separate.</pre>
+# Returns: JSON object containing an items array with ten advisories.</pre>
       <pre id="qs-python" class="qs-panel" style="margin:0;border:none;background:transparent;display:none;">import requests
 
 BASE = "https://intel.cyberdudebivash.com/api"
-# The Community public feed does not require X-API-Key.
-
-# Fetch latest CRITICAL advisories
-resp = requests.get(f"{BASE}/feed",
-                    params={"limit": 10, "severity": "CRITICAL"}, timeout=15)
+# The live top ten needs no API key.
+# With a paid plan, read the full feed instead:
+# requests.get(f"{BASE}/feed", headers={"X-API-Key": API_KEY}, timeout=15)
+resp = requests.get(f"{BASE}/v1/intel/top10.json", timeout=15)
 resp.raise_for_status()
 
 for adv in resp.json()["items"]:
@@ -211,22 +210,14 @@ for adv in resp.json()["items"]:
 
 # Sigma rule export is a separate authenticated Pro+ endpoint:
 # GET /api/sigma/bulk with X-API-Key from a paid subscription.</pre>
-      <pre id="qs-js" class="qs-panel" style="margin:0;border:none;background:transparent;display:none;">const API_KEY = 'YOUR_ENTERPRISE_API_KEY'; // Only for authenticated Enterprise webhook operations.
-const BASE    = 'https://intel.cyberdudebivash.com/api';
+      <pre id="qs-js" class="qs-panel" style="margin:0;border:none;background:transparent;display:none;">const BASE = 'https://intel.cyberdudebivash.com/api';
 
 async function getThreats() {
-  const resp = await fetch(`${BASE}/feed?limit=10&severity=CRITICAL`);
+  // Live top ten, no API key. The full feed is `${BASE}/feed` with an X-API-Key header.
+  const resp = await fetch(`${BASE}/v1/intel/top10.json`);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const data = await resp.json();
   data.items.forEach(adv =&gt; console.log(`[${adv.severity}] ${adv.title} — CVSS:${adv.cvss_score}`));
-}
-
-// Register SIEM webhook (Enterprise+)
-async function registerWebhook(url) {
-  return fetch(`${BASE}/webhooks`, {
-    method: 'POST',
-    headers: { 'X-API-Key': API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url, events: ['advisory.critical'] })
-  }).then(r => r.json());
 }
 
 getThreats();</pre>
@@ -244,8 +235,11 @@ const (
 )
 
 func main() {
-    req, _ := http.NewRequest("GET", base+"/feed?limit=10&severity=CRITICAL", nil)
-    resp, _ := http.DefaultClient.Do(req)
+    req, _ := http.NewRequest("GET", base+"/v1/intel/top10.json", nil)
+    resp, err := http.DefaultClient.Do(req)
+    if err != nil {
+        panic(err)
+    }
     defer resp.Body.Close()
     body, _ := io.ReadAll(resp.Body)
     var result struct {
@@ -258,10 +252,9 @@ func main() {
 }</pre>
       <pre id="qs-ps" class="qs-panel" style="margin:0;border:none;background:transparent;display:none;"># PowerShell (Windows/macOS/Linux)
 $Base = "https://intel.cyberdudebivash.com/api"
-# Community public feed is keyless; paid exports require X-API-Key.
+# The live top ten is keyless; the full feed and the exports require X-API-Key.
 
-# Critical advisories
-(Invoke-RestMethod "$Base/feed?limit=10&severity=CRITICAL").items |
+(Invoke-RestMethod "$Base/v1/intel/top10.json").items |
   ForEach-Object { Write-Host "[$($_.severity)] $($_.title) CVSS:$($_.cvss_score)" }
 
 # Pro+ Sigma export: GET /api/sigma/bulk with your paid X-API-Key.</pre>
@@ -324,17 +317,11 @@ $Base = "https://intel.cyberdudebivash.com/api"
       <tr><td>500</td><td>Internal server error</td><td>Retry once; if it persists, <a href="https://cyberdudebivash.com/contact" target="_blank" rel="noopener">contact support</a></td></tr>
     </table>
 
-    <h2 id="feed">GET /api/feed</h2>
-    <p>Returns a JSON object containing an <code>items</code> array of public advisories. Paid enrichment and export endpoints require authenticated access.</p>
+    <h2 id="feed">GET /api/feed <span class="tag req" style="font-size:.7rem">PRO+</span></h2>
+    <p>Returns a JSON object with all current advisories in an <code>items</code> array. A paid API key is required; without one the answer is HTTP 401. The call takes no filter parameters: it returns the whole current feed, so filter by <code>severity</code> or date on your side. If the feed is not fresh, the answer is HTTP 503 and not old data.</p>
     <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/feed</strong></div>
-    <h3>Query Parameters</h3>
-    <table>
-      <tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr>
-      <tr><td>limit</td><td>integer</td><td><span class="tag opt">optional</span></td><td>Max results (default: 20, max: 100)</td></tr>
-      <tr><td>severity</td><td>string</td><td><span class="tag opt">optional</span></td><td>Filter: CRITICAL, HIGH, MEDIUM, LOW</td></tr>
-      <tr><td>since</td><td>ISO-8601</td><td><span class="tag opt">optional</span></td><td>Return advisories after this timestamp</td></tr>
-      <tr><td>actor</td><td>string</td><td><span class="tag opt">optional</span></td><td>Filter by threat actor name</td></tr>
-    </table>
+    <p>Without a key you can read the live top ten:</p>
+    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/intel/top10.json</strong></div>
     <h3>Example Response</h3>
     <p>Responses are wrapped in an envelope — advisories are under <code>items</code>, not a bare array:</p>
     <pre>{
@@ -362,76 +349,65 @@ $Base = "https://intel.cyberdudebivash.com/api"
   ]
 }</pre>
 
-    <h2 id="stix">GET /api/stix/bundle</h2>
-    <p>Returns a STIX 2.1 compliant bundle of all current threat intelligence. Compatible with all STIX-aware SIEMs.</p>
-    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/stix/bundle</strong></div>
-    <pre>curl -H "X-API-Key: YOUR_API_KEY" \
-  https://intel.cyberdudebivash.com/api/stix/bundle \
+    <h2 id="stix">STIX 2.1 Bundle</h2>
+    <p>Returns the current intelligence as one STIX 2.1 bundle. A paid key returns the full bundle; without a key you get a short sample.</p>
+    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/export/taxii.json</strong></div>
+    <pre>curl -fsS -H "X-API-Key: YOUR_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/v1/export/taxii.json" \
   -o stix_bundle.json</pre>
 
-    <h2 id="taxii">TAXII 2.1 Feed</h2>
-    <p>Enterprise and MSSP subscribers receive push-on-update TAXII feeds. Configure your SIEM with:</p>
+    <h2 id="taxii">TAXII 2.1 Feed <span class="tag req" style="font-size:.7rem">PRO+</span></h2>
+    <p>Your TAXII client fetches (polls) the collections. Discovery is open; collections and objects need a paid API key.</p>
     <table>
       <tr><th>Setting</th><th>Value</th></tr>
-      <tr><td>TAXII Server URL</td><td><code>https://intel.cyberdudebivash.com/taxii/</code></td></tr>
-      <tr><td>API Root</td><td><code>https://intel.cyberdudebivash.com/taxii/cdb-apex/</code></td></tr>
-      <tr><td>Collection ID</td><td><code>sentinel-apex-live</code></td></tr>
-      <tr><td>Auth Type</td><td>HTTP Bearer (API Key)</td></tr>
+      <tr><td>Discovery and API root</td><td><code>https://intel.cyberdudebivash.com/taxii/</code></td></tr>
+      <tr><td>Collection ID, all intelligence</td><td><code>sentinel-apex-main</code></td></tr>
+      <tr><td>Collection ID, CISA KEV only (Enterprise and MSSP)</td><td><code>sentinel-apex-kev</code></td></tr>
+      <tr><td>Authentication</td><td>Header <code>X-API-Key: YOUR_API_KEY</code> or <code>Authorization: Bearer YOUR_API_KEY</code>. User name and password (HTTP Basic) are not supported.</td></tr>
     </table>
+    <pre>curl -fsS -H "X-API-Key: YOUR_API_KEY" \
+  "https://intel.cyberdudebivash.com/taxii/collections/sentinel-apex-main/objects/" \
+  -o objects.json</pre>
 
-    <h2 id="dossier">GET /api/dossier/{id}</h2>
-    <p>Returns the analyst dossier for a specific advisory (Professional tier and above).</p>
-    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/dossier/{advisory_id}</strong></div>
-    <pre>{
-  "advisory_id": "advisory-20260523-001",
-  "intelligence_tier": "CVE_ADVISORY",
-  "executive_summary": "...",
-  "threat_actor_profile": { ... },
-  "ttp_analysis": [ ... ],
-  "indicator_context": [ ... ],
-  "detection_guidance": { ... },
-  "recommended_actions": [ ... ],
-  "mitre_heatmap": { ... }
-}</pre>
+    <h2 id="dossier">Analyst Dossier</h2>
+    <p>The analyst view of one advisory (evidence, ATT&amp;CK, timeline and guidance) comes from the <a href="#investigation-workbench" style="color:#4fc3f7">Investigation Workbench</a> call.</p>
 
     <h2 id="splunk">Splunk Integration</h2>
-    <p>Install the SENTINEL APEX Technology Add-on for Splunk from Splunkbase (submission in progress) or configure manually:</p>
-    <pre>[sentinel_apex_feed]
-interval = 3600
-sourcetype = stix
-url = https://intel.cyberdudebivash.com/api/stix/bundle
-http_method = GET
-auth_type = bearer
-token = YOUR_API_KEY</pre>
+    <p>Two exports are ready for Splunk. Run them on a schedule and load the result.</p>
+    <table>
+      <tr><th>Export</th><th>Plan</th><th>Use</th></tr>
+      <tr><td><code>/api/v1/export/splunk.csv</code></td><td>PRO+</td><td>Lookup table</td></tr>
+      <tr><td><code>/api/siem/splunk</code></td><td>Enterprise and MSSP</td><td>Events for the HTTP Event Collector (HEC)</td></tr>
+    </table>
+    <pre># Fetch the events and send them to your own HEC
+curl -fsS -H "X-API-Key: YOUR_ENT_KEY" \
+  "https://intel.cyberdudebivash.com/api/siem/splunk?limit=100" -o events.ndjson
+curl -fsS -H "Authorization: Splunk YOUR_HEC_TOKEN" \
+  --data-binary @events.ndjson \
+  "https://splunk.yourdomain.com:8088/services/collector/event"</pre>
 
-    <h2 id="sentinel">Microsoft Sentinel Integration</h2>
-    <p>Use the TAXII Data Connector in Microsoft Sentinel:</p>
-    <ol style="padding-left:20px;color:#b0bec5;font-size:.9rem;margin-bottom:16px">
-      <li style="margin-bottom:8px">In Sentinel → Data Connectors → search "TAXII"</li>
-      <li style="margin-bottom:8px">Add connector: Server URL = <code>https://intel.cyberdudebivash.com/taxii/</code></li>
-      <li style="margin-bottom:8px">API Root: <code>https://intel.cyberdudebivash.com/taxii/cdb-apex/</code></li>
-      <li style="margin-bottom:8px">Collection ID: <code>sentinel-apex-live</code></li>
-      <li style="margin-bottom:8px">Authentication: HTTP Header — <code>Authorization: Bearer YOUR_API_KEY</code></li>
-    </ol>
+    <h2 id="sentinel">Microsoft Sentinel Integration <span class="tag req" style="font-size:.7rem">ENTERPRISE+</span></h2>
+    <p>Download the indicators as CSV (columns include type, value, confidence, severity, expiry and TLP). Map the columns to the file template of the Sentinel indicator import before you load them. The built-in TAXII connector of Sentinel signs in with user name and password, which our TAXII server does not support.</p>
+    <pre>curl -fsS -H "X-API-Key: YOUR_ENT_KEY" \
+  "https://intel.cyberdudebivash.com/api/siem/sentinel?limit=500" \
+  -o sentinel_indicators.csv</pre>
 
-    <h2 id="qradar">IBM QRadar Integration</h2>
-    <p>Configure a STIX-TAXII reference set source in QRadar:</p>
-    <pre>qradar-taxii-client \
-  --server https://intel.cyberdudebivash.com/taxii/cdb-apex/ \
-  --collection sentinel-apex-live \
-  --api-key YOUR_API_KEY \
-  --output-type stix2</pre>
+    <h2 id="qradar">IBM QRadar Integration <span class="tag req" style="font-size:.7rem">ENTERPRISE+</span></h2>
+    <p>Returns JSON with four reference sets: malicious IPs, domains, file hashes and URLs. Load them with your own script through the QRadar reference data API.</p>
+    <pre>curl -fsS -H "X-API-Key: YOUR_ENT_KEY" \
+  "https://intel.cyberdudebivash.com/api/siem/qradar" \
+  -o qradar_reference_sets.json</pre>
 
     <h2 id="export-csv">CSV Bulk IOC Export <span class="tag req" style="font-size:.7rem">PRO+</span></h2>
-    <p>Export all Indicators of Compromise as RFC 4180-compliant CSV. Columns: <code>ioc_type</code>, <code>ioc_value</code>, <code>severity</code>, <code>confidence</code>, <code>cvss</code>, <code>epss</code>, <code>kev</code>, <code>cve_id</code>, <code>source</code>, <code>tags</code>, <code>published_at</code>.</p>
-    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/export/csv</strong></div>
-    <table><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr>
-      <tr><td>severity</td><td>string</td><td><span class="tag opt">optional</span></td><td>Filter: critical|high|medium|low|info</td></tr>
-      <tr><td>limit</td><td>integer</td><td><span class="tag opt">optional</span></td><td>Max rows (default 5000, max 50000 for ENTERPRISE)</td></tr>
-      <tr><td>kev_only</td><td>boolean</td><td><span class="tag opt">optional</span></td><td>Only KEV-listed CVEs</td></tr>
+    <p>Indicators of the current feed as CSV. Columns: <code>ioc_type</code>, <code>ioc_value</code>, <code>confidence</code>, <code>source_report_id</code>, <code>source_title</code>, <code>cve_id</code>, <code>actor_tag</code>, <code>severity</code>, <code>risk_score</code>, <code>processed_at</code>, <code>kev</code>, <code>epss</code>.</p>
+    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/export/csv</strong></div>
+    <table><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
+      <tr><td>limit</td><td>integer</td><td>500</td><td>Rows to export (max 5,000)</td></tr>
+      <tr><td>types</td><td>string</td><td>all</td><td>Comma-separated indicator types</td></tr>
+      <tr><td>since</td><td>ISO-8601</td><td>none</td><td>Only advisories processed since this time</td></tr>
     </table>
-    <pre>curl -H "X-API-Key: YOUR_API_KEY" \
-  "https://intel.cyberdudebivash.com/api/v1/export/csv?severity=critical" \
+    <pre>curl -fsS -H "X-API-Key: YOUR_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/export/csv?limit=1000" \
   -o iocs.csv</pre>
 
     <h2 id="export-sigma">Sigma Detection Rules <span class="tag req" style="font-size:.7rem">PRO+</span></h2>
@@ -446,54 +422,41 @@ token = YOUR_API_KEY</pre>
   -o rules.yml</pre>
 
     <h2 id="export-yara">YARA Detection Rules <span class="tag req" style="font-size:.7rem">PRO+</span></h2>
-    <p>Download YARA malware detection rules generated from IOC intelligence. 170+ rules with hash patterns and string signatures. Compatible with YARA 4.x, ClamAV, VirusTotal.</p>
-    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/export/yara</strong></div>
-    <pre>curl -H "X-API-Key: YOUR_API_KEY" \
-  "https://intel.cyberdudebivash.com/api/v1/export/yara" \
+    <p>YARA rules attached to advisories in the current feed. The file header states how many rules it holds; that can be zero when no current advisory has one. Test the rules before you deploy them.</p>
+    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/export/yara.yar</strong></div>
+    <pre>curl -fsS -H "X-API-Key: YOUR_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/v1/export/yara.yar" \
   -o rules.yar</pre>
 
-    <h2 id="export-misp">MISP 2.4 Export <span class="tag req" style="font-size:.7rem">ENTERPRISE+</span></h2>
-    <p>Export threat intelligence as a MISP 2.4 compatible event collection. Returns MISP-import-ready JSON with attributes, tags, galaxy clusters, and relationship objects. Import via MISP → Import → Import from URL.</p>
-    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/export/misp</strong></div>
+    <h2 id="export-misp">MISP Export <span class="tag req" style="font-size:.7rem">ENTERPRISE+</span></h2>
+    <p>Current advisories as MISP events in JSON, with attributes and tags. The events are in the <code>response</code> array.</p>
+    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/misp/export</strong></div>
     <table><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
-      <tr><td>limit</td><td>integer</td><td>200</td><td>Events to export (max 1000)</td></tr>
-      <tr><td>severity</td><td>string</td><td>all</td><td>Filter by severity</td></tr>
+      <tr><td>limit</td><td>integer</td><td>50</td><td>Events to export (max 200)</td></tr>
+      <tr><td>severity</td><td>string</td><td>all</td><td>CRITICAL, HIGH, MEDIUM or LOW</td></tr>
     </table>
-    <pre>curl -H "X-API-Key: YOUR_ENT_KEY" \
-  "https://intel.cyberdudebivash.com/api/v1/export/misp?limit=500" \
+    <pre>curl -fsS -H "X-API-Key: YOUR_ENT_KEY" \
+  "https://intel.cyberdudebivash.com/api/misp/export?limit=200" \
   -o misp_events.json</pre>
 
-    <h2 id="siem-dispatch">SIEM Dispatch <span class="tag req" style="font-size:.7rem">ENTERPRISE+</span></h2>
-    <p>Push advisory bundles directly to your SIEM. Supports Splunk HEC, Microsoft Sentinel Log Analytics, IBM QRadar, and Elastic Logstash HTTP input.</p>
-    <h3>Step 1 — Configure your SIEM endpoint</h3>
-    <div class="endpoint"><span class="method-badge post">POST</span><strong>/api/v1/siem/integrations</strong></div>
-    <pre>curl -X POST -H "X-API-Key: YOUR_ENT_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "siem_type": "splunk",
-    "endpoint_url": "https://splunk.yourdomain.com:8088/services/collector",
-    "api_token": "YOUR_SPLUNK_HEC_TOKEN",
-    "label": "Production Splunk"
-  }' https://intel.cyberdudebivash.com/api/v1/siem/integrations</pre>
-    <h3>Step 2 — Dispatch intelligence</h3>
-    <div class="endpoint"><span class="method-badge post">POST</span><strong>/api/v1/siem/dispatch</strong></div>
-    <pre>curl -X POST -H "X-API-Key: YOUR_ENT_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"advisory_ids": ["CDB-APEX-001","CDB-APEX-002"], "siem_target": "splunk", "format": "stix"}' \
-  https://intel.cyberdudebivash.com/api/v1/siem/dispatch</pre>
-
-    <h2 id="intel-graph">Intelligence Correlation Graph <span class="tag req" style="font-size:.7rem">ENTERPRISE+</span></h2>
-    <p>Returns a correlation graph linking advisories, IOCs, threat actors, campaigns, and MITRE ATT&amp;CK techniques. Compatible with D3.js, Cytoscape.js, Neo4j, and Gephi.</p>
-    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/intel/graph/correlations</strong></div>
-    <table><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
-      <tr><td>advisory_limit</td><td>integer</td><td>50</td><td>Max advisory nodes (up to 200)</td></tr>
-      <tr><td>min_confidence</td><td>float</td><td>50.0</td><td>Min confidence score 0–100</td></tr>
-      <tr><td>include_actors</td><td>boolean</td><td>true</td><td>Include threat actor nodes</td></tr>
-      <tr><td>include_techniques</td><td>boolean</td><td>true</td><td>Include ATT&amp;CK technique nodes</td></tr>
+    <h2 id="siem-dispatch">SIEM Export <span class="tag req" style="font-size:.7rem">ENTERPRISE+</span></h2>
+    <p>Fetch the feed in the format of your SIEM. Your system calls the export on its own schedule.</p>
+    <table>
+      <tr><th>Endpoint</th><th>Format</th><th>limit</th></tr>
+      <tr><td><code>/api/siem/splunk</code></td><td>NDJSON events for Splunk HEC</td><td>Default 100, max 500</td></tr>
+      <tr><td><code>/api/siem/sentinel</code></td><td>CSV indicators for Microsoft Sentinel</td><td>Default 500, max 2,000 advisories</td></tr>
+      <tr><td><code>/api/siem/qradar</code></td><td>JSON reference sets for IBM QRadar</td><td>Not used</td></tr>
     </table>
-    <pre>curl -H "X-API-Key: YOUR_ENT_KEY" \
-  "https://intel.cyberdudebivash.com/api/v1/intel/graph/correlations?advisory_limit=100" | \
-  jq '.graph.stats'</pre>
+
+    <h2 id="intel-graph">Intelligence Graph <span class="tag req" style="font-size:.7rem">PRO+</span></h2>
+    <p>Summary of the indicator graph of the current intelligence: number of nodes and edges, and sources. Enterprise and MSSP keys also receive the list of nodes.</p>
+    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/intel/graph</strong></div>
+    <table><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
+      <tr><td>limit</td><td>integer</td><td>50</td><td>Nodes to return, Enterprise and MSSP (max 1,000)</td></tr>
+    </table>
+    <pre>curl -fsS -H "X-API-Key: YOUR_ENT_KEY" \
+  "https://intel.cyberdudebivash.com/api/v1/intel/graph?limit=100" \
+  -o graph.json</pre>
 
     <h2 id="investigation-workbench">Analyst Investigation Workbench <span class="tag req" style="font-size:.7rem">PRO+</span></h2>
     <p>Read-only analyst projection for one current intelligence item. The response composes the platform's existing evidence, correlation, ATT&amp;CK, timeline and investigation-guidance engines; it does not create or mutate incidents and does not return raw IOC arrays.</p>
@@ -515,7 +478,7 @@ token = YOUR_API_KEY</pre>
     <p>Interactive customer surface: <a href="/demo.html#investigation-workbench">demo.html#investigation-workbench</a>.</p>
 
     <h2 id="sla-cert">SLA Compliance Certificate <span class="tag req" style="font-size:.7rem">ENTERPRISE+</span></h2>
-    <p>Generate a signed SLA compliance certificate for your organisation covering uptime, incident response SLA, data residency, and compliance frameworks.</p>
+    <p>Returns the measured availability of the last 30 days against the SLA target, with the number of incidents, as JSON. When there is not enough monitoring data, the certificate says so.</p>
     <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/sla/certificate</strong></div>
     <pre>curl -H "X-API-Key: YOUR_ENT_KEY" \
   "https://intel.cyberdudebivash.com/api/sla/certificate" \
@@ -526,10 +489,10 @@ token = YOUR_API_KEY</pre>
 
     <h2 id="invoices">Invoices / GSTIN <span class="tag req" style="font-size:.7rem">PRO+</span></h2>
     <p>Download GSTIN-compliant invoices for your subscription. Includes HSN/SAC code 998314, IGST calculation, and vendor GSTIN: 21ARKPN8270G1ZP.</p>
-    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/invoices</strong></div>
-    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/invoices/{invoice_id}</strong></div>
-    <pre>curl -H "X-API-Key: YOUR_API_KEY" \
-  "https://intel.cyberdudebivash.com/api/v1/invoices" | jq '.invoices[0]'</pre>
+    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v2/billing/invoices</strong></div>
+    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v2/billing/invoices/view?number={invoice_number}&amp;format=html</strong></div>
+    <pre>curl -fsS -H "X-API-Key: YOUR_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/v2/billing/invoices" | jq '.invoices[0]'</pre>
 
     <h2 id="mssp-tenants">MSSP Sub-Tenant Portal <span class="tag req" style="font-size:.7rem">MSSP only</span></h2>
     <p>Manage the client tenants your MSSP key is authorized for. Tenant ownership comes from your API key; tenant ids are generated by the platform. Every tenant is served the shared SENTINEL APEX intelligence feed, filtered per request &mdash; there is no private per-tenant intelligence store, and tenants do not receive their own API keys. Multi-tenant capacity subject to plan terms.</p>
@@ -544,39 +507,18 @@ token = YOUR_API_KEY</pre>
   https://intel.cyberdudebivash.com/api/mssp/tenants</pre>
     <p>For Cyber Watchdog, add <code>X-CDB-Watchdog-Tenant: {tenant_id}</code> to any <code>/api/watchdog/*</code> call.</p>
 
-    <h2 id="whitelabel">White-Label Configuration <span class="tag req" style="font-size:.7rem">MSSP only</span></h2>
-    <p>Customise the platform branding for your tenants: company name, logo, color palette, support contacts, custom subdomain, and CSS.</p>
-    <div class="endpoint"><span class="method-badge post">POST</span><strong>/api/v1/whitelabel/configure</strong></div>
-    <pre>curl -X POST -H "X-API-Key: YOUR_MSSP_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "company_name": "ACME Threat Intel",
-    "company_logo_url": "https://acmesecurity.com/logo.png",
-    "primary_color": "#003366",
-    "accent_color": "#ff6600",
-    "support_email": "soc@acmesecurity.com",
-    "portal_subdomain": "acme"
-  }' https://intel.cyberdudebivash.com/api/v1/whitelabel/configure</pre>
-    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/whitelabel/config</strong> — Get current branding</div>
+    <h2 id="whitelabel">White-Label Setup <span class="tag req" style="font-size:.7rem">MSSP only</span></h2>
+    <p>White-label delivery is part of the MSSP plan. There is no API call for it: write to <a href="mailto:contact@cyberdudebivash.in" style="color:#4fc3f7">contact@cyberdudebivash.in</a> and we agree the branding with you.</p>
 
     <h2 id="gdpr">GDPR &amp; Data Subject Rights <span class="tag opt" style="font-size:.7rem;background:#0d2a1f;color:#81c784;border-color:#4caf50">All tiers</span></h2>
-    <p>GDPR Art.15/17 (EU/Germany), UK GDPR (ICO), UAE PDPL Art.13/14, and CCPA §1798.100 data subject rights endpoints.</p>
-    <h3>Personal Data Export (Art.15)</h3>
-    <div class="endpoint"><span class="method-badge get">GET</span><strong>/api/v1/gdpr/export</strong></div>
-    <pre>curl -H "X-API-Key: YOUR_API_KEY" \
-  "https://intel.cyberdudebivash.com/api/v1/gdpr/export?format=json" \
-  -o my_data.json</pre>
-    <h3>Data Deletion Request (Art.17)</h3>
-    <div class="endpoint"><span class="method-badge get" style="background:#7b1111">DELETE</span><strong>/api/v1/gdpr/delete?confirm=true</strong></div>
-    <pre>curl -X DELETE -H "X-API-Key: YOUR_API_KEY" \
-  "https://intel.cyberdudebivash.com/api/v1/gdpr/delete?confirm=true"</pre>
-    <div class="info-box warn"><p>⚠️ Deletion is irreversible. Account access will be suspended within 30 days. Compliance audit logs (7-year retention) and billing records are exempt from erasure per GDPR Art.17(3)(b).</p></div>
+    <p>You can ask for a copy, a correction or the deletion of your personal data. There is no API call for this: write to <a href="mailto:privacy@cyberdudebivash.com" style="color:#4fc3f7">privacy@cyberdudebivash.com</a> from the email address of your account. We answer within 30 days and may need to verify your identity.</p>
+    <div class="info-box warn"><p>⚠️ Deletion is final. Some records are kept for a fixed time: the API and security log for 30 days, payment approval and key change records for 90 days (both are then deleted automatically), and billing records for 7 years because tax law requires it. Details: <a href="/privacy.html" style="color:#ffb74d">Privacy Policy</a>.</p></div>
 
     <!-- API TIER UPGRADE CTA -->
     <div style="margin-top:48px;background:linear-gradient(135deg,rgba(0,229,195,.1),rgba(79,195,247,.07));border:1px solid rgba(0,229,195,.3);border-radius:12px;padding:32px 36px;">
       <div style="font-size:11px;color:#00e5c3;letter-spacing:3px;text-transform:uppercase;font-weight:700;margin-bottom:12px;font-family:monospace;">UNLOCK MORE API POWER</div>
       <h2 style="font-size:22px;color:#fff;font-weight:800;letter-spacing:-.5px;margin-bottom:8px;border:none;padding:0;">Need More Rate Limits, MSSP Endpoints, or White-Label Access?</h2>
-      <p style="margin-bottom:24px;">Free tier: 50 req/day. PRO: 5,000 req/day. Enterprise: 50,000 req/day + SIEM push. MSSP: 50,000 req/day + multi-tenant provisioning + white-label API.</p>
+      <p style="margin-bottom:24px;">Free tier: 50 req/day. PRO: 5,000 req/day. Enterprise: 50,000 req/day + SIEM push. MSSP: 50,000 req/day + multi-tenant provisioning + white-label setup.</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;">
         <div style="background:#060d18;border:1px solid #1e3a5f;border-radius:8px;padding:16px;">
           <div style="color:#81c784;font-size:11px;font-weight:700;letter-spacing:2px;font-family:monospace;margin-bottom:8px;">FREE</div>

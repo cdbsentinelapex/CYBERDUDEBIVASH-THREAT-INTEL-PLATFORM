@@ -44,7 +44,7 @@ def synthetic_table(root: Path, names=("public.html", "pricing.html", "login.htm
 
 # ----------------------------------------------------------------------------------------------------------------------- the table
 R11_PROMOTED = {   # the owner-approved R11 promotion (decisions C and B): eight pages, values are the staged blobs in commercial/r11/staged/MANIFEST.json
-    "api-docs.html": "ace55df71bd16e72537e170e500fc33a68a8c2a4",    # menu links corrected; the R11 blob is in CB.R11_REPLACED
+    "api-docs.html": "46ebbcb395d5ad7a25081926e35bc9623e2fb858",    # documented calls corrected to the real ones; the R11 blob is in CB.R11_REPLACED
     "api-key-manager.html": "9fc78f0ee0d32069b45b714c5e1c8b0c05cf4d12",
     "contact-enterprise.html": "b1a7ce6b77fc2a9231aa210a7233afd1c2c74f9e",
     "get-api-key.html": "ac96a29b974d15da078ad5d55887f87a4a1584af",    # contracted support time; the R11 blob is in CB.R11_REPLACED
@@ -60,7 +60,7 @@ def test_the_approved_inventory_is_exactly_the_owner_approved_r11_table_and_r10_
     assert all(len(v) == 40 and set(v) <= set("0123456789abcdef") for v in CB.APPROVED.values())
     assert (CB.RELEASE, CB.WORKER) == ("R11", "cdb-apex-public-showcase")
     assert (CB.HOMEPAGE_RELEASE, CB.PREVIOUS_HOMEPAGE) == ("R12", "92f5551624729f79fa45a2ab6fb85f39958b276a")
-    assert CB.PREVIOUS_LIVE == {"public.html": "577198700f944dab0c24afcafbd408a22ad1d829"}
+    assert CB.PREVIOUS_LIVE == {"api-docs.html": "ace55df71bd16e72537e170e500fc33a68a8c2a4"}
     assert CB.R11_REPLACED == {"pricing.html": "141bcd7b479b01d7cb89476e571778aa55f3b13d", "get-api-key.html": "a4283d67778fb4837149082e9bca0f41e322fb17",
                                "api-docs.html": "be8c8c41cc45d983e9e2acdd2832cc3bdaee675b"}
     assert CB.PREVIOUS_RELEASE["release"] == "R10" and CB.PREVIOUS_RELEASE["approved"] == HANDOVER   # rollback target, verbatim from the owner's R10 handover
