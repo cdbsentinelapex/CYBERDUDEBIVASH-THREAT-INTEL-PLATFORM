@@ -90,6 +90,20 @@ def test_shared_style_is_linked_last_and_fields_have_labels():
             assert re.search(r'type="(?:hidden|submit)"|aria-label', field) or (ident and ident[1] in labelled), (name, field)
 
 
+def test_documentation_names_only_calls_that_exist():
+    workers = REPO / "workers"
+    source = "".join(p.read_text(encoding="utf-8") for w in ("intel-gateway", "revenue-engine")
+                     for p in (workers / w / "src").rglob("*.js") if "__tests__" not in p.parts)
+    for name in ("docs/index", "docs/quickstart", "docs/faq"):
+        html = page(name)
+        calls = {c.rstrip("/.") for c in re.findall(r"/api/[\w./-]+", html)}
+        assert not [c for c in calls if c not in source], name
+        assert set(re.findall(r"/taxii/[\w./-]*", html)) <= {"/taxii/", "/taxii/collections/sentinel-apex-main/objects/"}, name
+        assert not re.search(r"sentinel-apex-live|taxii/cdb-apex|SHA-256 hashes|7 days to allow|/api/feed\?", html), name
+        for target, anchor in re.findall(r'href="/(api-docs|docs/index)\.html#([\w-]+)"', html):
+            assert f'id="{anchor}"' in page(target), (name, anchor)
+
+
 def test_demo_samples_use_reserved_example_values():
     html = page("demo")
     assert not re.search(r"185\.220\.101|Lazarus C2|CVE-2026-0472", html) and "192.0.2.45" in html
@@ -102,9 +116,9 @@ def package(tmp_path):
 
 
 def test_package_is_exact_and_detects_changes(package, tmp_path):
-    assert len(PP.NAMES) == 44 and set(PP.pins()) == {f for r in PP.RELEASES.values() for f in r["files"]}
+    assert len(PP.NAMES) == 47 and set(PP.pins()) == {f for r in PP.RELEASES.values() for f in r["files"]}
     routes = [r["pattern"] for r in PP.PAGES_CONFIG["routes"]]
-    assert len(routes) == len(set(routes)) == 90 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
+    assert len(routes) == len(set(routes)) == 98 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
     assert all(re.fullmatch(re.escape(PP.HOST) + r"/[\w/-]+(\.(html|css|js)\*)?", r) for r in routes)      # never a whole folder or the API
     (package / "pages" / "assets" / "kev.html").write_bytes(b"x")
     with pytest.raises(PP.ReleaseError):
@@ -136,7 +150,7 @@ def test_live_check_tells_before_from_after(monkeypatch):
                 body = old[rel] if state == "before" and rel in old else (REPO / rel).read_bytes()
                 return 200, {"x-content-type-options": "nosniff"}, body
             if path in PP.REDIRECTS:
-                return (200, {}, b"") if state == "before" and rel in PP.FIRST else (302, {"location": PP.REDIRECTS[path]}, b"")
+                return (200, {}, b"") if state == "before" and PP.ALIASES.get(path, rel) in PP.FIRST else (302, {"location": PP.REDIRECTS[path]}, b"")
             return PP.NEIGHBOURS[path], {}, b""
         return fetch
     for actual in ("before", "after"):
@@ -147,7 +161,7 @@ def test_live_check_tells_before_from_after(monkeypatch):
 
 def test_rollback_routes_are_the_routes_before_this_release():
     new, old = ({r["pattern"] for r in c["routes"]} for c in (PP.PAGES_CONFIG, PP.PREVIOUS_CONFIG))
-    assert old <= new and new - old == {f"{PP.HOST}/{n}{x}" for n in PP.FIRST for x in ("", ".html*")} and len(old) == 90 - 2 * len(PP.FIRST)
+    assert old <= new and new - old == {f"{PP.HOST}/{n}{x}" for n in PP.FIRST for x in ("", ".html*")} | {PP.HOST + a for a, n in PP.ALIASES.items() if n in PP.FIRST}
 
 
 def test_publish_script_pins_the_committed_tool():
@@ -167,7 +181,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=986b6f80-304f-4146-95e0-0e9ca6f60d03; NEW=11111111-2222-3333-4444-555555555555
+OLD=7dcb0f60-7393-4f7a-af03-a918295fdf84; NEW=11111111-2222-3333-4444-555555555555
 case "$*" in
   *"status --name cdb-apex-public-pages"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
   *"versions upload"*) [ -n "$FAIL_UPLOAD" ] && exit 1; echo "Version ID: $NEW";;
