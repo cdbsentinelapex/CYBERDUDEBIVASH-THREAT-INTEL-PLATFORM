@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#05100f">
 <meta name="description" content="See which vulnerabilities are being exploited, CISA fix-by dates and known ransomware use. Check any CVE free, then get the full feed by API, STIX or TAXII.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vS1z9RJzhwklGV4z6aERCLBKPJebmNmnz6zBJA0QaAs='; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dHTyp7Dcxwbe+e/Wlv6rg6wzixFK3hpda51FdGhGS3Q='; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/">
 <link rel="icon" href="/favicon.ico">
 <meta property="og:type" content="website">
@@ -294,6 +294,119 @@ h2{text-wrap:balance}
 @media(max-width:640px){.rows{grid-template-columns:minmax(0,1fr)}.status{padding:20px}.tool{padding:22px}.tool .btn{width:100%}.check-row .btn{width:auto}.seg{display:flex}.seg button{flex:1;padding:0 8px}.sevkey{gap:6px}.sevkey li{font-size:.82rem}}
 @media(max-width:380px){.check-row{flex-direction:column}.check-row .btn{width:100%}.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(forced-colors:active){.sevbar i,.sev::before,.sevkey span::before{forced-color-adjust:none}.status,.tool{border:1px solid CanvasText}}
+
+/* fix-by clock */
+:root{--ease:cubic-bezier(.2,.7,.2,1)}
+.hero{padding:56px 0 0;border-bottom:0}
+.hero-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:64px;align-items:center}
+.clock{padding:26px 28px 22px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,#0e2a2b,#091b1c);box-shadow:0 40px 80px -50px #000}
+.clock .status-top{margin-bottom:10px}
+.clock h2{font-size:1rem;font-weight:600;color:var(--muted);margin:0;letter-spacing:0}
+.finding{margin:0 0 20px;font-size:clamp(1.35rem,2.2vw,1.75rem);font-weight:750;line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
+.lanes{list-style:none;position:relative;margin:0;padding:0;display:grid;gap:2px}
+.lanes li{position:relative;display:grid;grid-template-columns:minmax(0,10.5rem) minmax(0,1fr) 6.1rem;gap:14px;align-items:center;min-height:44px}
+.lanes li:empty{border-radius:8px;background:linear-gradient(var(--panel-2),var(--panel-2)) 0 50%/100% 26px no-repeat;opacity:.6}
+.who{min-width:0;line-height:1.25}
+.who a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:650;font-size:.95rem;text-decoration:none}
+.who a:hover{color:var(--accent);text-decoration:underline}
+.who a::after{content:"";position:absolute;inset:0;border-radius:8px}
+.who small{display:block;color:var(--dim);font:500 .8rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
+.track{position:relative;display:block;height:100%;min-height:44px;background:linear-gradient(90deg,var(--line-soft),var(--line-soft)) 0 50%/100% 1px no-repeat}
+.track::after{content:"";position:absolute;top:0;bottom:-2px;left:var(--now,100%);border-left:1px dashed var(--dim)}
+.track i{position:absolute;top:50%;height:12px;margin-top:-6px}
+.track .win{background:var(--accent);border-radius:3px 0 0 3px}
+.track .late{border-radius:0 3px 3px 0;background:repeating-linear-gradient(115deg,var(--crit) 0 5px,#b64a42 5px 8px)}
+.left{text-align:right;font-weight:700;font-size:.92rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.left.past{color:var(--crit)}.left.soon{color:var(--high)}
+.axis{display:flex;justify-content:space-between;margin:6px calc(6.1rem + 14px) 0 calc(10.5rem + 14px);color:var(--dim);font-size:.82rem;white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;margin:14px 0 0;color:var(--muted);font-size:.86rem}
+.key span::before{content:"";display:inline-block;width:16px;height:10px;margin-right:8px;border-radius:2px;background:var(--accent)}
+.key .k-over::before{background:repeating-linear-gradient(115deg,var(--crit) 0 5px,#b64a42 5px 8px)}
+/* figures strip */
+.strip{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px 52px;align-items:center;margin-top:52px;padding-top:30px;padding-bottom:34px}
+.strip::before{content:"";position:absolute;top:0;left:24px;right:24px;border-top:1px solid var(--line)}
+.strip .big{margin:0;flex-direction:column;gap:6px;font-size:clamp(2.8rem,4.6vw,3.8rem);font-variant-numeric:tabular-nums}
+.strip .sevbar{margin:0 0 12px;height:12px}
+.strip .sevkey b{font-size:1.2rem}
+.strip .hint{margin:12px 0 0}
+.strip .facts{padding:0;border:0;gap:8px 28px}
+/* board tools */
+.board td{padding:15px 16px 15px 0}
+.tools-row{display:flex;flex-wrap:wrap;align-items:end;gap:12px 14px;margin-bottom:26px;padding:18px 20px;border:1px solid var(--line-soft);border-radius:14px;background:var(--panel)}
+.field{display:grid;gap:6px}.field.grow{flex:1 1 280px}
+.field label,.finder legend{font-weight:650;font-size:.92rem}
+.field input,.field select{min-height:48px;width:100%;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:1rem}
+.field input::placeholder{color:var(--dim);opacity:1}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.row-btns{display:flex;gap:10px}
+.row-btns .btn:disabled{opacity:.5;cursor:not-allowed}
+.tools-row .hint{flex-basis:100%;margin:0}
+.board tbody tr{transition:background .15s}
+.board tbody tr:hover{background:rgba(77,227,202,.035)}
+.board tr:target{background:rgba(77,227,202,.09)}
+.info{margin-top:8px;max-width:60ch}
+.info summary{display:inline-flex;align-items:center;gap:8px;min-height:32px;color:var(--accent);font-weight:650;font-size:.92rem;cursor:pointer;list-style:none}
+.info summary::-webkit-details-marker{display:none}
+.info summary::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+.info[open] summary::before{transform:rotate(45deg)}
+.info p{margin:6px 0 8px;color:var(--muted);font-size:.95rem;overflow-wrap:anywhere}
+/* free and Pro side by side */
+.more{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);margin-top:34px;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.more>div{padding:30px 32px}
+.more h3{font-size:1.3rem;margin-bottom:16px}
+.more dl{margin:0;display:grid;gap:10px}
+.more dl div{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:12px}
+.more dt{color:var(--dim)}.more dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.more-pro{background:#0d3432}
+.more-pro ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px;margin:0 0 18px;padding:0}
+.more-pro li{padding-left:16px;border-left:2px solid var(--accent);color:var(--muted)}
+.more-pro li strong{display:block;color:var(--text);font-size:1.05rem}
+.more-pro p{color:var(--muted)}
+.more-pro p strong{color:var(--text)}
+/* code */
+.langs{display:flex;gap:2px;margin-left:-8px}
+.code .langs button{color:var(--muted)}
+.code .langs button[aria-pressed=true]{color:var(--text);background:var(--panel-2)}
+.code #copy{min-width:92px}
+/* plans */
+.plan-tools{margin-bottom:22px}
+.plan{transition:border-color .2s}
+.plan.fits{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.finder{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,10rem) minmax(0,1fr);gap:18px 28px;align-items:start;margin-top:22px;padding:26px 28px;border:1px solid var(--line);border-radius:20px;background:var(--panel)}
+.finder h3{grid-column:1/-1;margin:0;font-size:1.3rem}
+.finder fieldset{display:flex;flex-wrap:wrap;gap:0 26px;margin:0;padding:0;border:0}
+.finder fieldset label{display:flex;align-items:center;gap:10px;min-height:48px;color:var(--muted);cursor:pointer}
+.finder legend{padding:0;margin-bottom:6px}
+.finder input[type=checkbox]{appearance:none;display:grid;place-items:center;width:22px;height:22px;margin:0;border:1px solid var(--dim);border-radius:6px;background:var(--bg);flex:none;cursor:pointer}
+.finder input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+.finder input[type=checkbox]:checked::after{content:"";width:11px;height:6px;margin-top:-3px;border:solid var(--on-accent);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg)}
+.answer{grid-column:1/3;margin:0;font-size:1.12rem;align-self:center;grid-column:1/-1;padding:18px 280px 0 0;min-height:66px;border-top:1px solid var(--line-soft)}
+.finder .btn{grid-column:1/-1;justify-self:end;margin-top:-66px}
+.nav-desktop a[aria-current]{color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}
+.dock{display:none}
+.scroll:focus-visible{outline-offset:-3px}
+@media(max-width:1100px){.strip{grid-template-columns:auto minmax(0,1fr)}.strip .facts{grid-column:1/-1;justify-content:start;gap:8px 56px}.finder{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.finder fieldset{grid-column:1/-1}.answer{padding-right:0;min-height:0}.finder .btn{justify-self:start;margin:0}}
+@media(max-width:959px){.hero{padding-top:44px}.hero-grid{grid-template-columns:minmax(0,1fr);gap:36px}.more{grid-template-columns:minmax(0,1fr)}.strip{margin-top:36px}}
+@media(max-width:800px){.board td{padding:0 0 10px}.info{max-width:none}.row-btns{flex:1 1 100%}.row-btns .btn{flex:1;padding:12px 10px}}
+@media(max-width:640px){
+.clock{padding:20px 18px}.lanes li{grid-template-columns:minmax(0,1fr) auto;gap:0 12px;min-height:0;padding:8px 0 4px}
+.lanes li:empty{min-height:62px}.track{grid-column:1/-1;grid-row:2;min-height:22px}
+.lanes li:nth-child(n+6){display:none}.axis{margin:2px 0 0}.who a{padding:4px 0 0}
+.strip{grid-template-columns:minmax(0,1fr);gap:22px}.strip .big{flex-direction:row}.strip .facts{gap:8px 20px;justify-content:space-between}
+.strip .sevkey b{display:block}
+.more>div{padding:24px 20px}.more-pro ul{grid-template-columns:minmax(0,1fr)}
+.tools-row{padding:16px}.field{flex:1 1 100%}.finder{padding:22px 20px;grid-template-columns:minmax(0,1fr)}
+.plan-tools .seg button{font-size:.95rem}
+.dock:not([hidden]){position:fixed;z-index:40;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:#05100f;border-top:1px solid var(--line)}
+.dock .btn{flex:1;width:auto}
+}
+@media(max-width:500px){.strip::before{left:16px;right:16px}}
+@media(max-width:380px){.strip .facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.code button{padding:0 9px}}
+@media(prefers-reduced-motion:no-preference){.track .win,.track .late{animation:grow .7s var(--ease) both;transform-origin:left}.track .late{animation-delay:.25s}@keyframes grow{from{transform:scaleX(0)}}}
+@media(forced-colors:active){.track i,.key span::before{forced-color-adjust:none}.clock,.more,.finder,.tools-row{border:1px solid CanvasText}}
+@media print{.dock,.tools-row,.finder{display:none!important}}
+@media(max-width:640px){.finder .btn{justify-self:stretch}}
+@media(forced-colors:active){.finder input[type=checkbox]{appearance:auto}}
 </style>
 </head>
 <body>
@@ -326,32 +439,52 @@ h2{text-wrap:balance}
 </div>
 <div class="actions"><a class="btn btn-ghost" href="#board">See the live board</a><a class="btn btn-quiet" href="#plans">Compare plans</a></div>
 </div>
-<section class="status" aria-labelledby="status-title">
-<div class="status-top"><h2 id="status-title">Current intelligence</h2><span class="live" id="live">Loading</span></div>
+<section class="clock" aria-labelledby="clock-title">
+<div class="status-top"><h2 id="clock-title">Fix-by dates on the board</h2><span class="live" id="live">Loading</span></div>
+<p class="finding" id="finding">Reading the current board</p>
+<ol class="lanes" id="lanes"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+<div class="axis" id="axis"><span id="axis-from">&nbsp;</span><span id="axis-now">&nbsp;</span></div>
+<p class="key" id="lane-key"><span class="k-win">Time CISA allows</span><span class="k-over">Past the date</span></p>
+</section>
+</div>
+<section class="wrap strip" aria-labelledby="status-title">
+<h2 class="sr" id="status-title">Current intelligence</h2>
 <p class="big"><span id="total">&ndash;</span><small>advisories in the current set</small></p>
+<div class="strip-sev">
 <div class="sevbar" id="sevbar" role="img" aria-label="Advisories by severity, loading"><i style="flex:1"></i></div>
 <ul class="sevkey"><li><b id="n-critical">&ndash;</b><span class="critical">Critical</span></li><li><b id="n-high">&ndash;</b><span class="high">High</span></li><li><b id="n-medium">&ndash;</b><span class="medium">Medium</span></li><li><b id="n-low">&ndash;</b><span class="low">Low</span></li></ul>
 <p class="hint" id="status-note" hidden></p>
-<div class="next" id="next-wrap"><h3>Next CISA deadlines</h3><ol id="next"><li>&nbsp;</li><li>&nbsp;</li><li>&nbsp;</li></ol></div>
+</div>
 <dl class="facts"><div><dt>Active sources</dt><dd id="f-sources">&ndash;</dd></div><div><dt>Newest advisory</dt><dd id="f-newest">&ndash;</dd></div><div><dt>Threat level</dt><dd id="f-level">&ndash;</dd></div></dl>
 </section>
-</div>
 </section>
 
 <section class="section alt" id="board" aria-labelledby="board-title">
 <div class="wrap">
-<div class="board-head"><div><h2 id="board-title">Exploited vulnerabilities to fix now</h2><p>Newest first, from the public top ten. The fix-by date is the one CISA sets for US federal agencies, and a useful deadline for everyone else.</p></div>
+<div class="board-head"><div><h2 id="board-title">Exploited vulnerabilities to fix now</h2><p>The public top ten. The fix-by date is the one CISA sets for US federal agencies, and a useful deadline for everyone else.</p></div>
 <div class="seg" id="seg" role="group" aria-label="Filter the board" hidden><button type="button" data-f="all" aria-pressed="true">All<span></span></button><button type="button" data-f="critical" aria-pressed="false">Critical<span></span></button><button type="button" data-f="due" aria-pressed="false">Due or overdue<span></span></button></div></div>
+<div class="tools-row" id="bar" hidden>
+<div class="field grow"><label for="mine">Products you run</label><input id="mine" type="text" placeholder="Microsoft, Ivanti, Apple" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="mine-hint"></div>
+<div class="field"><label for="sort">Sort by</label><select id="sort"><option value="new">Newest</option><option value="due">Fix-by date</option><option value="sev">Severity</option></select></div>
+<div class="row-btns"><button class="btn btn-quiet" type="button" id="link">Copy link</button><button class="btn btn-quiet" type="button" id="csv">Download CSV</button></div>
+<p class="hint" id="mine-hint">Shows only matching entries. Your list stays in this browser tab. Copy link keeps it in the link, to bookmark or share with your team.</p>
+</div>
 <noscript><p class="board-msg">The live board and the CVE check need JavaScript. The same data is at <a href="/api/v1/intel/top10.json">/api/v1/intel/top10.json</a>.</p></noscript>
 <div id="board-wrap">
 <p class="sr" id="board-count" role="status"></p>
 <table class="board"><caption class="sr">Exploited and high-priority vulnerabilities</caption><thead><tr><th scope="col">Vulnerability</th><th scope="col">Severity</th><th scope="col">Date</th><th scope="col">CISA fix by</th><th scope="col">Signals</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
 <tbody id="rows"><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="skel"><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
 <button class="btn btn-ghost" type="button" id="all" hidden>Show all</button>
-<p class="board-msg" id="board-none" hidden>Nothing on the board matches this filter.</p>
+<p class="board-msg" id="board-none" hidden></p>
 </div>
 <div class="board-msg" id="board-err" hidden><p><strong>The live board is not available right now.</strong> <span id="board-why"></span></p><button class="btn btn-ghost" type="button" id="retry">Try again</button></div>
-<div class="more-row"><p><strong id="more-count"></strong>Pro opens the full feed with indicators, actor attribution, Sigma and KQL detection starters and PDF reports.</p><a class="btn btn-primary" href="/upgrade.html?plan=pro">Get Pro for $49 a month</a></div>
+<div class="more" id="more" aria-labelledby="more-title">
+<div class="more-free"><h3 id="more-title">What you see here</h3><dl id="sample"><div><dt>Entry</dt><dd>The newest entry on the board</dd></div><div><dt>Shows</dt><dd>Severity, fix-by date, signals and source</dd></div></dl></div>
+<div class="more-pro"><h3>What Pro adds to the full feed</h3>
+<ul><li><strong>Indicators</strong> IPs, domains and hashes</li><li><strong>Detection starters</strong> Sigma rules and KQL queries</li><li><strong>Attribution</strong> Threat actors and techniques</li><li><strong>Reports</strong> PDF, ready to forward</li></ul>
+<p>Each part is included when the advisory has the evidence for it. <strong id="more-count"></strong></p>
+<a class="btn btn-primary" href="/upgrade.html?plan=pro">Get Pro for $49 a month</a></div>
+</div>
 </div>
 </section>
 
@@ -364,7 +497,14 @@ h2{text-wrap:balance}
 <p>Static analysis finds warning signs. It cannot prove that a file is safe, and MALWARE TITAN says so in its results.</p>
 <a class="btn btn-primary" href="/malware-titan.html">Open MALWARE TITAN</a></article>
 <article class="tool"><h3>Pull the live board into your own tools</h3><p>The board above is one keyless request. Community access allows 50 requests a day.</p>
-<div class="code"><div class="cap"><span>Request</span><button type="button" id="copy">Copy</button></div><pre tabindex="0"><code id="curl">curl https://intel.cyberdudebivash.com/api/v1/intel/top10.json</code></pre></div>
+<div class="code"><div class="cap"><div class="langs" id="langs" role="group" aria-label="Language"><button type="button" data-c="c-curl" aria-pressed="true">curl</button><button type="button" data-c="c-py" aria-pressed="false">Python</button><button type="button" data-c="c-ps" aria-pressed="false">PowerShell</button></div><button type="button" id="copy">Copy</button></div>
+<pre tabindex="0"><code id="c-curl">curl https://intel.cyberdudebivash.com/api/v1/intel/top10.json</code><code id="c-py" hidden>import json, urllib.request
+url = "https://intel.cyberdudebivash.com/api/v1/intel/top10.json"
+req = urllib.request.Request(url, headers={"User-Agent": "my-tool/1"})
+for i in json.load(urllib.request.urlopen(req))["items"]:
+    print(i.get("cve") or i.get("cve_id"), i["title"])</code><code id="c-ps" hidden>$url = 'https://intel.cyberdudebivash.com/api/v1/intel/top10.json'
+(Invoke-RestMethod $url).items |
+  Select-Object cve, cve_id, severity, due_date, title</code></pre></div>
 <div class="code"><div class="cap"><span>Fields in each record</span></div><pre tabindex="0"><code>{ "cve": "CVE-YYYY-NNNNN",
   "title": "...", "severity": "HIGH", "kev": true,
   "date_added": "YYYY-MM-DD", "due_date": "YYYY-MM-DD",
@@ -391,12 +531,21 @@ h2{text-wrap:balance}
 <section class="section" id="plans" aria-labelledby="plans-title">
 <div class="wrap">
 <div class="head"><h2 id="plans-title">Start free. Upgrade when your team needs the full feed.</h2><p>Pay yearly and get twelve months for the price of ten.</p></div>
-<div class="plans">
+<div class="plan-tools"><div class="seg" id="cycle" role="group" aria-label="Billing period" hidden><button type="button" data-y="0" aria-pressed="true">Monthly</button><button type="button" data-y="1" aria-pressed="false">Yearly, 2 months free</button></div></div>
+<div class="plans" id="plan-cards">
 <article class="plan"><h3>Community</h3><p class="price">$0</p><p class="per">No payment required</p><ul><li>50 API requests per day</li><li>Keyless community access</li><li>1 seat</li><li>Community forum. Best-effort uptime, no response target, no outage credit</li></ul><a class="btn btn-ghost" href="/get-api-key.html?plan=community">Explore community access</a></article>
 <article class="plan featured"><span class="badge">Recommended</span><h3>Pro / SOC</h3><p class="price">$49<small> /month</small></p><p class="per">or $490 billed yearly</p><ul><li>5,000 API requests per day</li><li>Up to 10 API keys</li><li>1 seat</li><li>Email support, 48h response</li></ul><a class="btn btn-primary" href="/upgrade.html?plan=pro">Choose Pro / SOC</a></article>
 <article class="plan"><h3>Enterprise SOC</h3><p class="price">$499<small> /month</small></p><p class="per">or $4,990 billed yearly</p><ul><li>50,000 API requests per day</li><li>Up to 50 API keys</li><li>10 seats</li><li>Email and chat support, 4h response</li></ul><a class="btn btn-ghost" href="/contact-enterprise.html">Contact sales</a></article>
 <article class="plan"><h3>MSSP / Sovereign</h3><p class="price">$999<small> /month</small></p><p class="per">or $9,990 billed yearly</p><ul><li>50,000 API requests per day</li><li>Up to 100 API keys</li><li>25 seats</li><li>White-label delivery for your clients</li><li>Dedicated CSM, 1h response</li></ul><a class="btn btn-ghost" href="/mssp.html">Explore the MSSP program</a></article>
 </div>
+<form class="finder" id="finder" data-tiers="[{&quot;n&quot;:&quot;Community&quot;,&quot;m&quot;:0,&quot;y&quot;:0,&quot;r&quot;:50,&quot;s&quot;:1,&quot;has&quot;:[]},{&quot;n&quot;:&quot;Pro / SOC&quot;,&quot;m&quot;:49,&quot;y&quot;:490,&quot;r&quot;:5000,&quot;s&quot;:1,&quot;has&quot;:[&quot;intel&quot;]},{&quot;n&quot;:&quot;Enterprise SOC&quot;,&quot;m&quot;:499,&quot;y&quot;:4990,&quot;r&quot;:50000,&quot;s&quot;:10,&quot;has&quot;:[&quot;intel&quot;,&quot;push&quot;]},{&quot;n&quot;:&quot;MSSP / Sovereign&quot;,&quot;m&quot;:999,&quot;y&quot;:9990,&quot;r&quot;:50000,&quot;s&quot;:25,&quot;has&quot;:[&quot;intel&quot;,&quot;push&quot;,&quot;white&quot;]}]" hidden>
+<h3>Which plan fits?</h3>
+<div class="field"><label for="need-req">API requests a day</label><select id="need-req"><option value="50">Up to 50</option><option value="5000">Up to 5,000</option><option value="50000">Up to 50,000</option><option value="50001">More than 50,000</option></select></div>
+<div class="field"><label for="need-seats">People who sign in</label><input id="need-seats" type="number" inputmode="numeric" min="1" max="999" value="1"></div>
+<fieldset><legend>You need</legend><label><input type="checkbox" data-need="intel"> Indicators and detection starters</label><label><input type="checkbox" data-need="push"> SIEM push or bulk export</label><label><input type="checkbox" data-need="white"> Your own brand</label></fieldset>
+<p class="answer" id="answer" role="status"></p>
+<a class="btn btn-primary" id="answer-go" href="/get-api-key.html?plan=community">Start free</a>
+</form>
 <p class="fine">Prices are in US dollars. Razorpay subscriptions are charged in Indian rupees at the amount shown at checkout. There is no free trial on paid plans. Uptime, latency and outage-credit terms are set out in the <a href="/sla.html">service level terms</a>.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Plan comparison"><table class="matrix"><caption>Compare plans</caption>
 <thead><tr><th scope="col"><span class="sr">Capability</span></th><th scope="col">Community</th><th scope="col">Pro / SOC</th><th scope="col">Enterprise SOC</th><th scope="col">MSSP / Sovereign</th></tr></thead>
@@ -455,6 +604,7 @@ h2{text-wrap:balance}
 </div>
 </section>
 </main>
+<nav class="dock" id="dock" aria-label="Quick actions" hidden><a class="btn btn-quiet" href="#check">Check a CVE</a><a class="btn btn-primary" href="#plans">See plans</a></nav>
 
 <footer class="site-footer">
 <div class="wrap">
@@ -474,7 +624,7 @@ const el = (tag, props, ...kids) => { const n = Object.assign(document.createEle
 const CVE = /^CVE-\d{4}-\d{4,}$/;
 const DAY = 86400000;
 const LEVELS = ['critical', 'high', 'medium', 'low'];
-const state = { items: [], filter: 'all', all: false };
+const state = { items: [], filter: 'all', all: false, sort: 'new', terms: [], made: null, loaded: 0, yearly: false };
 
 /* Everything from the API is written as text, never as markup. */
 const text = (v, max) => { const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''; return s.length > max ? s.slice(0, max - 1).trimEnd() + '\u2026' : s; };
@@ -523,13 +673,14 @@ function renderStats(r) {
   $('sevbar').setAttribute('aria-label', 'Advisories by severity: ' + LEVELS.map((k, i) => counts[i] + ' ' + k).join(', '));
   LEVELS.forEach((k, i) => { $('n-' + k).textContent = counts[i].toLocaleString('en-US'); });
   const made = day(s.publication_generated_at);
+  state.made = made;
   setLive(true, made ? 'Updated ' + ago(made) : 'Live');
   if (num(s.feed_count) !== null) $('f-sources').textContent = String(num(s.feed_count));
   const newest = day(s.last_sync);
   if (newest) $('f-newest').textContent = showDay(newest);
   const label = text(s.global_threat_label, 20).toLowerCase();
   if (label && num(s.global_threat_level) !== null) $('f-level').textContent = label[0].toUpperCase() + label.slice(1) + ', ' + num(s.global_threat_level) + '/10';
-  $('more-count').textContent = 'The current set holds ' + total.toLocaleString('en-US') + ' advisories. This board shows ' + state.items.length + '. ';
+  $('more-count').textContent = 'The current set holds ' + total.toLocaleString('en-US') + ' advisories; this board shows ' + state.items.length + '.';
 }
 
 /* board */
@@ -537,17 +688,21 @@ function normalise(x) {
   const raw = text(x.title, 220);
   const cut = raw.indexOf(' -- ');
   let name = cut > 0 ? raw.slice(0, cut) : raw;
-  let what = cut > 0 ? raw.slice(cut + 4) : text(x.kev_product, 90);
+  let what = cut > 0 ? raw.slice(cut + 4) : text(x.kev_product, 90).replace(/^(\S+) \1 /, '$1 ');
   const cve = text(x.cve || x.cve_id, 24).toUpperCase();
   const half = name.length / 2;                                  /* "ServiceNow ServiceNow AI Platform" */
   const first = name.split(' ')[0];
   if (cut > 0 && name.startsWith(first + ' ' + first + ' ') && half > first.length) name = name.slice(first.length + 1);
   if (cut > 0 && what.startsWith(name + ' ')) what = what.slice(name.length + 1);
   const sev = text(x.severity, 12).toLowerCase();
-  return { name, what, cve: CVE.test(cve) ? cve : '', sev: LEVELS.includes(sev) ? sev : '', cvss: num(x.cvss_score), epss: num(x.epss_pct), kev: x.kev === true,
-    ransom: text(x.ransomware_use, 12).toLowerCase() === 'known', added: day(x.date_added || x.published_at), listed: Boolean(x.date_added), due: day(x.due_date), url: httpsUrl(x.source_url), source: text(x.source_name || x.source, 40) };
+  return { name, what, product: text(x.kev_product, 90), cve: CVE.test(cve) ? cve : '', sev: LEVELS.includes(sev) ? sev : '', cvss: num(x.cvss_score), epss: num(x.epss_pct), kev: x.kev === true,
+    ransom: text(x.ransomware_use, 12).toLowerCase() === 'known', added: day(x.date_added || x.published_at), listed: Boolean(x.date_added), due: day(x.due_date), url: httpsUrl(x.source_url), about: text(x.summary || String(x.description || '').replace(/\s*\[Full analysis[^\]]*\]\s*$/, ''), 420), todo: text(x.required_action, 700), cwes: (Array.isArray(x.cwes) ? x.cwes : []).map((c) => text(c, 12)).filter((c) => /^CWE-\d+$/.test(c)).slice(0, 4), source: text(x.source_name || x.source, 40) };
 }
 const daysTo = (d) => { const n = new Date(); return Math.round((d - Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())) / DAY); };
+const RANK = (i) => (i.sev ? LEVELS.indexOf(i.sev) : 9);
+const SORTS = { new: (a, b) => (b.added || 0) - (a.added || 0), due: (a, b) => (a.due || Infinity) - (b.due || Infinity), sev: (a, b) => RANK(a) - RANK(b) || (b.added || 0) - (a.added || 0) };
+const mine = (i) => !state.terms.length || state.terms.some((t) => (i.name + ' ' + i.what + ' ' + i.cve + ' ' + i.product).toLowerCase().includes(t));
+const visible = () => state.items.filter((i) => FILTERS[state.filter](i) && mine(i)).sort(SORTS[state.sort]);
 const FILTERS = { all: () => true, critical: (i) => i.sev === 'critical', due: (i) => i.due !== null && daysTo(i.due) <= 7 };
 
 function dueCell(i) {
@@ -560,6 +715,10 @@ function dueCell(i) {
 function row(i) {
   const td = (label, cls, ...kids) => { const c = el('td', { className: cls || '' }, ...kids); if (label) c.dataset.l = label; return c; };
   const head = el('td', {}, el('strong', { textContent: i.name }), i.what ? el('span', { className: 'what', textContent: i.what }) : null, i.cve ? el('span', { className: 'cve', textContent: i.cve }) : null);
+  if (i.about || i.todo) {
+    head.append(el('details', { className: 'info' }, el('summary', { textContent: 'What it is and what to do' }), i.about ? el('p', { textContent: i.about }) : null,
+      i.todo ? el('p', {}, el('b', { textContent: 'CISA\u2019s action: ' }), i.todo) : null, i.cwes.length ? el('p', { textContent: 'Weakness: ' + i.cwes.join(', ') }) : null));
+  }
   const sig = el('ul', { className: 'sig' });
   const add = (t, hot) => sig.append(el('li', { className: hot ? 'hot' : '', textContent: t }));
   if (i.ransom) add('Used in ransomware', true);
@@ -570,30 +729,87 @@ function row(i) {
   if (i.cve) { const b = el('button', { type: 'button', className: 'linkbtn', textContent: 'Check CVE' }); b.setAttribute('aria-label', 'Check ' + i.cve); b.addEventListener('click', () => { $('cve').value = i.cve; lookup(i.cve, true); }); act.append(b); }
   if (i.url) { const a = el('a', { href: i.url, target: '_blank', rel: 'noopener noreferrer nofollow', textContent: 'Source' }); a.setAttribute('aria-label', 'Source: ' + (i.source || 'original') + ', opens in a new tab'); act.append(a); }
   const added = el('div', {}, i.added ? showDay(i.added) : 'Unknown', el('small', { textContent: i.listed ? 'Added to KEV' : 'Reported' }));
-  return el('tr', {}, head, td('Severity', '', i.sev ? el('span', { className: 'sev ' + i.sev, textContent: i.sev[0].toUpperCase() + i.sev.slice(1) }) : 'Not rated'), td('Date', 'when', added), td('CISA fix by', 'when', dueCell(i)), td('', '', sig), td('', '', act));
+  return el('tr', { id: 'row-' + (i.cve || 'x' + state.items.indexOf(i)) }, head, td('Severity', '', i.sev ? el('span', { className: 'sev ' + i.sev, textContent: i.sev[0].toUpperCase() + i.sev.slice(1) }) : 'Not rated'), td('Date', 'when', added), td('CISA fix by', 'when', dueCell(i)), td('', '', sig), td('', '', act));
 }
 function draw() {
-  const shown = state.items.filter(FILTERS[state.filter]);
+  const shown = visible();
+  for (const b of $('seg').children) b.querySelector('span').textContent = ' ' + state.items.filter((i) => FILTERS[b.dataset.f](i) && mine(i)).length;
   $('rows').replaceChildren(...shown.map(row));
   $('board-count').textContent = plural(shown.length, 'vulnerability').replace('vulnerabilitys', 'vulnerabilities') + ' in this view';
   $('board-none').hidden = shown.length > 0;
+  $('board-none').textContent = state.terms.length ? 'None of the products you listed is on the board now. The board holds only the top ten, so this does not mean they have no exploited vulnerabilities.' : 'Nothing on the board matches this filter.';
+  $('csv').disabled = shown.length === 0;
   $('rows').classList.toggle('short', !state.all);
   $('all').hidden = state.all || shown.length <= 5;
   $('all').textContent = 'Show all ' + shown.length;
 }
 function renderBoard(r) {
   const list = r.body && Array.isArray(r.body.items) ? r.body.items : null;
-  if (r.status !== 200 || !list || !list.length) { $('board-wrap').hidden = true; $('next-wrap').hidden = true; $('seg').hidden = true; $('board-err').hidden = false; $('board-why').textContent = why(r.status === 200 ? 503 : r.status); return; }
-  state.items = list.slice(0, 25).map(normalise).filter((i) => i.name).sort((a, b) => (b.added || 0) - (a.added || 0));
-  $('board-err').hidden = true; $('board-wrap').hidden = false; $('seg').hidden = false;
-  for (const b of $('seg').children) b.querySelector('span').textContent = ' ' + state.items.filter(FILTERS[b.dataset.f]).length;
-  draw();
-  const next = state.items.filter((i) => i.due && daysTo(i.due) >= 0).sort((a, b) => a.due - b.due).slice(0, 3);
-  $('next-wrap').hidden = next.length === 0;
-  $('next').replaceChildren(...next.map((i) => { const n = daysTo(i.due); return el('li', {}, el('span', { textContent: i.name + (i.cve ? ', ' + i.cve : '') }), el('span', { textContent: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : showDay(i.due) })); }));
+  if (r.status !== 200 || !list || !list.length) { $('board-wrap').hidden = true; $('bar').hidden = true; $('seg').hidden = true; lanes([], why(r.status === 200 ? 503 : r.status)); $('board-err').hidden = false; $('board-why').textContent = why(r.status === 200 ? 503 : r.status); return; }
+  state.items = list.slice(0, 25).map(normalise).filter((i) => i.name).sort(SORTS.new);
+  $('board-err').hidden = true; $('board-wrap').hidden = false; $('bar').hidden = false; $('seg').hidden = false;
+  draw(); lanes(state.items); sample(state.items[0]);
 }
 $('all').addEventListener('click', () => { state.all = true; draw(); const f = $('rows').querySelector('tr:nth-child(6) button, tr:nth-child(6) a'); if (f) f.focus(); });
 $('seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.filter = b.dataset.f; for (const o of $('seg').children) o.setAttribute('aria-pressed', String(o === b)); draw(); });
+
+$('mine').addEventListener('input', () => { state.terms = $('mine').value.toLowerCase().split(',').map((t) => t.trim()).filter((t) => t.length > 1).slice(0, 20); draw(); });
+$('sort').addEventListener('change', () => { state.sort = $('sort').value; draw(); });
+async function copyText(button, value) {
+  const label = button.dataset.label || (button.dataset.label = button.textContent);
+  let ok = false;
+  try { await navigator.clipboard.writeText(value); ok = true; } catch (e) { /* blocked */ }
+  button.textContent = ok ? 'Copied' : 'Copy blocked';
+  setTimeout(() => { button.textContent = label; }, 2000);
+}
+/* The list travels behind the # sign, which browsers do not send to the server. */
+$('link').addEventListener('click', () => copyText($('link'), location.origin + '/' + (state.terms.length ? '#mine=' + encodeURIComponent(state.terms.join(',')) : '#board')));
+$('csv').addEventListener('click', () => {
+  const cell = (v) => { const s = String(v === null || v === undefined ? '' : v); return '"' + (/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
+  const iso = (d) => (d ? d.toISOString().slice(0, 10) : '');
+  const lines = [['CVE', 'Name', 'Details', 'Severity', 'CVSS', 'EPSS %', 'In CISA KEV', 'Used in ransomware', 'Date', 'CISA fix by', 'Source'],
+    ...visible().map((i) => [i.cve, i.name, i.what, i.sev, i.cvss, i.epss, i.kev ? 'yes' : 'no', i.ransom ? 'yes' : 'not known', iso(i.added), iso(i.due), i.url])];
+  const url = URL.createObjectURL(new Blob(['\ufeff' + lines.map((l) => l.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+  const a = el('a', { href: url, download: 'sentinel-apex-board-' + iso(new Date()) + '.csv' });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+/* fix-by lanes: one bar from the KEV date to the CISA date, and on to today when that date has passed */
+function lanes(items, problem) {
+  const dated = items.filter((i) => i.due && i.listed && i.added && i.due >= i.added).sort((a, b) => a.due - b.due);
+  const over = dated.filter((i) => daysTo(i.due) < 0).length;
+  const none = dated.length === 0;
+  for (const id of ['lanes', 'axis', 'lane-key']) $(id).hidden = none;
+  if (none) { $('finding').textContent = problem || 'No entry on the board has a CISA date right now.'; return; }
+  const first = dated.find((i) => daysTo(i.due) >= 0);
+  $('finding').textContent = over ? over + ' of ' + items.length + ' on the board ' + (over === 1 ? 'is' : 'are') + ' past CISA\u2019s fix-by date' : 'Next CISA fix-by date: ' + showDay(first.due);
+  const today = Date.now() - (Date.now() % DAY);
+  const show = dated.slice(0, 7);
+  const from = Math.max(Math.min(...show.map((i) => +i.added)), today - 30 * DAY);
+  const to = Math.max(today, ...show.map((i) => +i.due));
+  const at = (t) => Math.min(100, Math.max(0, (t - from) / Math.max(DAY, to - from) * 100));
+  const now = at(today);
+  $('lanes').style.setProperty('--now', now + '%');
+  $('lanes').replaceChildren(...show.map((i) => {
+    const n = daysTo(i.due), a = at(+i.added), d = at(+i.due);
+    const win = el('i', { className: 'win' }), late = el('i', { className: 'late' });
+    win.style.left = a + '%'; win.style.width = Math.max(1.5, d - a) + '%';
+    late.style.left = d + '%'; late.style.width = Math.max(0, now - d) + '%'; late.hidden = n >= 0;
+    const go = el('a', { href: '#row-' + i.cve, textContent: i.name });
+    go.addEventListener('click', () => { state.all = true; state.filter = 'all'; state.terms = []; $('mine').value = ''; for (const o of $('seg').children) o.setAttribute('aria-pressed', String(o.dataset.f === 'all')); draw(); });
+    return el('li', {}, el('span', { className: 'who' }, i.cve ? go : i.name, i.cve ? el('small', { textContent: i.cve }) : null),
+      el('span', { className: 'track', ariaHidden: 'true' }, win, late),
+      el('span', { className: n < 0 ? 'left past' : n <= 3 ? 'left soon' : 'left', textContent: n < 0 ? plural(-n, 'day') + ' over' : n === 0 ? 'Today' : plural(n, 'day') + ' left' }));
+  }));
+  $('axis-from').textContent = showDay(new Date(from));
+  $('axis-now').textContent = to > today ? showDay(new Date(to)) : 'Today';
+}
+function sample(i) {
+  const line = (k, v) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }));
+  $('sample').replaceChildren(line('Entry', i.name), ...(i.what ? [line('Problem', i.what)] : []), ...(i.sev ? [line('Severity', i.sev[0].toUpperCase() + i.sev.slice(1))] : []),
+    line('Fix by', i.due ? showDay(i.due) : 'Not given'), line('Source', i.source || 'Linked on the board'));
+}
 
 /* CVE check */
 let ticket = 0;
@@ -627,23 +843,67 @@ $('cve-form').addEventListener('submit', (e) => { e.preventDefault(); lookup($('
 $('example').addEventListener('click', () => lookup('CVE-2021-44228'));
 
 /* copy */
-$('copy').addEventListener('click', async () => {
-  let ok = false;
-  try { await navigator.clipboard.writeText($('curl').textContent); ok = true; } catch (e) { /* blocked */ }
-  $('copy').textContent = ok ? 'Copied' : 'Select and copy';
-  setTimeout(() => { $('copy').textContent = 'Copy'; }, 2000);
-});
+$('langs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; for (const o of $('langs').children) { o.setAttribute('aria-pressed', String(o === b)); $(o.dataset.c).hidden = o !== b; } });
+$('copy').addEventListener('click', () => copyText($('copy'), $($('langs').querySelector('[aria-pressed=true]').dataset.c).textContent));
+
+/* plans */
+const TIERS = JSON.parse($('finder').dataset.tiers);
+const cards = [...$('plan-cards').children];
+const money = (n) => '$' + n.toLocaleString('en-US');
+function price() {
+  cards.forEach((c, k) => {
+    const t = TIERS[k];
+    if (!t.m) return;
+    c.querySelector('.price').replaceChildren(money(state.yearly ? t.y : t.m), el('small', { textContent: state.yearly ? ' /year' : ' /month' }));
+    c.querySelector('.per').textContent = state.yearly ? 'instead of ' + money(12 * t.m) + ' billed monthly' : 'or ' + money(t.y) + ' billed yearly';
+  });
+  cards[1].querySelector('a').href = '/upgrade.html?plan=pro' + (state.yearly ? '-annual' : '');
+  fit();
+}
+function fit() {
+  const req = Number($('need-req').value), seats = Math.max(1, Number($('need-seats').value) || 1);
+  const need = [...$('finder').querySelectorAll('[data-need]')].filter((c) => c.checked).map((c) => c.dataset.need);
+  const k = TIERS.findIndex((t) => t.r >= req && t.s >= seats && need.every((x) => t.has.includes(x)));
+  const go = $('answer-go'), t = TIERS[k];
+  cards.forEach((c, n) => c.classList.toggle('fits', Boolean(state.asked) && n === k));
+  if (!t) { $('answer').textContent = 'This is more than a standard plan holds. Tell us what you need.'; go.href = '/contact-enterprise.html'; go.textContent = 'Contact sales'; return; }
+  const link = cards[k].querySelector('a');
+  $('answer').replaceChildren(el('strong', { textContent: t.n }), t.m ? ' at ' + money(state.yearly ? t.y : t.m) + (state.yearly ? ' a year' : ' a month') : ' is enough, and it is free', ': ' + t.r.toLocaleString('en-US') + ' requests a day, ' + plural(t.s, 'seat') + '.');
+  go.href = link.href; go.textContent = link.textContent;
+}
+$('cycle').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.yearly = b.dataset.y === '1'; for (const o of $('cycle').children) o.setAttribute('aria-pressed', String(o === b)); price(); });
+$('finder').addEventListener('input', () => { state.asked = true; fit(); });
+$('finder').addEventListener('submit', (e) => e.preventDefault());
+$('cycle').hidden = $('finder').hidden = false;
+price();
+
+/* where the reader is */
+if ('IntersectionObserver' in window) {
+  const links = [...document.querySelectorAll('.nav-desktop a[href^="#"]')];
+  const spy = new IntersectionObserver((es) => { for (const e of es) { const a = links.find((l) => l.hash === '#' + e.target.id); if (a) { if (e.isIntersecting) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); } } }, { rootMargin: '-45% 0px -50% 0px' });
+  for (const l of links) { const s = document.querySelector(l.hash); if (s) spy.observe(s); }
+  const seen = new Set();
+  const dock = new IntersectionObserver((es) => { for (const e of es) seen[e.isIntersecting ? 'add' : 'delete'](e.target); $('dock').hidden = seen.size > 0; });
+  for (const s of document.querySelectorAll('.hero,#plans,.site-footer')) dock.observe(s);
+}
+document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input,select,textarea')) { e.preventDefault(); $('cve').focus(); } });
 for (const a of document.querySelectorAll('.menu-panel a')) a.addEventListener('click', () => { a.closest('details').open = false; });
 
 /* The time bucket stops a browser or edge copy up to four hours old from being shown as current. */
 async function load() {
   const bucket = Math.floor(Date.now() / 300000);
   const [board, stats] = await Promise.all([cached('/api/v1/intel/top10.json', 300000), cached('/api/platform/stats?t=' + bucket, 300000)]);
+  state.loaded = Date.now();
   renderBoard(board); renderStats(stats);
 }
+/* No polling: it would use up the visitor's daily requests. A tab that was away for half an hour reads again. */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - state.loaded > 1800000) load(); });
+setInterval(() => { if (state.made && $('live').dataset.state === 'on') $('live').textContent = 'Updated ' + ago(state.made); }, 60000);
 $('retry').addEventListener('click', load);
 $('cve-form').hidden = false;
-load().then(() => { const q = new URLSearchParams(location.search).get('cve'); if (q) lookup(q); });
+const kept = /^#mine=(.+)$/.exec(location.hash);
+if (kept) { try { $('mine').value = decodeURIComponent(kept[1]).slice(0, 200); $('mine').dispatchEvent(new Event('input')); } catch (e) { /* damaged link */ } }
+load().then(() => { const q = new URLSearchParams(location.search).get('cve'); if (q) lookup(q); if (kept) $('board').scrollIntoView(); });
 })();
 </script>
 </body>

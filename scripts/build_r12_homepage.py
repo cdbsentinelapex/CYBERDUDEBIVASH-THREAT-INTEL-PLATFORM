@@ -88,6 +88,11 @@ def build() -> bytes:
         "PLANS": r11.plans_html(tiers), "MATRIX": matrix_html(tiers, contract["features"]["ai_threat_feed"]["entitlements"]), "FAQ": faq, "JSONLD": jsonld(faq),
     }
     fields["SKELETON"] *= 10
+    have = dict(zip(TIERS, zip(*(c[1:] for c in (CAPABILITIES[1], CAPABILITIES[4], CAPABILITIES[5])))))      # what the plan finder asks for
+    fields["TIER_DATA"] = html.escape(json.dumps([{"n": r11.PLAN_NAMES[t], "m": tiers[t]["usd_monthly"], "y": tiers[t]["usd_annual"], "r": tiers[t]["requests_per_day"], "s": tiers[t]["seats"],
+                                                   "has": [n for n, v in zip(("intel", "push", "white"), have[t]) if v]} for t in TIERS], separators=(",", ":")), quote=True)
+    steps = sorted({tiers[t]["requests_per_day"] for t in TIERS})
+    fields["REQ_OPTIONS"] = "".join(f'<option value="{v}">Up to {r11.n(v)}</option>' for v in steps) + f'<option value="{steps[-1] + 1}">More than {r11.n(steps[-1])}</option>'
     template = read(SRC / "home.tmpl.html")
     unknown = set(re.findall(r"\{\{(\w+)\}\}", template)) ^ set(fields)
     if unknown:
