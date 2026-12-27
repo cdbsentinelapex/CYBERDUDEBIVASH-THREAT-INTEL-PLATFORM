@@ -34,6 +34,7 @@ Env:
                         Worker's other admin routes use)
   SLA_TARGET            default https://intel.cyberdudebivash.com
   SLA_PENDING_FILE      default .sla-heartbeat/pending.json
+  SLA_REGION            where the prober runs, default github-actions
   GITHUB_RUN_ID         used in probe_id when present
 
 (c) 2026 CyberDudeBivash Pvt. Ltd. All Rights Reserved.
@@ -196,7 +197,7 @@ def probe(target: str, retry_pause: float | None = None, probe_fn=None, liveness
         "ok": up,
         "latency_ms": ms,
         "component": "intel-gateway",
-        "region": "github-actions",
+        "region": os.environ.get("SLA_REGION", "github-actions"),
         "note": note[:200],
         "observed_at": observed_at,
         "probe_id": probe_id[:64],
