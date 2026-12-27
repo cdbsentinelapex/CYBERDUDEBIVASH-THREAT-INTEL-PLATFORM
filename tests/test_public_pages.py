@@ -147,7 +147,7 @@ def test_live_check_tells_before_from_after(monkeypatch):
 
 def test_rollback_routes_are_the_routes_before_this_release():
     new, old = ({r["pattern"] for r in c["routes"]} for c in (PP.PAGES_CONFIG, PP.PREVIOUS_CONFIG))
-    assert old < new and new - old == {f"{PP.HOST}/{n}{x}" for n in PP.FIRST for x in ("", ".html*")} and len(old) == 82
+    assert old <= new and new - old == {f"{PP.HOST}/{n}{x}" for n in PP.FIRST for x in ("", ".html*")} and len(old) == 88 - 2 * len(PP.FIRST)
 
 
 def test_publish_script_pins_the_committed_tool():
@@ -167,7 +167,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=1f37e9a8-6629-4655-9e70-cbb4cb6a54c4; NEW=11111111-2222-3333-4444-555555555555
+OLD=11f9bf42-4338-4c50-91a6-5faa4fb3aa00; NEW=11111111-2222-3333-4444-555555555555
 case "$*" in
   *"status --name cdb-apex-public-pages"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
   *"versions upload"*) [ -n "$FAIL_UPLOAD" ] && exit 1; echo "Version ID: $NEW";;

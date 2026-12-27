@@ -474,6 +474,8 @@ Not contract terms, so not changed without an owner source:
 - Procurement-pack rows still without a source (F19 left them): security
   incident notification hours, data retention per tier, "critical CVE
   real-time push", MSSP margin (pack 25%, `mssp.html` 30%).
+  Update 2026-12-27: the owner set the partner revenue share to up to 25%;
+  `mssp.html` and `partner.html` now say so.
 - `eula.html` "unlimited Authorized Users" vs 1/1/10/25 seats;
   `services.html` "UNLIMITED INCIDENTS"; `global-deployment.html` "99.99%"
   attributed to Cloudflare; "compliant" statements in `README.md`/privacy.
