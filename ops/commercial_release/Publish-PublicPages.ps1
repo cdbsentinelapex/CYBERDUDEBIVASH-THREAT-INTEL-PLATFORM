@@ -2,7 +2,7 @@
 # Goes back to the previous version and routes by itself if the live check fails. Uses no Git: it downloads the files at one commit and checks each against a pinned hash.
 # Needs PowerShell 7, Python 3, Node.js. -CheckOnly stops before the upload. To paste it into a console, wrap the whole file in & { ... }.
 param(
-    [string]$Sha = '0000000000000000000000000000000000000000',
+    [string]$Sha = '74171210f907a1cd1406ea667c515e02ccc2653a',
     [string]$ExpectedLive = '9486130e-cb06-4961-9928-46a7b08468bc',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
