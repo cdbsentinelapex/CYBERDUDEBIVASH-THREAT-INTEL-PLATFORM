@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MSSP Partner Onboarding — SENTINEL APEX v201.0</title>
-<meta name="description" content="Get your MSSP multi-tenant threat intelligence portal live in 48 hours. Step-by-step onboarding for SENTINEL APEX MSSP PRO partners.">
+<meta name="description" content="How to start as a SENTINEL APEX MSSP partner: get your key, add a tenant for each client, connect the SIEM, set alerts and agree white-label delivery.">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/mssp-partner-onboarding.html">
 <link rel="icon" href="/favicon.ico">
 <meta property="og:title" content="MSSP Partner Onboarding — SENTINEL APEX">
-<meta property="og:description" content="48-hour onboarding path for MSSP PRO partners. White-label portal, multi-tenant API keys, up to 25% commission.">
+<meta property="og:description" content="Add client tenants with one MSSP key, connect their SIEM and set alerts. White-label by agreement, up to 25% revenue share.">
 <meta property="og:type" content="website">
 <style>
 :root{
   --bg:#050c18;--bg2:#090f1e;--bg-card:#0b1422;
   --border:#162030;--border-c:rgba(0,212,170,0.25);
   --accent:#00d4aa;--accent2:#06b6d4;
-  --text:#e2e8f0;--muted:#64748b;
+  --text:#e2e8f0;--muted:#94a3b8;
   --green:#10b981;--amber:#f59e0b;--red:#ef4444;
   --font-mono:'Courier New',monospace;
 }
@@ -51,7 +51,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .step-marker .step-num{font-family:var(--font-mono);font-size:14px;font-weight:900;color:var(--accent);}
 .step-body{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:24px;position:relative;overflow:hidden;}
 .step-body::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent);}
-.step-time{font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin-bottom:8px;}
+.step-time{font-family:var(--font-mono);font-size:11px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin-bottom:8px;}
 .step-title{font-size:18px;font-weight:800;margin-bottom:8px;}
 .step-desc{color:var(--muted);font-size:14px;line-height:1.7;margin-bottom:16px;}
 .step-items{list-style:none;padding:0;}
@@ -62,7 +62,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .step-cta.primary{background:var(--accent);color:#020a14;}
 .step-cta:hover{text-decoration:none;opacity:0.9;}
 
-.code-block{background:#030e1a;border:1px solid var(--border);border-radius:6px;padding:16px 20px;font-family:var(--font-mono);font-size:11px;color:rgba(0,212,170,0.85);line-height:1.8;overflow-x:auto;margin:12px 0;}
+.code-block{white-space:pre;background:#030e1a;border:1px solid var(--border);border-radius:6px;padding:16px 20px;font-family:var(--font-mono);font-size:11px;color:rgba(0,212,170,0.85);line-height:1.8;overflow-x:auto;margin:12px 0;}
 
 /* Commission table */
 .comm-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px;}
@@ -94,7 +94,10 @@ footer a:hover{color:var(--accent);}
   .timeline-step{grid-template-columns:1fr;}
   .step-marker{display:none;}
 }
+summary:focus-visible,.code-block:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+@media(max-width:640px){.comm-table thead{display:none}.comm-table tbody,.comm-table tr,.comm-table td{display:block}.comm-table tr{padding:10px 0;border-bottom:1px solid var(--border)}.comm-table td{border:0;padding:4px 14px}.comm-table td[data-l]::before{content:attr(data-l) ": ";color:var(--muted)}}
 </style>
+<link rel="stylesheet" href="/css/public-pages.css">
 </head>
 <body>
 
@@ -109,26 +112,27 @@ footer a:hover{color:var(--accent);}
   </div>
 </nav>
 
+<main id="main-content">
 <div class="hero">
   <div class="hero-badge">
     <span style="width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;"></span>
     MSSP PARTNER ONBOARDING GUIDE v201.0
   </div>
-  <h1>Your White-Label Portal<br><span>Live in 48 Hours</span></h1>
-  <p>SENTINEL APEX MSSP PRO gives you a fully white-labeled threat intelligence portal, multi-tenant API keys, and up to 25% recurring commission on every client you manage. Here's exactly how to get started.</p>
+  <h1>Start as an<br><span>MSSP Partner</span></h1>
+  <p>The MSSP plan gives you one API key to manage a tenant for each client, with its own filtered feed and alerts. White-label delivery is agreed with you, and you earn up to 25% revenue share. These are the steps.</p>
   <div class="hero-metrics">
-    <div class="hero-metric"><div class="val">48h</div><div class="lbl">Portal Live</div></div>
-    <div class="hero-metric"><div class="val">25%</div><div class="lbl">Commission</div></div>
-    <div class="hero-metric"><div class="val">250</div><div class="lbl">Max Sub-Tenants</div></div>
-    <div class="hero-metric"><div class="val">$0</div><div class="lbl">Per-Tenant Cost</div></div>
+    <div class="hero-metric"><div class="val">25%</div><div class="lbl">Revenue share, up to</div></div>
+    <div class="hero-metric"><div class="val">50,000</div><div class="lbl">Requests a day, all tenants</div></div>
+    <div class="hero-metric"><div class="val">25</div><div class="lbl">Seats</div></div>
+    <div class="hero-metric"><div class="val">1h</div><div class="lbl">CSM response</div></div>
   </div>
 </div>
 
 <div class="page-wrap">
 
   <!-- STEP-BY-STEP ONBOARDING -->
-  <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:12px;">ONBOARDING TIMELINE</div>
-  <h2 style="font-size:26px;font-weight:900;margin-bottom:40px;">Your 48-Hour Activation Path</h2>
+  <div style="font-family:var(--font-mono);font-size:11px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:12px;">ONBOARDING STEPS</div>
+  <h2 style="font-size:26px;font-weight:900;margin-bottom:40px;">From Your Key to Your First Client</h2>
 
   <div class="timeline">
 
@@ -136,16 +140,16 @@ footer a:hover{color:var(--accent);}
     <div class="timeline-step">
       <div class="step-marker done"><span class="step-num">1</span></div>
       <div class="step-body">
-        <div class="step-time">Day 0 — Hour 0</div>
-        <div class="step-title">Activate MSSP PRO Subscription</div>
-        <div class="step-desc">Select MSSP PRO ($999/mo or $833/mo annual) and complete payment. Your MSSP account is provisioned automatically.</div>
+        <div class="step-time">Step 1</div>
+        <h3 class="step-title">Subscribe to the MSSP Plan</h3>
+        <div class="step-desc">The plan costs $999 a month, or $9,990 a year ($833 a month). Client tenants and white-label delivery are part of this plan only.</div>
         <ul class="step-items">
-          <li>Go to <a href="/upgrade.html?plan=mssp">upgrade.html → MSSP PRO</a></li>
-          <li>Choose Monthly or Annual billing (annual: 2 months free)</li>
-          <li>Complete payment — automated checkout via Razorpay (Gumroad when the checkout page offers it)</li>
-          <li>MSSP admin panel credentials sent to your email within 4 business hours</li>
+          <li><span>Open <a href="/upgrade.html?plan=mssp">the checkout</a> and choose monthly or annual billing (annual: 2 months free)</span></li>
+          <li><span>Pay with Razorpay (or Gumroad, when the checkout page offers it)</span></li>
+          <li><span>Your API key is shown once on the Razorpay checkout page. Store it safely: we never send a key by email</span></li>
+          <li><span>Check your key and your limits in the <a href="/api-key-manager.html">API key manager</a></span></li>
         </ul>
-        <a href="/upgrade.html?plan=mssp&utm_source=mssp-onboarding&utm_medium=step1" class="step-cta primary">Activate MSSP PRO →</a>
+        <a href="/upgrade.html?plan=mssp&utm_source=mssp-onboarding&utm_medium=step1" class="step-cta primary">Choose the MSSP plan →</a>
       </div>
     </div>
 
@@ -153,23 +157,27 @@ footer a:hover{color:var(--accent);}
     <div class="timeline-step">
       <div class="step-marker"><span class="step-num">2</span></div>
       <div class="step-body">
-        <div class="step-time">Day 0 — Hours 1-4</div>
-        <div class="step-title">White-Label Configuration</div>
-        <div class="step-desc">Configure your branding so every client sees YOUR company name, not SENTINEL APEX.</div>
+        <div class="step-time">Step 2</div>
+        <h3 class="step-title">Add a Tenant for Each Client</h3>
+        <div class="step-desc">You manage all tenants with your own MSSP key. Every tenant is served the shared SENTINEL APEX feed, filtered per request.</div>
         <ul class="step-items">
-          <li>Upload your company logo (PNG, min 400×120px recommended)</li>
-          <li>Set your company name and primary brand color</li>
-          <li>Configure custom domain (e.g., <code>intel.yourcompany.com</code>) — CNAME to our servers</li>
-          <li>Set custom email sender for client digest emails</li>
-          <li>Preview white-label portal before sharing with clients</li>
+          <li><span>A tenant has a name and an id that the platform creates</span></li>
+          <li><span>Filter the tenant feed by severity and industry</span></li>
+          <li><span>Clients do not receive their own API keys, and there is no private feed per client</span></li>
+          <li><span>A revoked tenant loses access at once</span></li>
         </ul>
-        <div class="code-block">
-# Custom domain setup (CNAME record):
-intel.yourcompany.com  →  CNAME  mssp-portal.intel.cyberdudebivash.com
+        <pre class="code-block" tabindex="0"># Create a tenant. The answer holds its tenant_id.
+curl -X POST https://intel.cyberdudebivash.com/api/mssp/tenants \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Client Corp"}'
 
-# SSL certificate: auto-provisioned via Let's Encrypt within 30 minutes of CNAME
-# Verify: curl -I https://intel.yourcompany.com/health</div>
-        <a href="mailto:contact@cyberdudebivash.in?subject=MSSP%20White-Label%20Config" class="step-cta">Contact MSSP Team</a>
+# Read the feed for this tenant
+curl -H "X-API-Key: YOUR_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/mssp/tenants/TENANT_ID/feed?severity=CRITICAL"
+
+# List your tenants
+curl -H "X-API-Key: YOUR_API_KEY" https://intel.cyberdudebivash.com/api/mssp/tenants</pre>
       </div>
     </div>
 
@@ -177,30 +185,28 @@ intel.yourcompany.com  →  CNAME  mssp-portal.intel.cyberdudebivash.com
     <div class="timeline-step">
       <div class="step-marker"><span class="step-num">3</span></div>
       <div class="step-body">
-        <div class="step-time">Day 0 — Hours 4-8</div>
-        <div class="step-title">Create Your First Client Tenant</div>
-        <div class="step-desc">Each client gets their own isolated tenant: separate API keys, separate dashboard, separate data views.</div>
+        <div class="step-time">Step 3</div>
+        <h3 class="step-title">Connect Your Clients' SIEM</h3>
+        <div class="step-desc">Your own systems fetch the intelligence with your key and pass it on. Do not put your MSSP key into a system that a client can read.</div>
         <ul class="step-items">
-          <li>Log into MSSP Admin → Sub-Tenants → Create New</li>
-          <li>Set client name, industry, and contact email</li>
-          <li>Choose client tier (Community/PRO/Enterprise under your MSSP umbrella)</li>
-          <li>Generate scoped API key for client (read-only or read-write)</li>
-          <li>Share onboarding email with client — auto-generated from your white-label brand</li>
+          <li><span>Splunk, Microsoft Sentinel and IBM QRadar: ready export formats</span></li>
+          <li><span>MISP: events as JSON</span></li>
+          <li><span>Any TAXII 2.1 client: the collection <code>sentinel-apex-main</code></span></li>
+          <li><span>Sigma rules are a baseline: test and tune them before you use them in production</span></li>
         </ul>
-        <div class="code-block">
-# API: Create sub-tenant programmatically
-POST /api/v1/mssp/tenants
-Authorization: Bearer YOUR_MSSP_API_KEY
-Content-Type: application/json
+        <pre class="code-block" tabindex="0"># SIEM exports: splunk, sentinel or qradar
+curl -H "X-API-Key: YOUR_API_KEY" https://intel.cyberdudebivash.com/api/siem/splunk
 
-{
-  "name": "Client Corp",
-  "industry": "financial_services",
-  "contact_email": "soc@clientcorp.com",
-  "tier": "enterprise",
-  "custom_feeds": ["cisa", "mitre", "nvd", "otx"],
-  "alert_severity_floor": "HIGH"
-}</div>
+# MISP events
+curl -H "X-API-Key: YOUR_API_KEY" https://intel.cyberdudebivash.com/api/misp/export
+
+# TAXII 2.1 objects
+curl -H "X-API-Key: YOUR_API_KEY" \
+  https://intel.cyberdudebivash.com/taxii/collections/sentinel-apex-main/objects/</pre>
+        <div class="info-strip">
+          <span class="icon">💡</span>
+          <div class="info-text"><strong>Settings for each SIEM</strong> are in step 3 of the <a href="/onboarding.html#step-3">onboarding guide</a>.</div>
+        </div>
       </div>
     </div>
 
@@ -208,31 +214,34 @@ Content-Type: application/json
     <div class="timeline-step">
       <div class="step-marker"><span class="step-num">4</span></div>
       <div class="step-body">
-        <div class="step-time">Day 1 — First 24 Hours</div>
-        <div class="step-title">SIEM Integration for Your Clients</div>
-        <div class="step-desc">Deploy threat intelligence directly into your clients' SIEM/SOAR. This is the key value-add that differentiates your MSSP offering.</div>
+        <div class="step-time">Step 4</div>
+        <h3 class="step-title">Set Alerts for Each Tenant</h3>
+        <div class="step-desc">Cyber Watchdog compares new advisories with the watches that you define and sends each match to a webhook. Every tenant has its own watches, events and webhooks.</div>
         <ul class="step-items">
-          <li>Microsoft Sentinel: Import KQL rules from <code>/api/v1/rules/kql?tenant=CLIENT_ID</code></li>
-          <li>Splunk: Import Sigma rules and convert via <code>sigma convert -t splunk</code></li>
-          <li>IBM QRadar: STIX 2.1 / TAXII 2.1 pull endpoint per tenant</li>
-          <li>Generic SOAR: Register webhook → receive advisory.critical events in real-time</li>
-          <li>Elastic SIEM: Sigma rules auto-converted to EQL queries</li>
+          <li><span>Name the tenant in the header <code>X-CDB-Watchdog-Tenant</code></span></li>
+          <li><span>Up to 5 webhook addresses per tenant</span></li>
+          <li><span>Every message is signed. The signing secret is shown once, when you add the address</span></li>
+          <li><span>An address must be verified before it receives alerts</span></li>
         </ul>
-        <div class="code-block">
-# Register SIEM webhook per tenant
-POST /api/v1/mssp/tenants/{tenant_id}/webhooks
-Authorization: Bearer YOUR_MSSP_API_KEY
+        <pre class="code-block" tabindex="0"># Watch for critical vulnerabilities that are exploited
+curl -X POST https://intel.cyberdudebivash.com/api/watchdog/watches \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H "X-CDB-Watchdog-Tenant: TENANT_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"version":2,"name":"Critical KEV","logic":"AND","criteria":{"severity_min":"CRITICAL","kev":true}}'
 
-{
-  "url": "https://siem.clientcorp.com/api/threat-feed",
-  "events": ["advisory.critical", "advisory.high", "ioc.new_c2"],
-  "format": "stix21",   # or "json", "sigma", "kql"
-  "secret": "HMAC_SECRET_FOR_SIGNATURE_VERIFICATION"
-}</div>
-        <div class="info-strip">
-          <span class="icon">💡</span>
-          <div class="info-text"><strong>MSSP Success Team note:</strong> SIEM integration is the #1 reason clients renew. Enterprise clients seeing detection rules deploy automatically within 6 hours of a new threat have near-zero churn. Prioritize SIEM hookup in week 1 for every new client.</div>
-        </div>
+# Add a webhook for this tenant
+curl -X POST https://intel.cyberdudebivash.com/api/watchdog/destinations \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H "X-CDB-Watchdog-Tenant: TENANT_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://siem.client.example/threat-alerts"}'
+
+# Verify it with the destination id from the answer
+curl -X POST "https://intel.cyberdudebivash.com/api/watchdog/destinations/verify?id=DESTINATION_ID" \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H "X-CDB-Watchdog-Tenant: TENANT_ID"
+</pre>
       </div>
     </div>
 
@@ -240,22 +249,15 @@ Authorization: Bearer YOUR_MSSP_API_KEY
     <div class="timeline-step">
       <div class="step-marker"><span class="step-num">5</span></div>
       <div class="step-body">
-        <div class="step-time">Day 1-2 — Hours 24-48</div>
-        <div class="step-title">Client-Branded Weekly Threat Brief</div>
-        <div class="step-desc">Automate weekly threat digests sent from YOUR brand. This is what clients see — your logo, your brand, your relationship.</div>
+        <div class="step-time">Step 5</div>
+        <h3 class="step-title">Agree White-Label Delivery</h3>
+        <div class="step-desc">White-label delivery is part of the MSSP plan. It is not a switch in the platform: you write to us, and we agree the branding and the date with you.</div>
         <ul class="step-items">
-          <li>Enable Weekly Brief per tenant in MSSP Admin → Client Settings → Reports</li>
-          <li>Brief generated Monday 6:00 AM UTC — top 5 threats, IOC digest, detection rules</li>
-          <li>Sent from your custom email domain (e.g., <code>threats@yourcompany.com</code>)</li>
-          <li>PDF report attached — client can forward to their CISO</li>
-          <li>Executive summary tab in client portal shows last 4 weekly briefs</li>
+          <li><span>Your name and logo, as agreed</span></li>
+          <li><span>Custom domain on request, by agreement</span></li>
+          <li><span>Send your company name, your logo and what your clients should see</span></li>
         </ul>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-          <span style="font-family:var(--font-mono);font-size:9px;padding:4px 10px;border-radius:20px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:var(--green);">Client sees YOUR brand</span>
-          <span style="font-family:var(--font-mono);font-size:9px;padding:4px 10px;border-radius:20px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:var(--green);">Auto-generated Monday</span>
-          <span style="font-family:var(--font-mono);font-size:9px;padding:4px 10px;border-radius:20px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:var(--green);">PDF + Dashboard</span>
-          <span style="font-family:var(--font-mono);font-size:9px;padding:4px 10px;border-radius:20px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:var(--green);">STIX 2.1 Appendix</span>
-        </div>
+        <a href="mailto:contact@cyberdudebivash.in?subject=MSSP%20White-Label%20Config" class="step-cta">Write to the MSSP team</a>
       </div>
     </div>
 
@@ -263,15 +265,14 @@ Authorization: Bearer YOUR_MSSP_API_KEY
     <div class="timeline-step">
       <div class="step-marker"><span class="step-num">6</span></div>
       <div class="step-body">
-        <div class="step-time">Week 1 — Ongoing</div>
-        <div class="step-title">Scale: Add More Clients, Earn More Commission</div>
-        <div class="step-desc">Every additional client you onboard increases your commission. Multi-tenant capacity subject to plan terms.</div>
+        <div class="step-time">Step 6</div>
+        <h3 class="step-title">Grow With More Clients</h3>
+        <div class="step-desc">You set your own prices for your clients. For the subscriptions of the clients that you bring, you earn a revenue share.</div>
         <ul class="step-items">
-          <li>Onboard SMB clients at $49-99/mo to your clients → earn 15% commission</li>
-          <li>Onboard Enterprise clients at $499/mo → earn up to 25% commission</li>
-          <li>Use the <a href="/mssp.html#calculator">MSSP Revenue Calculator</a> to project monthly earnings</li>
-          <li>Quarterly business review with your dedicated MSSP Success Manager</li>
-          <li>Co-marketing support: joint case studies, partner certification badge</li>
+          <li><span>Up to 25% revenue share: the rate and the payout are set in your partner agreement</span></li>
+          <li><span>See an example with the <a href="/mssp.html">MSSP Revenue Calculator</a></span></li>
+          <li><span>Your limits (50,000 requests a day, 1,200 a minute, 25 seats) are for all tenants together</span></li>
+          <li><span>Multi-tenant capacity subject to plan terms</span></li>
         </ul>
       </div>
     </div>
@@ -279,86 +280,55 @@ Authorization: Bearer YOUR_MSSP_API_KEY
   </div>
 
   <!-- COMMISSION STRUCTURE -->
-  <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:12px;">COMMISSION STRUCTURE</div>
-  <h2 style="font-size:22px;font-weight:800;margin-bottom:20px;">What You Earn</h2>
+  <div style="font-family:var(--font-mono);font-size:11px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:12px;">REVENUE SHARE</div>
+  <h2 style="font-size:22px;font-weight:800;margin-bottom:20px;">What You Can Earn</h2>
   <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:40px;">
     <table class="comm-table">
-      <thead><tr><th>Client Type</th><th>Client Monthly Spend</th><th>Your Commission (15%)</th><th>Your Commission (25%)</th><th>When</th></tr></thead>
+      <thead><tr><th>Clients</th><th>Their monthly subscriptions</th><th>Your share at 25%</th></tr></thead>
       <tbody>
-        <tr>
-          <td style="font-weight:600;">SMB / PRO</td>
-          <td>$49/mo</td>
-          <td>$7.35/mo</td>
-          <td>$12.25/mo</td>
-          <td>Standard</td>
-        </tr>
-        <tr>
-          <td style="font-weight:600;">Enterprise</td>
-          <td>$499/mo</td>
-          <td>$74.85/mo</td>
-          <td style="color:var(--green);font-weight:700;">$124.75/mo</td>
-          <td>Standard</td>
-        </tr>
-        <tr>
-          <td style="font-weight:600;">10x Enterprise clients</td>
-          <td>$4,990/mo</td>
-          <td>$748.50/mo</td>
-          <td style="color:var(--green);font-weight:700;">$1,247.50/mo</td>
-          <td>~Break-even point</td>
-        </tr>
-        <tr>
-          <td style="font-weight:600;">20x Enterprise clients</td>
-          <td>$9,980/mo</td>
-          <td>$1,497/mo</td>
-          <td style="color:var(--accent);font-weight:900;font-size:15px;">$2,495/mo</td>
-          <td>+$496 net profit/mo</td>
-        </tr>
-        <tr>
-          <td style="font-weight:600;">50x Enterprise clients</td>
-          <td>$24,950/mo</td>
-          <td>$3,742/mo</td>
-          <td style="color:var(--accent);font-weight:900;font-size:15px;">$6,237/mo</td>
-          <td>$4,238 net profit/mo</td>
-        </tr>
+        <tr><td style="font-weight:600;">1 PRO client</td><td data-l="Subscriptions">$49/mo</td><td data-l="Your share at 25%" style="color:var(--green);font-weight:700;">$12.25/mo</td></tr>
+        <tr><td style="font-weight:600;">1 Enterprise client</td><td data-l="Subscriptions">$499/mo</td><td data-l="Your share at 25%" style="color:var(--green);font-weight:700;">$124.75/mo</td></tr>
+        <tr><td style="font-weight:600;">10 Enterprise clients</td><td data-l="Subscriptions">$4,990/mo</td><td data-l="Your share at 25%" style="color:var(--green);font-weight:700;">$1,247.50/mo</td></tr>
+        <tr><td style="font-weight:600;">20 Enterprise clients</td><td data-l="Subscriptions">$9,980/mo</td><td data-l="Your share at 25%" style="color:var(--green);font-weight:700;">$2,495/mo</td></tr>
       </tbody>
     </table>
   </div>
-  <p style="font-size:13px;color:var(--muted);margin-bottom:40px;">Commission rates are tiered based on managed client volume. 25% applies to partners managing 15+ active Enterprise clients. <a href="/mssp.html">See full commission terms →</a></p>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:40px;">These are calculations at the highest rate, not a promise of income. The rate, the conditions and the payout are set in your partner agreement. <a href="/partner.html">See the partner program →</a></p>
 
   <!-- FAQ -->
-  <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:12px;">COMMON QUESTIONS</div>
+  <div style="font-family:var(--font-mono);font-size:11px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:12px;">COMMON QUESTIONS</div>
   <h2 style="font-size:22px;font-weight:800;margin-bottom:24px;">MSSP Partner FAQ</h2>
   <div style="display:grid;gap:12px;margin-bottom:48px;">
     <details style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:18px 22px;cursor:pointer;">
       <summary style="font-size:14px;font-weight:700;list-style:none;">Do clients know they're using SENTINEL APEX?</summary>
-      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">No. The white-label configuration replaces all SENTINEL APEX branding with your company's branding — logo, name, color, email domain, and portal URL. Your clients see only your brand. The underlying intelligence quality is unchanged.</p>
+      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">That depends on what we agree. White-label delivery puts your name and logo on what your clients see. Without that agreement, the pages and the API answers carry the SENTINEL APEX name.</p>
     </details>
     <details style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:18px 22px;cursor:pointer;">
       <summary style="font-size:14px;font-weight:700;list-style:none;">How do I handle client API keys?</summary>
-      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">You generate sub-tenant API keys from your MSSP admin panel. Each key is scoped to a single tenant and cannot access another tenant's data. You can revoke, rotate, or restrict keys at any time without contacting us.</p>
+      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">You do not need any. You manage every tenant with your own MSSP key, and tenants do not receive their own keys. Keep your key on your own systems only. The MSSP plan allows up to 100 keys for your own account, so you can use a separate key for each of your systems.</p>
     </details>
     <details style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:18px 22px;cursor:pointer;">
       <summary style="font-size:14px;font-weight:700;list-style:none;">Is there a limit on how many clients I can manage?</summary>
-      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">MSSP PRO supports up to 250 active sub-tenants at no additional per-tenant fee. Need more? Contact your MSSP Success Manager — we can provision higher limits for volume partners.</p>
+      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">Multi-tenant capacity is subject to plan terms, and there is no fee per tenant. Your request limits count for all tenants together. Tell us how many clients you plan to add, and we confirm the capacity in writing.</p>
     </details>
     <details style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:18px 22px;cursor:pointer;">
       <summary style="font-size:14px;font-weight:700;list-style:none;">What's my commercial model with clients?</summary>
-      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">You control your own commercial terms with clients. SENTINEL APEX is your backend. You can charge clients per-seat, per-month, or bundle it into your existing MSSP retainer. SENTINEL APEX pays you commission on the client's billing — you keep your own margin on top.</p>
+      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">You set your own terms and prices with your clients: per seat, per month or inside your existing service. SENTINEL APEX is your intelligence source.</p>
     </details>
     <details style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:18px 22px;cursor:pointer;">
       <summary style="font-size:14px;font-weight:700;list-style:none;">What support do I get as an MSSP partner?</summary>
-      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">Dedicated MSSP Success Manager, priority support (4h SLA), quarterly business reviews, co-marketing opportunities (joint case studies, certified partner badge), and optional 1-hour onboarding call per new Enterprise client you add.</p>
+      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">A dedicated customer success manager who answers within 1 hour, and a 99.9% uptime commitment. The conditions are in the <a href="/sla.html">SLA</a>.</p>
     </details>
     <details style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:18px 22px;cursor:pointer;">
       <summary style="font-size:14px;font-weight:700;list-style:none;">How is commission paid?</summary>
-      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">Commission is calculated monthly on the net billing of all active clients under your MSSP account. Payment via bank transfer, PayPal, or UPI. Minimum payout threshold: $100. Paid within 15 days of month-end.</p>
+      <p style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7;">Monthly. The rate, the conditions, the payment method and the date are set in your partner agreement.</p>
     </details>
   </div>
 
   <!-- CTA -->
   <div class="cta-strip">
     <h3>Ready to Launch Your MSSP Intelligence Practice?</h3>
-    <p>Join the SENTINEL APEX MSSP program. White-label portal live in 48 hours. Up to 25% commission. Dedicated MSSP Success Manager from day one.</p>
+    <p>One key for all client tenants, white-label by agreement, up to 25% revenue share and a dedicated customer success manager.</p>
     <div class="cta-row">
       <a href="/upgrade.html?plan=mssp&utm_source=mssp-onboarding&utm_medium=bottom-cta" class="btn-primary">Join MSSP Program →</a>
       <a href="/mssp.html" class="btn-secondary">View MSSP Program Details</a>
@@ -369,6 +339,7 @@ Authorization: Bearer YOUR_MSSP_API_KEY
 
 </div>
 
+</main>
 <footer>
   <a href="/">Home</a>
   <a href="/mssp.html">MSSP Program</a>
@@ -383,7 +354,7 @@ Authorization: Bearer YOUR_MSSP_API_KEY
   <a href="/privacy.html">Privacy</a>
   <a href="/terms.html">Terms</a>
   <p style="margin-top:16px;">© 2026 CYBERDUDEBIVASH® SENTINEL APEX v201.0 &nbsp;·&nbsp; GSTIN: 21ARKPN8270G1ZP</p>
-</footer>
+<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div></footer>
 
 </body>
 </html>

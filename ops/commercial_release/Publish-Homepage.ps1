@@ -2,9 +2,9 @@
 # Uses no Git: it downloads 13 small files at one commit and checks each against a pinned hash. Needs PowerShell 7, Python 3, Node.js.
 # -CheckOnly stops before the upload. To paste it into a console, wrap the whole file in & { ... }.
 param(
-    [string]$Sha = 'd38efd45a8167d2182e5868b3a8610d618cdf911',
-    [string]$Digest = 'ab4e087b30d47e96daf45b96360452a98b2b3145d5ec79b71b534ed42d310045',
-    [string]$ExpectedLive = 'e88c7f7d-1736-447a-ace3-6d3a8cd9fea9',
+    [string]$Sha = '4200efe7bd1fed30b797f70a828d5bcdc2ae7c20',
+    [string]$Digest = '47c2c1fca9d2f447da4da238381fee831c8e7ed70e4b97e26c726c01e97cd909',
+    [string]$ExpectedLive = '2d30bb75-50ea-47ef-99ec-6c0af3b8943b',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
 )
@@ -26,7 +26,7 @@ TOOL = {
     "ops/malware_titan/__init__.py": "ed9e88bbd98f2f0fa293bb67fee9b6b1fcd85a47",
     "ops/malware_titan/static_release.py": "844b5c43a0a5418584e7d59b4c4a788a3c4fb674",
     "ops/portable_pipeline/__init__.py": "ae8c8df971e82bf26268f351c4c3e431e56cf992",
-    "ops/portable_pipeline/commercial_baseline.py": "046e1345d81765b4c8658ecf3c1206e500d78623",
+    "ops/portable_pipeline/commercial_baseline.py": "f357ed83fb63a5f284e1c754f566f8f7cb8adebb",
     "ops/commercial_release/homepage_release.py": "948a3b98f88301197b2c51b6fa1f9cf643283c84",
 }
 def get(rel, want):

@@ -2,7 +2,7 @@
 """The corrected public pages as assets-only Workers (no code, bindings, secrets or schedule). Never deploys.
 
 The static site was last built on 7 December 2026. Two Workers answer for the pages that changed since:
-  pages        47 topic, product, policy and documentation pages with their shared style and script (cdb-apex-public-pages)
+  pages        48 topic, product, policy and documentation pages with their shared style and script (cdb-apex-public-pages)
   corrections  dashboard and executive briefing; an existing Worker (page_corrections.py)
 
   build   read the files from a source folder, check them against public_pages_pins.json, write one package folder for each Worker
@@ -25,7 +25,7 @@ from ops.malware_titan.static_release import HOST, ReleaseError, describe, fetch
 PINS = Path(__file__).with_name("public_pages_pins.json")
 NAMES = """about advisories alternative-to-mandiant alternative-to-recorded-future case-studies compare compliance customer-success-stories cves demo developer-portal docs/faq docs/index docs/quickstart editorial-policy
 enterprise enterprise-compliance enterprise-homepage enterprise-knowledge-center enterprise-pricing enterprise-procurement-pack enterprise-use-cases global-deployment
-integration-catalog iocs kev methodology mssp observability onboarding partner platform-capabilities privacy ransomware reference-architecture
+integration-catalog iocs kev methodology mssp mssp-partner-onboarding observability onboarding partner platform-capabilities privacy ransomware reference-architecture
 roi-calculator security-compliance services sla soc-integrations status terms testimonials threat-actors threats trust-center vulnerabilities""".split()
 SHARED = ["css/public-pages.css", "js/public-live-panels.js"]
 #: The static site also answers without ".html", past the page routes. 302, so browsers do not keep it after a rollback.
@@ -33,8 +33,8 @@ SHARED = ["css/public-pages.css", "js/public-live-panels.js"]
 ALIASES = {"/docs": "docs/index", "/docs/": "docs/index"}
 REDIRECTS = {**{f"/{n}": f"/{n}.html" for n in NAMES}, **{a: f"/{n}.html" for a, n in ALIASES.items()}}
 #: The live blob of every page that this release changes. Pages without one still come from the static site and get their first route.
-PREVIOUS: dict[str, str] = {"mssp.html": "e0134a38fa3a0aa6a83dafa5c86ca2160a5bb891", "onboarding.html": "04e05bcd0755f271b987271a90e741abb8c8f496"}
-FIRST: list[str] = []
+PREVIOUS: dict[str, str] = {}
+FIRST: list[str] = ["mssp-partner-onboarding"]
 
 
 def pages_config(names: list[str]) -> dict:
