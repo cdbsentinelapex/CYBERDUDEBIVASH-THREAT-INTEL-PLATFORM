@@ -7,7 +7,7 @@
 <meta name="description" content="Frequently asked questions about SENTINEL APEX — payments, API keys, subscriptions, and support.">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <style>
-:root{--bg:#050c18;--bg2:#090f1e;--border:#162030;--accent:#00ffc6;--text:#e2e8f0;--muted:#64748b;--card:#0b1422;--green:#10b981;--yellow:#f59e0b;--red:#ef4444;--mono:'JetBrains Mono','Fira Code',monospace;}
+:root{--bg:#050c18;--bg2:#090f1e;--border:#162030;--accent:#00ffc6;--text:#e2e8f0;--muted:#94a3b8;--card:#0b1422;--green:#10b981;--yellow:#f59e0b;--red:#ef4444;--mono:'JetBrains Mono','Fira Code',monospace;}
 *{box-sizing:border-box;margin:0;padding:0;}
 body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;line-height:1.7;}
 a{color:var(--accent);}
@@ -36,6 +36,8 @@ h1 span{color:var(--accent);}
 .no-results{text-align:center;padding:40px;color:var(--muted);font-size:14px;display:none;}
 footer{text-align:center;padding:32px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);}
 </style>
+<link rel="canonical" href="https://intel.cyberdudebivash.com/docs/faq.html">
+<link rel="stylesheet" href="/css/public-pages.css">
 </head>
 <body>
 <nav>
@@ -53,132 +55,133 @@ footer{text-align:center;padding:32px;border-top:1px solid var(--border);font-si
   <p class="subtitle">Can't find your answer? Email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> or WhatsApp <a href="https://wa.me/918179881447">+91 8179881447</a>.</p>
 
   <div class="search-bar">
-    <span style="color:var(--muted);">🔍</span>
-    <input type="text" id="faq-search" placeholder="Search questions..." oninput="filterFAQ(this.value)">
+    <span style="color:var(--muted);" aria-hidden="true">🔍</span>
+    <input type="text" id="faq-search" aria-label="Search questions" placeholder="Search questions..." oninput="filterFAQ(this.value)">
   </div>
 
   <div id="no-results" class="no-results">No matching questions found. <a href="mailto:contact@cyberdudebivash.in">Ask us directly →</a></div>
 
   <!-- PAYMENTS -->
-  <div class="section-label">Payments & Billing</div>
+  <div class="section-label">Payments &amp; Billing</div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">How do I pay? What payment methods do you accept? <span class="faq-toggle">+</span></div>
+  <div class="faq-item">
+    <div class="faq-q">How do I pay? What payment methods do you accept? <span class="faq-toggle" aria-hidden="true">+</span></div>
     <div class="faq-a"><strong>Razorpay</strong> is the primary checkout: a recurring INR subscription paid with UPI AutoPay, cards or net-banking e-mandate, as offered in Razorpay&rsquo;s checkout window. <strong>Gumroad</strong> (USD) is a secondary checkout, offered when available. Visit <a href="/upgrade.html">the Upgrade page</a> to check out: your API key is activated automatically once the payment is confirmed, with no manual confirmation step.</div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">I paid. When will I get my API key? <span class="faq-toggle">+</span></div>
+  <div class="faq-item">
+    <div class="faq-q">I paid. When will I get my API key? <span class="faq-toggle" aria-hidden="true">+</span></div>
     <div class="faq-a"><strong>Automatically</strong>, as soon as the payment processor confirms your payment to us. Razorpay checkout shows your API key on the checkout page; Gumroad (when the checkout page offers it) emails you a one-time link that reveals the key once. Keys are never sent by email. For urgent issues, WhatsApp <a href="https://wa.me/918179881447">+91 8179881447</a> with your order ID.</div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">My payment succeeded but I haven't received my API key. What do I do? <span class="faq-toggle">+</span></div>
-    <div class="faq-a">First, check your spam/junk folder. If not there, WhatsApp <a href="https://wa.me/918179881447">+91 8179881447</a> with your Reference ID (SA-YYYYMMDD-XXXX) and Razorpay/Gumroad order ID. We'll resolve it within 30 minutes during business hours (9am–7pm IST).</div>
+  <div class="faq-item">
+    <div class="faq-q">My payment succeeded but I haven't received my API key. What do I do? <span class="faq-toggle" aria-hidden="true">+</span></div>
+    <div class="faq-a">The key is shown on the checkout page, or by a one-time link that we email for Gumroad payments: check your spam folder for it. If you still have no key, email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> or WhatsApp <a href="https://wa.me/918179881447">+91 8179881447</a> with your Razorpay or Gumroad order ID. Do not send your key or card details.</div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">Can I get a GST invoice? <span class="faq-toggle">+</span></div>
-    <div class="faq-a">Yes. A GST-compliant invoice is attached to every API key delivery email. GSTIN: <strong>21ARKPN8270G1ZP</strong>. If you need a proforma invoice before payment (common for enterprise procurement), email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> with subject "PROFORMA INVOICE REQUEST".</div>
+  <div class="faq-item">
+    <div class="faq-q">Can I get a GST invoice? <span class="faq-toggle" aria-hidden="true">+</span></div>
+    <div class="faq-a">Yes. An invoice is issued for each payment made with Razorpay, and you find it in the <a href="/billing.html">Billing Center</a>. If billing details are missing, the invoice is held until they are complete. GSTIN: <strong>21ARKPN8270G1ZP</strong>. If you need a proforma invoice before payment, email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> with the subject "PROFORMA INVOICE REQUEST".</div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">How do I renew my subscription? <span class="faq-toggle">+</span></div>
+  <div class="faq-item">
+    <div class="faq-q">How do I renew my subscription? <span class="faq-toggle" aria-hidden="true">+</span></div>
     <div class="faq-a">Razorpay subscriptions renew automatically each billing period until you cancel. A Gumroad membership renews in your Gumroad account; a one-time Gumroad grant is renewed by buying again on <a href="/upgrade.html">the checkout page</a> — your key is extended automatically within minutes of payment confirmation. Your API key stays the same — no reconfiguration needed.</div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">Is there a free trial? <span class="faq-toggle">+</span></div>
-    <div class="faq-a">Yes. The <strong>Community plan</strong> (₹0/free) gives you 50 API calls/day with access to the top threat feed. There is no free trial on paid plans; for an Enterprise evaluation, email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> with your company and use case.</div>
+  <div class="faq-item">
+    <div class="faq-q">Is there a free trial? <span class="faq-toggle" aria-hidden="true">+</span></div>
+    <div class="faq-a">There is a free plan: the <strong>Community plan</strong> (₹0/free) gives you 50 API calls/day and the live top ten advisories. There is no free trial on paid plans; for an Enterprise evaluation, email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> with your company and use case.</div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">What happens if I don't renew on time? <span class="faq-toggle">+</span></div>
-    <div class="faq-a">Your API key enters a <strong>3-day grace period</strong> after expiry — it continues to work during this window. After the grace period, the key is suspended (returns 401). Your data and subscription history are preserved for 30 days. To reactivate, simply renew and submit payment.</div>
+  <div class="faq-item">
+    <div class="faq-q">What happens if I don't renew on time? <span class="faq-toggle" aria-hidden="true">+</span></div>
+    <div class="faq-a">With Razorpay, a failed renewal payment is tried again for a few days, and your key keeps working during that time, for up to 4 days after the end of the paid period. If the payment still fails or the subscription ends, the key stops working (HTTP 401). To start again, choose a plan on the <a href="/upgrade.html">upgrade page</a>.</div>
   </div>
 
   <!-- API -->
-  <div class="section-label">API & Technical</div>
+  <div class="section-label">API &amp; Technical</div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">How do I authenticate API requests? <span class="faq-toggle">+</span></div>
-    <div class="faq-a">Use Bearer token authentication in the Authorization header: <code>Authorization: Bearer YOUR_API_KEY</code>. Example: <code>curl -H "Authorization: Bearer SA-PRO-ABC123" https://intel.cyberdudebivash.com/api/intel</code></div>
+  <div class="faq-item">
+    <div class="faq-q">How do I authenticate API requests? <span class="faq-toggle" aria-hidden="true">+</span></div>
+    <div class="faq-a">Send your key in the <code>X-API-Key</code> header, or as <code>Authorization: Bearer YOUR_API_KEY</code>. Example: <code>curl -H "X-API-Key: YOUR_API_KEY" https://intel.cyberdudebivash.com/api/feed</code></div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">What are the API rate limits? <span class="faq-toggle">+</span></div>
+  <div class="faq-item">
+    <div class="faq-q">What are the API rate limits? <span class="faq-toggle" aria-hidden="true">+</span></div>
     <div class="faq-a">
       <strong>Community:</strong> 50 calls/day<br>
       <strong>PRO:</strong> 5,000 calls/day<br>
       <strong>Enterprise:</strong> 50,000 calls/day<br>
       <strong>MSSP:</strong> 50,000 calls/day<br><br>
-      Check your remaining quota at: <code>GET /api/quota</code>. When you exceed the limit, the API returns HTTP 429 with a <code>Retry-After</code> header. Quotas reset daily at midnight UTC.
+      Check your remaining quota at: <code>GET /api/account/usage</code>. There is also a limit per minute: 30, 120, 600 and 1,200 calls. When you exceed the limit, the API returns HTTP 429 with a <code>Retry-After</code> header. Quotas reset daily at midnight UTC.
     </div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">My API key returns 401 Unauthorized. What's wrong? <span class="faq-toggle">+</span></div>
-    <div class="faq-a">Common causes: (1) Key copied incorrectly — check for extra spaces or line breaks. (2) Key not yet activated — if you submitted payment, allow up to 2 hours. (3) Subscription expired — renew at <a href="/PAYMENT-GATEWAY.html">PAYMENT-GATEWAY.html</a>. (4) Key was suspended — contact <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a>.</div>
+  <div class="faq-item">
+    <div class="faq-q">My API key returns 401 Unauthorized. What's wrong? <span class="faq-toggle" aria-hidden="true">+</span></div>
+    <div class="faq-a">Common causes: (1) The key was copied incorrectly: check for extra spaces or line breaks. (2) The payment is not confirmed yet. (3) The subscription has ended: see the <a href="/billing.html">Billing Center</a>. (4) The key was replaced or suspended: email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a>.</div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">How do I integrate with Microsoft Sentinel / Splunk / Elastic / QRadar? <span class="faq-toggle">+</span></div>
-    <div class="faq-a">Full platform-specific integration guides are at <a href="/onboarding.html">onboarding.html</a>. We support STIX 2.1/TAXII, KQL rules, SPL rules, EQL rules, Sigma, and YARA. For enterprise onboarding assistance, email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a>.</div>
+  <div class="faq-item">
+    <div class="faq-q">How do I integrate with Microsoft Sentinel / Splunk / Elastic / QRadar? <span class="faq-toggle" aria-hidden="true">+</span></div>
+    <div class="faq-a">There are ready exports for <a href="/api-docs.html#sentinel">Microsoft Sentinel</a>, <a href="/api-docs.html#splunk">Splunk</a> and <a href="/api-docs.html#qradar">IBM QRadar</a> (Enterprise and MSSP). For Elastic and other tools, use the <a href="/api-docs.html#stix">STIX 2.1 bundle</a>, or <a href="/api-docs.html#taxii">TAXII 2.1</a> if the tool can send the API key as a header. User name and password (HTTP Basic) are not supported.</div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">Can I rotate my API key? <span class="faq-toggle">+</span></div>
-    <div class="faq-a">Yes. Email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> with subject "KEY ROTATION REQUEST" and your Reference ID. A new key is issued and your old key remains valid for 7 days to allow smooth transition.</div>
+  <div class="faq-item">
+    <div class="faq-q">Can I rotate my API key? <span class="faq-toggle" aria-hidden="true">+</span></div>
+    <div class="faq-a">Yes. Email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> from the address of your account with the subject "KEY ROTATION REQUEST". You get a new key, and the old key stops working at once (within about a minute everywhere). There is no overlap, so agree the time with us if your systems must not be interrupted.</div>
   </div>
 
   <!-- PLANS -->
-  <div class="section-label">Plans & Features</div>
+  <div class="section-label">Plans &amp; Features</div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">What's the difference between PRO and Enterprise? <span class="faq-toggle">+</span></div>
+  <div class="faq-item">
+    <div class="faq-q">What's the difference between PRO and Enterprise? <span class="faq-toggle" aria-hidden="true">+</span></div>
     <div class="faq-a">
-      <strong>PRO (₹4,100/mo):</strong> 5,000 calls/day, full CVE feed, STIX 2.1, Sigma rules, email support (24h SLA).<br><br>
-      <strong>Enterprise (₹41,600/mo):</strong> 50,000 calls/day, everything in PRO + YARA rules, custom threat feeds, 4-hour support SLA, dedicated WhatsApp support, onboarding call, quarterly business reviews.
+      <strong>PRO (₹4,100/mo):</strong> 5,000 calls/day, full feed, STIX 2.1 and TAXII, Sigma rules, 10 API keys, email support with a 48-hour response.<br><br>
+      <strong>Enterprise (₹41,600/mo):</strong> 50,000 calls/day, everything in PRO, plus the SIEM and MISP exports, bulk YARA rules, the CISA KEV collection, 50 API keys, 10 seats, and email and chat support with a 4-hour response.<br><br>
+      All plans side by side: <a href="/pricing.html">Pricing</a>.
     </div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">What is the MSSP plan? <span class="faq-toggle">+</span></div>
-    <div class="faq-a">The MSSP plan ($999/mo) is designed for Managed Security Service Providers serving multiple clients. It includes 50,000 API calls/day, white-label data feeds, sub-client key management, a dedicated CSM with a 1h response target, and co-branded threat reports. <a href="/mssp.html">Learn more →</a></div>
+  <div class="faq-item">
+    <div class="faq-q">What is the MSSP plan? <span class="faq-toggle" aria-hidden="true">+</span></div>
+    <div class="faq-a">The MSSP plan ($999/mo) is designed for Managed Security Service Providers serving multiple clients. It includes 50,000 API calls/day, white-label delivery, client tenants that you manage with your own key, and a dedicated CSM with a 1h response target. <a href="/mssp.html">Learn more →</a></div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">Can I upgrade my plan mid-subscription? <span class="faq-toggle">+</span></div>
-    <div class="faq-a">Yes. Pay the difference for the remaining subscription days → submit your new payment reference → we'll upgrade your key tier within 2 hours. Email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> to calculate the upgrade amount.</div>
+  <div class="faq-item">
+    <div class="faq-q">Can I upgrade my plan mid-subscription? <span class="faq-toggle" aria-hidden="true">+</span></div>
+    <div class="faq-a">Yes. Email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> before you pay for the new plan. We agree the change with you, so that you do not pay for two plans at the same time.</div>
   </div>
 
   <!-- SUPPORT -->
   <div class="section-label">Support</div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">How do I contact support? <span class="faq-toggle">+</span></div>
+  <div class="faq-item">
+    <div class="faq-q">How do I contact support? <span class="faq-toggle" aria-hidden="true">+</span></div>
     <div class="faq-a">
-      <strong>Email:</strong> <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> (24h SLA for PRO, 4h for Enterprise)<br>
+      <strong>Email:</strong> <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a> (response within 48h for PRO, 4h for Enterprise)<br>
       <strong>WhatsApp:</strong> <a href="https://wa.me/918179881447">+91 8179881447</a> (9am–7pm IST, Mon–Sat)<br>
-      <strong>Enterprise/MSSP:</strong> Dedicated WhatsApp group (created upon subscription activation)<br><br>
-      Always include your <strong>Reference ID</strong> (SA-YYYYMMDD-XXXX) for fastest resolution.
+      <strong>MSSP:</strong> your dedicated CSM<br><br>
+      For a question about a payment, include your <strong>order or payment ID</strong>. Never send your full API key.
     </div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">What are the support SLAs? <span class="faq-toggle">+</span></div>
+  <div class="faq-item">
+    <div class="faq-q">What are the support SLAs? <span class="faq-toggle" aria-hidden="true">+</span></div>
     <div class="faq-a">
-      <strong>Community:</strong> Email, 72h best-effort<br>
-      <strong>PRO:</strong> Email + WhatsApp, 24h response<br>
-      <strong>Enterprise:</strong> Email + WhatsApp + video call, 4h response, 12h for P0 (weekends)<br>
-      <strong>MSSP:</strong> Dedicated group + priority queue, 2h response, 24x7 for P0<br><br>
-      See full SLA at <a href="/sla.html">sla.html</a>.
+      <strong>Community:</strong> best effort, no response target<br>
+      <strong>PRO:</strong> email, 48h response<br>
+      <strong>Enterprise:</strong> email and chat, 4h response<br>
+      <strong>MSSP:</strong> dedicated CSM, 1h response<br><br>
+      The full agreement: <a href="/sla.html">Service Level Agreement</a>.
     </div>
   </div>
 
-  <div class="faq-item" onclick="toggleFAQ(this)">
-    <div class="faq-q">Is my data secure? Where is it stored? <span class="faq-toggle">+</span></div>
-    <div class="faq-a">Your account data (name, email, company) is stored securely and never sold to third parties. API keys are stored as SHA-256 hashes only — we never store plaintext keys. Payment data is handled by our payment processors (Razorpay, Gumroad) — we never see or store your card/UPI details. See our <a href="/privacy.html">Privacy Policy</a> and <a href="/trust-center.html">Trust Center</a> for full details.</div>
+  <div class="faq-item">
+    <div class="faq-q">Is my data secure? Where is it stored? <span class="faq-toggle" aria-hidden="true">+</span></div>
+    <div class="faq-a">Your account data (name, email, company) is never sold to third parties. API keys are long random values in Cloudflare storage, encrypted at rest by Cloudflare. Treat your key as a secret and ask us to replace it if it is exposed. Payment data is handled by our payment processors (Razorpay, Gumroad) — we never see or store your card/UPI details. See our <a href="/privacy.html">Privacy Policy</a> and <a href="/security-compliance.html">Security page</a> for full details.</div>
   </div>
 
 </div>
@@ -191,7 +194,13 @@ function toggleFAQ(el) {
   var wasOpen = el.classList.contains('open');
   document.querySelectorAll('.faq-item.open').forEach(function(i){ i.classList.remove('open'); });
   if (!wasOpen) el.classList.add('open');
+  document.querySelectorAll('.faq-q').forEach(function(q){ q.setAttribute('aria-expanded', q.parentNode.classList.contains('open')); });
 }
+document.querySelectorAll('.faq-q').forEach(function(q) {
+  q.setAttribute('role', 'button'); q.setAttribute('tabindex', '0'); q.setAttribute('aria-expanded', 'false');
+  q.addEventListener('click', function() { toggleFAQ(q.parentNode); });
+  q.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFAQ(q.parentNode); } });
+});
 function filterFAQ(query) {
   var q = query.toLowerCase().trim();
   var items = document.querySelectorAll('.faq-item');
@@ -206,5 +215,6 @@ function filterFAQ(query) {
   document.getElementById('no-results').style.display = visible === 0 ? 'block' : 'none';
 }
 </script>
+<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div>
 </body>
 </html>

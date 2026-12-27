@@ -2,7 +2,7 @@
 """The corrected public pages as assets-only Workers (no code, bindings, secrets or schedule). Never deploys.
 
 The static site was last built on 7 December 2026. Two Workers answer for the pages that changed since:
-  pages        44 topic, product and policy pages with their shared style and script (cdb-apex-public-pages)
+  pages        47 topic, product, policy and documentation pages with their shared style and script (cdb-apex-public-pages)
   corrections  dashboard and executive briefing; an existing Worker (page_corrections.py)
 
   build   read the files from a source folder, check them against public_pages_pins.json, write one package folder for each Worker
@@ -23,24 +23,22 @@ from ops.commercial_release import page_corrections as PC  # noqa: E402
 from ops.malware_titan.static_release import HOST, ReleaseError, describe, fetch  # noqa: E402
 
 PINS = Path(__file__).with_name("public_pages_pins.json")
-NAMES = """about advisories alternative-to-mandiant alternative-to-recorded-future case-studies compare compliance customer-success-stories cves demo developer-portal editorial-policy
+NAMES = """about advisories alternative-to-mandiant alternative-to-recorded-future case-studies compare compliance customer-success-stories cves demo developer-portal docs/faq docs/index docs/quickstart editorial-policy
 enterprise enterprise-compliance enterprise-homepage enterprise-knowledge-center enterprise-pricing enterprise-procurement-pack enterprise-use-cases global-deployment
 integration-catalog iocs kev methodology mssp observability onboarding partner platform-capabilities privacy ransomware reference-architecture
 roi-calculator security-compliance services sla soc-integrations status terms testimonials threat-actors threats trust-center vulnerabilities""".split()
 SHARED = ["css/public-pages.css", "js/public-live-panels.js"]
 #: The static site also answers without ".html", past the page routes. 302, so browsers do not keep it after a rollback.
-REDIRECTS = {f"/{n}": f"/{n}.html" for n in NAMES}
+#: The documentation hub also answers at the folder address.
+ALIASES = {"/docs": "docs/index", "/docs/": "docs/index"}
+REDIRECTS = {**{f"/{n}": f"/{n}.html" for n in NAMES}, **{a: f"/{n}.html" for a, n in ALIASES.items()}}
 #: The live blob of every page that this release changes. Pages without one still come from the static site and get their first route.
-PREVIOUS = {
-    "privacy.html": "7e434522e17a38bba9bcc02640a0fdae56cfbb7b",
-    "security-compliance.html": "8dae5eef7a1c1454242742d116908884ac2542e2",
-    "trust-center.html": "49116038aa96574db4d466f5ef956a7ce7aeff39",
-}
-FIRST: list[str] = []
+PREVIOUS: dict[str, str] = {}
+FIRST = ["docs/faq", "docs/index", "docs/quickstart"]
 
 
 def pages_config(names: list[str]) -> dict:
-    paths = [f"/{f}*" for f in [f"{n}.html" for n in names] + SHARED] + sorted(f"/{n}" for n in names)
+    paths = [f"/{f}*" for f in [f"{n}.html" for n in names] + SHARED] + sorted([f"/{n}" for n in names] + [a for a, n in ALIASES.items() if n in names])
     return {**PC.CONFIG, "name": "cdb-apex-public-pages", "routes": [{"pattern": HOST + p, "zone_name": "cyberdudebivash.com"} for p in paths]}
 
 
@@ -105,7 +103,8 @@ def live(state: str, base: str = f"https://{HOST}") -> dict:
 
     def redirect(item: tuple[str, str]) -> str | None:
         status, headers, _ = fetch(item[0], base)
-        good = status == 200 if state == "before" and item[0][1:] in FIRST else status == 302 and headers.get("location") in (item[1], base + item[1])
+        first_time = state == "before" and ALIASES.get(item[0], item[0][1:]) in FIRST
+        good = status in (200, 301) if first_time else status == 302 and headers.get("location") in (item[1], base + item[1])
         return None if good else f"{item[0]}: status {status}, not the expected {state} answer"
 
     def neighbour(item: tuple[str, int]) -> str | None:

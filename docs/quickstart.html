@@ -7,7 +7,7 @@
 <meta name="description" content="Get your first SENTINEL APEX API call working in under 5 minutes.">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <style>
-:root{--bg:#050c18;--bg2:#090f1e;--bg3:#0d1525;--border:#162030;--accent:#00ffc6;--accent2:#7c3aed;--text:#e2e8f0;--muted:#64748b;--green:#10b981;--yellow:#f59e0b;--red:#ef4444;--card:#0b1422;--mono:'JetBrains Mono','Fira Code',monospace;}
+:root{--bg:#050c18;--bg2:#090f1e;--bg3:#0d1525;--border:#162030;--accent:#00ffc6;--accent2:#7c3aed;--text:#e2e8f0;--muted:#94a3b8;--green:#10b981;--yellow:#f59e0b;--red:#ef4444;--card:#0b1422;--mono:'JetBrains Mono','Fira Code',monospace;}
 *{box-sizing:border-box;margin:0;padding:0;}
 body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;line-height:1.7;}
 a{color:var(--accent);}
@@ -27,11 +27,9 @@ p{color:var(--muted);font-size:14px;margin-bottom:14px;}
 .step-num{font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
 .step-title{font-size:16px;font-weight:700;margin-bottom:10px;}
 .step-body{font-size:13px;color:var(--muted);line-height:1.7;}
-.code-block{background:#000d1a;border:1px solid var(--border);border-radius:8px;padding:16px 18px;font-family:var(--mono);font-size:12px;color:#e2e8f0;margin:12px 0;overflow-x:auto;position:relative;}
-.code-block .comment{color:#4a6580;}
-.code-block .key{color:#f59e0b;}
-.code-block .str{color:#00ffc6;}
-.code-block .num{color:#a78bfa;}
+.code-block .copy-btn{white-space:normal;}
+.code-block:has(.copy-btn){padding-top:42px;}
+.code-block{background:#000d1a;border:1px solid var(--border);border-radius:8px;padding:16px 18px;font-family:var(--mono);font-size:12px;color:#e2e8f0;margin:12px 0;overflow-x:auto;position:relative;white-space:pre;line-height:1.6;}
 .copy-btn{position:absolute;top:10px;right:10px;background:rgba(0,255,198,0.1);border:1px solid rgba(0,255,198,0.2);color:var(--accent);padding:4px 10px;border-radius:5px;cursor:pointer;font-size:10px;font-weight:700;}
 .copy-btn:hover{background:rgba(0,255,198,0.2);}
 .tip-box{background:rgba(0,255,198,0.04);border:1px solid rgba(0,255,198,0.12);border-radius:8px;padding:14px 18px;margin:12px 0;font-size:13px;color:var(--muted);}
@@ -49,13 +47,15 @@ p{color:var(--muted);font-size:14px;margin-bottom:14px;}
 .badge.ent{background:rgba(124,58,237,.15);color:#a78bfa;}
 footer{text-align:center;padding:32px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);}
 </style>
+<link rel="canonical" href="https://intel.cyberdudebivash.com/docs/quickstart.html">
+<link rel="stylesheet" href="/css/public-pages.css">
 </head>
 <body>
 <nav>
   <a href="/" class="nav-logo">SENTINEL APEX</a>
   <div class="nav-links">
     <a href="/api-docs.html">Full API Docs</a>
-    <a href="/onboarding.html">SIEM Integration</a>
+    <a href="/docs/index.html#siem">SIEM Integration</a>
     <a href="/docs/faq.html">FAQ</a>
     <a href="mailto:contact@cyberdudebivash.in">Support</a>
   </div>
@@ -73,10 +73,8 @@ footer{text-align:center;padding:32px;border-top:1px solid var(--border);font-si
       If you already subscribed, your API key was shown once on the checkout page, or by the one-time link
       we emailed you (keys themselves are never emailed).
       <br><br>
-      Don't have a key yet? <a href="/get-api-key.html">Request access here →</a>
-      <br><br>
-      Your key looks like this:
-      <div class="code-block">SA-PRO-A1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8</div>
+      Don't have a key yet? <a href="/upgrade.html">Choose a plan →</a> You can test your connection without a key:
+      <div class="code-block" id="code-open"><button class="copy-btn" onclick="copyCode('code-open')">Copy</button>curl -fsS "https://intel.cyberdudebivash.com/api/v1/intel/top10.json"</div>
       <div class="warn-box"><strong>⚠ Never share your API key publicly.</strong> Do not commit it to Git. Use environment variables.</div>
     </div>
   </div>
@@ -86,46 +84,36 @@ footer{text-align:center;padding:32px;border-top:1px solid var(--border);font-si
     <div class="step-num">Step 2</div>
     <div class="step-title">Make Your First API Call</div>
     <div class="step-body">
-      Replace <code style="color:var(--accent)">YOUR_KEY</code> with your actual API key.
+      The full feed needs a key of a paid plan. Store it in an environment variable named <code style="color:var(--accent)">SENTINEL_API_KEY</code>.
 
       <h3>cURL (Terminal)</h3>
-      <div class="code-block" id="code-curl">
-        <button class="copy-btn" onclick="copyCode('code-curl')">Copy</button>
-<span class="comment"># Fetch the live threat feed</span>
-curl -H <span class="str">"Authorization: Bearer YOUR_KEY"</span> \
-  <span class="str">"https://intel.cyberdudebivash.com/api/feed"</span>
-      </div>
+      <div class="code-block" id="code-curl"><button class="copy-btn" onclick="copyCode('code-curl')">Copy</button>curl -fsS -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/feed"</div>
 
       <h3>Python</h3>
-      <div class="code-block" id="code-python">
-        <button class="copy-btn" onclick="copyCode('code-python')">Copy</button>
-<span class="key">import</span> requests
-
-API_KEY = <span class="str">"YOUR_KEY"</span>
-headers = {<span class="str">"Authorization"</span>: <span class="str">f"Bearer {API_KEY}"</span>}
+      <div class="code-block" id="code-python"><button class="copy-btn" onclick="copyCode('code-python')">Copy</button>import os
+import requests
 
 response = requests.get(
-    <span class="str">"https://intel.cyberdudebivash.com/api/feed"</span>,
-    headers=headers,
+    "https://intel.cyberdudebivash.com/api/feed",
+    headers={"X-API-Key": os.environ["SENTINEL_API_KEY"]},
+    timeout=30,
 )
-data = response.json()
-<span class="key">print</span>(f<span class="str">"Retrieved {data['count']} threats"</span>)
-<span class="key">for</span> threat <span class="key">in</span> data[<span class="str">"items"</span>]:
-    <span class="key">print</span>(f<span class="str">"  [{threat['severity']}] {threat['title']}"</span>)
-      </div>
+response.raise_for_status()
+advisories = response.json()["items"]
 
-      <h3>JavaScript (Node.js / Browser)</h3>
-      <div class="code-block" id="code-js">
-        <button class="copy-btn" onclick="copyCode('code-js')">Copy</button>
-<span class="key">const</span> API_KEY = <span class="str">'YOUR_KEY'</span>;
+print(f"Retrieved {len(advisories)} advisories")
+for adv in advisories:
+    print(f"  [{adv['severity']}] {adv['title']}")</div>
 
-<span class="key">const</span> response = <span class="key">await</span> fetch(
-  <span class="str">'https://intel.cyberdudebivash.com/api/feed'</span>,
-  { headers: { <span class="str">'Authorization'</span>: <span class="str">`Bearer ${API_KEY}`</span> } }
-);
-<span class="key">const</span> data = <span class="key">await</span> response.json();
-console.log(<span class="str">`Retrieved ${data.count} threats`</span>);
-      </div>
+      <h3>JavaScript (Node.js 18 or later, as an .mjs file)</h3>
+      <div class="code-block" id="code-js"><button class="copy-btn" onclick="copyCode('code-js')">Copy</button>const response = await fetch("https://intel.cyberdudebivash.com/api/feed", {
+  headers: { "X-API-Key": process.env.SENTINEL_API_KEY },
+});
+if (!response.ok) throw new Error(`HTTP ${response.status}`);
+const { items } = await response.json();
+console.log(`Retrieved ${items.length} advisories`);</div>
+      <div class="warn-box">Call the API from your server, not from a web page: visitors of the page could read your key.</div>
     </div>
   </div>
 
@@ -134,26 +122,26 @@ console.log(<span class="str">`Retrieved ${data.count} threats`</span>);
     <div class="step-num">Step 3</div>
     <div class="step-title">Understand the Response</div>
     <div class="step-body">
-      <div class="code-block">
-{
-  <span class="key">"status"</span>: <span class="str">"ok"</span>,
-  <span class="key">"count"</span>: <span class="num">5</span>,
-  <span class="key">"tier"</span>: <span class="str">"PRO"</span>,
-  <span class="key">"quota"</span>: { <span class="key">"used"</span>: <span class="num">47</span>, <span class="key">"limit"</span>: <span class="num">5000</span>, <span class="key">"resets_at"</span>: <span class="str">"2026-06-05T00:00:00Z"</span> },
-  <span class="key">"intel"</span>: [
+      The advisories are under <code style="color:var(--accent)">items</code>. A shortened example with invented values:
+      <div class="code-block">{
+  "generated_at": "2026-12-01T08:00:00Z",
+  "count": 182,
+  "items": [
     {
-      <span class="key">"id"</span>: <span class="str">"CVE-2026-1234"</span>,
-      <span class="key">"title"</span>: <span class="str">"Critical RCE in Apache HTTP Server"</span>,
-      <span class="key">"severity"</span>: <span class="str">"CRITICAL"</span>,
-      <span class="key">"cvss"</span>: <span class="num">9.8</span>,
-      <span class="key">"published"</span>: <span class="str">"2026-06-04T08:00:00Z"</span>,
-      <span class="key">"iocs"</span>: [<span class="str">"192.0.2.1"</span>, <span class="str">"malware.example.com"</span>],
-      <span class="key">"mitre_ttps"</span>: [<span class="str">"T1190"</span>, <span class="str">"T1059"</span>],
-      <span class="key">"sigma_rule_url"</span>: <span class="str">"https://intel.cyberdudebivash.com/rules/sigma/CVE-2026-1234.yml"</span>
+      "id": "intel--0123456789abcdef01234567",
+      "title": "Example: critical flaw in a web server",
+      "severity": "CRITICAL",
+      "risk_score": 9.1,
+      "cvss_score": 9.8,
+      "epss_score": 73.4,
+      "kev_present": true,
+      "cve_ids": ["CVE-2026-XXXX"],
+      "published_at": "2026-12-01T07:40:00Z",
+      "source_url": "https://example.com/advisory"
     }
   ]
-}
-      </div>
+}</div>
+      <code style="color:var(--accent)">epss_score</code> is a percentage. A value can be missing or null when the source has none.
     </div>
   </div>
 
@@ -162,20 +150,9 @@ console.log(<span class="str">`Retrieved ${data.count} threats`</span>);
     <div class="step-num">Step 4</div>
     <div class="step-title">Check Your Quota</div>
     <div class="step-body">
-      <div class="code-block" id="code-quota">
-        <button class="copy-btn" onclick="copyCode('code-quota')">Copy</button>
-curl -H <span class="str">"Authorization: Bearer YOUR_KEY"</span> \
-  <span class="str">"https://intel.cyberdudebivash.com/api/quota"</span>
-
-<span class="comment"># Response:</span>
-{
-  <span class="key">"tier"</span>: <span class="str">"PRO"</span>,
-  <span class="key">"quota_daily"</span>: <span class="num">5000</span>,
-  <span class="key">"used_today"</span>: <span class="num">47</span>,
-  <span class="key">"remaining"</span>: <span class="num">4953</span>,
-  <span class="key">"resets_at"</span>: <span class="str">"2026-06-05T00:00:00Z"</span>
-}
-      </div>
+      <div class="code-block" id="code-quota"><button class="copy-btn" onclick="copyCode('code-quota')">Copy</button>curl -fsS -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/account/usage"</div>
+      The limit, the calls used and the calls left are under <code style="color:var(--accent)">daily_quota</code>. The quota resets at midnight UTC.
     </div>
   </div>
 
@@ -184,14 +161,14 @@ curl -H <span class="str">"Authorization: Bearer YOUR_KEY"</span> \
     <div class="step-num">Step 5</div>
     <div class="step-title">Connect Your SIEM</div>
     <div class="step-body">
-      For production use, integrate directly into your SIEM or security toolchain.
+      For production use, let your SIEM fetch the data on a schedule.
       <br><br>
       <strong style="color:var(--text);">Platform guides available:</strong>
       <ul style="margin:12px 0 0 16px;font-size:13px;color:var(--muted);">
-        <li><a href="/onboarding.html#microsoft-sentinel">Microsoft Sentinel — KQL + TAXII</a></li>
-        <li><a href="/onboarding.html#splunk">Splunk — SPL + TAXII connector</a></li>
-        <li><a href="/onboarding.html#elastic">Elastic Security — EQL + STIX</a></li>
-        <li><a href="/onboarding.html#qradar">IBM QRadar — STIX TAXII 2.1</a></li>
+        <li><a href="/api-docs.html#sentinel">Microsoft Sentinel: indicators as CSV (Enterprise and MSSP)</a></li>
+        <li><a href="/api-docs.html#splunk">Splunk: events for the HTTP Event Collector (Enterprise and MSSP)</a></li>
+        <li><a href="/api-docs.html#qradar">IBM QRadar: reference sets (Enterprise and MSSP)</a></li>
+        <li><a href="/api-docs.html#taxii">Other tools: TAXII 2.1 with the API key as a header (PRO and higher)</a></li>
       </ul>
     </div>
   </div>
@@ -201,42 +178,28 @@ curl -H <span class="str">"Authorization: Bearer YOUR_KEY"</span> \
   <table class="endpoint-table">
     <thead><tr><th>Endpoint</th><th>Description</th><th>Tier</th></tr></thead>
     <tbody>
-      <!-- v185.0 FIX: every row below is verified live against production
-           (curl'd directly, not inferred from source) as of this fix. The
-           previous table (/api/intel, /api/stix, /api/ioc, /api/sigma,
-           /api/yara, /api/quota as bare paths) was entirely 404/500 -- none
-           of those bare paths exist; see the deploy-worker.yml v185.0 fix
-           for the /api/sigma and /api/yara 500-instead-of-404 bug this
-           table's old content would have led customers straight into. -->
-      <tr><td>GET /api/feed</td><td>Threat intel feed (CVEs, IOCs, advisories)</td><td><span class="badge free">FREE+</span></td></tr>
-      <tr><td>GET /api/v1/ioc/lookup</td><td>IOC lookup (IPs, domains, hashes)</td><td><span class="badge free">FREE+</span></td></tr>
-      <tr><td>GET /api/v1/cve/live</td><td>Live CVE feed</td><td><span class="badge free">FREE+</span></td></tr>
-      <tr><td>GET /api/sigma/bulk</td><td>Bulk Sigma detection rules download</td><td><span class="badge pro">PRO+</span></td></tr>
-      <tr><td>GET /api/yara/bulk</td><td>Bulk YARA rules download</td><td><span class="badge ent">ENT+</span></td></tr>
-      <tr><td>GET /api/taxii/</td><td>TAXII 2.1 discovery endpoint</td><td><span class="badge pro">PRO+</span></td></tr>
+      <tr><td>GET /api/v1/intel/top10.json</td><td>Live top ten advisories</td><td><span class="badge free">NO KEY</span></td></tr>
+      <tr><td>GET /api/v1/ioc/lookup?q=</td><td>Search the current advisories by CVE ID, title or tag</td><td><span class="badge free">NO KEY</span></td></tr>
+      <tr><td>GET /api/feed</td><td>All current advisories</td><td><span class="badge pro">PRO+</span></td></tr>
+      <tr><td>GET /api/v1/cve/live</td><td>Live CVE list</td><td><span class="badge pro">PRO+</span></td></tr>
+      <tr><td>GET /api/v1/export/taxii.json</td><td>STIX 2.1 bundle (short sample without a key)</td><td><span class="badge pro">PRO+</span></td></tr>
+      <tr><td>GET /taxii/</td><td>TAXII 2.1 discovery (open); collections need a key</td><td><span class="badge pro">PRO+</span></td></tr>
+      <tr><td>GET /api/sigma/bulk</td><td>Sigma detection rules</td><td><span class="badge pro">PRO+</span></td></tr>
+      <tr><td>GET /api/yara/bulk</td><td>YARA rules (can be empty when no current advisory has one)</td><td><span class="badge ent">ENT+</span></td></tr>
     </tbody>
   </table>
 
-  <h2>Common Parameters</h2>
-  <table class="endpoint-table">
-    <thead><tr><th>Parameter</th><th>Values</th><th>Description</th></tr></thead>
-    <tbody>
-      <tr><td>severity</td><td>low, medium, high, critical</td><td>Filter by CVSS severity</td></tr>
-      <tr><td>limit</td><td>1–1000 (default 50)</td><td>Results per page</td></tr>
-      <tr><td>offset</td><td>integer (default 0)</td><td>Pagination offset</td></tr>
-      <tr><td>days</td><td>1–30 (default 7)</td><td>Look-back window in days</td></tr>
-      <tr><td>format</td><td>json, stix, csv</td><td>Response format (PRO+)</td></tr>
-    </tbody>
-  </table>
+  <h2>Parameters</h2>
+  <p>There are no common parameters: <code style="color:var(--accent)">/api/feed</code> takes none and always returns the whole current feed, and <code style="color:var(--accent)">/api/v1/cve/live</code> accepts <code style="color:var(--accent)">severity</code>, <code style="color:var(--accent)">q</code>, <code style="color:var(--accent)">limit</code> (default 50, max 200) and <code style="color:var(--accent)">offset</code>. For all other calls see the <a href="/api-docs.html">API reference</a>.</p>
 
   <div class="tip-box">
     <strong>Need help?</strong> Email <a href="mailto:contact@cyberdudebivash.in">contact@cyberdudebivash.in</a>
-    or WhatsApp <strong>+91 8179881447</strong>. Response within 24 hours for PRO, 4 hours for Enterprise.
+    or WhatsApp <a href="https://wa.me/918179881447">+91 8179881447</a>. Response times: PRO 48 hours by email, Enterprise 4 hours, MSSP 1 hour.
   </div>
 </div>
 
 <footer>
-  <a href="/api-docs.html">Full API Reference</a> · <a href="/onboarding.html">SIEM Integration</a> · <a href="/docs/faq.html">FAQ</a> · <a href="mailto:contact@cyberdudebivash.in">Support</a>
+  <a href="/api-docs.html">Full API Reference</a> · <a href="/docs/index.html#siem">SIEM Integration</a> · <a href="/docs/faq.html">FAQ</a> · <a href="mailto:contact@cyberdudebivash.in">Support</a>
 </footer>
 
 <script>
@@ -254,5 +217,6 @@ function copyCode(id) {
   if (btn2) { btn2.textContent='Copied!'; setTimeout(function(){btn2.textContent='Copy';},2000); }
 }
 </script>
+<div data-sentinel-attribution="true" style="display:flex;justify-content:center;flex-wrap:wrap;padding:20px 16px;background:#070d18"><a data-sentinel-parent="true" href="https://www.cyberdudebivash.com/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #67e8f9;border-radius:8px;color:#ffffff;background:#101c2e;font:700 16px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px">Powered By CYBERDUDEBIVASH ECOSYSTEM&reg;</a></div>
 </body>
 </html>
