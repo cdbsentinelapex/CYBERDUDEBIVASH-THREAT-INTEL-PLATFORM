@@ -36,10 +36,10 @@ RETIRED = {"ai-threat-tracker": "threats"}
 RETIRED_REDIRECTS = {f"/{n}{x}": f"/{new}.html" for n, new in RETIRED.items() for x in ("", ".html")}
 REDIRECTS = {**{f"/{n}": f"/{n}.html" for n in NAMES}, **{a: f"/{n}.html" for a, n in ALIASES.items()}, **RETIRED_REDIRECTS}
 #: The live blob of every page that this release changes. Pages without one still come from the static site and get their first route.
-PREVIOUS: dict[str, str] = {}
+PREVIOUS: dict[str, str] = {"soc-integrations.html": "2f926e193c721156e17deb906560066bf67ca32c"}
 FIRST: list[str] = []
 #: Redirects that are new in this release: the static page still answers before it.
-NEW_REDIRECTS = set(RETIRED_REDIRECTS)
+NEW_REDIRECTS: set[str] = set()
 
 
 def pages_config(names: list[str], retired: tuple[str, ...] = ()) -> dict:
@@ -50,7 +50,7 @@ def pages_config(names: list[str], retired: tuple[str, ...] = ()) -> dict:
 
 PAGES_CONFIG = pages_config(NAMES, tuple(RETIRED))
 #: The routes before this release: a rollback applies them first, because the previous version does not know the pages in FIRST and the new redirects.
-PREVIOUS_CONFIG = pages_config([n for n in NAMES if n not in FIRST])
+PREVIOUS_CONFIG = pages_config([n for n in NAMES if n not in FIRST], tuple(n for n in RETIRED if f"/{n}" not in NEW_REDIRECTS))
 RELEASES = {
     "pages": {"files": [f"{n}.html" for n in NAMES] + SHARED, "config": PAGES_CONFIG,
               "extra": {"_redirects": "".join(f"{a} {b} 302\n" for a, b in sorted(REDIRECTS.items())), "_headers": PC.EXTRA["_headers"]}},

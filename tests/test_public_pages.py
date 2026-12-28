@@ -211,7 +211,7 @@ def test_live_check_tells_before_from_after(monkeypatch):
 
 def test_rollback_routes_are_the_routes_before_this_release():
     new, old = ({r["pattern"] for r in c["routes"]} for c in (PP.PAGES_CONFIG, PP.PREVIOUS_CONFIG))
-    assert old <= new and new - old == {f"{PP.HOST}/{n}{x}" for n in PP.FIRST for x in ("", ".html*")} | {PP.HOST + a for a, n in PP.ALIASES.items() if n in PP.FIRST} | {f"{PP.HOST}/ai-threat-tracker{x}" for x in ("", ".html*")}
+    assert old <= new and new - old == {f"{PP.HOST}/{n}{x}" for n in PP.FIRST for x in ("", ".html*")} | {PP.HOST + a for a, n in PP.ALIASES.items() if n in PP.FIRST} | {f"{PP.HOST}{r}{'*' if r.endswith('.html') else ''}" for r in PP.NEW_REDIRECTS}
 
 
 def test_retired_page_leads_to_a_page_that_exists_and_no_served_page_links_to_it():
@@ -240,7 +240,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=8e2a3d12-8c70-414c-9705-f94a76788779; NEW=11111111-2222-3333-4444-555555555555
+OLD=0271d4be-8d81-478f-b9b2-fd8c6c43c7a8; NEW=11111111-2222-3333-4444-555555555555
 case "$*" in
   *"status --name cdb-apex-public-pages"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
   *"versions upload"*) [ -n "$FAIL_UPLOAD" ] && exit 1; echo "Version ID: $NEW";;
