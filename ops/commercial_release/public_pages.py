@@ -2,7 +2,7 @@
 """The corrected public pages as assets-only Workers (no code, bindings, secrets or schedule). Never deploys.
 
 The static site was last built on 7 December 2026. Two Workers answer for the pages that changed since:
-  pages        48 topic, product, policy and documentation pages with their shared style and script (cdb-apex-public-pages)
+  pages        49 topic, product, policy and documentation pages with their shared style and script (cdb-apex-public-pages)
   corrections  dashboard and executive briefing; an existing Worker (page_corrections.py)
 
   build   read the files from a source folder, check them against public_pages_pins.json, write one package folder for each Worker
@@ -23,7 +23,7 @@ from ops.commercial_release import page_corrections as PC  # noqa: E402
 from ops.malware_titan.static_release import HOST, ReleaseError, describe, fetch  # noqa: E402
 
 PINS = Path(__file__).with_name("public_pages_pins.json")
-NAMES = """about advisories alternative-to-mandiant alternative-to-recorded-future case-studies compare compliance customer-success-stories cves demo developer-portal docs/faq docs/index docs/quickstart editorial-policy
+NAMES = """about advisories alternative-to-mandiant alternative-to-recorded-future api-reference-card case-studies compare compliance customer-success-stories cves demo developer-portal docs/faq docs/index docs/quickstart editorial-policy
 enterprise enterprise-compliance enterprise-homepage enterprise-knowledge-center enterprise-pricing enterprise-procurement-pack enterprise-use-cases global-deployment
 integration-catalog iocs kev methodology mssp mssp-partner-onboarding observability onboarding partner platform-capabilities privacy ransomware reference-architecture
 roi-calculator security-compliance services sla soc-integrations status terms testimonials threat-actors threats trust-center vulnerabilities""".split()
@@ -34,10 +34,14 @@ ALIASES = {"/docs": "docs/index", "/docs/": "docs/index"}
 REDIRECTS = {**{f"/{n}": f"/{n}.html" for n in NAMES}, **{a: f"/{n}.html" for a, n in ALIASES.items()}}
 #: The live blob of every page that this release changes. Pages without one still come from the static site and get their first route.
 PREVIOUS: dict[str, str] = {
-    "enterprise-pricing.html": "fcded1d2c3af426bae66bef3b8fa672ab69ad411",
-    "privacy.html": "277366d44c7417300ca26c3c941db7804148d300",
+    "demo.html": "4d259be14b912aecf1acc8b8d4c07d32f833cf41",
+    "enterprise-knowledge-center.html": "c858c7a63db7ddd48cea40e33b35bc58cf79d9b7",
+    "enterprise-use-cases.html": "6817f73e2ac42271ea4e63f5f72d6ecf229f0aba",
+    "platform-capabilities.html": "cf338e9231a9964227aed441af37c756f8fecec4",
+    "reference-architecture.html": "a1de6db98d8539b7eb48757ff20c7d98ce6fe2a5",
+    "soc-integrations.html": "153e2abe781158b906cec654c02d0333e79e2778",
 }
-FIRST: list[str] = []
+FIRST: list[str] = ["api-reference-card"]
 
 
 def pages_config(names: list[str]) -> dict:

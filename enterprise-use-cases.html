@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Enterprise Use Cases — CYBERDUDEBIVASH SENTINEL APEX Threat Intelligence</title>
-<meta name="description" content="Production-grade CTI use cases for SOC teams, MSSPs, financial services, government, healthcare, and critical infrastructure — with workflow examples.">
+<meta name="description" content="Threat intelligence use cases for SOC teams, MSSPs and financial services, with the API calls behind them.">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/enterprise-use-cases.html">
 <link rel="icon" href="/favicon.ico">
 <style>
@@ -54,7 +54,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .btn-secondary{background:transparent;color:var(--text);padding:14px 28px;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;border:1px solid var(--border);}
 footer{border-top:1px solid var(--border);padding:32px;text-align:center;font-size:12px;color:var(--muted);}
 footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
-</style>
+.uc-tab{text-decoration:none}</style>
 <link rel="stylesheet" href="/css/public-pages.css">
 <style data-sentinel-branding="true">a[data-sentinel-parent]:focus-visible{outline:3px solid #67e8f9;outline-offset:4px}a[data-sentinel-parent]:hover{background:#183048!important}</style>
 </head>
@@ -74,136 +74,133 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
 <div class="hero">
   <div class="hero-badge">⬡ PRODUCTION USE CASES</div>
   <h1>Threat Intelligence That <span>Fits Your Workflow</span></h1>
-  <p class="hero-sub">Validated deployment patterns for every security team archetype — from SOC analysts to MSSP operators to enterprise CISOs.</p>
+  <p class="hero-sub">Ways to use the platform in a SOC, at an MSSP and in financial services, with the API calls behind them.</p>
 </div>
 
 <div class="main">
   <div class="use-case-nav">
-    <button class="uc-tab active">SOC Operations</button>
-    <button class="uc-tab">MSSP / MDR</button>
-    <button class="uc-tab">Financial Services</button>
-    <button class="uc-tab">Government</button>
-    <button class="uc-tab">Healthcare</button>
-    <button class="uc-tab">Critical Infrastructure</button>
+    <a class="uc-tab active" href="#soc">SOC Operations</a>
+    <a class="uc-tab" href="#mssp">MSSP / MDR</a>
+    <a class="uc-tab" href="#financial">Financial Services</a>
   </div>
 
   <!-- SOC OPERATIONS -->
-  <div class="uc-section">
+  <div class="uc-section" id="soc">
     <div class="uc-header">
       <div class="uc-icon soc">🛡️</div>
       <div class="uc-title-block">
         <h2>SOC Operations</h2>
-        <div class="uc-sub">Alert enrichment, IOC blocking, analyst acceleration, executive reporting</div>
+        <div class="uc-sub">Alert enrichment, IOC matching, CVE priorities, executive reporting</div>
       </div>
     </div>
     <div class="workflow-grid">
       <div class="wf-step" data-step="STEP 1">
         <h4>Live Feed Ingestion</h4>
-        <p>CYBERDUDEBIVASH SENTINEL APEX API delivers validated IOCs, CVEs, and threat actor intelligence in real-time JSON or STIX 2.1 format.</p>
+        <p>Your system fetches the current advisories, CVEs and indicators as JSON or as a STIX 2.1 bundle, on your own schedule.</p>
       </div>
       <div class="wf-step" data-step="STEP 2">
         <h4>SIEM Enrichment</h4>
-        <p>IOCs auto-pushed to Splunk, QRadar, Microsoft Sentinel, or Elastic via native connectors — no manual import.</p>
+        <p>Your script downloads the export for Splunk, QRadar or Microsoft Sentinel and loads it with the tool&#39;s own import. Elastic uses the CSV export.</p>
       </div>
       <div class="wf-step" data-step="STEP 3">
         <h4>Alert Triage</h4>
-        <p>Analyst receives alert pre-enriched with MITRE tactics, actor attribution, confidence score, and kill-chain phase.</p>
+        <p>Your SIEM matches an alert with the indicators. The analyst sees the advisory, its severity and source, and ATT&amp;CK techniques where the evidence supports them.</p>
       </div>
       <div class="wf-step" data-step="STEP 4">
         <h4>Investigation</h4>
-        <p>Pivot from alert to full STIX bundle, related campaigns, affected CVEs, and recommended detections — all in one click.</p>
+        <p>Open one advisory with its evidence, timeline, related items and guidance through the investigation call.</p>
       </div>
     </div>
     <div class="use-cases-list">
       <div class="uc-card">
         <h3>🔍 CVE Prioritization with CVSS + EPSS + KEV</h3>
-        <p>Not all CVEs are equal. CYBERDUDEBIVASH SENTINEL APEX cross-references NVD CVSS scores with CISA KEV catalogue and EPSS exploitation probability. Your team only escalates CVEs in the top exploitation risk tier.</p>
+        <p>Not all CVEs are equal. CYBERDUDEBIVASH SENTINEL APEX cross-references NVD CVSS scores with CISA KEV catalogue and EPSS exploitation probability. Your team works first on the CVEs that are exploited or likely to be.</p>
         <div class="value-row">
-          <span class="value-item">CVSS 9.0+ auto-escalation</span>
-          <span class="value-item">KEV status real-time</span>
-          <span class="value-item">EPSS percentile scoring</span>
-          <span class="value-item">Affected product matching</span>
+          <span class="value-item">CVSS score</span>
+          <span class="value-item">CISA KEV status</span>
+          <span class="value-item">EPSS probability</span>
+          <span class="value-item">Severity filter</span>
         </div>
-        <div class="api-snippet">GET /api/v1/feed?threat_type=vulnerability&amp;kev=true&amp;cvss_min=7.0&amp;epss_min=0.3</div>
+        <div class="api-snippet">GET /api/cves?kev_only=true&amp;severity=critical</div>
       </div>
       <div class="uc-card">
         <h3>🎯 Threat Actor Campaign Tracking</h3>
-        <p>Track APT and FIN group campaigns as they evolve. Receive MITRE ATT&amp;CK-mapped intelligence with kill-chain phase, IOC set, and affected industry vertical — before campaigns reach your sector.</p>
+        <p>Search the current advisories for a threat type, an actor or a word. An actor is named only where the source names one. A watch in Cyber Watchdog tells you about new matches.</p>
         <div class="value-row">
-          <span class="value-item">APT / FIN actor tracking</span>
-          <span class="value-item">Campaign correlation</span>
-          <span class="value-item">MITRE ATT&amp;CK coverage</span>
-          <span class="value-item">Early warning alerts</span>
+          <span class="value-item">Actor names from the source</span>
+          <span class="value-item">Related items</span>
+          <span class="value-item">MITRE ATT&amp;CK techniques</span>
+          <span class="value-item">Cyber Watchdog watches</span>
         </div>
-        <div class="api-snippet">GET /api/v1/feed?actor=CDB-APT-22&amp;mitre_tactic=initial-access</div>
+        <div class="api-snippet">GET /api/search?type=apt&amp;severity=critical — PRO and higher</div>
       </div>
     </div>
   </div>
 
   <!-- MSSP -->
-  <div class="uc-section">
+  <div class="uc-section" id="mssp">
     <div class="uc-header">
       <div class="uc-icon mssp">🔗</div>
       <div class="uc-title-block">
         <h2>MSSP / MDR Providers</h2>
-        <div class="uc-sub">Multi-tenant delivery, white-label reporting, client health monitoring, API reselling</div>
+        <div class="uc-sub">Client tenants, filtered feeds, white-label by agreement</div>
       </div>
     </div>
     <div class="workflow-grid">
       <div class="wf-step" data-step="STEP 1">
         <h4>Tenant Provisioning</h4>
-        <p>Onboard clients in minutes via the MSSP Partner API. Each tenant gets isolated API key, custom feed filters, and white-label dashboard.</p>
+        <p>Create a tenant for each client with one API call. You manage all tenants with your own MSSP key; clients do not receive their own API keys.</p>
       </div>
       <div class="wf-step" data-step="STEP 2">
         <h4>Per-Client Feed Delivery</h4>
-        <p>Deliver sector-specific, custom-tagged threat feeds to each client. Financial clients get FIN-actor tracking; healthcare clients get medical device CVEs.</p>
+        <p>Read the feed for one tenant, filtered by severity or industry. Every tenant is served the shared SENTINEL APEX feed; there is no private feed per client.</p>
       </div>
       <div class="wf-step" data-step="STEP 3">
-        <h4>Automated Reporting</h4>
-        <p>Generate white-label PDF threat reports for each client on weekly or daily schedules — no analyst time required.</p>
+        <h4>Watches per Client</h4>
+        <p>Set Cyber Watchdog watches for a tenant and send the matches to your verified webhook address.</p>
       </div>
       <div class="wf-step" data-step="STEP 4">
-        <h4>Health &amp; Expansion</h4>
-        <p>Partner portal tracks per-client API utilization, health scores, and renewal readiness. Identify expansion opportunities automatically.</p>
+        <h4>Your Brand</h4>
+        <p>White-label delivery is part of the MSSP plan. There is no switch for it: write to us and we agree the branding with you.</p>
       </div>
     </div>
     <div class="use-cases-list">
       <div class="uc-card">
-        <h3>🏗️ Multi-Tenant API Architecture</h3>
-        <p>Each managed client has an isolated API key with configurable rate limits, feed filters, and export permissions. The MSSP console provides central visibility across all tenants without cross-contamination.</p>
-        <div class="api-snippet">POST /api/v1/mssp/tenants — provision new client tenant with sector-specific feed configuration</div>
+        <h3>🏗️ Tenants Through the API</h3>
+        <p>Create, read and revoke tenants with your MSSP key. Revoking a tenant ends its access at once.</p>
+        <div class="api-snippet">POST /api/mssp/tenants — create a client tenant (body: {&quot;name&quot;: &quot;Acme Corp&quot;})</div>
       </div>
     </div>
   </div>
 
   <!-- FINANCIAL SERVICES -->
-  <div class="uc-section">
+  <div class="uc-section" id="financial">
     <div class="uc-header">
       <div class="uc-icon fin">💰</div>
       <div class="uc-title-block">
         <h2>Financial Services</h2>
-        <div class="uc-sub">FIN-actor tracking, SWIFT security, fraud IOC detection, regulatory reporting</div>
+        <div class="uc-sub">Advisories about financial-sector threats, evidence for your reporting</div>
       </div>
     </div>
     <div class="use-cases-list">
       <div class="uc-card">
-        <h3>🏦 FIN-Group Early Warning</h3>
+        <h3>🏦 Financial-Sector Advisories</h3>
         <p>Advisories that name a financially motivated actor or a financial-sector target, as reported by the source. Filter them into your own alerts.</p>
         <div class="value-row">
-          <span class="value-item">FIN actor tracking</span>
-          <span class="value-item">SWIFT targeting detection</span>
-          <span class="value-item">Payment processor IOCs</span>
-          <span class="value-item">Regulatory-ready reports</span>
+          <span class="value-item">Named actors, where the source names one</span>
+          <span class="value-item">Industry and keyword search</span>
+          <span class="value-item">Indicators as CSV</span>
+          <span class="value-item">Links to the sources</span>
         </div>
       </div>
       <div class="uc-card">
-        <h3>📋 Regulatory Reporting (DORA, NIS2, MAS TRM)</h3>
-        <p>Produce DORA-compliant cyber incident intelligence reports, NIS2 threat notification packages, and MAS TRM supporting documentation from CYBERDUDEBIVASH SENTINEL APEX's structured threat data and PDF report engine.</p>
+        <h3>📋 Evidence for Regulatory Reporting (DORA, NIS2, MAS TRM)</h3>
+        <p>Use our sourced advisories as supporting evidence in your own reports. We do not produce regulatory filings, and using the platform does not make you compliant.</p>
         <div class="value-row">
-          <span class="value-item">DORA Article 17 reporting</span>
-          <span class="value-item">NIS2 threat packages</span>
-          <span class="value-item">MAS TRM documentation</span>
-          <span class="value-item">Audit-trail export</span>
+          <span class="value-item">Sourced advisories</span>
+          <span class="value-item">Dates and severity</span>
+          <span class="value-item">CVE, KEV and EPSS data</span>
+          <span class="value-item">Print-ready reports</span>
         </div>
       </div>
     </div>
@@ -211,10 +208,10 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
 
   <div class="cta-section">
     <h2>Find Your Deployment Pattern</h2>
-    <p>Every use case above is production-deployed today. Get Enterprise access — full API access, SIEM connector, and enterprise-grade support, billed at checkout.</p>
+    <p>Compare what each plan includes, or read how to connect your SIEM. Client tenants need the MSSP plan.</p>
     <div class="btn-row">
-      <a href="/trial-center.html" class="btn-primary">Get Enterprise Access</a>
-      <a href="/demo-intelligence-center.html" class="btn-secondary">Request Custom Demo</a>
+      <a href="/pricing.html" class="btn-primary">Compare Plans</a>
+      <a href="/soc-integrations.html" class="btn-secondary">Connect Your SIEM</a>
     </div>
   </div>
 </div>

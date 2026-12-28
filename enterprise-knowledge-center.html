@@ -642,7 +642,7 @@
   <div class="sapx-container">
     <p class="sapx-section-kicker">Platform Engineering</p>
     <h2 class="sapx-section-heading" id="engineering-dashboards-heading">Engineering &amp; Governance Dashboards</h2>
-    <p class="sapx-section-desc">The P34&ndash;P38 additive layers (see Architecture Overview above) each expose a full, live, routed API surface on the Cloudflare Worker gateway. Four of the five had no linked UI anywhere in this repository until now; the fifth (P35) existed but was equally unreachable from any navigation. Every dashboard below reads its own live <code>/api/v1/p3x/*</code> endpoints directly &mdash; none re-implements or duplicates the engine logic behind them.</p>
+    <p class="sapx-section-desc">The layers P34 to P38 (see Architecture Overview above) each have their own API on the gateway. Every dashboard below reads the data of its layer directly from that API.</p>
     <div class="sapx-table-wrap">
       <table class="sapx-table">
         <thead><tr><th>Layer</th><th>Dashboard</th><th>Scope</th></tr></thead>

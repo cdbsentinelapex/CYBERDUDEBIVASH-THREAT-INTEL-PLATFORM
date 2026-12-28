@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <link rel="canonical" href="https://intel.cyberdudebivash.com/soc-integrations.html">
 <title>SOC Integrations &mdash; CYBERDUDEBIVASH SENTINEL APEX</title>
-<meta name="description" content="Plug & Play SOC integration guides for Microsoft Sentinel, Splunk, IBM QRadar, and Elastic SIEM. Enterprise-grade threat intelligence pipeline setup."/>
+<meta name="description" content="Step-by-step guides to load SENTINEL APEX threat intelligence into Microsoft Sentinel, Splunk, IBM QRadar, Elastic and MISP."/>
 <style>
 :root{--bg:#0a0d14;--bg2:#0f1420;--bg3:#141927;--card:#1a2035;--border:#1e2d45;--border2:#263552;--accent:#00d4ff;--green:#00ff88;--yellow:#ffcc00;--red:#ff4455;--purple:#9966ff;--orange:#ff8800;--text:#e8edf5;--text2:#8899aa;--text3:#94a3b8;--radius:8px;--font:'SF Mono','Fira Code','Consolas',monospace;}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -117,15 +117,15 @@ a{color:var(--accent);}
 <!-- Hero -->
 <div class="hero">
   <div class="hero-eyebrow">Enterprise SOC Integration</div>
-  <h1 class="hero-title">Plug & Play Threat Intelligence<br/>for Your SIEM in Minutes</h1>
-  <div class="hero-sub">Push CYBERDUDEBIVASH SENTINEL APEX threat intelligence directly into Microsoft Sentinel, Splunk, IBM QRadar, and Elastic SIEM &mdash; no custom parsers, no engineering overhead.</div>
+  <h1 class="hero-title">Threat Intelligence<br/>for Your SIEM</h1>
+  <div class="hero-sub">Your system fetches our export on its own schedule and loads the result. Step-by-step guides for Microsoft Sentinel, Splunk, IBM QRadar, Elastic and MISP.</div>
   <div class="hero-badges">
     <div class="platform-badge"><span class="dot"></span> Microsoft Sentinel</div>
     <div class="platform-badge"><span class="dot"></span> Splunk Enterprise</div>
     <div class="platform-badge"><span class="dot"></span> IBM QRadar</div>
     <div class="platform-badge"><span class="dot"></span> Elastic SIEM</div>
     <div class="platform-badge"><span class="dot"></span> MISP</div>
-    <div class="platform-badge"><span class="dot"></span> TheHive</div>
+    <div class="platform-badge"><span class="dot"></span> TAXII 2.1 clients</div>
   </div>
   <a href="upgrade.html?plan=enterprise&feature=soc" class="btn btn-primary">Activate Enterprise SOC &mdash; $499/mo</a>
   &nbsp;<a href="contact-enterprise.html" class="btn btn-ghost">Talk to Sales</a>
@@ -135,21 +135,21 @@ a{color:var(--accent);}
 
   <!-- Platform Selector -->
   <div class="section-title">Choose Your SIEM Platform</div>
-  <div class="section-sub">Click a platform to view the step-by-step integration guide</div>
+  <div class="section-sub">Click a platform to read its guide. Keep your API key in the environment variable <code>SENTINEL_API_KEY</code>. These are exports in standard formats, not vendor-certified connectors.</div>
 
   <div class="int-grid">
     <div class="int-card active" onclick="showGuide('sentinel')">
       <div class="int-logo">🔵</div>
       <div class="int-name">Microsoft Sentinel</div>
-      <div class="int-desc">Azure Log Analytics workspace. Custom log ingestion via REST API + Data Collection Rules.</div>
+      <div class="int-desc">Indicators as a CSV file for the file import of Sentinel.</div>
       <div class="int-meta">
-        <span class="tag">Azure</span><span class="tag">Log Analytics</span><span class="tag tag-ent">Enterprise</span>
+        <span class="tag">CSV</span><span class="tag">Indicators</span><span class="tag tag-ent">Enterprise</span>
       </div>
     </div>
     <div class="int-card" onclick="showGuide('splunk')">
       <div class="int-logo">🟠</div>
       <div class="int-name">Splunk Enterprise / Cloud</div>
-      <div class="int-desc">HTTP Event Collector (HEC). Structured JSON events in Splunk format &mdash; search & alert immediately.</div>
+      <div class="int-desc">JSON events for your HTTP Event Collector (HEC), or a CSV lookup table.</div>
       <div class="int-meta">
         <span class="tag">HEC</span><span class="tag">JSON</span><span class="tag tag-ent">Enterprise</span>
       </div>
@@ -157,31 +157,31 @@ a{color:var(--accent);}
     <div class="int-card" onclick="showGuide('qradar')">
       <div class="int-logo">🟣</div>
       <div class="int-name">IBM QRadar</div>
-      <div class="int-desc">LEEF 2.0 syslog format. Reference Data Sets for IOC import + custom DSM for event parsing.</div>
+      <div class="int-desc">Reference sets for IPs, domains, hashes and URLs.</div>
       <div class="int-meta">
-        <span class="tag">LEEF 2.0</span><span class="tag">Syslog</span><span class="tag tag-ent">Enterprise</span>
+        <span class="tag">JSON</span><span class="tag">Reference sets</span><span class="tag tag-ent">Enterprise</span>
       </div>
     </div>
     <div class="int-card" onclick="showGuide('elastic')">
       <div class="int-logo">🟡</div>
       <div class="int-name">Elastic SIEM / Security</div>
-      <div class="int-desc">Filebeat pipeline or direct Elasticsearch index. ECS-compatible JSON for seamless field mapping.</div>
+      <div class="int-desc">Read the feed into your own index. CSV indicators and Sigma rules as well.</div>
       <div class="int-meta">
-        <span class="tag">Filebeat</span><span class="tag">ECS</span><span class="tag">Pro+</span>
+        <span class="tag">JSON</span><span class="tag">Sigma</span><span class="tag">Pro+</span>
       </div>
     </div>
     <div class="int-card" onclick="showGuide('misp')">
       <div class="int-logo">🔴</div>
       <div class="int-name">MISP Threat Sharing</div>
-      <div class="int-desc">Native MISP JSON export. Push IOCs and attributes directly into your MISP instance.</div>
+      <div class="int-desc">Advisories as MISP events with their indicators.</div>
       <div class="int-meta">
         <span class="tag">MISP JSON</span><span class="tag">IOC</span><span class="tag tag-ent">Enterprise</span>
       </div>
     </div>
     <div class="int-card" onclick="showGuide('generic')">
       <div class="int-logo">⚙️</div>
-      <div class="int-name">Generic Webhook / REST</div>
-      <div class="int-desc">Any platform supporting inbound webhooks or REST polling. STIX 2.1 or raw JSON.</div>
+      <div class="int-name">REST, TAXII, Webhook</div>
+      <div class="int-desc">For any platform that can fetch JSON, CSV or STIX 2.1.</div>
       <div class="int-meta">
         <span class="tag">REST</span><span class="tag">STIX 2.1</span><span class="tag">Pro+</span>
       </div>
@@ -189,301 +189,256 @@ a{color:var(--accent);}
   </div>
 
   <!-- Guide Panels -->
-
-  <!-- Microsoft Sentinel -->
   <div class="guide-panel" id="guide-sentinel">
     <div class="guide-header">
       <div class="guide-logo">🔵</div>
       <div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-          <div class="guide-title">Microsoft Sentinel Integration</div>
-          <span class="guide-badge">Enterprise Required</span>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap;">
+          <div class="guide-title">Microsoft Sentinel</div>
+          <span class="guide-badge">Enterprise or MSSP</span>
         </div>
-        <div class="guide-sub">Push CYBERDUDEBIVASH SENTINEL APEX advisories to your Azure Log Analytics workspace as a custom log type <code>SentinelApexThreatIntel_CL</code>. Advisories appear in Sentinel within 60 seconds of new intel being processed.</div>
+        <div class="guide-sub">Download the indicators as CSV and load them with the file import of Sentinel. The built-in TAXII connector of Sentinel signs in with user name and password, which our TAXII server does not support.</div>
       </div>
     </div>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
         <div class="step-body">
-          <div class="step-title">Get your Enterprise API Key</div>
-          <div class="step-desc">You need an Enterprise-tier API key to register SIEM webhooks.</div>
-          <a href="upgrade.html?plan=enterprise" class="btn btn-primary btn-sm">Upgrade to Enterprise →</a>
-          &nbsp;<a href="api-key-manager.html" class="btn btn-ghost btn-sm">Manage Keys</a>
+          <div class="step-title">Download the indicators</div>
+          <div class="step-desc">Up to 2,000 advisories, at most 10 indicators from each.</div>
+          <div class="code-block">
+            <button class="copy-float" onclick="copyCode(this)">Copy</button>
+            <pre>curl -fsS -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/siem/sentinel?limit=2000" \
+  -o sentinel_indicators.csv</pre>
+          </div>
         </div>
       </div>
       <div class="step">
         <div class="step-num">2</div>
         <div class="step-body">
-          <div class="step-title">Register the Sentinel Webhook</div>
-          <div class="step-desc">Call the CYBERDUDEBIVASH SENTINEL APEX webhook registration endpoint with your Log Analytics workspace URL and Sentinel format.</div>
-          <div class="code-block">
-            <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>curl -X POST https://intel.cyberdudebivash.com/api/webhooks/siem \
-  -H "Authorization: Bearer YOUR_ENTERPRISE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "url": "https://YOUR_WORKSPACE_ID.ods.opinsights.azure.com/api/logs?api-version=2016-04-01",
-    "format": "sentinel",
-    "filter_severity": "HIGH",
-    "secret": "YOUR_LOG_ANALYTICS_WORKSPACE_KEY"
-  }'</pre>
-          </div>
-          <div class="info-note">ℹ Replace <code>YOUR_WORKSPACE_ID</code> and <code>YOUR_LOG_ANALYTICS_WORKSPACE_KEY</code> from Azure Portal → Log Analytics Workspace → Agents → Workspace ID / Primary Key.</div>
+          <div class="step-title">Import the file</div>
+          <div class="step-desc">In Microsoft Sentinel, open Threat intelligence and choose to import from a file. Download the CSV template there, and map our columns to it.</div>
+          <div class="info-note">ℹ Our columns: IndicatorType, Value, ConfidenceScore, Severity, Description, ThreatType, Tags, ExpirationDateTime, Action, TlpLevel.</div>
         </div>
       </div>
       <div class="step">
         <div class="step-num">3</div>
         <div class="step-body">
-          <div class="step-title">Verify Intel Arriving in Sentinel</div>
-          <div class="step-desc">Open Azure Portal → Microsoft Sentinel → Logs and run this KQL query:</div>
-          <div class="code-block">
-            <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>SentinelApexThreatIntel_CL
-| where TimeGenerated > ago(1h)
-| project TimeGenerated, ThreatTitle_s, Severity_s, RiskScore_d, ActorTag_s, KevPresent_b
-| order by RiskScore_d desc</pre>
-          </div>
-          <div class="success-note">✓ If rows appear, your integration is live. CYBERDUDEBIVASH SENTINEL APEX pushes new advisories every 15 minutes via cron.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">4</div>
-        <div class="step-body">
-          <div class="step-title">Create Sentinel Analytics Rule</div>
-          <div class="step-desc">Automatically generate incidents for CRITICAL threats:</div>
-          <div class="code-block">
-            <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>// Sentinel Analytics Rule &mdash; SENTINEL APEX Critical Threat Alert
-SentinelApexThreatIntel_CL
-| where Severity_s == "CRITICAL" or RiskScore_d >= 8.0
-| where KevPresent_b == true or ExploitAvailable_b == true
-| extend AlertName = strcat("CRITICAL THREAT: ", ThreatTitle_s)
-| project AlertName, ThreatId_s, ActorTag_s, MitreTactics_s, RiskScore_d, ConfidenceScore_d
-| order by RiskScore_d desc</pre>
-          </div>
-          <div class="info-note">ℹ Rule type: <strong>Scheduled</strong> &middot; Frequency: <strong>15 minutes</strong> &middot; Lookback: <strong>30 minutes</strong></div>
+          <div class="step-title">Check the result</div>
+          <div class="step-desc">Filter the indicators by the source name that you gave the import. Then switch on the Sentinel analytics rules that match indicators with your logs, and test them first.</div>
+          
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Splunk -->
   <div class="guide-panel" id="guide-splunk" style="display:none;">
     <div class="guide-header">
       <div class="guide-logo">🟠</div>
       <div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-          <div class="guide-title">Splunk Enterprise / Cloud Integration</div>
-          <span class="guide-badge">Enterprise Required</span>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap;">
+          <div class="guide-title">Splunk Enterprise / Cloud</div>
+          <span class="guide-badge">Enterprise or MSSP</span>
         </div>
-        <div class="guide-sub">CYBERDUDEBIVASH SENTINEL APEX delivers events via Splunk HTTP Event Collector (HEC) in native Splunk JSON format. Events are indexed in <code>threat_intel</code> with sourcetype <code>cyberdude:sentinel:advisory</code>.</div>
+        <div class="guide-sub">Fetch the advisories as events and send them to your own HTTP Event Collector (HEC). With PRO you can use the CSV lookup table instead.</div>
       </div>
     </div>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
         <div class="step-body">
-          <div class="step-title">Enable HTTP Event Collector in Splunk</div>
-          <div class="step-desc">Navigate to Settings → Data Inputs → HTTP Event Collector → Global Settings. Enable HEC and note your HEC token.</div>
-          <div class="note">⚠ Create a dedicated HEC token for CYBERDUDEBIVASH SENTINEL APEX. Set index to <code>threat_intel</code> and sourcetype to <code>cyberdude:sentinel:advisory</code>.</div>
+          <div class="step-title">Create a HEC token</div>
+          <div class="step-desc">In Splunk, open Settings, Data inputs, HTTP Event Collector. Create a token that may write to an index named <code>threat_intel</code>.</div>
+          
         </div>
       </div>
       <div class="step">
         <div class="step-num">2</div>
         <div class="step-body">
-          <div class="step-title">Register the Splunk Webhook</div>
+          <div class="step-title">Fetch the events and send them</div>
+          <div class="step-desc">Run this on your own schedule. Each run fetches the current advisories, at most 500.</div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>curl -X POST https://intel.cyberdudebivash.com/api/webhooks/siem \
-  -H "Authorization: Bearer YOUR_ENTERPRISE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "url": "https://YOUR_SPLUNK_HOST:8088/services/collector/event",
-    "format": "splunk",
-    "filter_severity": "HIGH",
-    "secret": "Splunk YOUR_HEC_TOKEN"
-  }'</pre>
+            <pre>curl -fsS -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/siem/splunk?limit=500" \
+  -o events.ndjson
+curl -fsS -H "Authorization: Splunk $SPLUNK_HEC_TOKEN" \
+  --data-binary @events.ndjson \
+  "https://splunk.yourdomain.com:8088/services/collector/event"</pre>
           </div>
         </div>
       </div>
       <div class="step">
         <div class="step-num">3</div>
         <div class="step-body">
-          <div class="step-title">Verify in Splunk Search</div>
+          <div class="step-title">Check the events</div>
+          <div class="step-desc">The same advisory can arrive more than once, so remove duplicates by its id.</div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>index=threat_intel sourcetype="cyberdude:sentinel:advisory"
-| eval risk=round(event.risk_score,1)
-| sort -risk
-| table _time, event.title, event.severity, risk, event.actor, event.kev, event.ioc_count</pre>
+            <pre>index=threat_intel sourcetype="sentinel:apex:threat_intel"
+| dedup id
+| sort - risk_score
+| table _time title severity risk_score kev_present actor ioc_count</pre>
           </div>
-          <div class="success-note">✓ Events arriving with sourcetype <code>cyberdude:sentinel:advisory</code> confirm successful integration.</div>
         </div>
       </div>
       <div class="step">
         <div class="step-num">4</div>
         <div class="step-body">
-          <div class="step-title">Create Splunk Alert</div>
-          <div class="step-desc">Set up a real-time alert for CRITICAL threats in ESCU (Enterprise Security Content Updates):</div>
+          <div class="step-title">Lookup table instead (PRO+)</div>
+          <div class="step-desc"></div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>index=threat_intel sourcetype="cyberdude:sentinel:advisory"
-| where event.severity="CRITICAL" OR event.risk_score>=8
-| eval urgency=case(event.kev="true","IMMEDIATE",event.risk_score>=9,"CRITICAL",1=1,"HIGH")
-| table _time, event.title, urgency, event.actor, event.ioc_count, event.mitre_tactics
-| sort -event.risk_score</pre>
+            <pre>curl -fsS -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/v1/export/splunk.csv" \
+  -o sentinel_apex_lookup.csv</pre>
           </div>
-          <div class="info-note">ℹ Alert type: <strong>Real-time</strong> &middot; Trigger: <strong>Per result</strong> &middot; Action: <strong>Create notable event / PagerDuty / Slack</strong></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- IBM QRadar -->
   <div class="guide-panel" id="guide-qradar" style="display:none;">
     <div class="guide-header">
       <div class="guide-logo">🟣</div>
       <div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-          <div class="guide-title">IBM QRadar Integration</div>
-          <span class="guide-badge">Enterprise Required</span>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap;">
+          <div class="guide-title">IBM QRadar</div>
+          <span class="guide-badge">Enterprise or MSSP</span>
         </div>
-        <div class="guide-sub">CYBERDUDEBIVASH SENTINEL APEX pushes advisories in LEEF 2.0 syslog format. QRadar parses events automatically using the CYBERDUDEBIVASH SENTINEL APEX DSM.</div>
+        <div class="guide-sub">One JSON file holds four reference sets: malicious IPs, domains, file hashes and URLs. Your script loads them through the QRadar API.</div>
       </div>
     </div>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
         <div class="step-body">
-          <div class="step-title">Configure QRadar Log Source</div>
-          <div class="step-desc">In QRadar Console: Admin → Log Sources → Add. Set type to <strong>Universal DSM</strong>. Note the syslog listener port (default: 514/UDP or 6514/TCP).</div>
-          <div class="note">⚠ For production use TCP/6514 (TLS). Open firewall from CYBERDUDEBIVASH SENTINEL APEX Worker IPs to your QRadar Console.</div>
+          <div class="step-title">Create the reference sets</div>
+          <div class="step-desc">In QRadar, create four reference sets with the names below: type IP for the first, alphanumeric for the others.</div>
+          <div class="code-block">
+            <button class="copy-float" onclick="copyCode(this)">Copy</button>
+            <pre>SENTINEL-APEX-MALICIOUS-IPs
+SENTINEL-APEX-MALICIOUS-DOMAINS
+SENTINEL-APEX-MALWARE-HASHES
+SENTINEL-APEX-MALICIOUS-URLS</pre>
+          </div>
         </div>
       </div>
       <div class="step">
         <div class="step-num">2</div>
         <div class="step-body">
-          <div class="step-title">Register QRadar Webhook</div>
+          <div class="step-title">Download and load</div>
+          <div class="step-desc">The example uses <code>jq</code> and a QRadar authorized service token. A set can be empty when the current feed holds no indicators of that kind.</div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>curl -X POST https://intel.cyberdudebivash.com/api/webhooks/siem \
-  -H "Authorization: Bearer YOUR_ENTERPRISE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "url": "https://YOUR_QRADAR_HOST:443/api/reference_data/sets/sentinel_apex_iocs",
-    "format": "qradar",
-    "filter_severity": "HIGH"
-  }'</pre>
+            <pre>curl -fsS -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/siem/qradar" \
+  -o qradar_reference_sets.json
+for SET in IPs DOMAINS URLS; do
+  NAME="SENTINEL-APEX-MALICIOUS-$SET"
+  jq --arg n "$NAME" '.reference_sets[$n].elements' qradar_reference_sets.json |
+    curl -fsS -X POST -H "SEC: $QRADAR_TOKEN" -H "Content-Type: application/json" \
+      --data @- "https://qradar.yourdomain.com/api/reference_data/sets/bulk_load/$NAME"
+done</pre>
           </div>
         </div>
       </div>
       <div class="step">
         <div class="step-num">3</div>
         <div class="step-body">
-          <div class="step-title">Sample LEEF 2.0 Event Format</div>
-          <div class="step-desc">Events pushed by CYBERDUDEBIVASH SENTINEL APEX look like this in QRadar:</div>
-          <div class="code-block">
-            <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>LEEF:2.0|CYBERDUDEBIVASH|SENTINEL-APEX|143.0.0|ThreatIntel|
-  devTime=2026-05-03T12:00:00Z	devTimeFormat=ISO 8601	cat=ThreatIntel
-  sev=9.2	ThreatTitle=Critical RCE in Apache Struts	Severity=CRITICAL
-  ActorTag=APT28::H::IOC-12::TTP-8	IocCount=12	KevPresent=true
-  ConfidenceScore=91	FeedSource=NVD-KEV	GatewayVersion=SENTINEL-APEX/143.0.0</pre>
-          </div>
-          <div class="success-note">✓ QRadar auto-maps LEEF fields to offense rules. Review Offenses tab after first push.</div>
+          <div class="step-title">Load the hashes too</div>
+          <div class="step-desc">Run the same command with the name <code>SENTINEL-APEX-MALWARE-HASHES</code>. Then use the sets in your own rules, and test each rule first.</div>
+          
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Elastic -->
   <div class="guide-panel" id="guide-elastic" style="display:none;">
     <div class="guide-header">
       <div class="guide-logo">🟡</div>
       <div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-          <div class="guide-title">Elastic SIEM / Security Integration</div>
-          <span class="guide-badge">Pro+</span>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap;">
+          <div class="guide-title">Elastic Security</div>
+          <span class="guide-badge">PRO+</span>
         </div>
-        <div class="guide-sub">Poll the CYBERDUDEBIVASH SENTINEL APEX feed API and ingest directly into an Elasticsearch index using Filebeat or a Python ingestor. ECS-compatible JSON structure for native Elastic Security field mapping.</div>
+        <div class="guide-sub">There is no export made only for Elastic. Read the feed with a short script and store it in your own index.</div>
       </div>
     </div>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
         <div class="step-body">
-          <div class="step-title">Polling Script (Python)</div>
-          <div class="step-desc">Run this on a scheduled cron every 15 minutes to ingest new advisories:</div>
+          <div class="step-title">Read the feed with Python</div>
+          <div class="step-desc">Run it on your own schedule. The advisory id is the document id, so a second run updates the same documents.</div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>import requests, json
+            <pre>import os, requests
 from elasticsearch import Elasticsearch
 
-APEX_API = "https://intel.cyberdudebivash.com"
-APEX_KEY  = "YOUR_PRO_OR_ENT_KEY"
-ES_HOST   = "https://your-elastic-host:9200"
-ES_INDEX  = "sentinel-apex-threat-intel"
-ES_API_KEY= "YOUR_ELASTIC_API_KEY"
-
-es   = Elasticsearch(ES_HOST, api_key=ES_API_KEY, verify_certs=True)
-feed = requests.get(f"{APEX_API}/api/feed",
-         headers={"Authorization": f"Bearer {APEX_KEY}"},
-         params={"limit": 500}).json()
-
-for item in feed.get("advisories", []):
-    doc = {
-        "@timestamp": item.get("processed_at"),
-        "threat.indicator.type":  item.get("type", "unknown"),
-        "threat.tactic.name":     item.get("mitre_tactics", []),
-        "vulnerability.id":       item.get("cve_id"),
-        "vulnerability.score.base": item.get("cvss_score"),
-        "event.severity":         item.get("risk_score", 0),
-        "event.category":         "threat",
-        "sentinel_apex": item,
-    }
-    es.index(index=ES_INDEX, id=item["id"], body=doc)
-
-print(f"Indexed {len(feed.get('advisories',[]))} advisories")</pre>
+es = Elasticsearch(os.environ["ELASTIC_URL"], api_key=os.environ["ELASTIC_API_KEY"])
+answer = requests.get(
+    "https://intel.cyberdudebivash.com/api/feed",
+    headers={"X-API-Key": os.environ["SENTINEL_API_KEY"]},
+    timeout=30,
+)
+answer.raise_for_status()
+items = answer.json()["items"]
+for item in items:
+    es.index(index="sentinel-apex", id=item["id"], document={
+        "@timestamp": item.get("published_at"),
+        "vulnerability": {"id": item.get("cve_ids") or []},
+        "sentinel_apex": {k: item.get(k) for k in
+            ("title", "severity", "risk_score", "kev_present", "source")},
+    })
+print(len(items), "advisories stored")</pre>
           </div>
         </div>
       </div>
       <div class="step">
         <div class="step-num">2</div>
         <div class="step-body">
-          <div class="step-title">Create Kibana Detection Rule</div>
-          <div class="step-desc">In Elastic Security → Detections → Create rule → Custom query:</div>
+          <div class="step-title">Find the most urgent advisories</div>
+          <div class="step-desc">A search in Kibana for critical advisories on the CISA KEV list:</div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>sentinel_apex.severity: "CRITICAL" AND sentinel_apex.kev_present: true</pre>
+            <pre>sentinel_apex.severity: "CRITICAL" and sentinel_apex.kev_present: true</pre>
           </div>
-          <div class="info-note">ℹ Set rule schedule to every 15 minutes, severity: Critical, actions: PagerDuty / Slack / webhook.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">Add indicators and rules</div>
+          <div class="step-desc">Load the indicators from <code>/api/export/csv</code>, and convert the Sigma rules from <code>/api/sigma/bulk</code> for Elastic. The steps are in the <a href="/onboarding.html">onboarding guide</a>.</div>
+          
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MISP -->
   <div class="guide-panel" id="guide-misp" style="display:none;">
     <div class="guide-header">
       <div class="guide-logo">🔴</div>
       <div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-          <div class="guide-title">MISP Threat Sharing Platform</div>
-          <span class="guide-badge">Enterprise Required</span>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap;">
+          <div class="guide-title">MISP</div>
+          <span class="guide-badge">Enterprise or MSSP</span>
         </div>
-        <div class="guide-sub">Export CYBERDUDEBIVASH SENTINEL APEX IOCs and advisories directly into MISP as events and attributes. Uses the native MISP JSON format via GET /api/export/misp.</div>
+        <div class="guide-sub">Download the current advisories as MISP events with their indicators and CVEs.</div>
       </div>
     </div>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
         <div class="step-body">
-          <div class="step-title">Fetch MISP JSON Export</div>
+          <div class="step-title">Download the events</div>
+          <div class="step-desc">At most 200 events. The filter <code>severity</code> takes CRITICAL, HIGH, MEDIUM or LOW.</div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>curl -H "Authorization: Bearer YOUR_ENTERPRISE_KEY" \
-  "https://intel.cyberdudebivash.com/api/export/misp?limit=100&since=24h" \
+            <pre>curl -fsS -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/misp/export?limit=200&amp;severity=CRITICAL" \
   -o sentinel_apex_misp.json</pre>
           </div>
         </div>
@@ -491,72 +446,91 @@ print(f"Indexed {len(feed.get('advisories',[]))} advisories")</pre>
       <div class="step">
         <div class="step-num">2</div>
         <div class="step-body">
-          <div class="step-title">Import into MISP via API</div>
+          <div class="step-title">Add them to your MISP</div>
+          <div class="step-desc">The export holds a list, and MISP takes one event per call. The example lets your MISP give each event its own id and organisation.</div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>curl -X POST https://YOUR_MISP_HOST/events/add \
-  -H "Authorization: YOUR_MISP_API_KEY" \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json" \
-  --data @sentinel_apex_misp.json</pre>
+            <pre>jq -c '.response[] | del(.Event.uuid, .Event.Org, .Event.Orgc, .Event._apex_meta)
+  | .Event.Attribute |= map(del(.uuid))' sentinel_apex_misp.json |
+while IFS= read -r EVENT; do
+  printf '%s' "$EVENT" | curl -fsS -X POST \
+    -H "Authorization: $MISP_API_KEY" \
+    -H "Content-Type: application/json" -H "Accept: application/json" \
+    --data @- "https://misp.yourdomain.com/events/add"
+done</pre>
           </div>
-          <div class="success-note">✓ MISP events created with CYBERDUDEBIVASH SENTINEL APEX source tag and full IOC attribute set.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">Before you repeat it</div>
+          <div class="step-desc">A second run creates the events again, because each one gets a new id. Test with a small limit first.</div>
+          
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Generic -->
   <div class="guide-panel" id="guide-generic" style="display:none;">
     <div class="guide-header">
       <div class="guide-logo">⚙️</div>
       <div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-          <div class="guide-title">Generic REST / Webhook Integration</div>
-          <span class="guide-badge">Pro+</span>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap;">
+          <div class="guide-title">REST, TAXII 2.1 and Webhook</div>
+          <span class="guide-badge">PRO+</span>
         </div>
-        <div class="guide-sub">Any platform supporting inbound webhooks, REST APIs, or STIX 2.1 feeds can integrate with CYBERDUDEBIVASH SENTINEL APEX using the raw JSON or STIX format.</div>
+        <div class="guide-sub">For any other platform: fetch the data on your own schedule. We send messages only for Cyber Watchdog matches, with the Enterprise and MSSP plans.</div>
       </div>
     </div>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
         <div class="step-body">
-          <div class="step-title">Poll the Feed API</div>
+          <div class="step-title">Fetch the data</div>
+          <div class="step-desc"></div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre># Get latest 100 advisories
-curl -H "Authorization: Bearer YOUR_API_KEY" \
-  "https://intel.cyberdudebivash.com/api/feed?limit=100&severity=HIGH,CRITICAL"
-
-# Get only CVEs
-curl -H "Authorization: Bearer YOUR_API_KEY" \
-  "https://intel.cyberdudebivash.com/api/cves?kev_only=true&min_epss=0.5"
-
-# Bulk CSV export (Pro+)
-curl -H "Authorization: Bearer YOUR_API_KEY" \
-  "https://intel.cyberdudebivash.com/api/export/csv?since=24h" \
-  -o threat_intel_$(date +%Y%m%d).csv</pre>
+            <pre># All current advisories (PRO+). The call has no filters.
+curl -fsS -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/feed" -o feed.json
+# Critical CVEs on the CISA KEV list
+curl -fsS -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/cves?kev_only=true&amp;severity=critical"
+# Indicators as CSV (PRO+)
+curl -fsS -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/export/csv?limit=1000" -o iocs.csv</pre>
           </div>
         </div>
       </div>
       <div class="step">
         <div class="step-num">2</div>
         <div class="step-body">
-          <div class="step-title">Register Push Webhook (Enterprise)</div>
+          <div class="step-title">Or connect a TAXII 2.1 client (PRO+)</div>
+          <div class="step-desc">Address <code>https://intel.cyberdudebivash.com/taxii/</code>, collection <code>sentinel-apex-main</code>. Sign in with the header <code>X-API-Key</code> or a Bearer token.</div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>curl -X POST https://intel.cyberdudebivash.com/api/webhooks/siem \
-  -H "Authorization: Bearer YOUR_ENTERPRISE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "url": "https://your-platform.com/webhook/threat-intel",
-    "format": "json",
-    "filter_severity": "HIGH",
-    "secret": "your-hmac-signing-secret"
-  }'</pre>
+            <pre>curl -fsS -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/taxii/collections/sentinel-apex-main/objects/" \
+  -o objects.json</pre>
           </div>
-          <div class="info-note">ℹ Payload signature: CYBERDUDEBIVASH SENTINEL APEX sends <code>X-APEX-Signature: sha256=HMAC_HEX</code> for webhook verification.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">Get a message for new matches (Enterprise and MSSP)</div>
+          <div class="step-desc">Create a watch in <a href="/cyber-watchdog.html">Cyber Watchdog</a>, then add your HTTPS address. The answer shows the signing secret once, so store it. We send nothing until the address is verified.</div>
+          <div class="code-block">
+            <button class="copy-float" onclick="copyCode(this)">Copy</button>
+            <pre>curl -fsS -X POST -H "X-API-Key: $SENTINEL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://soc.yourdomain.com/watchdog"}' \
+  https://intel.cyberdudebivash.com/api/watchdog/destinations
+# Verify it with the destination id from the answer
+curl -fsS -X POST -H "X-API-Key: $SENTINEL_API_KEY" \
+  "https://intel.cyberdudebivash.com/api/watchdog/destinations/verify?id=DESTINATION_ID"</pre>
+          </div><div class="info-note">ℹ Check every message: HMAC-SHA256 over the timestamp, a dot and the raw body, in the header <code>X-CDB-Watchdog-Signature</code>.</div>
         </div>
       </div>
     </div>
@@ -564,7 +538,7 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \
 
   <!-- API Reference -->
   <div class="section-title" style="margin-top:48px;">API Endpoint Reference</div>
-  <div class="section-sub">All SOC-relevant endpoints. Full reference at <a href="api-docs.html">api-docs.html</a></div>
+  <div class="section-sub">The calls that a SOC needs most. Full reference at <a href="api-docs.html">api-docs.html</a></div>
 
   <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:40px;">
     <div class="tabs" style="padding:0 16px;margin:0;background:var(--bg3);">
@@ -579,12 +553,12 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \
         <table class="api-table">
           <thead><tr><th>Method</th><th>Endpoint</th><th>Tier</th><th>Description</th></tr></thead>
           <tbody>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/v1/intel/top10.json</td><td>Free</td><td>Public top ten, no auth</td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/feed</td><td>Free+</td><td>Full intel feed. Params: limit, severity, since, page</td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/cves</td><td>Free+</td><td>CVE deep-dive. Params: kev_only, min_epss, severity</td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/actors</td><td>Pro+</td><td>Threat actor profiles and campaign attribution</td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/search</td><td>Pro+</td><td>Full-text + field search across all advisories</td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/alerts</td><td>Pro+</td><td>Real-time threat alert stream</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/v1/intel/top10.json</td><td>No key</td><td>The top ten advisories</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/feed</td><td>PRO+</td><td>All current advisories. No filters</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/cves</td><td>No key</td><td>CVEs. Params: cve_id, severity, kev_only, limit, page</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/actors</td><td>PRO+</td><td>Actors named in the current feed. Params: actor_id, since, limit</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/search</td><td>PRO+</td><td>Search the advisories. Params: q, severity, type, actor, cve, since, limit, page</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/v1/investigation/item</td><td>PRO+</td><td>One advisory with evidence, timeline and guidance. Param: id</td></tr>
           </tbody>
         </table>
       </div>
@@ -594,8 +568,12 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \
           <thead><tr><th>Method</th><th>Endpoint</th><th>Tier</th><th>Description</th></tr></thead>
           <tbody>
             <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/export/csv</td><td>Pro+</td><td>IOC bulk CSV. Params: since, types, limit</td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/export/misp</td><td>Enterprise</td><td>Native MISP JSON format export</td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/stix/:id</td><td>Enterprise</td><td>Full STIX 2.1 bundle by advisory ID</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/misp/export</td><td>Enterprise</td><td>MISP events as JSON. Params: severity, limit</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/siem/splunk</td><td>Enterprise</td><td>Events for the Splunk HTTP Event Collector</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/siem/sentinel</td><td>Enterprise</td><td>Indicators as CSV for Microsoft Sentinel</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/siem/qradar</td><td>Enterprise</td><td>Reference sets for IBM QRadar</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/v1/export/taxii.json</td><td>PRO+</td><td>One STIX 2.1 bundle (without a key: a short sample)</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/sigma/bulk</td><td>PRO+</td><td>Sigma detection rules. Params: format, severity</td></tr>
             <tr><td><span class="method m-post">POST</span></td><td class="endpoint-path">/api/reports/premium</td><td>Pro+</td><td>Generate a premium intelligence report (included with Pro and above)</td></tr>
             <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/reports/list</td><td>Pro+</td><td>List generated reports</td></tr>
             <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/reports/:id</td><td>Pro+</td><td>One of your reports (JSON)</td></tr>
@@ -609,10 +587,10 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \
         <table class="api-table">
           <thead><tr><th>Method</th><th>Endpoint</th><th>Tier</th><th>Description</th></tr></thead>
           <tbody>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/webhooks/siem</td><td>Enterprise</td><td>List registered webhooks + format docs</td></tr>
-            <tr><td><span class="method m-post">POST</span></td><td class="endpoint-path">/api/webhooks/siem</td><td>Enterprise</td><td>Register SIEM webhook. Body: url, format, filter_severity, secret</td></tr>
-            <tr><td><span class="method m-post">POST</span></td><td class="endpoint-path">/api/dark-web/scan</td><td>Unavailable</td><td>Temporarily disabled pending licensed provider integration &mdash; returns 503</td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/leak-check</td><td>Unavailable</td><td>Temporarily disabled pending licensed provider integration &mdash; returns 503</td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td class="endpoint-path">/api/watchdog/watches</td><td>PRO+</td><td>Create a watch</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/watchdog/events</td><td>PRO+</td><td>Read the matches of your watches</td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td class="endpoint-path">/api/watchdog/destinations</td><td>Enterprise</td><td>Add your webhook address</td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td class="endpoint-path">/api/watchdog/destinations/verify</td><td>Enterprise</td><td>Verify the address. Param: id</td></tr>
           </tbody>
         </table>
       </div>
@@ -621,11 +599,9 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \
         <table class="api-table">
           <thead><tr><th>Method</th><th>Endpoint</th><th>Tier</th><th>Description</th></tr></thead>
           <tbody>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/health</td><td>Public</td><td>Platform health + component status</td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/version</td><td>Public</td><td>Platform version and build info</td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/ai/heatmap</td><td>Public</td><td>MITRE ATT&CK heatmap data</td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/account/usage</td><td>Free+</td><td>Per-key usage analytics and quota</td></tr>
-            <tr><td><span class="method m-post">POST</span></td><td class="endpoint-path">/api/auth/token</td><td>Public</td><td>Exchange API key for JWT</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/health</td><td>No key</td><td>Platform health</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/auth/validate</td><td>Any key</td><td>Checks a key and shows its plan</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint-path">/api/account/usage</td><td>PRO+</td><td>Your daily quota: used and remaining calls</td></tr>
           </tbody>
         </table>
       </div>
@@ -634,8 +610,8 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \
 
   <!-- CTA -->
   <div class="cta-bar">
-    <div class="cta-title">Ready to activate enterprise-grade threat intelligence?</div>
-    <div class="cta-sub">Push CRITICAL threats to your SIEM within seconds. Zero engineering overhead. Plug & play.</div>
+    <div class="cta-title">Ready to connect your SIEM?</div>
+    <div class="cta-sub">The SIEM exports for Splunk events, Sentinel, QRadar and MISP need the Enterprise or MSSP plan.</div>
     <div class="cta-buttons">
       <a href="upgrade.html?plan=enterprise&feature=soc" class="btn btn-primary">Start Enterprise &mdash; $499/mo</a>
       <a href="api-key-manager.html" class="btn btn-ghost">Manage API Keys</a>

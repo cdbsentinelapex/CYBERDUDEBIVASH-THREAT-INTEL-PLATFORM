@@ -193,7 +193,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
         <div class="abox abox-siem"><div class="abox-label">TIP</div><div class="abox-title">MISP / OpenCTI /<br/>Anomali ThreatStream</div></div>
         <div class="abox abox-siem"><div class="abox-label">EDR</div><div class="abox-title">CrowdStrike / SentinelOne<br/>(IOC export)</div></div>
         <div class="abox abox-siem"><div class="abox-label">FIREWALL</div><div class="abox-title">Palo Alto / Fortinet<br/>(IOC export)</div></div>
-        <div class="abox abox-mssp"><div class="abox-label">MSSP</div><div class="abox-title">White-Label<br/>Multi-Tenant Portal</div></div>
+        <div class="abox abox-mssp"><div class="abox-label">MSSP</div><div class="abox-title">Client Tenants<br/>(your MSSP key)</div></div>
       </div>
     </div>
 
@@ -217,32 +217,32 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
 
   <!-- MSSP MULTI-TENANT TOPOLOGY -->
   <div class="section-label">MSSP TOPOLOGY</div>
-  <h2 class="section-h2">MSSP White-Label Multi-Tenant Design</h2>
+  <h2 class="section-h2">MSSP Client Tenant Design</h2>
   <div class="arch-wrap" style="margin-bottom:56px;">
   <div class="arch">
     <div class="tier">
       <div class="tier-label">CYBERDUDEBIVASH SENTINEL APEX Core Platform</div>
       <div class="tier-row">
         <div class="abox abox-ai" style="flex:3;"><div class="abox-title">CYBERDUDEBIVASH SENTINEL APEX Enrichment + Delivery Engine<br/><span style="font-size:10px;font-weight:400;">intel.cyberdudebivash.com</span></div></div>
-        <div class="abox abox-api" style="flex:1;"><div class="abox-title">MSSP Partner API<br/>/api/v1/mssp/</div></div>
+        <div class="abox abox-api" style="flex:1;"><div class="abox-title">MSSP tenants API<br/>/api/mssp/tenants</div></div>
       </div>
     </div>
-    <div class="arrow-down">↓ Tenant isolation — hard boundary per MSSP ↓</div>
+    <div class="arrow-down">↓ Your MSSP key manages your own tenants ↓</div>
     <div class="tier">
       <div class="tier-label">MSSP Operator (Your Brand)</div>
       <div class="tier-row">
         <div class="abox abox-mssp" style="flex:2;"><div class="abox-label">MSSP PORTAL</div><div class="abox-title">Your brand and your client tenants</div></div>
-        <div class="abox abox-mssp"><div class="abox-label">MANAGEMENT</div><div class="abox-title">Tenant Management<br/>API + Dashboard</div></div>
+        <div class="abox abox-mssp"><div class="abox-label">MANAGEMENT</div><div class="abox-title">Create, read and<br/>revoke tenants</div></div>
         <div class="abox abox-mssp"><div class="abox-label">COMMISSION</div><div class="abox-title">Revenue Share<br/>Up to 25%</div></div>
       </div>
     </div>
-    <div class="arrow-down">↓ Per-tenant sub-keys · per-tenant webhooks ↓</div>
+    <div class="arrow-down">↓ Shared feed, filtered per request · watches per tenant ↓</div>
     <div class="tier">
       <div class="tier-label">MSSP Clients (Your Customers)</div>
       <div class="tier-row">
-        <div class="abox abox-siem"><div class="abox-label">CLIENT A</div><div class="abox-title">Enterprise SOC<br/>sub-key + webhook</div></div>
-        <div class="abox abox-siem"><div class="abox-label">CLIENT B</div><div class="abox-title">SMB Client<br/>PRO sub-key</div></div>
-        <div class="abox abox-siem"><div class="abox-label">CLIENT C</div><div class="abox-title">Financial Services<br/>Custom feed filter</div></div>
+        <div class="abox abox-siem"><div class="abox-label">CLIENT A</div><div class="abox-title">Enterprise SOC<br/>feed filter: severity</div></div>
+        <div class="abox abox-siem"><div class="abox-label">CLIENT B</div><div class="abox-title">SMB Client<br/>feed filter: critical</div></div>
+        <div class="abox abox-siem"><div class="abox-label">CLIENT C</div><div class="abox-title">Financial Services<br/>feed filter: industry</div></div>
         <div class="abox abox-siem" style="background:rgba(100,116,139,0.08);border-style:dashed;"><div class="abox-label">…</div><div class="abox-title">More tenants</div></div>
       </div>
     </div>
@@ -324,14 +324,14 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
       <tr><th>Platform</th><th>Integration Method</th><th>Data Format</th><th>Format available</th></tr>
     </thead>
     <tbody>
-      <tr><td>Microsoft Sentinel</td><td>Webhook push · KQL query import · TAXII 2.1</td><td>STIX 2.1 · KQL · JSON</td><td><span class="badge badge-live">YES</span></td></tr>
-      <tr><td>Splunk Enterprise / SIEM</td><td>Webhook push · REST API pull · Sigma rule import</td><td>Sigma · JSON · STIX 2.1</td><td><span class="badge badge-live">YES</span></td></tr>
-      <tr><td>IBM QRadar</td><td>TAXII 2.1 collection · REST API</td><td>STIX 2.1 · JSON</td><td><span class="badge badge-live">YES</span></td></tr>
-      <tr><td>MISP</td><td>STIX 2.1 import · TAXII 2.1 pull</td><td>STIX 2.1 · MISP format</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>Microsoft Sentinel</td><td>Indicator file import (Enterprise)</td><td>CSV</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>Splunk Enterprise / SIEM</td><td>REST API pull to your HEC (Enterprise) · CSV lookup · Sigma rules</td><td>JSON events · CSV · Sigma</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>IBM QRadar</td><td>Reference sets loaded by your script (Enterprise)</td><td>JSON</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>MISP</td><td>Event export (Enterprise) · STIX 2.1 bundle</td><td>MISP JSON · STIX 2.1</td><td><span class="badge badge-live">YES</span></td></tr>
       <tr><td>OpenCTI</td><td>STIX 2.1 bundle import · TAXII 2.1</td><td>STIX 2.1</td><td><span class="badge badge-live">YES</span></td></tr>
-      <tr><td>CrowdStrike Falcon</td><td>IOC export via REST API</td><td>JSON (IPs, hashes, domains)</td><td><span class="badge badge-live">YES</span></td></tr>
-      <tr><td>Palo Alto XSOAR</td><td>Webhook integration · custom playbook</td><td>JSON · STIX 2.1</td><td><span class="badge badge-live">YES</span></td></tr>
-      <tr><td>Elastic Security</td><td>Webhook · REST API · Sigma rules</td><td>Sigma (Elastic EQL) · JSON</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>CrowdStrike Falcon</td><td>Indicator export, loaded by your script</td><td>CSV (IPs, hashes, domains)</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>Palo Alto XSOAR</td><td>REST API pull in your own playbook</td><td>JSON · STIX 2.1</td><td><span class="badge badge-live">YES</span></td></tr>
+      <tr><td>Elastic Security</td><td>REST API pull · CSV indicators · Sigma rules</td><td>JSON · CSV · Sigma</td><td><span class="badge badge-live">YES</span></td></tr>
       <tr><td>Palo Alto Cortex XDR</td><td>IOC feed via REST API</td><td>JSON</td><td><span class="badge badge-road">ROADMAP</span></td></tr>
       <tr><td>ServiceNow VR</td><td>CVE / KEV data via REST API</td><td>JSON</td><td><span class="badge badge-road">ROADMAP</span></td></tr>
     </tbody>
@@ -380,7 +380,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 10px;}
   <!-- CTA -->
   <div class="cta-section">
     <h2>Ready to Integrate?</h2>
-    <p>Get PRO access. Full API access, STIX 2.1, TAXII 2.1, and Sigma rules — deploy to your SIEM in minutes.</p>
+    <p>Get PRO access. The full feed, STIX 2.1, TAXII 2.1 and Sigma rules through the API.</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
       <a href="/api-docs.html" class="btn-primary">API Documentation →</a>
       <a href="/upgrade.html?plan=pro" class="btn-outline">Get PRO Access</a>

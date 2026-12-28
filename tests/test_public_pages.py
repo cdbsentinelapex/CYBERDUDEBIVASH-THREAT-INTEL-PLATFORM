@@ -94,14 +94,35 @@ def test_documentation_names_only_calls_that_exist():
     workers = REPO / "workers"
     source = "".join(p.read_text(encoding="utf-8") for w in ("intel-gateway", "revenue-engine")
                      for p in (workers / w / "src").rglob("*.js") if "__tests__" not in p.parts)
-    for name in ("docs/index", "docs/quickstart", "docs/faq", "mssp", "mssp-partner-onboarding", "onboarding"):
+    for name in ("docs/index", "docs/quickstart", "docs/faq", "mssp", "mssp-partner-onboarding", "onboarding",
+                 "api-reference-card", "demo", "enterprise-use-cases", "platform-capabilities", "reference-architecture", "soc-integrations"):
         html = page(name)
-        calls = {c.split("TENANT_ID")[0].rstrip("/.") for c in re.findall(r"/api/[\w./-]+", html)}
+        calls = {c.split("TENANT_ID")[0].rstrip("/.") for c in re.findall(r"/api/[\w./-]+", html.replace("qradar.yourdomain.com/api/", ""))}
         assert not [c for c in calls if c not in source], name
         assert set(re.findall(r"/taxii/[\w./-]*", html)) <= {"/taxii/", "/taxii/collections/sentinel-apex-main/objects/"}, name
         assert not re.search(r"sentinel-apex-live|taxii/cdb-apex|SHA-256 hashes|7 days to allow|/api/feed\?", html), name
         for target, anchor in re.findall(r'href="/(api-docs|docs/index)\.html#([\w-]+)"', html):
             assert f'id="{anchor}"' in page(target), (name, anchor)
+
+
+#: Named on public pages before, and never served by the gateway (the usage meter still knows some of them, so the source search above passes).
+RETIRED = r"/api/webhooks/siem|/api/auth/token|/api/v1/(?:feed|latest|iocs|stix|bulk|tiers|onboard|mssp|ioc/feed)\b|/api/(?:alerts|version|stix)\b|/api/ai/heatmap"
+
+
+def test_product_pages_name_no_retired_call_and_no_unsupported_claim():
+    names = ("api-reference-card", "demo", "enterprise-use-cases", "platform-capabilities", "reference-architecture", "soc-integrations")
+    for name in names:
+        html = page(name)
+        assert not re.search(RETIRED, html), name
+        assert not re.search(r"Unlimited|sub-key|isolated API key|Gradient Boosting|auto-pushed|Plug & Play|production-deployed|IP Allowlisting|LEEF", html), name
+    siem = page("soc-integrations")
+    guides = re.findall(r"showGuide\('(\w+)'\)\"", siem)
+    assert len(guides) == 6 and all(f'id="guide-{g}"' in siem for g in guides) and siem.count('class="guide-panel"') == 6
+    demo = page("demo")
+    assert "sandbox-key" not in demo and "fetch('/api/v1/intel/top10.json'" in demo and "Static text: no request was sent" in demo
+    card = page("api-reference-card")
+    for tab in re.findall(r"switchTab\('(\w+)',this\)", card):
+        assert f'id="tab-{tab}"' in card, tab
 
 
 def test_onboarding_page_works_and_partner_page_matches_the_plan():
@@ -145,9 +166,9 @@ def package(tmp_path):
 
 
 def test_package_is_exact_and_detects_changes(package, tmp_path):
-    assert len(PP.NAMES) == 48 and set(PP.pins()) == {f for r in PP.RELEASES.values() for f in r["files"]}
+    assert len(PP.NAMES) == 49 and set(PP.pins()) == {f for r in PP.RELEASES.values() for f in r["files"]}
     routes = [r["pattern"] for r in PP.PAGES_CONFIG["routes"]]
-    assert len(routes) == len(set(routes)) == 100 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
+    assert len(routes) == len(set(routes)) == 102 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
     assert all(re.fullmatch(re.escape(PP.HOST) + r"/[\w/-]+(\.(html|css|js)\*)?", r) for r in routes)      # never a whole folder or the API
     (package / "pages" / "assets" / "kev.html").write_bytes(b"x")
     with pytest.raises(PP.ReleaseError):
@@ -210,7 +231,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=b6c08365-563f-454d-bc89-8cd610ec59bf; NEW=11111111-2222-3333-4444-555555555555
+OLD=30d31c7f-152a-4890-b32a-fed8172f8596; NEW=11111111-2222-3333-4444-555555555555
 case "$*" in
   *"status --name cdb-apex-public-pages"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
   *"versions upload"*) [ -n "$FAIL_UPLOAD" ] && exit 1; echo "Version ID: $NEW";;
