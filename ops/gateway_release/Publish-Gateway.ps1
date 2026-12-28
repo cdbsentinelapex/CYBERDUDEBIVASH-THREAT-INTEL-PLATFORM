@@ -2,10 +2,10 @@
 # Goes back to the current version by itself if a check fails. Uses no Git. Needs PowerShell 7, Python 3 and Node.js. See docs/ops/GATEWAY_RELEASE_20261226.md.
 # -CheckOnly stops before the upload. The last six parameters exist for the automated test.
 param(
-    [string]$Sha = '8adafe812d0a283290ff67c8159edf5c0cd1ab37',
-    [string]$Tree = 'ec314ae1f2e9c0071d4bf6cebb7e37c9f8f10562',
-    [string]$Bundle = '7c7722fab7ba2f87bd28f0338feca98ef5530c3417156ccb2d92b4c097087fc4',
-    [string]$ExpectedLive = 'eb799acc-e08b-4e18-9f0d-5a7558fef16d',
+    [string]$Sha = 'ba3b22a270b383a812b5ede0951cf3993418a226',
+    [string]$Tree = '00efd875cd34823ccfb2240017d675ac3dd2ae10',
+    [string]$Bundle = '8f3989cac19f650ef416a00190dda2352c72615ddb6d9e72806d8177eb4ab7a2',
+    [string]$ExpectedLive = '86af6163-faee-49ad-91f3-8d9df2450c1d',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly,
     [string]$SourceDir = '',
@@ -36,7 +36,7 @@ from pathlib import Path
 
 REPO = "cdbsentinelapex/CYBERDUDEBIVASH-THREAT-INTEL-PLATFORM"
 WORKER = "sentinel-apex-gateway"
-LIVE = "67c26470dfb27fe88d83033ba971209b31cf952f"  # the source of the version that is live now
+LIVE = "8adafe812d0a283290ff67c8159edf5c0cd1ab37"  # the source of the version that is live now
 AGENT = "sentinel-apex-readonly-check/1"
 stop = lambda text: sys.exit("BLOCKED: " + text)
 

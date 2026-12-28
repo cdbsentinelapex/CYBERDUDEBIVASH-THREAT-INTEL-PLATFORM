@@ -1,26 +1,26 @@
-# Gateway release from `8adafe812`
+# Gateway release from `ba3b22a27`
 
-Status: prepared for review. Not deployed. Publishing needs a separate approval. The previous release (`67c26470d`) is live.
+Status: prepared for review. Not deployed. Publishing needs a separate approval. The previous release (`8adafe812`) is live.
 
 ## What it publishes
 
 | | |
 |---|---|
 | Worker | `sentinel-apex-gateway`, `--env production` |
-| Live now | version `eb799acc-e08b-4e18-9f0d-5a7558fef16d`, 100 % of traffic, built from `67c26470d` (#1216) |
-| New source | `8adafe812d0a283290ff67c8159edf5c0cd1ab37`, folder tree `ec314ae1f2e9c0071d4bf6cebb7e37c9f8f10562` |
-| New bundle | SHA-256 `7c7722fab7ba2f87bd28f0338feca98ef5530c3417156ccb2d92b4c097087fc4` (with the commit and run id stamped in) |
+| Live now | version `86af6163-faee-49ad-91f3-8d9df2450c1d`, 100 % of traffic, built from `8adafe812` (#1234) |
+| New source | `ba3b22a270b383a812b5ede0951cf3993418a226`, folder tree `00efd875cd34823ccfb2240017d675ac3dd2ae10` |
+| New bundle | SHA-256 `8f3989cac19f650ef416a00190dda2352c72615ddb6d9e72806d8177eb4ab7a2` (with the commit and run id stamped in) |
 
 | Change since the live version | Effect |
 |---|---|
-| Weekly brief by email | New and **switched off**. `src/weekly-brief-email.js` runs on the existing 15-minute trigger and stops at once while the switch is off |
-| `/api/email/unsubscribe` | New page for the signed link in that mail |
-| `/api/admin/weekly-brief` | New operator address (same credential as the cache reset): state, test mail to our own address, on, off |
-| Cyber Watchdog brief | Entries of CISA's exploited-vulnerabilities catalog no longer merge into one story, so no entry hides another |
+| MISP export, ids | Every event, attribute and organisation id is a valid UUID (version 5) that follows from the advisory and the value, so it is the same in every export. MISP refuses the ids of the live version |
+| MISP export, CVEs in the indicator list | They are `vulnerability` attributes, each once, no longer type `other` marked for detection |
+| MISP export, tags | Only ATT&CK technique ids carry `mitre-attack:`. Other tags are `sentinel-apex:tag="..."` |
+| MISP export, `_apex_meta.id` | New: our own advisory id, which used to be the event id |
 
 Sign-in, plans, prices, limits, secrets, settings, storage connections, schedules, routes and Durable Object migrations do not change.
 
-## The weekly brief, after publishing
+## The weekly brief (live since the previous release, not changed by this one)
 
 `ops/local_factory/weekly_brief.py` on the publishing computer: `status`, `test`, `enable`, `disable`. Order: publish, `test`, read the mail, then a separate approval, then `enable`. `disable` stops it before the next 15-minute run; no release is needed.
 
@@ -45,11 +45,11 @@ The old digest in `workers/revenue-engine` (`runWeeklyDigest`) is deprecated and
 4. Deploys it at 0 % and tests it on the live site with Cloudflare's version override header. Customers still get the previous version.
 5. Switches to 100 % and checks again.
 
-If step 4 or 5 fails, the script returns to `eb799acc-e08b-4e18-9f0d-5a7558fef16d` by itself and says so. Set `CDB_VERIFY_PAID_KEY` in that window to have paid report pages tested as well; the script never prints or stores the key.
+If step 4 or 5 fails, the script returns to `86af6163-faee-49ad-91f3-8d9df2450c1d` by itself and says so. Set `CDB_VERIFY_PAID_KEY` in that window to have paid report pages tested as well; the script never prints or stores the key.
 
 ## Going back later
 
-Run the command that the script prints after `PUBLISHED`. It uses the tools in the release folder, because Smart App Control can block a freshly downloaded wrangler. Without that folder: Cloudflare dashboard, Workers, `sentinel-apex-gateway`, Deployments, and roll back to version `eb799acc-e08b-4e18-9f0d-5a7558fef16d`.
+Run the command that the script prints after `PUBLISHED`. It uses the tools in the release folder, because Smart App Control can block a freshly downloaded wrangler. Without that folder: Cloudflare dashboard, Workers, `sentinel-apex-gateway`, Deployments, and roll back to version `86af6163-faee-49ad-91f3-8d9df2450c1d`.
 
 No data or migration changes with this release, so nothing else has to be undone. Public answers can stay in the edge cache for up to 5 minutes; paid and signed-in answers are never stored there. No cache purge is needed.
 
