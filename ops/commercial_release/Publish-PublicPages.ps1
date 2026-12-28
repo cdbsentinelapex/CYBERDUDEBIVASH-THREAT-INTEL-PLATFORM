@@ -2,8 +2,8 @@
 # Goes back to the previous version and routes by itself if the live check fails. Uses no Git: it downloads the files at one commit and checks each against a pinned hash.
 # Needs PowerShell 7, Python 3, Node.js. -CheckOnly stops before the upload. To paste it into a console, wrap the whole file in & { ... }.
 param(
-    [string]$Sha = '1be29b2c91fc67d725127ca2f12af85ec59a5717',
-    [string]$ExpectedLive = '30d31c7f-152a-4890-b32a-fed8172f8596',
+    [string]$Sha = '9b5f7fdd677bd6f9405e6418d169ddf3019229da',
+    [string]$ExpectedLive = '8e2a3d12-8c70-414c-9705-f94a76788779',
     [string]$Root = 'C:\CDB\tmp',
     [switch]$CheckOnly
 )
@@ -26,7 +26,7 @@ TOOL = {
     "ops/malware_titan/__init__.py": "ed9e88bbd98f2f0fa293bb67fee9b6b1fcd85a47",
     "ops/malware_titan/static_release.py": "844b5c43a0a5418584e7d59b4c4a788a3c4fb674",
     "ops/commercial_release/page_corrections.py": "8841e9f5d8a478fb103c2ff2d47596c93d5d6035",
-    "ops/commercial_release/public_pages.py": "ba4cad95636221961ce1d57a2b6c6b089abfd7d0",
+    "ops/commercial_release/public_pages.py": "138c106036546eb3a55179f4e73481ba7fb03192",
     "ops/commercial_release/public_pages_pins.json": "0be8da13f3306a934857b7cf6f430455c90b94be",
 }
 def get(item):

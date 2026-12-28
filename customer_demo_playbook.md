@@ -212,10 +212,9 @@ Before any customer arrives, verify:
 **IMPORTANT: Scope clarity required before this stop.**
 
 ### Option A — If scope is AI-ASSISTED CTI (what the platform does TODAY):
-1. **AI Threat Tracker** — `ai-threat-tracker.html`
-   - Show AI-generated threat predictions with confidence scores
-   - "Our AI analyzes 1000+ advisories to predict which CVEs are most likely to be weaponized in 30 days"
-   - Show EPSS scores alongside AI predictions
+1. **Threats and exploited vulnerabilities** — `threats.html`, `kev.html` (`ai-threat-tracker.html` is out of service since 2026-12-28)
+   - Show the current advisories with their sources
+   - Show CISA KEV status, CVSS and EPSS probability to explain what to fix first
 
 2. **AI Executive Brief** — Show weekly AI-generated threat briefing
    - Audience-appropriate language, sector-specific context

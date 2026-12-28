@@ -168,7 +168,7 @@ def package(tmp_path):
 def test_package_is_exact_and_detects_changes(package, tmp_path):
     assert len(PP.NAMES) == 49 and set(PP.pins()) == {f for r in PP.RELEASES.values() for f in r["files"]}
     routes = [r["pattern"] for r in PP.PAGES_CONFIG["routes"]]
-    assert len(routes) == len(set(routes)) == 102 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
+    assert len(routes) == len(set(routes)) == 104 and not set(routes) & {r["pattern"] for r in PC.CONFIG["routes"]}
     assert all(re.fullmatch(re.escape(PP.HOST) + r"/[\w/-]+(\.(html|css|js)\*)?", r) for r in routes)      # never a whole folder or the API
     (package / "pages" / "assets" / "kev.html").write_bytes(b"x")
     with pytest.raises(PP.ReleaseError):
@@ -200,7 +200,7 @@ def test_live_check_tells_before_from_after(monkeypatch):
                 body = old[rel] if state == "before" and rel in old else (REPO / rel).read_bytes()
                 return 200, {"x-content-type-options": "nosniff"}, body
             if path in PP.REDIRECTS:
-                return (200, {}, b"") if state == "before" and PP.ALIASES.get(path, rel) in PP.FIRST else (302, {"location": PP.REDIRECTS[path]}, b"")
+                return (200, {}, b"") if state == "before" and (path in PP.NEW_REDIRECTS or PP.ALIASES.get(path, rel) in PP.FIRST) else (302, {"location": PP.REDIRECTS[path]}, b"")
             return PP.NEIGHBOURS[path], {}, b""
         return fetch
     for actual in ("before", "after"):
@@ -211,7 +211,16 @@ def test_live_check_tells_before_from_after(monkeypatch):
 
 def test_rollback_routes_are_the_routes_before_this_release():
     new, old = ({r["pattern"] for r in c["routes"]} for c in (PP.PAGES_CONFIG, PP.PREVIOUS_CONFIG))
-    assert old <= new and new - old == {f"{PP.HOST}/{n}{x}" for n in PP.FIRST for x in ("", ".html*")} | {PP.HOST + a for a, n in PP.ALIASES.items() if n in PP.FIRST}
+    assert old <= new and new - old == {f"{PP.HOST}/{n}{x}" for n in PP.FIRST for x in ("", ".html*")} | {PP.HOST + a for a, n in PP.ALIASES.items() if n in PP.FIRST} | {f"{PP.HOST}/ai-threat-tracker{x}" for x in ("", ".html*")}
+
+
+def test_retired_page_leads_to_a_page_that_exists_and_no_served_page_links_to_it():
+    for old, new in PP.RETIRED.items():
+        assert old not in PP.NAMES and new in PP.NAMES
+        assert f"/{old}.html /{new}.html 302\n" in PP.RELEASES["pages"]["extra"]["_redirects"]
+        for name in [*PP.NAMES, "404", "intelligence-archive", "public"]:
+            assert old not in (REPO / f"{name}.html").read_text(encoding="utf-8"), name
+        assert old not in (REPO / "sitemap-threats.xml").read_text(encoding="utf-8")
 
 
 def test_publish_script_pins_the_committed_tool():
@@ -231,7 +240,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=30d31c7f-152a-4890-b32a-fed8172f8596; NEW=11111111-2222-3333-4444-555555555555
+OLD=8e2a3d12-8c70-414c-9705-f94a76788779; NEW=11111111-2222-3333-4444-555555555555
 case "$*" in
   *"status --name cdb-apex-public-pages"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
   *"versions upload"*) [ -n "$FAIL_UPLOAD" ] && exit 1; echo "Version ID: $NEW";;

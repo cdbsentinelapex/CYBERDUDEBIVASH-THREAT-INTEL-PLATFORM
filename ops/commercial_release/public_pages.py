@@ -31,26 +31,25 @@ SHARED = ["css/public-pages.css", "js/public-live-panels.js"]
 #: The static site also answers without ".html", past the page routes. 302, so browsers do not keep it after a rollback.
 #: The documentation hub also answers at the folder address.
 ALIASES = {"/docs": "docs/index", "/docs/": "docs/index"}
-REDIRECTS = {**{f"/{n}": f"/{n}.html" for n in NAMES}, **{a: f"/{n}.html" for a, n in ALIASES.items()}}
+#: Pages taken out of service, with the page that replaces them. The old file stays on the static site behind this redirect.
+RETIRED = {"ai-threat-tracker": "threats"}
+RETIRED_REDIRECTS = {f"/{n}{x}": f"/{new}.html" for n, new in RETIRED.items() for x in ("", ".html")}
+REDIRECTS = {**{f"/{n}": f"/{n}.html" for n in NAMES}, **{a: f"/{n}.html" for a, n in ALIASES.items()}, **RETIRED_REDIRECTS}
 #: The live blob of every page that this release changes. Pages without one still come from the static site and get their first route.
-PREVIOUS: dict[str, str] = {
-    "demo.html": "4d259be14b912aecf1acc8b8d4c07d32f833cf41",
-    "enterprise-knowledge-center.html": "c858c7a63db7ddd48cea40e33b35bc58cf79d9b7",
-    "enterprise-use-cases.html": "6817f73e2ac42271ea4e63f5f72d6ecf229f0aba",
-    "platform-capabilities.html": "cf338e9231a9964227aed441af37c756f8fecec4",
-    "reference-architecture.html": "a1de6db98d8539b7eb48757ff20c7d98ce6fe2a5",
-    "soc-integrations.html": "153e2abe781158b906cec654c02d0333e79e2778",
-}
-FIRST: list[str] = ["api-reference-card"]
+PREVIOUS: dict[str, str] = {}
+FIRST: list[str] = []
+#: Redirects that are new in this release: the static page still answers before it.
+NEW_REDIRECTS = set(RETIRED_REDIRECTS)
 
 
-def pages_config(names: list[str]) -> dict:
+def pages_config(names: list[str], retired: tuple[str, ...] = ()) -> dict:
     paths = [f"/{f}*" for f in [f"{n}.html" for n in names] + SHARED] + sorted([f"/{n}" for n in names] + [a for a, n in ALIASES.items() if n in names])
+    paths += [f"/{n}{x}" for n in retired for x in ("", ".html*")]
     return {**PC.CONFIG, "name": "cdb-apex-public-pages", "routes": [{"pattern": HOST + p, "zone_name": "cyberdudebivash.com"} for p in paths]}
 
 
-PAGES_CONFIG = pages_config(NAMES)
-#: The routes before this release: a rollback applies them first, because the previous version has no file for a page in FIRST.
+PAGES_CONFIG = pages_config(NAMES, tuple(RETIRED))
+#: The routes before this release: a rollback applies them first, because the previous version does not know the pages in FIRST and the new redirects.
 PREVIOUS_CONFIG = pages_config([n for n in NAMES if n not in FIRST])
 RELEASES = {
     "pages": {"files": [f"{n}.html" for n in NAMES] + SHARED, "config": PAGES_CONFIG,
@@ -110,7 +109,7 @@ def live(state: str, base: str = f"https://{HOST}") -> dict:
 
     def redirect(item: tuple[str, str]) -> str | None:
         status, headers, _ = fetch(item[0], base)
-        first_time = state == "before" and ALIASES.get(item[0], item[0][1:]) in FIRST
+        first_time = state == "before" and (item[0] in NEW_REDIRECTS or ALIASES.get(item[0], item[0][1:]) in FIRST)
         good = status in (200, 301) if first_time else status == 302 and headers.get("location") in (item[1], base + item[1])
         return None if good else f"{item[0]}: status {status}, not the expected {state} answer"
 
