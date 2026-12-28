@@ -376,10 +376,28 @@ export async function handleTaxiiObjects(req, env, ctx, tier, collection_id, ite
 // MISP JSON EXPORT
 // -----------------------------------------------------------------------------
 
+const MISP_CVE = /^CVE-\d{4}-\d{4,}$/i;
+
+/**
+ * MISP refuses ids that are not UUIDs. This one (RFC 9562, version 5) follows from the name alone,
+ * so an advisory or indicator keeps its id in every export and a MISP system can recognise it.
+ */
+const MISP_ID_NAMESPACE = Uint8Array.from("6ba7b8119dad11d180b400c04fd430c8".match(/../g), h => parseInt(h, 16)); // RFC 9562: URL
+async function mispUuid(name) {
+  const text = new TextEncoder().encode(`https://intel.cyberdudebivash.com/misp/${name}`);
+  const input = new Uint8Array(16 + text.length);
+  input.set(MISP_ID_NAMESPACE);
+  input.set(text, 16);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-1", input)).slice(0, 16);
+  hash[6] = (hash[6] & 0x0f) | 0x50;
+  hash[8] = (hash[8] & 0x3f) | 0x80;
+  return Array.from(hash, b => b.toString(16).padStart(2, "0")).join("").replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+}
+
 /**
  * GET /api/misp/export
  * Export current feed as MISP-compatible JSON event collection.
- * Compatible with MISP 2.4+ direct import.
+ * One event per advisory; each value stands once in its event, because MISP refuses duplicates.
  */
 export async function handleMISPExport(req, env, ctx, tier, items, req_id, auth, resolveEntitlement) {
   const mispExportAllowed = resolveEntitlement
@@ -401,18 +419,24 @@ export async function handleMISPExport(req, env, ctx, tier, items, req_id, auth,
 
   const now_epoch = Math.floor(Date.now() / 1000);
 
-  const misp_events = page.map((item, idx) => {
+  const org = { name: "CYBERDUDEBIVASH SENTINEL APEX", uuid: await mispUuid("organisation") };
+
+  const misp_events = await Promise.all(page.map(async (item) => {
+    const event_name = `event/${item.id || item.stix_id || `${item.published_at || ""}/${item.title || ""}`}`;
     const sev = (item.severity || "medium").toLowerCase();
     const threat_level_map = { critical: "1", high: "2", medium: "3", low: "4" };
     const threat_level = threat_level_map[sev] || "3";
 
     const attributes = [];
+    const seen = new Set();
 
     // Add IOC attributes
     const iocs = item.iocs || [];
     for (const ioc of iocs) {
-      const val = typeof ioc === "string" ? ioc : (ioc.value || ioc.indicator || "");
-      if (!val) continue;
+      const val = String(typeof ioc === "string" ? ioc : (ioc?.value || ioc?.indicator || "")).trim();
+      // A CVE id is no indicator to detect: it becomes a vulnerability attribute below.
+      if (!val || seen.has(val) || MISP_CVE.test(val)) continue;
+      seen.add(val);
 
       // Classify type for MISP
       let misp_type = "other";
@@ -432,7 +456,7 @@ export async function handleMISPExport(req, env, ctx, tier, items, req_id, auth,
       }
 
       attributes.push({
-        uuid: `attr-${item.id || idx}-${attributes.length}`,
+        uuid: await mispUuid(`${event_name}/attribute/${val}`),
         type: misp_type,
         category: misp_cat,
         value: val,
@@ -443,10 +467,11 @@ export async function handleMISPExport(req, env, ctx, tier, items, req_id, auth,
     }
 
     // Add CVE attribute
-    const cves = item.cve_ids || [];
-    for (const cve of cves) {
+    const cves = [...(item.cve_ids || []), ...iocs.map(ioc => typeof ioc === "string" ? ioc : (ioc?.value || ioc?.indicator))]
+      .map(v => String(v || "").trim().toUpperCase()).filter(v => MISP_CVE.test(v));
+    for (const cve of new Set(cves)) {
       attributes.push({
-        uuid: `cve-${item.id || idx}-${attributes.length}`,
+        uuid: await mispUuid(`${event_name}/attribute/${cve}`),
         type: "vulnerability",
         category: "External analysis",
         value: cve,
@@ -457,22 +482,23 @@ export async function handleMISPExport(req, env, ctx, tier, items, req_id, auth,
 
     return {
       Event: {
-        uuid: item.stix_id || item.id || `event-${idx}`,
+        uuid: await mispUuid(event_name),
         info: item.title || "SENTINEL APEX Advisory",
         threat_level_id: threat_level,
         analysis: "2",  // completed
         date: (item.published_at || new Date().toISOString()).split("T")[0],
         distribution: "3",  // All communities
         timestamp: String(now_epoch),
-        Org: { name: "CYBERDUDEBIVASH SENTINEL APEX", uuid: "apex-org-uuid" },
-        Orgc: { name: "CYBERDUDEBIVASH SENTINEL APEX", uuid: "apex-org-uuid" },
+        Org: org,
+        Orgc: org,
         Attribute: attributes,
         Tag: [
           { name: `sentinel-apex:severity="${sev}"`, colour: sev === "critical" ? "#ff0000" : "#ff9900" },
           { name: `sentinel-apex:source="${item.source || "APEX"}"` },
-          ...(item.tags || []).map(t => ({ name: `mitre-attack:${t}` })),
+          ...(item.tags || []).map(t => ({ name: /^T\d{4}(\.\d{3})?$/.test(t) ? `mitre-attack:${t}` : `sentinel-apex:tag="${String(t).replace(/"/g, "'")}"` })),
         ],
         _apex_meta: {
+          id: item.id,
           stix_id: item.stix_id,
           risk_score: item.risk_score,
           kev_present: item.kev_present,
@@ -480,7 +506,7 @@ export async function handleMISPExport(req, env, ctx, tier, items, req_id, auth,
         },
       },
     };
-  });
+  }));
 
   const export_obj = {
     response: misp_events,
