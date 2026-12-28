@@ -447,11 +447,10 @@ print(len(items), "advisories stored")</pre>
         <div class="step-num">2</div>
         <div class="step-body">
           <div class="step-title">Add them to your MISP</div>
-          <div class="step-desc">The export holds a list, and MISP takes one event per call. The example lets your MISP give each event its own id and organisation.</div>
+          <div class="step-desc">The export holds a list, and MISP takes one event per call. The events arrive unpublished. Their distribution is “All communities”: change it before you publish them if they should stay in your organisation.</div>
           <div class="code-block">
             <button class="copy-float" onclick="copyCode(this)">Copy</button>
-            <pre>jq -c '.response[] | del(.Event.uuid, .Event.Org, .Event.Orgc, .Event._apex_meta)
-  | .Event.Attribute |= map(del(.uuid))' sentinel_apex_misp.json |
+            <pre>jq -c '.response[]' sentinel_apex_misp.json |
 while IFS= read -r EVENT; do
   printf '%s' "$EVENT" | curl -fsS -X POST \
     -H "Authorization: $MISP_API_KEY" \
@@ -464,9 +463,8 @@ done</pre>
       <div class="step">
         <div class="step-num">3</div>
         <div class="step-body">
-          <div class="step-title">Before you repeat it</div>
-          <div class="step-desc">A second run creates the events again, because each one gets a new id. Test with a small limit first.</div>
-          
+          <div class="step-title">Repeat it on your schedule</div>
+          <div class="step-desc">Every advisory keeps its event id. MISP refuses an event that it already has and leaves it as it is, so a new run adds only new advisories. An event in your MISP does not follow later changes to its advisory. Test with a small limit first.</div>
         </div>
       </div>
     </div>
