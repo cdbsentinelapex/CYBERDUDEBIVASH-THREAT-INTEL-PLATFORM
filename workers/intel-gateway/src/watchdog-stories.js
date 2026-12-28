@@ -9,7 +9,8 @@
  * duplicate costs a row, merging two different threats hides one. Two
  * items are one story only when:
  *   1. they name a common CVE id, or
- *   2. they cite the same source article (sourceKey), or
+ *   2. they cite the same source article (sourceKey; a page that lists many
+ *      vulnerabilities, like CISA's KEV catalog, is not an article), or
  *   3. one carries a CISA KEV product (kev_product, e.g. "Citrix
  *      NetScaler"), the other names no CVE, its title contains every word
  *      of that product, the titles share at least two further specific
@@ -43,6 +44,10 @@ export function sourceKey(url) {
   } catch { return null; }
 }
 
+// Every KEV catalog entry cites this one page. As an "article" it merged all
+// of them into one story and hid the others (found 2026-12-28).
+const KEV_CATALOG_PAGE = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog";
+
 // Words that say nothing about WHICH threat a headline is about.
 const GENERIC = new Set([
   "a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "by", "with", "as", "at", "from", "its", "it", "is", "are",
@@ -64,6 +69,7 @@ function cvesOf(item) {
   const out = new Set();
   const add = (v) => { if (typeof v === "string" && /^CVE-\d{4}-\d{4,}$/i.test(v.trim())) out.add(v.trim().toUpperCase()); };
   add(item.cve_id);
+  add(item.cve);   // KEV catalog entries
   if (Array.isArray(item.cve_ids)) item.cve_ids.slice(0, 50).forEach(add);
   return out;
 }
@@ -84,9 +90,10 @@ function productWords(item) {
 
 function profile(item) {
   const title = words(item.title || item.name);
+  const source = sourceKey(item.source_url);
   return {
     cves: cvesOf(item),
-    source: sourceKey(item.source_url),
+    source: source === KEV_CATALOG_PAGE ? null : source,
     product: productWords(item),
     titleWords: new Set(title),
     specific: new Set(title.filter((w) => !GENERIC.has(w) && w.length > 1)),

@@ -30,6 +30,13 @@
       "workload": "One GitHub workflow_dispatch of intel-freshness-guard.yml on the :00 and :30 ticks of the existing 15-minute cron (48 per day). No new binding, trigger, KV, R2 or Durable Object operation in the Worker.",
       "usage_when_enabled": "48 outbound subrequests/day inside cron invocations that already run. The dispatched guard then reads the public /api/health about 48 times/day: at most ~1,500 Worker requests and ~1,500 R2 Class B reads per month, fewer when the healthy response is edge-cached.",
       "approval_required": "Explicit founder approval after verifying current plan usage and headroom; then set the secret, flip the flag in both wrangler.toml var blocks and update tests/test_cloudflare_pre_revenue_guard.py. Runbook: docs/CUSTOMER_RELEASE_LEDGER.md (R01)."
+    },
+    {
+      "flag": "weekly_brief:config",
+      "code": "workers/intel-gateway/src/weekly-brief-email.js",
+      "workload": "Weekly threat brief by email to active paid customers, on the existing 15-minute cron from Monday 02:30 UTC for 24 hours. No new binding, trigger or setting: the switch is a record in the bound REVENUE_CRM_KV and is off when absent.",
+      "usage_when_enabled": "At most 97 cron runs a week inside invocations that already run, 10 customers per run and 80 mails a week. Per run up to about 24 KV reads and 2 KV writes, one R2 read until the week's content is stored, and one mail request per customer. The mail provider's free plan allows 100 mails a day.",
+      "approval_required": "Explicit founder approval after a test mail to our own address; then ops/local_factory/weekly_brief.py enable. Stop: the same script with disable."
     }
   ],
   "strong_consistency_runtime_activation_approved": true,
