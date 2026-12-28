@@ -132,3 +132,12 @@ def test_policy_records_explicit_strong_consistency_approval_without_resource_ex
     assert "gumroad_provisioning_lock" in activation["resource_change"].lower()
     assert "explicit founder approval" in policy["policy"].lower()
     assert "usage/cost impact" in policy["policy"].lower()
+
+
+def test_weekly_brief_email_ships_off_and_adds_no_setting():
+    policy = json.loads(POLICY.read_text(encoding="utf-8"))
+    entry = {w["flag"]: w for w in policy["dormant_recurring_workloads_pending_approval"]}["weekly_brief:config"]
+    code = (ROOT / entry["code"]).read_text(encoding="utf-8")
+    assert "founder approval" in entry["approval_required"].lower()
+    assert 'CONFIG_KEY = "weekly_brief:config"' in code and "?.enabled !== true) return" in code
+    assert "weekly" not in WRANGLER.read_text(encoding="utf-8").lower()

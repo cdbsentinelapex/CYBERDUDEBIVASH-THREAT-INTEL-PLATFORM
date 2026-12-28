@@ -41,6 +41,9 @@ test("shared CVE and same source article merge; different CVEs never do", () => 
   const c = { id: "c", title: "Different story", source_url: "https://x.org/p?utm_source=rss" };
   const d = { id: "d", title: "Retitled copy", source_url: "https://X.org/p/" };
   assert.equal(storyMatch(c, d).rule, "same_source_article");
+  const kev = (id) => ({ id, title: `Vendor ${id}`, cve: `CVE-2026-${id}`, source_url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog" });
+  assert.equal(groupStories([kev("10001"), kev("10002")]).length, 2, "the KEV catalog page lists many threats: it is not one article");
+  assert.equal(storyMatch(kev("10001"), { id: "n", title: "News", cve_id: "CVE-2026-10001" }).rule, "shared_cve");
   const e = { ...KEV_ARTICLE, id: "e", cve_ids: ["CVE-2026-99999"], source_url: "https://other.example/e" };
   assert.equal(storyMatch(KEV_ARTICLE, e), null, "same product, different CVEs: two threats");
 });

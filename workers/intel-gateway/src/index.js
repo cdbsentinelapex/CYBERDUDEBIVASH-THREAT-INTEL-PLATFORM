@@ -198,6 +198,7 @@ import {
 import { TITAN_DO_PREFIX, TITAN_PREFIX, readBoundedJson, routeMalwareTitan, titanEnabled } from './malware-titan.js';
 import { enforceScopeMiddleware as titanScopeCheck } from './api-extensions.js';
 import { reportItem, buildNvdRecordBlock, buildTechniqueBlock, withReportLinks, addFeedReports } from './report-content.js';
+import { ADMIN_PATH as WEEKLY_BRIEF_ADMIN_PATH, UNSUBSCRIBE_PATH, handleUnsubscribe, handleWeeklyBriefAdmin, runWeeklyBrief } from './weekly-brief-email.js';
 // Issue #288: Durable Object class the Workers runtime instantiates via the
 // GUMROAD_PROVISIONING_LOCK binding (wrangler.toml). Must be a named export
 // of the Worker's main module -- see gumroad-provisioning-lock.js's header
@@ -3250,6 +3251,23 @@ export async function handleAdmin(request, env, ctx, path, method) {
       // server-side only (visible via wrangler tail / Logpush).
       console.error(`[handleAdmin cache-bust] KV operation failed: ${e && e.message ? e.message : e}`);
       return jsonResp({ error: "Cache bust failed" }, 500);
+    }
+  }
+
+  // Weekly brief by email (weekly-brief-email.js): state, test mail, on/off.
+  // Same operator credential and header as the cache reset above.
+  if (path === WEEKLY_BRIEF_ADMIN_PATH) {
+    if (!env.WORKER_ADMIN_SECRET || !timingSafeEqual(request.headers.get("X-Admin-Secret") || "", env.WORKER_ADMIN_SECRET)) {
+      auditLog(ctx, env, { action: "admin_auth_failed", path, method });
+      return jsonResp({ error: "Forbidden: invalid admin credentials" }, 403);
+    }
+    try {
+      const out = await handleWeeklyBriefAdmin(request, env, () => loadFeedItems(env));
+      if (method === "POST") auditLog(ctx, env, { action: "weekly_brief_control", status: out.status, enabled: out.body.enabled ?? null });
+      return jsonResp(out.body, out.status, { "Cache-Control": "no-store" });
+    } catch (e) {
+      console.error(`[weekly-brief] control failed: ${e?.name || "Error"}`);
+      return jsonResp({ error: "Weekly brief control failed" }, 500);
     }
   }
 
@@ -6783,6 +6801,10 @@ async function handleRequest(request, env, ctx) {
     return await routeCertificationWebhookSink(request, env, path);
   }
 
+  // Unsubscribe link of the weekly brief. Its signed link is the only
+  // authority, so a customer needs no sign-in and no request budget.
+  if (path === UNSUBSCRIBE_PATH) return await handleUnsubscribe(request, env, method);
+
   // Client IP for rate limiting and brute-force tracking
   const ip = request.headers.get("CF-Connecting-IP") ||
              (request.headers.get("X-Forwarded-For") || "127.0.0.1").split(",")[0].trim();
@@ -9676,8 +9698,8 @@ function isWatchdogOperator(request, env) {
 // applies to every /api/admin call.
 function isAuthenticatedOperatorRequest(request, env, path) {
   if (path === "/api/admin/cache/bust" || path === "/api/admin/cache/bust-prefix"
-      || path === "/api/sla/ping" || path === "/api/alerts/dispatch") {
-    // handleAdmin cache-bust, handleSLAPing, handleAlertDispatch
+      || path === "/api/sla/ping" || path === "/api/alerts/dispatch" || path === WEEKLY_BRIEF_ADMIN_PATH) {
+    // handleAdmin cache-bust and weekly brief, handleSLAPing, handleAlertDispatch
     const secret = request.headers.get("X-Admin-Secret") || "";
     return !!env.WORKER_ADMIN_SECRET && timingSafeEqual(secret, env.WORKER_ADMIN_SECRET);
   }
@@ -9992,6 +10014,11 @@ export default {
       if (r.status !== "disabled" && r.status !== "not_this_tick") {
         console.log(JSON.stringify({ event: "freshness_guard_dispatch", ...r }));
       }
+    }));
+    // Weekly brief by email (DORMANT until the operator switches it on, see
+    // weekly-brief-email.js). Never throws; logs counts only, no address.
+    ctx.waitUntil(runWeeklyBrief(env, event.scheduledTime ?? Date.now(), () => loadFeedItems(env)).then((r) => {
+      if (!["not_due", "disabled", "finished"].includes(r.status)) console.log(JSON.stringify({ event: "weekly_brief", ...r }));
     }));
   },
 };
