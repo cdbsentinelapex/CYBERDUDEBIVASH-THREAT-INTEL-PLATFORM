@@ -46,7 +46,7 @@ export function sourceKey(url) {
 
 // Every KEV catalog entry cites this one page. As an "article" it merged all
 // of them into one story and hid the others (found 2026-12-28).
-const LISTING_PAGES = new Set(["https://www.cisa.gov/known-exploited-vulnerabilities-catalog"]);
+const KEV_CATALOG_PAGE = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog";
 
 // Words that say nothing about WHICH threat a headline is about.
 const GENERIC = new Set([
@@ -93,7 +93,7 @@ function profile(item) {
   const source = sourceKey(item.source_url);
   return {
     cves: cvesOf(item),
-    source: LISTING_PAGES.has(source) ? null : source,
+    source: source === KEV_CATALOG_PAGE ? null : source,
     product: productWords(item),
     titleWords: new Set(title),
     specific: new Set(title.filter((w) => !GENERIC.has(w) && w.length > 1)),
