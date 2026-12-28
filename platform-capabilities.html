@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Platform Capabilities — CYBERDUDEBIVASH SENTINEL APEX</title>
-<meta name="description" content="Full capability overview: threat intelligence feeds, API access, SIEM integrations, report generation, STIX export, MITRE ATT&CK coverage, and executive dashboards.">
+<meta name="description" content="What the platform does, plan by plan: threat feed, API, SIEM exports, reports, STIX 2.1 export and client tenants.">
 <link rel="canonical" href="https://intel.cyberdudebivash.com/platform-capabilities.html">
 <link rel="icon" href="/favicon.ico">
 <style>
@@ -72,7 +72,7 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
 <div class="hero">
   <div class="hero-badge">⬡ PLATFORM CAPABILITIES</div>
   <h1>Everything a <span>Production CTI Platform</span> Needs</h1>
-  <p class="hero-sub">Live feeds, enriched IOCs, STIX export, SIEM connectors, actor attribution, executive reporting, and a Quality Enforcement Engine that validates every item before it reaches you.</p>
+  <p class="hero-sub">Sourced advisories, indicators, STIX export, SIEM exports and reports, with quality checks before anything is published.</p>
   <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px;">
     <a href="/trial-center.html" style="background:linear-gradient(135deg,#00ffc6,#00cc9e);color:#000;padding:13px 28px;border-radius:10px;font-size:13px;font-weight:800;text-decoration:none;">Get Started →</a>
     <a href="/compare.html" style="border:1px solid rgba(0,255,198,0.3);color:#00ffc6;padding:13px 28px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;background:rgba(0,255,198,0.04);">Compare vs. Competitors</a>
@@ -92,113 +92,108 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
       <ul class="cap-features">
         <li>Every advisory names its source</li>
         <li>Published several times a day</li>
-        <li>Quality-enforced publishing</li>
-        <li>IOC contamination removal</li>
+        <li>Quality checks before publishing</li>
+        <li>False-positive indicators filtered out</li>
         <li>TLP classification on every item</li>
       </ul>
-      <div class="tier-row"><span class="tier-pill t-free">FREE (24h delay)</span><span class="tier-pill t-pro">PRO (live)</span><span class="tier-pill t-ent">ENT (priority)</span></div>
+      <div class="tier-row"><span class="tier-pill t-free">FREE (top ten)</span><span class="tier-pill t-pro">PRO</span><span class="tier-pill t-ent">ENT</span><span class="tier-pill t-mssp">MSSP</span></div>
     </div>
     <div class="cap-card">
       <div class="cap-icon">⚡</div>
       <h3>REST API</h3>
-      <p>JSON API with filtering by threat type, actor, CVE, MITRE tactic, severity, and TLP level. Pagination, rate limiting, and webhook delivery supported.</p>
+      <p>JSON API with an API key in the X-API-Key header. The feed call returns all current advisories; CVE and search calls have filters.</p>
       <ul class="cap-features">
-        <li>GET /api/v1/feed — full feed with filters</li>
-        <li>GET /api/v1/latest — most recent items</li>
-        <li>GET /api/v1/iocs — enriched IOC lookup</li>
-        <li>Webhook push delivery</li>
-        <li>OpenAPI 3.1 spec available</li>
+        <li>GET /api/feed — all current advisories (PRO+)</li>
+        <li>GET /api/cves — CVEs, with CISA KEV and severity filters</li>
+        <li>GET /api/search — search the advisories (PRO+)</li>
+        <li>GET /api/export/csv — indicators as CSV (PRO+)</li>
+        <li>Signed webhook messages from Cyber Watchdog (Enterprise, MSSP)</li>
       </ul>
       <div class="tier-row"><span class="tier-pill t-free">50/day</span><span class="tier-pill t-pro">5K/day</span><span class="tier-pill t-ent">50K/day</span></div>
     </div>
     <div class="cap-card">
       <div class="cap-icon">📦</div>
       <h3>STIX 2.1 Export</h3>
-      <p>Export any threat item or campaign as a STIX 2.1 bundle including Indicator, Malware, Attack Pattern, Campaign, and Threat Actor objects.</p>
+      <p>Fetch the current intelligence as one STIX 2.1 bundle, or poll it with a TAXII 2.1 client.</p>
       <ul class="cap-features">
-        <li>Full STIX 2.1 bundle generation</li>
-        <li>Per-item STIX download</li>
-        <li>TAXII-compatible format</li>
-        <li>Signed bundle integrity</li>
-        <li>MITRE ATT&amp;CK relationships</li>
+        <li>GET /api/v1/export/taxii.json — one bundle</li>
+        <li>TAXII 2.1 collection for polling</li>
+        <li>CISA KEV collection (Enterprise, MSSP)</li>
+        <li>A short sample without a key</li>
       </ul>
       <div class="tier-row"><span class="tier-pill t-pro">PRO</span><span class="tier-pill t-ent">ENT</span><span class="tier-pill t-mssp">MSSP</span></div>
     </div>
     <div class="cap-card">
       <div class="cap-icon">📋</div>
       <h3>Report Generation</h3>
-      <p>Automatically generate structured threat intelligence reports in HTML and PDF format. Executive briefings, weekly intel digests, and incident-specific reports.</p>
+      <p>Structured threat reports that you create through the API and read in the browser.</p>
       <ul class="cap-features">
-        <li>HTML + PDF reports</li>
-        <li>Executive threat briefings</li>
-        <li>Weekly intel digests</li>
-        <li>White-label for MSSP</li>
-        <li>Scheduled report delivery</li>
+        <li>Print-ready pages: save them as PDF</li>
+        <li>CSV of the advisories, CVEs or indicators</li>
+        <li>JSON for your own tools</li>
+        <li>Weekly threat brief by email</li>
+        <li>White-label by agreement (MSSP)</li>
       </ul>
-      <div class="tier-row"><span class="tier-pill t-free">5/month</span><span class="tier-pill t-pro">50/month</span><span class="tier-pill t-ent">Unlimited</span></div>
+      <div class="tier-row"><span class="tier-pill t-pro">PRO</span><span class="tier-pill t-ent">ENT</span><span class="tier-pill t-mssp">MSSP</span></div>
     </div>
     <div class="cap-card">
       <div class="cap-icon">⚔️</div>
       <h3>MITRE ATT&amp;CK Intelligence</h3>
-      <p>Every validated threat item includes ATT&amp;CK tactic, technique, and sub-technique mappings verified against Enterprise ATT&amp;CK v14. Navigator-compatible exports available.</p>
+      <p>Advisories carry ATT&amp;CK technique IDs where the evidence supports them. Every ID is checked against the official ATT&amp;CK release.</p>
       <ul class="cap-features">
-        <li>Validated tactic IDs (TA0001-TA0043)</li>
-        <li>Technique + sub-technique mapping</li>
-        <li>Kill-chain phase alignment</li>
-        <li>ATT&amp;CK Navigator JSON export</li>
-        <li>Coverage gap analysis</li>
+        <li>Technique and sub-technique IDs</li>
+        <li>Tactic names</li>
+        <li>Sigma rules for current advisories</li>
+        <li>ATT&amp;CK data in the STIX bundle</li>
       </ul>
-      <div class="tier-row"><span class="tier-pill t-pro">PRO</span><span class="tier-pill t-ent">ENT</span></div>
+      <div class="tier-row"><span class="tier-pill t-pro">PRO</span><span class="tier-pill t-ent">ENT</span><span class="tier-pill t-mssp">MSSP</span></div>
     </div>
     <div class="cap-card">
       <div class="cap-icon">🎯</div>
       <h3>Actor Attribution</h3>
-      <p>Evidence-gated actor attribution. Named actor tags (CDB-APT, CDB-FIN, CDB-RAN) are only assigned when confidence ≥40 and MITRE evidence is present.</p>
+      <p>An advisory names a threat actor only where its source names one. We do not guess.</p>
       <ul class="cap-features">
-        <li>APT / FIN / Ransomware tracking</li>
-        <li>Confidence-gated attribution</li>
-        <li>Campaign correlation</li>
-        <li>Industry targeting profiles</li>
-        <li>Historical campaign timeline</li>
+        <li>Actor names as the source reports them</li>
+        <li>GET /api/actors — actors in the current feed</li>
+        <li>Search by actor</li>
+        <li>Related items for your analyst</li>
       </ul>
-      <div class="tier-row"><span class="tier-pill t-ent">ENT</span><span class="tier-pill t-mssp">MSSP</span></div>
+      <div class="tier-row"><span class="tier-pill t-pro">PRO</span><span class="tier-pill t-ent">ENT</span><span class="tier-pill t-mssp">MSSP</span></div>
     </div>
     <div class="cap-card">
       <div class="cap-icon">🏗️</div>
       <h3>MSSP Multi-Tenant Console</h3>
-      <p>Manage client tenants from one console (capacity subject to plan terms). Per-tenant API keys, feed filters, usage analytics, white-label dashboards, and automated client reporting.</p>
+      <p>Manage client tenants with your own MSSP key (capacity subject to plan terms). Clients do not receive their own API keys.</p>
       <ul class="cap-features">
-        <li>Self-service tenant provisioning (capacity subject to plan terms)</li>
-        <li>Per-tenant feed customization</li>
-        <li>White-label dashboard &amp; reports</li>
-        <li>Tenant health scoring</li>
-        <li>Partner commission tracking</li>
+        <li>Create and revoke tenants through the API</li>
+        <li>Shared feed, filtered by severity or industry</li>
+        <li>Cyber Watchdog watches per tenant</li>
+        <li>White-label by agreement</li>
       </ul>
       <div class="tier-row"><span class="tier-pill t-mssp">MSSP ONLY</span></div>
     </div>
     <div class="cap-card">
       <div class="cap-icon">🔍</div>
       <h3>CVE Intelligence Engine</h3>
-      <p>Vulnerability intelligence enriched with CVSS v3.1 from NVD, CISA KEV catalogue status, EPSS exploitation probability, and affected product fingerprinting.</p>
+      <p>Vulnerability intelligence with the CVSS score, CISA KEV status and EPSS exploitation probability.</p>
       <ul class="cap-features">
-        <li>CVSS v3.1 + v4.0 scoring</li>
-        <li>CISA KEV status</li>
-        <li>EPSS percentile scoring</li>
-        <li>Affected product matching</li>
-        <li>Patch availability tracking</li>
+        <li>CVSS base score</li>
+        <li>CISA KEV status and due date</li>
+        <li>EPSS probability</li>
+        <li>Links to the sources</li>
       </ul>
-      <div class="tier-row"><span class="tier-pill t-free">Basic</span><span class="tier-pill t-pro">Full</span><span class="tier-pill t-ent">Custom alerts</span></div>
+      <div class="tier-row"><span class="tier-pill t-free">Basic</span><span class="tier-pill t-pro">PRO</span><span class="tier-pill t-ent">ENT</span><span class="tier-pill t-mssp">MSSP</span></div>
     </div>
     <div class="cap-card">
       <div class="cap-icon">🔌</div>
       <h3>SIEM Integrations</h3>
-      <p>Pre-built connectors for Splunk, Microsoft Sentinel, IBM QRadar, and Elastic SIEM. IOCs auto-pushed as lookup tables or detection rules via API.</p>
+      <p>Exports that your SIEM loads with its own import. They are not vendor-certified connectors, and we do not push into your SIEM.</p>
       <ul class="cap-features">
-        <li>Splunk TA available</li>
-        <li>Microsoft Sentinel Logic App</li>
-        <li>QRadar DSM + reference set push</li>
-        <li>Elastic integration module</li>
-        <li>Generic CEF/LEEF webhook</li>
+        <li>Splunk: HEC events and CSV lookup</li>
+        <li>Microsoft Sentinel: CSV indicators</li>
+        <li>IBM QRadar: reference sets as JSON</li>
+        <li>Elastic: CSV indicators and Sigma rules</li>
+        <li>MISP: events as JSON</li>
       </ul>
       <div class="tier-row"><span class="tier-pill t-pro">PRO</span><span class="tier-pill t-ent">ENT</span><span class="tier-pill t-mssp">MSSP</span></div>
     </div>
@@ -212,24 +207,23 @@ footer a{color:var(--muted);text-decoration:none;margin:0 12px;}
       <tr><th>Feature</th><th>FREE</th><th>PRO</th><th>ENTERPRISE</th><th>MSSP</th></tr>
     </thead>
     <tbody>
-      <tr><td>Threat Feed Access</td><td class="dash">24h delay</td><td class="check">✓ Live</td><td class="check">✓ Priority</td><td class="check">✓ Priority</td></tr>
+      <tr><td>Threat Feed Access</td><td class="dash">Top ten</td><td class="check">✓ Full</td><td class="check">✓ Full</td><td class="check">✓ Full</td></tr>
       <tr class="highlight"><td>API Calls / Day</td><td class="dash">50</td><td class="check">5,000</td><td class="check">50,000</td><td class="check">50,000</td></tr>
-      <tr><td>Reports / Month</td><td class="dash">5</td><td class="check">50</td><td class="check">Unlimited</td><td class="check">Unlimited</td></tr>
-      <tr class="highlight"><td>STIX 2.1 Export</td><td class="dash">–</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+      <tr><td>Premium Reports</td><td class="dash">–</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+      <tr class="highlight"><td>STIX 2.1 Export</td><td class="dash">Sample</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
       <tr><td>MITRE ATT&amp;CK Mapping</td><td class="dash">–</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
-      <tr class="highlight"><td>Actor Attribution</td><td class="dash">–</td><td class="dash">–</td><td class="check">✓</td><td class="check">✓</td></tr>
-      <tr><td>SIEM Connectors</td><td class="dash">–</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
-      <tr class="highlight"><td>White-label Reports</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td class="check">✓</td></tr>
-      <tr><td>Multi-Tenant Console</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td class="check">✓</td></tr>
-      <tr class="highlight"><td>IP Allowlisting</td><td class="dash">–</td><td class="dash">–</td><td class="check">✓</td><td class="check">✓</td></tr>
-      <tr><td>Dedicated Support SLA</td><td class="dash">–</td><td class="dash">Email 48h</td><td class="check">Email + chat 4h</td><td class="check">Dedicated 1h</td></tr>
-      <tr class="highlight"><td>Custom Feed Filters</td><td class="dash">–</td><td class="dash">–</td><td class="check">✓</td><td class="check">✓</td></tr>
+      <tr class="highlight"><td>Actor Attribution</td><td class="dash">–</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+      <tr><td>SIEM Exports (Splunk events, Sentinel, QRadar)</td><td class="dash">–</td><td class="dash">CSV</td><td class="check">✓</td><td class="check">✓</td></tr>
+      <tr class="highlight"><td>White-label Delivery</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td class="check">By agreement</td></tr>
+      <tr><td>Client Tenants</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td class="check">✓</td></tr>
+      <tr class="highlight"><td>Cyber Watchdog Webhook</td><td class="dash">–</td><td class="dash">–</td><td class="check">✓</td><td class="check">✓</td></tr>
+      <tr><td>Support Response</td><td class="dash">Community</td><td class="check">Email 48h</td><td class="check">Email + chat 4h</td><td class="check">Dedicated 1h</td></tr>
     </tbody>
   </table>
 
   <div class="cta-section">
     <h2>Start with the Full Platform</h2>
-    <p>Enterprise includes full API access, SIEM connector, STIX export, and actor attribution. Talk to sales about a scoped evaluation; there is no free trial.</p>
+    <p>Enterprise includes the full feed, the SIEM exports, the STIX export and webhook messages. Talk to sales about a scoped evaluation; there is no free trial.</p>
     <div class="btn-row">
       <a href="/contact-enterprise.html" class="btn-primary">Talk to Enterprise Sales</a>
       <a href="/pricing.html" class="btn-secondary">View Pricing</a>
