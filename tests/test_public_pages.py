@@ -125,6 +125,14 @@ def test_onboarding_page_works_and_partner_page_matches_the_plan():
     assert '"logic":"AND"' in guide and "$999 a month" in guide and "$9,990 a year" in guide
 
 
+def test_privacy_page_covers_the_weekly_brief_as_the_sender_works():
+    text = page("privacy")
+    sender = (REPO / "workers/intel-gateway/src/weekly-brief-email.js").read_text(encoding="utf-8")
+    assert "STATE_TTL_SECONDS = 35 * 86400" in sender and "35 days, then automatically deleted. If you unsubscribe" in text
+    assert "payment messages, and the weekly threat brief. Resend" in text and "Every brief has an unsubscribe link" in text
+    assert "under your own name" not in page("enterprise-pricing")
+
+
 def test_demo_samples_use_reserved_example_values():
     html = page("demo")
     assert not re.search(r"185\.220\.101|Lazarus C2|CVE-2026-0472", html) and "192.0.2.45" in html
@@ -202,7 +210,7 @@ esac
 """
 NPX_STUB = """#!/bin/sh
 echo "$*" >> "$STUB/calls"
-OLD=9a2439ed-56bd-45e2-a479-65d180f6d1ed; NEW=11111111-2222-3333-4444-555555555555
+OLD=b6c08365-563f-454d-bc89-8cd610ec59bf; NEW=11111111-2222-3333-4444-555555555555
 case "$*" in
   *"status --name cdb-apex-public-pages"*) [ -n "$FAIL_AUTH" ] && exit 1; V=${OTHER:-$OLD}; [ -f "$STUB/new" ] && V=$NEW; echo "{\\"versions\\":[{\\"version_id\\":\\"$V\\",\\"percentage\\":100}]}";;
   *"versions upload"*) [ -n "$FAIL_UPLOAD" ] && exit 1; echo "Version ID: $NEW";;

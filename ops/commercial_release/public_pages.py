@@ -33,8 +33,11 @@ SHARED = ["css/public-pages.css", "js/public-live-panels.js"]
 ALIASES = {"/docs": "docs/index", "/docs/": "docs/index"}
 REDIRECTS = {**{f"/{n}": f"/{n}.html" for n in NAMES}, **{a: f"/{n}.html" for a, n in ALIASES.items()}}
 #: The live blob of every page that this release changes. Pages without one still come from the static site and get their first route.
-PREVIOUS: dict[str, str] = {}
-FIRST: list[str] = ["mssp-partner-onboarding"]
+PREVIOUS: dict[str, str] = {
+    "enterprise-pricing.html": "fcded1d2c3af426bae66bef3b8fa672ab69ad411",
+    "privacy.html": "277366d44c7417300ca26c3c941db7804148d300",
+}
+FIRST: list[str] = []
 
 
 def pages_config(names: list[str]) -> dict:
