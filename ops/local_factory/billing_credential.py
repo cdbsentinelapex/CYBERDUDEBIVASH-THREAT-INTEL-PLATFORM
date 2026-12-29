@@ -31,6 +31,11 @@ Stop = cf.Stop
 NAME = "REVENUE_ADMIN_SECRET"
 BILLING, GATEWAY = "sentinel-revenue-engine", "sentinel-apex-gateway"
 WORKERS = {BILLING: "3644cb18-7d34-4a3b-acf3-a2909e7e5677", GATEWAY: "41a99aa7-46ba-49f9-9f7e-49232217aed3"}
+# Cloudflare's marks for the reviewed code. The first copy of the billing Worker got a new mark for the same file: both files were compared
+# byte by byte on 2026-12-29. Any other mark stops the tool.
+CODE = {BILLING: ("3a74128d19ebe2b6357436ae2bb5e92cf2fd709233a3599c32f5f58b6c32c2a4",
+                  "d3c981053473724bd579ed49490ebf0b557e6b20e536a4680ef19928f39b49bd"),
+        GATEWAY: ("b466c67148cecee23ab25618661de2066ce0ecdbd5ad75b5c696f5e6b2bbe49f",)}
 READINESS, ACCOUNT = "/api/v2/billing/admin/readiness", "/api/v2/billing/account"
 
 
@@ -76,10 +81,14 @@ def wait(worker, value, version="", tries=6, pause=10):
     return False
 
 
-def same_except_value(before, after):
+def same_except_value(worker, before, after):
+    """The reviewed code, and the same settings apart from the credential."""
     rows = lambda content: [r for r in content[0] if json.loads(r)["name"] != NAME]
-    return rows(before) == rows(after) and before[1:] == after[1:] and any(
-        json.loads(r)["name"] == NAME and json.loads(r)["type"] == "secret_text" for r in after[0])
+    return rows(before) == rows(after) and after[1] in CODE[worker] and before[2] == after[2]
+
+
+def holds_value(content):
+    return any(json.loads(r)["name"] == NAME and json.loads(r)["type"] == "secret_text" for r in content[0])
 
 
 def check():
@@ -88,11 +97,12 @@ def check():
         use(worker)
         if cf.live() != {expected: 100}:
             raise Stop(f"NOTHING CHANGED: another version of {worker} is live than the reviewed one")
-        if max(cf.data("versions", "list"), key=lambda v: v["number"])["id"] != expected:
-            raise Stop(f"NOTHING CHANGED: a newer version of {worker} was uploaded, and the copy would be made from that one")
+        before[worker] = cf.content(expected)
+        newest = max(cf.data("versions", "list"), key=lambda v: v["number"])["id"]   # a stopped run leaves an unused copy: that is fine
+        if not same_except_value(worker, before[worker], before[worker] if newest == expected else cf.content(newest)):
+            raise Stop(f"NOTHING CHANGED: the newest version of {worker} is not the reviewed one, and the copy would be made from it")
         if not any(healthy(worker) for _ in range(3)):   # one lost connection is not an outage
             raise Stop(f"NOTHING CHANGED: {worker} is not healthy right now")
-        before[worker] = cf.content(expected)
     return before
 
 
@@ -102,7 +112,8 @@ def set_value(worker, value, before, touched):
     if not found or found[1] == cf.EXPECTED:
         raise Stop("Cloudflare did not name the new version")
     version = found[1]
-    if not same_except_value(before, cf.content(version)):
+    after = cf.content(version)
+    if not same_except_value(worker, before, after) or not holds_value(after):
         raise Stop("the new version differs in more than the credential")
     touched.append(worker)
     cf.switch((version, 0), (cf.EXPECTED, 100), message="billing-credential-test")
