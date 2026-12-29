@@ -25,6 +25,7 @@ class Cloud:
         self.live = {w: {v: 100} for w, v in bc.WORKERS.items()}
         self.versions = {w: [v] for w, v in bc.WORKERS.items()}
         self.value = {}
+        self.mark = None        # Cloudflare's code mark of the new version
 
     def failing(self, worker, step):
         return self.fail == (worker, step)
@@ -42,7 +43,7 @@ class Cloud:
             rows = [{"type": "plain_text", "name": "A", "text": "2" if new and self.failing(w, "content") else "1"}]
             if new:
                 rows.append({"type": "secret_text", "name": bc.NAME})
-            return json.dumps({"resources": {"bindings": rows, "script": {"etag": "e"}, "script_runtime": {}}})
+            return json.dumps({"resources": {"bindings": rows, "script": {"etag": self.mark or bc.CODE[w][-1] if new else bc.CODE[w][0]}, "script_runtime": {}}})
         if args[:3] == ("versions", "secret", "put"):
             assert args[3] == bc.NAME
             if self.failing(w, "put"):
@@ -127,13 +128,32 @@ def test_every_failure_takes_both_workers_back(start, worker, step):
 
 
 @pytest.mark.parametrize("worker", list(bc.WORKERS))
-@pytest.mark.parametrize("change", [lambda c, w: c.live[w].update({bc.WORKERS[w]: 90, NEW[w]: 10}), lambda c, w: c.versions[w].append(NEW[w])])
+@pytest.mark.parametrize("change", [lambda c, w: c.live[w].update({bc.WORKERS[w]: 90, NEW[w]: 10}),
+                                    lambda c, w: (c.versions[w].append(NEW[w]), setattr(c, "mark", "other"))])
 def test_an_unexpected_version_stops_before_any_change(start, worker, change):
     cloud = Cloud()
     change(cloud, worker)
     with pytest.raises(bc.Stop, match="NOTHING CHANGED"):
         start(cloud, "--apply")
     assert not any(c[1:4] == ("versions", "secret", "put") or c[1:3] == ("versions", "deploy") for c in cloud.calls)
+
+
+def test_the_unused_copy_of_a_stopped_run_does_not_block_the_next_one(start, capsys):
+    """The live billing Worker is in this state: its newest version is such a copy, with the second reviewed mark."""
+    cloud = Cloud()
+    cloud.versions[bc.BILLING].append("c1f7afd6-0000-0000-0000-000000000000")
+    view = cloud.wrangler
+    cloud.wrangler = lambda *a, stdin=None: view(*(NEW[cf.WORKER] if x.startswith("c1f7afd6") else x for x in a), stdin=stdin)
+    start(cloud, "--apply")
+    assert "CREDENTIAL READY." in capsys.readouterr().out and cloud.live[bc.BILLING] == {NEW[bc.BILLING]: 100}
+
+
+def test_a_copy_with_other_code_never_reaches_customers(start):
+    cloud = Cloud()
+    cloud.mark = "other"
+    with pytest.raises(bc.Stop, match="differs in more than the credential"):
+        start(cloud, "--apply")
+    assert not any(c[1:3] == ("versions", "deploy") for c in cloud.calls)
 
 
 def test_status_needs_a_stored_value_and_reports_a_refusal(start):
