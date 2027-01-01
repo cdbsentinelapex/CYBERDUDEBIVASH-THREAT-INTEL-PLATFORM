@@ -165,7 +165,7 @@ jobs:
         run: python -m pytest tests/test_p0_r45_supplemental_rss_evidence.py tests/test_p0_r44_publication_boundary.py tests/test_p0_r41_publication_selection.py tests/test_p0_r39_rss_evidence.py tests/test_p0_r35_feed_prewrite_guard.py tests/test_v70_full.py -v --tb=short
 
       - name: Homepage ticker, SOC context and APT evidence regressions (offline)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
 
