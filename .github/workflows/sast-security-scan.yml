@@ -354,7 +354,7 @@ jobs:
 
       - name: Upload Bandit SARIF to GitHub Security
         id: upload-bandit-sarif
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v3
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v3
         if: always()
         continue-on-error: true  # v47.5: don't fail the job if Code Scanning/GHAS is unavailable -- see header
         with:
@@ -739,7 +739,7 @@ jobs:
 
       - name: Upload Semgrep SARIF
         id: upload-semgrep-sarif
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v3
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v3
         if: always()
         continue-on-error: true  # v47.5: don't fail the job if Code Scanning/GHAS is unavailable -- see header
         with:
@@ -922,7 +922,7 @@ jobs:
         # v184.8 FIX: a version tag can still be re-pointed by the maintainer (or
         # an attacker with push access to their repo) -- pinned to the commit SHA
         # that @v3.96.0 currently resolves to for full supply-chain immutability.
-        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47 # v3.101.0
         with:
           path: ./
           base: ${{ steps.scan-range.outputs.base }}
